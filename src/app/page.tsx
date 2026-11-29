@@ -401,6 +401,7 @@ export default function Home() {
 
   const [myBookmarks, setMyBookmarks] = useState<MyBookmark[]>([]);
   const [selectedBookmarkIds, setSelectedBookmarkIds] = useState<string[]>([]);
+  const [dismissingBookmarkIds, setDismissingBookmarkIds] = useState<string[]>([]);
 
   const [analyzing, setAnalyzing] = useState(false);
   const [activeArchiveTitle, setActiveArchiveTitle] = useState<string>('');
@@ -781,10 +782,19 @@ export default function Home() {
 
   const removeBookmark = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    const updated = myBookmarks.filter(b => b.id !== id);
-    setMyBookmarks(updated);
-    setSelectedBookmarkIds(selectedBookmarkIds.filter(i => i !== id));
-    localStorage.setItem('my_clip_bookmarks', JSON.stringify(updated));
+    if (dismissingBookmarkIds.includes(id)) return;
+
+    setDismissingBookmarkIds((prev) => [...prev, id]);
+
+    window.setTimeout(() => {
+      setMyBookmarks((prev) => {
+        const updated = prev.filter((b) => b.id !== id);
+        localStorage.setItem('my_clip_bookmarks', JSON.stringify(updated));
+        return updated;
+      });
+      setSelectedBookmarkIds((prev) => prev.filter((i) => i !== id));
+      setDismissingBookmarkIds((prev) => prev.filter((i) => i !== id));
+    }, 300);
   };
 
   const toggleSelectBookmark = (id: string) => {
@@ -807,10 +817,18 @@ export default function Home() {
     if (selectedBookmarkIds.length === 0) return;
     if (!confirm(`選択した ${selectedBookmarkIds.length}件の切り抜きポイントを削除しますか？`)) return;
 
-    const updated = myBookmarks.filter(b => !selectedBookmarkIds.includes(b.id));
-    setMyBookmarks(updated);
-    setSelectedBookmarkIds([]);
-    localStorage.setItem('my_clip_bookmarks', JSON.stringify(updated));
+    const targetIds = [...selectedBookmarkIds];
+    setDismissingBookmarkIds((prev) => Array.from(new Set([...prev, ...targetIds])));
+
+    window.setTimeout(() => {
+      setMyBookmarks((prev) => {
+        const updated = prev.filter((b) => !targetIds.includes(b.id));
+        localStorage.setItem('my_clip_bookmarks', JSON.stringify(updated));
+        return updated;
+      });
+      setSelectedBookmarkIds([]);
+      setDismissingBookmarkIds((prev) => prev.filter((i) => !targetIds.includes(i)));
+    }, 300);
   };
 
   const filteredArchives = useMemo(() => {
@@ -1729,14 +1747,19 @@ export default function Home() {
                 <p className="text-xs text-gray-400">配信を解析したときに、タイムスタンプの横にある切り抜きポイントボタンを押すとここに保存されます！</p>
               </div>
             ) : (
-              <div className="bg-white border rounded-xl divide-y overflow-hidden">
+              <div className="space-y-3">
                 {myBookmarks.map((clip) => {
                   const isChecked = selectedBookmarkIds.includes(clip.id);
+                  const isDismissing = dismissingBookmarkIds.includes(clip.id);
                   return (
                     <div
                       key={clip.id}
-                      className={`p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 transition-colors ${
-                        isChecked ? 'bg-blue-50/40' : 'hover:bg-amber-50/50'
+                      className={`bg-white border rounded-xl shadow-sm p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 transition-all duration-300 ease-out ${
+                        isDismissing
+                          ? 'opacity-0 -translate-y-4 pointer-events-none'
+                          : isChecked
+                          ? 'opacity-100 translate-y-0 bg-blue-50/40'
+                          : 'opacity-100 translate-y-0 hover:bg-amber-50/50'
                       }`}
                     >
                       <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
