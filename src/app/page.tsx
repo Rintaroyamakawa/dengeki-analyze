@@ -21,17 +21,18 @@ type HeatmapItem = {
   targetLabel?: string;
 };
 
-type IndividualHeatmapBar = {
-  key: string;
-  time: string;
-  seconds: number;
-  label: string;
-  count: number;
-  leftPercent: number;
-  heightPercent: number;
-  isHot: boolean;
-  source: string;
-  authors: string[];
+type WavePoint = {
+  index: number;
+  midSec: number;
+  timeLabel: string;
+  targetSeconds: number;
+  targetLabel: string;
+  tsCount: number;
+  rawIntensity: number;
+  smoothValue: number;
+  xPercent: number;
+  normalized: number;
+  isHighlight: boolean;
 };
 
 type ArchiveItem = {
@@ -400,7 +401,7 @@ export default function Home() {
   const [error, setError] = useState('');
   const [activeItem, setActiveItem] = useState<TimestampItem | null>(null);
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
-  const [hoveredBarKey, setHoveredBarKey] = useState<string | null>(null);
+  const [hoveredWaveIndex, setHoveredWaveIndex] = useState<number | null>(null);
 
   const getCategory = useCallback(
     (item: ArchiveItem) => {
@@ -820,67 +821,125 @@ export default function Home() {
     return result;
   }, [archives, selectedCategory, sortOrder, getCategory]);
 
-  // タイムスタンプ1件ずつを独立した棒として生成（同一ラベル・複数人設定はcountで高さを強調）
-  const { individualBars, effectiveDurationSeconds } = useMemo(() => {
-    const rawTimestamps = data?.timestamps ?? [];
-    if (rawTimestamps.length === 0) {
-      return { individualBars: [] as IndividualHeatmapBar[], effectiveDurationSeconds: 0 };
-    }
+  // 配信全体の盛り上がりの波を作成（過剰な高さ強調はせず、特に盛り上がっている箇所だけ色変え）
+  const { wavePoints, effectiveDurationSeconds } = useMemo(() => {
+    const timestamps = data?.timestamps ?? [];
+    const rawHeatmap = data?.heatmapData ?? [];
 
-    const maxTsSec = Math.max(...rawTimestamps.map((t) => Math.max(0, t.seconds || 0)));
+    const maxTsSec =
+      timestamps.length > 0
+        ? Math.max(...timestamps.map((t) => Math.max(0, t.seconds || 0)))
+        : 0;
     const lastHeatmapSec =
-      data?.heatmapData && data.heatmapData.length > 0
-        ? data.heatmapData[data.heatmapData.length - 1].minute * 60
+      rawHeatmap.length > 0
+        ? rawHeatmap[rawHeatmap.length - 1].minute * 60
         : 0;
     const totalSec = Math.max(
-      1,
+      60,
       data?.duration && data.duration > 0 ? data.duration : 0,
       maxTsSec,
       lastHeatmapSec
     );
 
-    const maxBarCount = Math.max(1, ...rawTimestamps.map((t) => t.count || 1));
+    const pointCount = Math.min(72, Math.max(24, Math.round(totalSec / 600)));
+    const spanSec = totalSec / pointCount;
 
-    const bars: IndividualHeatmapBar[] = rawTimestamps.map((ts, idx) => {
-      const safeSec = Math.max(0, ts.seconds || 0);
-      const barCount = Math.max(1, ts.count || 1);
-      const rawRatio = barCount / maxBarCount;
-      // 1人設定でも見分けがつき、複数人設定（count > 1）でしっかり高くなる比率設計
-      const heightPercent =
-        maxBarCount === 1
-          ? 52
-          : Math.max(22, Math.min(100, Math.round(24 + rawRatio * 76)));
-      const leftPercent = Math.max(0, Math.min(99.2, (safeSec / totalSec) * 100));
-      const isHot = barCount >= 2 || (maxBarCount > 1 && rawRatio >= 0.5);
+    const rawScores = Array.from({ length: pointCount }, (_, idx) => {
+      const startSec = Math.floor(idx * spanSec);
+      const endSec = Math.floor((idx + 1) * spanSec);
+      const midSec = Math.floor((startSec + endSec) / 2);
+
+      const h = Math.floor(midSec / 3600);
+      const m = Math.floor((midSec % 3600) / 60);
+      const timeLabel =
+        h > 0 ? `${h}:${m.toString().padStart(2, '0')}` : `${m}:00`;
+
+      const inRangeTs = timestamps.filter(
+        (ts) => ts.seconds >= startSec && ts.seconds < endSec
+      );
+      const tsScore = inRangeTs.reduce(
+        (sum, ts) => sum + Math.max(1, ts.count || 1),
+        0
+      );
+
+      const matchedHeat = rawHeatmap.filter(
+        (hm) => hm.minute * 60 >= startSec && hm.minute * 60 < endSec
+      );
+      const chatScore =
+        matchedHeat.length > 0
+          ? Math.max(...matchedHeat.map((hm) => hm.count || 0)) / 10
+          : 0;
+
+      const bestTs =
+        [...inRangeTs].sort((a, b) => (b.count || 1) - (a.count || 1))[0] ??
+        timestamps.reduce<TimestampItem | null>((closest, cur) => {
+          if (!closest) return cur;
+          return Math.abs(cur.seconds - midSec) < Math.abs(closest.seconds - midSec)
+            ? cur
+            : closest;
+        }, null);
+
+      const targetSeconds = bestTs ? bestTs.seconds : midSec;
+      const targetLabel = bestTs
+        ? bestTs.label
+        : `${timeLabel} 付近の配信シーン`;
+
+      const rawIntensity = tsScore + chatScore;
 
       return {
-        key: `${safeSec}_${ts.label}_${idx}`,
-        time: ts.time,
-        seconds: safeSec,
-        label: ts.label,
-        count: barCount,
-        leftPercent,
-        heightPercent,
-        isHot,
-        source: ts.source,
-        authors: ts.authors || [],
+        index: idx,
+        midSec,
+        timeLabel,
+        targetSeconds,
+        targetLabel,
+        tsCount: inRangeTs.length,
+        rawIntensity,
       };
     });
 
-    return { individualBars: bars, effectiveDurationSeconds: totalSec };
+    const smoothed = rawScores.map((pt, i) => {
+      const prev = rawScores[Math.max(0, i - 1)].rawIntensity;
+      const curr = pt.rawIntensity;
+      const next = rawScores[Math.min(rawScores.length - 1, i + 1)].rawIntensity;
+      const smoothValue = prev * 0.2 + curr * 0.6 + next * 0.2;
+      return { ...pt, smoothValue };
+    });
+
+    const maxSmooth = Math.max(1, ...smoothed.map((p) => p.smoothValue));
+    const avgSmooth =
+      smoothed.reduce((acc, p) => acc + p.smoothValue, 0) /
+      Math.max(1, smoothed.length);
+
+    const highlightThreshold = Math.max(avgSmooth * 1.65, maxSmooth * 0.7);
+
+    const points: WavePoint[] = smoothed.map((pt, i) => {
+      const xPercent =
+        pointCount <= 1 ? 0 : (i / (pointCount - 1)) * 100;
+      const normalized = Math.max(0.06, Math.min(1, pt.smoothValue / maxSmooth));
+      const isHighlight = pt.smoothValue > 0 && pt.smoothValue >= highlightThreshold;
+
+      return {
+        ...pt,
+        xPercent,
+        normalized,
+        isHighlight,
+      };
+    });
+
+    return { wavePoints: points, effectiveDurationSeconds: totalSec };
   }, [data?.timestamps, data?.duration, data?.heatmapData]);
 
-  const hoveredBar = useMemo(() => {
-    if (!hoveredBarKey) return null;
-    return individualBars.find((b) => b.key === hoveredBarKey) ?? null;
-  }, [hoveredBarKey, individualBars]);
+  const hoveredWavePoint = useMemo(() => {
+    if (hoveredWaveIndex === null) return null;
+    return wavePoints[hoveredWaveIndex] ?? null;
+  }, [hoveredWaveIndex, wavePoints]);
 
   const handleSelectArchive = async (videoId: string, title?: string) => {
     setAnalyzing(true);
     setError('');
     setData(null);
     setActiveItem(null);
-    setHoveredBarKey(null);
+    setHoveredWaveIndex(null);
     if (title) {
       setActiveArchiveTitle(title);
     }
@@ -913,18 +972,6 @@ export default function Home() {
   const handleOpenModal = (item: TimestampItem) => {
     setIsVideoLoaded(false);
     setActiveItem(item);
-  };
-
-  const handleIndividualBarClick = (bar: IndividualHeatmapBar) => {
-    setActiveItem({
-      time: bar.time,
-      seconds: bar.seconds,
-      label: bar.label,
-      source: bar.source || 'タイムスタンプ',
-      authors: bar.authors.length > 0 ? bar.authors : ['視聴者'],
-      count: bar.count,
-    });
-    setIsVideoLoaded(false);
   };
 
   const renderArchiveCard = (item: ArchiveItem) => {
@@ -1072,85 +1119,160 @@ export default function Home() {
                   </button>
                 </div>
 
-                {data && individualBars.length > 0 && (
-                  <div className="bg-gray-50 border rounded-lg p-3 sm:p-4">
+                {data && wavePoints.length > 0 && (
+                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 sm:p-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
-                      <h4 className="text-xs font-bold text-gray-700 flex items-center gap-1.5">
-                        <span>🔥 タイムスタンプ個別グラフ</span>
-                        <span className="text-[10px] font-normal text-gray-500">
-                          （全{individualBars.length}件を個別に表示・重複は高さ強調）
+                      <h4 className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <span>📈 配信の盛り上がり推移</span>
+                        <span className="text-[10px] font-normal text-slate-500">
+                          （特に盛り上がっている箇所だけ色変え）
                         </span>
                       </h4>
-                      <span className="text-[10px] sm:text-[11px] text-gray-400 font-normal">
-                        ホバー/タップで名前表示・クリックで再生
+                      <span className="text-[10px] sm:text-[11px] text-slate-400 font-normal">
+                        クリックするとその付近の動画が開きます
                       </span>
                     </div>
 
-                    {/* ホバー／タップ中のスタンプ名＆時間プレビュー */}
-                    <div className="min-h-[24px] mb-1.5 px-2 py-1 rounded bg-white border border-gray-200 text-[11px] flex items-center justify-between gap-2">
-                      {hoveredBar ? (
+                    <div className="min-h-[24px] mb-1.5 px-2.5 py-1 rounded bg-white border border-slate-200 text-[11px] flex items-center justify-between gap-2">
+                      {hoveredWavePoint ? (
                         <>
-                          <div className="flex items-center gap-1.5 min-w-0">
+                          <div className="flex items-center gap-2 min-w-0">
                             <span className="font-mono font-bold text-blue-600 shrink-0">
-                              {hoveredBar.time}
+                              {hoveredWavePoint.timeLabel}
                             </span>
-                            <span className="font-bold text-gray-900 truncate">
-                              {hoveredBar.label}
+                            <span className="font-bold text-slate-800 truncate">
+                              {hoveredWavePoint.targetLabel}
                             </span>
-                            {hoveredBar.count > 1 && (
-                              <span className="bg-orange-100 text-orange-700 text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0">
-                                🔥 {hoveredBar.count}人設定
+                            {hoveredWavePoint.isHighlight && (
+                              <span className="bg-rose-100 text-rose-700 text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0">
+                                🔥 盛り上がり
                               </span>
                             )}
                           </div>
-                          <span className="text-[10px] text-gray-400 shrink-0 hidden sm:inline">
-                            クリックで再生
+                          <span className="text-[10px] text-blue-600 font-bold shrink-0">
+                            クリックで再生 ↗
                           </span>
                         </>
                       ) : (
-                        <span className="text-gray-400">
-                          棒の上にカーソルを合わせるかタップすると、シーン名が表示されます
+                        <span className="text-slate-400">
+                          波の上をなぞるかタップするとシーン名が出て、クリックで動画再生できます
                         </span>
                       )}
                     </div>
 
-                    <div className="relative h-24 sm:h-28 bg-white border-b border-x rounded overflow-hidden select-none">
-                      {individualBars.map((bar) => {
-                        const isHovered = hoveredBarKey === bar.key;
-                        return (
-                          <button
-                            key={bar.key}
-                            type="button"
-                            onMouseEnter={() => setHoveredBarKey(bar.key)}
-                            onMouseLeave={() =>
-                              setHoveredBarKey((prev) => (prev === bar.key ? null : prev))
-                            }
-                            onFocus={() => setHoveredBarKey(bar.key)}
-                            onBlur={() =>
-                              setHoveredBarKey((prev) => (prev === bar.key ? null : prev))
-                            }
-                            onClick={() => {
-                              setHoveredBarKey(bar.key);
-                              handleIndividualBarClick(bar);
-                            }}
-                            aria-label={`${bar.time} ${bar.label}`}
-                            style={{
-                              left: `${bar.leftPercent}%`,
-                              height: `${bar.heightPercent}%`,
-                            }}
-                            className={`absolute bottom-0 -translate-x-1/2 w-[3px] sm:w-[4px] min-w-[2px] rounded-t cursor-pointer transition-transform ${
-                              isHovered
-                                ? 'bg-amber-400 scale-x-150 z-20'
-                                : bar.isHot
-                                ? 'bg-red-500 hover:bg-amber-400 z-10'
-                                : 'bg-blue-400 hover:bg-amber-400'
-                            }`}
-                          />
-                        );
-                      })}
+                    <div className="relative h-24 sm:h-28 bg-white border-b border-x border-slate-200 rounded-t overflow-hidden select-none">
+                      <svg
+                        viewBox="0 0 1000 100"
+                        preserveAspectRatio="none"
+                        className="w-full h-full block pointer-events-none"
+                      >
+                        <path
+                          d={(() => {
+                            const coords = wavePoints.map((pt) => {
+                              const x = (pt.xPercent / 100) * 1000;
+                              const y = 96 - pt.normalized * 78;
+                              return { x, y };
+                            });
+                            const line = coords
+                              .map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
+                              .join(' ');
+                            return `${line} L 1000 100 L 0 100 Z`;
+                          })()}
+                          fill="rgba(59, 130, 246, 0.16)"
+                        />
+                        <path
+                          d={wavePoints
+                            .map((pt, idx) => {
+                              const x = (pt.xPercent / 100) * 1000;
+                              const y = 96 - pt.normalized * 78;
+                              return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+                            })
+                            .join(' ')}
+                          fill="none"
+                          stroke="rgb(59, 130, 246)"
+                          strokeWidth="2"
+                        />
+
+                        {wavePoints.map((pt, idx) => {
+                          if (!pt.isHighlight) return null;
+                          const cx = (pt.xPercent / 100) * 1000;
+                          const cy = 96 - pt.normalized * 78;
+                          const prevPt = wavePoints[Math.max(0, idx - 1)];
+                          const nextPt = wavePoints[Math.min(wavePoints.length - 1, idx + 1)];
+                          const xStart = prevPt
+                            ? ((prevPt.xPercent + pt.xPercent) / 200) * 1000
+                            : Math.max(0, cx - 8);
+                          const xEnd = nextPt
+                            ? ((pt.xPercent + nextPt.xPercent) / 200) * 1000
+                            : Math.min(1000, cx + 8);
+
+                          return (
+                            <g key={pt.index}>
+                              <rect
+                                x={xStart}
+                                y={cy}
+                                width={Math.max(4, xEnd - xStart)}
+                                height={100 - cy}
+                                fill="rgba(244, 63, 94, 0.24)"
+                              />
+                              <circle
+                                cx={cx}
+                                cy={cy}
+                                r="4.5"
+                                fill="rgb(225, 29, 72)"
+                              />
+                            </g>
+                          );
+                        })}
+                      </svg>
+
+                      <div className="absolute inset-0 flex">
+                        {wavePoints.map((pt) => {
+                          const isHovered = hoveredWaveIndex === pt.index;
+                          return (
+                            <button
+                              key={pt.index}
+                              type="button"
+                              onMouseEnter={() => setHoveredWaveIndex(pt.index)}
+                              onMouseLeave={() =>
+                                setHoveredWaveIndex((prev) => (prev === pt.index ? null : prev))
+                              }
+                              onFocus={() => setHoveredWaveIndex(pt.index)}
+                              onBlur={() =>
+                                setHoveredWaveIndex((prev) => (prev === pt.index ? null : prev))
+                              }
+                              onClick={() => {
+                                setHoveredWaveIndex(pt.index);
+                                const sec = pt.targetSeconds;
+                                const h = Math.floor(sec / 3600);
+                                const m = Math.floor((sec % 3600) / 60);
+                                const s = sec % 60;
+                                const timeStr =
+                                  h > 0
+                                    ? `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`
+                                    : `${m}:${s.toString().padStart(2, '0')}`;
+
+                                setActiveItem({
+                                  time: timeStr,
+                                  seconds: sec,
+                                  label: pt.targetLabel,
+                                  source: '盛り上がり推移',
+                                  authors: ['集計'],
+                                  count: pt.isHighlight ? 2 : 1,
+                                });
+                                setIsVideoLoaded(false);
+                              }}
+                              aria-label={`${pt.timeLabel} ${pt.targetLabel} を再生`}
+                              className={`flex-1 h-full cursor-pointer transition-colors focus:outline-none ${
+                                isHovered ? 'bg-amber-300/20' : 'hover:bg-amber-300/15'
+                              }`}
+                            />
+                          );
+                        })}
+                      </div>
                     </div>
 
-                    <div className="flex justify-between text-[10px] sm:text-[11px] text-gray-400 mt-1 px-1 font-mono">
+                    <div className="flex justify-between text-[10px] sm:text-[11px] text-slate-400 mt-1 px-1 font-mono">
                       <span>0:00</span>
                       <span>{formatDurationAxisLabel(effectiveDurationSeconds / 2)}</span>
                       <span>{formatDurationAxisLabel(effectiveDurationSeconds)}</span>
