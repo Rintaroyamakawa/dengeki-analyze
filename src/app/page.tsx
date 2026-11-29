@@ -25,6 +25,7 @@ type WavePoint = {
   index: number;
   midSec: number;
   timeLabel: string;
+  displayTime: string;
   targetSeconds: number;
   targetLabel: string;
   tsCount: number;
@@ -366,6 +367,17 @@ const formatDurationAxisLabel = (seconds: number): string => {
     return `${h}h${m.toString().padStart(2, '0')}m`;
   }
   return `${m}m`;
+};
+
+const formatSecondsToTimestamp = (totalSeconds: number): string => {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+  if (hours > 0) {
+    return `${hours}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  }
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
 };
 
 export default function Home() {
@@ -821,7 +833,7 @@ export default function Home() {
     return result;
   }, [archives, selectedCategory, sortOrder, getCategory]);
 
-  // 配信全体の盛り上がりの波を作成（過剰な高さ強調はせず、特に盛り上がっている箇所だけ色変え）
+  // 配信全体の盛り上がりの波を作成（ホバー時の時間表記も下のタイムスタンプ一覧と統一）
   const { wavePoints, effectiveDurationSeconds } = useMemo(() => {
     const timestamps = data?.timestamps ?? [];
     const rawHeatmap = data?.heatmapData ?? [];
@@ -849,10 +861,7 @@ export default function Home() {
       const endSec = Math.floor((idx + 1) * spanSec);
       const midSec = Math.floor((startSec + endSec) / 2);
 
-      const h = Math.floor(midSec / 3600);
-      const m = Math.floor((midSec % 3600) / 60);
-      const timeLabel =
-        h > 0 ? `${h}:${m.toString().padStart(2, '0')}` : `${m}:00`;
+      const timeLabel = formatSecondsToTimestamp(midSec);
 
       const inRangeTs = timestamps.filter(
         (ts) => ts.seconds >= startSec && ts.seconds < endSec
@@ -883,6 +892,9 @@ export default function Home() {
       const targetLabel = bestTs
         ? bestTs.label
         : `${timeLabel} 付近の配信シーン`;
+      const displayTime = bestTs
+        ? bestTs.time
+        : formatSecondsToTimestamp(midSec);
 
       const rawIntensity = tsScore + chatScore;
 
@@ -890,6 +902,7 @@ export default function Home() {
         index: idx,
         midSec,
         timeLabel,
+        displayTime,
         targetSeconds,
         targetLabel,
         tsCount: inRangeTs.length,
@@ -1138,7 +1151,7 @@ export default function Home() {
                         <>
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="font-mono font-bold text-blue-600 shrink-0">
-                              {hoveredWavePoint.timeLabel}
+                              {hoveredWavePoint.displayTime}
                             </span>
                             <span className="font-bold text-slate-800 truncate">
                               {hoveredWavePoint.targetLabel}
@@ -1243,18 +1256,9 @@ export default function Home() {
                               }
                               onClick={() => {
                                 setHoveredWaveIndex(pt.index);
-                                const sec = pt.targetSeconds;
-                                const h = Math.floor(sec / 3600);
-                                const m = Math.floor((sec % 3600) / 60);
-                                const s = sec % 60;
-                                const timeStr =
-                                  h > 0
-                                    ? `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`
-                                    : `${m}:${s.toString().padStart(2, '0')}`;
-
                                 setActiveItem({
-                                  time: timeStr,
-                                  seconds: sec,
+                                  time: pt.displayTime,
+                                  seconds: pt.targetSeconds,
                                   label: pt.targetLabel,
                                   source: '盛り上がり推移',
                                   authors: ['集計'],
@@ -1262,7 +1266,7 @@ export default function Home() {
                                 });
                                 setIsVideoLoaded(false);
                               }}
-                              aria-label={`${pt.timeLabel} ${pt.targetLabel} を再生`}
+                              aria-label={`${pt.displayTime} ${pt.targetLabel} を再生`}
                               className={`flex-1 h-full cursor-pointer transition-colors focus:outline-none ${
                                 isHovered ? 'bg-amber-300/20' : 'hover:bg-amber-300/15'
                               }`}
