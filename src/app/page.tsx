@@ -21,6 +21,19 @@ type HeatmapItem = {
   targetLabel?: string;
 };
 
+type IndividualHeatmapBar = {
+  key: string;
+  time: string;
+  seconds: number;
+  label: string;
+  count: number;
+  leftPercent: number;
+  heightPercent: number;
+  isHot: boolean;
+  source: string;
+  authors: string[];
+};
+
 type ArchiveItem = {
   videoId: string;
   title: string;
@@ -344,6 +357,16 @@ const formatPublishedDate = (raw?: string | null): string | null => {
   });
 };
 
+const formatDurationAxisLabel = (seconds: number): string => {
+  const safe = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(safe / 3600);
+  const m = Math.floor((safe % 3600) / 60);
+  if (h > 0) {
+    return `${h}h${m.toString().padStart(2, '0')}m`;
+  }
+  return `${m}m`;
+};
+
 export default function Home() {
   const [archives, setArchives] = useState<ArchiveItem[]>([]);
   const [categories, setCategories] = useState<string[]>(CATEGORIES);
@@ -377,6 +400,7 @@ export default function Home() {
   const [error, setError] = useState('');
   const [activeItem, setActiveItem] = useState<TimestampItem | null>(null);
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
+  const [hoveredBarKey, setHoveredBarKey] = useState<string | null>(null);
 
   const getCategory = useCallback(
     (item: ArchiveItem) => {
@@ -796,76 +820,67 @@ export default function Home() {
     return result;
   }, [archives, selectedCategory, sortOrder, getCategory]);
 
-  const optimizedHeatmap = useMemo(() => {
-    if (!data?.heatmapData) return [];
-    const raw = data.heatmapData;
-
-    const maxBars = 120;
-    const step = Math.max(1, Math.ceil(raw.length / maxBars));
-    const result: HeatmapItem[] = [];
-
-    for (let i = 0; i < raw.length; i += step) {
-      const chunk = raw.slice(i, i + step);
-      const rawMax = Math.max(...chunk.map(c => c.count || 0));
-      const adjustedCount = Math.max(rawMax > 0 ? 1 : 0, Math.round(rawMax / 10));
-
-      const midIndex = Math.floor(chunk.length / 2);
-      const representative = chunk[midIndex];
-      const repSeconds = representative.minute * 60;
-
-      const chunkStartSec = chunk[0].minute * 60;
-      const chunkEndSec = (chunk[chunk.length - 1].minute + 1) * 60;
-
-      let targetSeconds = repSeconds;
-      let targetLabel = `${representative.timeLabel} 周辺の盛り上がり`;
-
-      if (data?.timestamps && data.timestamps.length > 0) {
-        let matchedTs = data.timestamps.find(
-          ts => ts.seconds >= chunkStartSec && ts.seconds < chunkEndSec
-        );
-
-        if (!matchedTs) {
-          let closest = data.timestamps[0];
-          let minDiff = Math.abs(closest.seconds - repSeconds);
-          for (const ts of data.timestamps) {
-            const diff = Math.abs(ts.seconds - repSeconds);
-            if (diff < minDiff) {
-              minDiff = diff;
-              closest = ts;
-            }
-          }
-          if (minDiff <= 300) {
-            matchedTs = closest;
-          }
-        }
-
-        if (matchedTs) {
-          targetSeconds = matchedTs.seconds;
-          targetLabel = matchedTs.label;
-        }
-      }
-
-      result.push({
-        minute: representative.minute,
-        timeLabel: representative.timeLabel,
-        count: adjustedCount,
-        targetSeconds,
-        targetLabel,
-      });
+  // タイムスタンプ1件ずつを独立した棒として生成（同一ラベル・複数人設定はcountで高さを強調）
+  const { individualBars, effectiveDurationSeconds } = useMemo(() => {
+    const rawTimestamps = data?.timestamps ?? [];
+    if (rawTimestamps.length === 0) {
+      return { individualBars: [] as IndividualHeatmapBar[], effectiveDurationSeconds: 0 };
     }
-    return result;
-  }, [data?.heatmapData, data?.timestamps]);
 
-  const optimizedMaxCount = useMemo(() => {
-    if (optimizedHeatmap.length === 0) return 1;
-    return Math.max(...optimizedHeatmap.map(item => item.count));
-  }, [optimizedHeatmap]);
+    const maxTsSec = Math.max(...rawTimestamps.map((t) => Math.max(0, t.seconds || 0)));
+    const lastHeatmapSec =
+      data?.heatmapData && data.heatmapData.length > 0
+        ? data.heatmapData[data.heatmapData.length - 1].minute * 60
+        : 0;
+    const totalSec = Math.max(
+      1,
+      data?.duration && data.duration > 0 ? data.duration : 0,
+      maxTsSec,
+      lastHeatmapSec
+    );
+
+    const maxBarCount = Math.max(1, ...rawTimestamps.map((t) => t.count || 1));
+
+    const bars: IndividualHeatmapBar[] = rawTimestamps.map((ts, idx) => {
+      const safeSec = Math.max(0, ts.seconds || 0);
+      const barCount = Math.max(1, ts.count || 1);
+      const rawRatio = barCount / maxBarCount;
+      // 1人設定でも見分けがつき、複数人設定（count > 1）でしっかり高くなる比率設計
+      const heightPercent =
+        maxBarCount === 1
+          ? 52
+          : Math.max(22, Math.min(100, Math.round(24 + rawRatio * 76)));
+      const leftPercent = Math.max(0, Math.min(99.2, (safeSec / totalSec) * 100));
+      const isHot = barCount >= 2 || (maxBarCount > 1 && rawRatio >= 0.5);
+
+      return {
+        key: `${safeSec}_${ts.label}_${idx}`,
+        time: ts.time,
+        seconds: safeSec,
+        label: ts.label,
+        count: barCount,
+        leftPercent,
+        heightPercent,
+        isHot,
+        source: ts.source,
+        authors: ts.authors || [],
+      };
+    });
+
+    return { individualBars: bars, effectiveDurationSeconds: totalSec };
+  }, [data?.timestamps, data?.duration, data?.heatmapData]);
+
+  const hoveredBar = useMemo(() => {
+    if (!hoveredBarKey) return null;
+    return individualBars.find((b) => b.key === hoveredBarKey) ?? null;
+  }, [hoveredBarKey, individualBars]);
 
   const handleSelectArchive = async (videoId: string, title?: string) => {
     setAnalyzing(true);
     setError('');
     setData(null);
     setActiveItem(null);
+    setHoveredBarKey(null);
     if (title) {
       setActiveArchiveTitle(title);
     }
@@ -900,24 +915,14 @@ export default function Home() {
     setActiveItem(item);
   };
 
-  const handleHeatmapClick = (item: HeatmapItem) => {
-    const seconds = item.targetSeconds !== undefined ? item.targetSeconds : item.minute * 60;
-    const label = item.targetLabel || `${item.timeLabel} 周辺の盛り上がり`;
-
-    const hours = Math.floor(seconds / 3600);
-    const mins = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
-    const timeStr = hours > 0
-      ? `${hours}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
-      : `${mins}:${secs.toString().padStart(2, '0')}`;
-
+  const handleIndividualBarClick = (bar: IndividualHeatmapBar) => {
     setActiveItem({
-      time: timeStr,
-      seconds,
-      label,
-      source: '熱量集計',
-      authors: ['システム'],
-      count: item.count || 1,
+      time: bar.time,
+      seconds: bar.seconds,
+      label: bar.label,
+      source: bar.source || 'タイムスタンプ',
+      authors: bar.authors.length > 0 ? bar.authors : ['視聴者'],
+      count: bar.count,
     });
     setIsVideoLoaded(false);
   };
@@ -1067,39 +1072,88 @@ export default function Home() {
                   </button>
                 </div>
 
-                {data && optimizedHeatmap.length > 0 && (
+                {data && individualBars.length > 0 && (
                   <div className="bg-gray-50 border rounded-lg p-3 sm:p-4">
-                    <h4 className="text-xs font-bold text-gray-700 mb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-0.5">
-                      <span>🔥 チャット熱量ヒートマップ</span>
-                      <span className="text-[10px] sm:text-[11px] text-gray-400 font-normal">バーをタップするとその時間にジャンプ</span>
-                    </h4>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
+                      <h4 className="text-xs font-bold text-gray-700 flex items-center gap-1.5">
+                        <span>🔥 タイムスタンプ個別グラフ</span>
+                        <span className="text-[10px] font-normal text-gray-500">
+                          （全{individualBars.length}件を個別に表示・重複は高さ強調）
+                        </span>
+                      </h4>
+                      <span className="text-[10px] sm:text-[11px] text-gray-400 font-normal">
+                        ホバー/タップで名前表示・クリックで再生
+                      </span>
+                    </div>
 
-                    <div className="h-24 sm:h-28 flex items-end gap-[1px] bg-white border-b border-x p-1 rounded">
-                      {optimizedHeatmap.map((item, idx) => {
-                        const count = item.count || 0;
-                        const heightPercent = Math.max(
-                          6,
-                          Math.min(100, (count / optimizedMaxCount) * 100)
-                        );
-                        const isHot = count > optimizedMaxCount * 0.3;
+                    {/* ホバー／タップ中のスタンプ名＆時間プレビュー */}
+                    <div className="min-h-[24px] mb-1.5 px-2 py-1 rounded bg-white border border-gray-200 text-[11px] flex items-center justify-between gap-2">
+                      {hoveredBar ? (
+                        <>
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-mono font-bold text-blue-600 shrink-0">
+                              {hoveredBar.time}
+                            </span>
+                            <span className="font-bold text-gray-900 truncate">
+                              {hoveredBar.label}
+                            </span>
+                            {hoveredBar.count > 1 && (
+                              <span className="bg-orange-100 text-orange-700 text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0">
+                                🔥 {hoveredBar.count}人設定
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[10px] text-gray-400 shrink-0 hidden sm:inline">
+                            クリックで再生
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-gray-400">
+                          棒の上にカーソルを合わせるかタップすると、シーン名が表示されます
+                        </span>
+                      )}
+                    </div>
 
+                    <div className="relative h-24 sm:h-28 bg-white border-b border-x rounded overflow-hidden select-none">
+                      {individualBars.map((bar) => {
+                        const isHovered = hoveredBarKey === bar.key;
                         return (
-                          <div
-                            key={idx}
-                            onClick={() => handleHeatmapClick(item)}
-                            title={`${item.targetLabel || item.timeLabel} 注目数: ${count}人`}
-                            className={`flex-1 rounded-t cursor-pointer transition-all hover:opacity-80 ${
-                              isHot ? 'bg-red-500' : count > 0 ? 'bg-blue-400' : 'bg-gray-200'
+                          <button
+                            key={bar.key}
+                            type="button"
+                            onMouseEnter={() => setHoveredBarKey(bar.key)}
+                            onMouseLeave={() =>
+                              setHoveredBarKey((prev) => (prev === bar.key ? null : prev))
+                            }
+                            onFocus={() => setHoveredBarKey(bar.key)}
+                            onBlur={() =>
+                              setHoveredBarKey((prev) => (prev === bar.key ? null : prev))
+                            }
+                            onClick={() => {
+                              setHoveredBarKey(bar.key);
+                              handleIndividualBarClick(bar);
+                            }}
+                            aria-label={`${bar.time} ${bar.label}`}
+                            style={{
+                              left: `${bar.leftPercent}%`,
+                              height: `${bar.heightPercent}%`,
+                            }}
+                            className={`absolute bottom-0 -translate-x-1/2 w-[3px] sm:w-[4px] min-w-[2px] rounded-t cursor-pointer transition-transform ${
+                              isHovered
+                                ? 'bg-amber-400 scale-x-150 z-20'
+                                : bar.isHot
+                                ? 'bg-red-500 hover:bg-amber-400 z-10'
+                                : 'bg-blue-400 hover:bg-amber-400'
                             }`}
-                            style={{ height: count > 0 ? `${heightPercent}%` : '4%' }}
                           />
                         );
                       })}
                     </div>
-                    <div className="flex justify-between text-[10px] sm:text-[11px] text-gray-400 mt-1 px-1">
+
+                    <div className="flex justify-between text-[10px] sm:text-[11px] text-gray-400 mt-1 px-1 font-mono">
                       <span>0:00</span>
-                      <span>{optimizedHeatmap[Math.floor(optimizedHeatmap.length / 2)]?.timeLabel || ''}</span>
-                      <span>{optimizedHeatmap[optimizedHeatmap.length - 1]?.timeLabel || ''}</span>
+                      <span>{formatDurationAxisLabel(effectiveDurationSeconds / 2)}</span>
+                      <span>{formatDurationAxisLabel(effectiveDurationSeconds)}</span>
                     </div>
                   </div>
                 )}
