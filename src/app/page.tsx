@@ -2,8 +2,6 @@ import fs from 'fs';
 import path from 'path';
 import ArchiveExplorer, { type ArchiveItem } from '../components/ArchiveExplorer';
 
-export const dynamic = 'force-dynamic';
-
 const DATA_DIR = path.join(process.cwd(), 'public', 'data');
 
 function loadInitialArchives(): ArchiveItem[] {
