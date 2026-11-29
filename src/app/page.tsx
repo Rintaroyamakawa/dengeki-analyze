@@ -1786,10 +1786,17 @@ export default function Home() {
 
                       <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
                         <button
+                          type="button"
                           onClick={(e) => removeBookmark(clip.id, e)}
-                          className="text-xs bg-red-50 hover:bg-red-100 text-red-600 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                          title="マイ切り抜きポイントから解除"
+                          aria-label="マイ切り抜きポイントから解除"
+                          className="p-1.5 rounded-lg hover:bg-amber-50 transition-transform active:scale-90 cursor-pointer"
                         >
-                          🗑️ 削除
+                          <img
+                            src="/lottie/nicosuko_bookmark_on_picture.png"
+                            alt="マイ切り抜きポイント解除"
+                            className="w-6 h-6 object-contain select-none"
+                          />
                         </button>
                       </div>
                     </div>
