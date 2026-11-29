@@ -29,10 +29,13 @@ type WavePoint = {
   targetSeconds: number;
   targetLabel: string;
   tsCount: number;
-  rawIntensity: number;
-  smoothValue: number;
+  rawTsIntensity: number;
+  rawChatIntensity: number;
+  smoothTs: number;
+  smoothChat: number;
   xPercent: number;
-  normalized: number;
+  tsNormalized: number;
+  chatNormalized: number;
   isHighlight: boolean;
 };
 
@@ -414,6 +417,8 @@ export default function Home() {
   const [activeItem, setActiveItem] = useState<TimestampItem | null>(null);
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
   const [hoveredWaveIndex, setHoveredWaveIndex] = useState<number | null>(null);
+  const [showTsLine, setShowTsLine] = useState(true);
+  const [showChatLine, setShowChatLine] = useState(true);
 
   const getCategory = useCallback(
     (item: ArchiveItem) => {
@@ -833,8 +838,8 @@ export default function Home() {
     return result;
   }, [archives, selectedCategory, sortOrder, getCategory]);
 
-  // 配信全体の盛り上がりの波を作成（ホバー時の時間表記も下のタイムスタンプ一覧と統一）
-  const { wavePoints, effectiveDurationSeconds } = useMemo(() => {
+  // タイムスタンプ集中度（青線）とライブチャット熱量（緑線）の2本の波を生成
+  const { wavePoints, effectiveDurationSeconds, hasChatData } = useMemo(() => {
     const timestamps = data?.timestamps ?? [];
     const rawHeatmap = data?.heatmapData ?? [];
 
@@ -866,7 +871,7 @@ export default function Home() {
       const inRangeTs = timestamps.filter(
         (ts) => ts.seconds >= startSec && ts.seconds < endSec
       );
-      const tsScore = inRangeTs.reduce(
+      const rawTsIntensity = inRangeTs.reduce(
         (sum, ts) => sum + Math.max(1, ts.count || 1),
         0
       );
@@ -874,9 +879,9 @@ export default function Home() {
       const matchedHeat = rawHeatmap.filter(
         (hm) => hm.minute * 60 >= startSec && hm.minute * 60 < endSec
       );
-      const chatScore =
+      const rawChatIntensity =
         matchedHeat.length > 0
-          ? Math.max(...matchedHeat.map((hm) => hm.count || 0)) / 10
+          ? Math.max(...matchedHeat.map((hm) => hm.count || 0))
           : 0;
 
       const bestTs =
@@ -896,8 +901,6 @@ export default function Home() {
         ? bestTs.time
         : formatSecondsToTimestamp(midSec);
 
-      const rawIntensity = tsScore + chatScore;
-
       return {
         index: idx,
         midSec,
@@ -906,40 +909,56 @@ export default function Home() {
         targetSeconds,
         targetLabel,
         tsCount: inRangeTs.length,
-        rawIntensity,
+        rawTsIntensity,
+        rawChatIntensity,
       };
     });
 
     const smoothed = rawScores.map((pt, i) => {
-      const prev = rawScores[Math.max(0, i - 1)].rawIntensity;
-      const curr = pt.rawIntensity;
-      const next = rawScores[Math.min(rawScores.length - 1, i + 1)].rawIntensity;
-      const smoothValue = prev * 0.2 + curr * 0.6 + next * 0.2;
-      return { ...pt, smoothValue };
+      const prev = rawScores[Math.max(0, i - 1)];
+      const next = rawScores[Math.min(rawScores.length - 1, i + 1)];
+      const smoothTs =
+        prev.rawTsIntensity * 0.2 + pt.rawTsIntensity * 0.6 + next.rawTsIntensity * 0.2;
+      const smoothChat =
+        prev.rawChatIntensity * 0.2 + pt.rawChatIntensity * 0.6 + next.rawChatIntensity * 0.2;
+      return { ...pt, smoothTs, smoothChat };
     });
 
-    const maxSmooth = Math.max(1, ...smoothed.map((p) => p.smoothValue));
-    const avgSmooth =
-      smoothed.reduce((acc, p) => acc + p.smoothValue, 0) /
-      Math.max(1, smoothed.length);
+    const maxTs = Math.max(1, ...smoothed.map((p) => p.smoothTs));
+    const maxChat = Math.max(1, ...smoothed.map((p) => p.smoothChat));
+    const avgTs =
+      smoothed.reduce((acc, p) => acc + p.smoothTs, 0) / Math.max(1, smoothed.length);
+    const avgChat =
+      smoothed.reduce((acc, p) => acc + p.smoothChat, 0) / Math.max(1, smoothed.length);
 
-    const highlightThreshold = Math.max(avgSmooth * 1.65, maxSmooth * 0.7);
+    const anyChat = rawHeatmap.some((h) => (h.count || 0) > 0);
+    const tsHighlightThreshold = Math.max(avgTs * 1.65, maxTs * 0.72);
+    const chatHighlightThreshold = Math.max(avgChat * 1.65, maxChat * 0.72);
 
     const points: WavePoint[] = smoothed.map((pt, i) => {
-      const xPercent =
-        pointCount <= 1 ? 0 : (i / (pointCount - 1)) * 100;
-      const normalized = Math.max(0.06, Math.min(1, pt.smoothValue / maxSmooth));
-      const isHighlight = pt.smoothValue > 0 && pt.smoothValue >= highlightThreshold;
+      const xPercent = pointCount <= 1 ? 0 : (i / (pointCount - 1)) * 100;
+      const tsNormalized =
+        pt.smoothTs <= 0 ? 0.05 : Math.max(0.06, Math.min(1, pt.smoothTs / maxTs));
+      const chatNormalized =
+        pt.smoothChat <= 0 ? 0.05 : Math.max(0.06, Math.min(1, pt.smoothChat / maxChat));
+
+      const isTsPeak = pt.smoothTs > 0 && pt.smoothTs >= tsHighlightThreshold;
+      const isChatPeak = anyChat && pt.smoothChat > 0 && pt.smoothChat >= chatHighlightThreshold;
 
       return {
         ...pt,
         xPercent,
-        normalized,
-        isHighlight,
+        tsNormalized,
+        chatNormalized,
+        isHighlight: isTsPeak || isChatPeak,
       };
     });
 
-    return { wavePoints: points, effectiveDurationSeconds: totalSec };
+    return {
+      wavePoints: points,
+      effectiveDurationSeconds: totalSec,
+      hasChatData: anyChat,
+    };
   }, [data?.timestamps, data?.duration, data?.heatmapData]);
 
   const hoveredWavePoint = useMemo(() => {
@@ -1134,11 +1153,11 @@ export default function Home() {
 
                 {data && wavePoints.length > 0 && (
                   <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 sm:p-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-2">
                       <h4 className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                         <span>📈 配信の盛り上がり推移</span>
                         <span className="text-[10px] font-normal text-slate-500">
-                          （特に盛り上がっている箇所だけ色変え）
+                          （特に盛り上がった区間だけ赤く表示）
                         </span>
                       </h4>
                       <span className="text-[10px] sm:text-[11px] text-slate-400 font-normal">
@@ -1146,7 +1165,49 @@ export default function Home() {
                       </span>
                     </div>
 
-                    <div className="min-h-[24px] mb-1.5 px-2.5 py-1 rounded bg-white border border-slate-200 text-[11px] flex items-center justify-between gap-2">
+                    {/* 2本の線の意味を説明する凡例＋表示切り替え */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-2.5 py-1.5 rounded bg-white border border-slate-200 text-[10px] sm:text-[11px]">
+                      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setShowTsLine((prev) => !prev)}
+                          className={`flex items-center gap-1.5 px-2 py-0.5 rounded border transition-opacity cursor-pointer ${
+                            showTsLine
+                              ? 'border-blue-200 bg-blue-50/70 text-slate-800 opacity-100'
+                              : 'border-slate-200 bg-slate-50 text-slate-400 opacity-50'
+                          }`}
+                          title="クリックでタイムスタンプ線の表示/非表示を切り替え"
+                        >
+                          <span className="w-3 h-[3px] rounded-full bg-blue-500 inline-block" />
+                          <span className="font-bold">青線：タイムスタンプ集中度</span>
+                          <span className="text-slate-500 hidden md:inline">（人の目による見どころ密度）</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setShowChatLine((prev) => !prev)}
+                          className={`flex items-center gap-1.5 px-2 py-0.5 rounded border transition-opacity cursor-pointer ${
+                            showChatLine
+                              ? 'border-emerald-200 bg-emerald-50/70 text-slate-800 opacity-100'
+                              : 'border-slate-200 bg-slate-50 text-slate-400 opacity-50'
+                          }`}
+                          title="クリックでライブチャット熱量線の表示/非表示を切り替え"
+                        >
+                          <span className="w-3 h-[3px] rounded-full bg-emerald-500 inline-block" />
+                          <span className="font-bold">緑線：ライブチャット熱量</span>
+                          <span className="text-slate-500 hidden md:inline">
+                            {hasChatData ? '（配信中のチャット勢い）' : '（データなし）'}
+                          </span>
+                        </button>
+                      </div>
+
+                      <span className="text-[10px] text-slate-400 hidden sm:inline">
+                        凡例クリックで線ON/OFF
+                      </span>
+                    </div>
+
+                    {/* カーソル／タップ時のタイムスタンプスタイル表示 */}
+                    <div className="min-h-[26px] mb-1.5 px-2.5 py-1 rounded bg-white border border-slate-200 text-[11px] flex items-center justify-between gap-2">
                       {hoveredWavePoint ? (
                         <>
                           <div className="flex items-center gap-2 min-w-0">
@@ -1162,9 +1223,15 @@ export default function Home() {
                               </span>
                             )}
                           </div>
-                          <span className="text-[10px] text-blue-600 font-bold shrink-0">
-                            クリックで再生 ↗
-                          </span>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-[10px] text-slate-500 hidden sm:inline">
+                              スタンプ{hoveredWavePoint.tsCount}件
+                              {hasChatData && ` / チャット熱量${Math.round(hoveredWavePoint.rawChatIntensity)}`}
+                            </span>
+                            <span className="text-[10px] text-blue-600 font-bold">
+                              クリックで再生 ↗
+                            </span>
+                          </div>
                         </>
                       ) : (
                         <span className="text-slate-400">
@@ -1179,37 +1246,10 @@ export default function Home() {
                         preserveAspectRatio="none"
                         className="w-full h-full block pointer-events-none"
                       >
-                        <path
-                          d={(() => {
-                            const coords = wavePoints.map((pt) => {
-                              const x = (pt.xPercent / 100) * 1000;
-                              const y = 96 - pt.normalized * 78;
-                              return { x, y };
-                            });
-                            const line = coords
-                              .map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
-                              .join(' ');
-                            return `${line} L 1000 100 L 0 100 Z`;
-                          })()}
-                          fill="rgba(59, 130, 246, 0.16)"
-                        />
-                        <path
-                          d={wavePoints
-                            .map((pt, idx) => {
-                              const x = (pt.xPercent / 100) * 1000;
-                              const y = 96 - pt.normalized * 78;
-                              return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
-                            })
-                            .join(' ')}
-                          fill="none"
-                          stroke="rgb(59, 130, 246)"
-                          strokeWidth="2"
-                        />
-
+                        {/* 特に盛り上がっているピーク区間の背景ハイライト */}
                         {wavePoints.map((pt, idx) => {
                           if (!pt.isHighlight) return null;
                           const cx = (pt.xPercent / 100) * 1000;
-                          const cy = 96 - pt.normalized * 78;
                           const prevPt = wavePoints[Math.max(0, idx - 1)];
                           const nextPt = wavePoints[Math.min(wavePoints.length - 1, idx + 1)];
                           const xStart = prevPt
@@ -1218,23 +1258,106 @@ export default function Home() {
                           const xEnd = nextPt
                             ? ((pt.xPercent + nextPt.xPercent) / 200) * 1000
                             : Math.min(1000, cx + 8);
+                          const topNorm = Math.max(
+                            showTsLine ? pt.tsNormalized : 0.06,
+                            showChatLine ? pt.chatNormalized : 0.06
+                          );
+                          const cy = 96 - topNorm * 78;
 
                           return (
-                            <g key={pt.index}>
-                              <rect
-                                x={xStart}
-                                y={cy}
-                                width={Math.max(4, xEnd - xStart)}
-                                height={100 - cy}
-                                fill="rgba(244, 63, 94, 0.24)"
-                              />
-                              <circle
-                                cx={cx}
-                                cy={cy}
-                                r="4.5"
-                                fill="rgb(225, 29, 72)"
-                              />
-                            </g>
+                            <rect
+                              key={`bg_${pt.index}`}
+                              x={xStart}
+                              y={cy}
+                              width={Math.max(4, xEnd - xStart)}
+                              height={100 - cy}
+                              fill="rgba(244, 63, 94, 0.16)"
+                            />
+                          );
+                        })}
+
+                        {/* 緑線：ライブチャット熱量 */}
+                        {showChatLine && (
+                          <>
+                            <path
+                              d={(() => {
+                                const coords = wavePoints.map((pt) => {
+                                  const x = (pt.xPercent / 100) * 1000;
+                                  const y = 96 - pt.chatNormalized * 78;
+                                  return { x, y };
+                                });
+                                const line = coords
+                                  .map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
+                                  .join(' ');
+                                return `${line} L 1000 100 L 0 100 Z`;
+                              })()}
+                              fill="rgba(16, 185, 129, 0.12)"
+                            />
+                            <path
+                              d={wavePoints
+                                .map((pt, idx) => {
+                                  const x = (pt.xPercent / 100) * 1000;
+                                  const y = 96 - pt.chatNormalized * 78;
+                                  return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+                                })
+                                .join(' ')}
+                              fill="none"
+                              stroke="rgb(16, 185, 129)"
+                              strokeWidth="2"
+                            />
+                          </>
+                        )}
+
+                        {/* 青線：タイムスタンプ集中度 */}
+                        {showTsLine && (
+                          <>
+                            <path
+                              d={(() => {
+                                const coords = wavePoints.map((pt) => {
+                                  const x = (pt.xPercent / 100) * 1000;
+                                  const y = 96 - pt.tsNormalized * 78;
+                                  return { x, y };
+                                });
+                                const line = coords
+                                  .map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
+                                  .join(' ');
+                                return `${line} L 1000 100 L 0 100 Z`;
+                              })()}
+                              fill="rgba(59, 130, 246, 0.14)"
+                            />
+                            <path
+                              d={wavePoints
+                                .map((pt, idx) => {
+                                  const x = (pt.xPercent / 100) * 1000;
+                                  const y = 96 - pt.tsNormalized * 78;
+                                  return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+                                })
+                                .join(' ')}
+                              fill="none"
+                              stroke="rgb(59, 130, 246)"
+                              strokeWidth="2.2"
+                            />
+                          </>
+                        )}
+
+                        {/* ピーク頂点の赤いマーカー */}
+                        {wavePoints.map((pt) => {
+                          if (!pt.isHighlight) return null;
+                          const cx = (pt.xPercent / 100) * 1000;
+                          const topNorm = Math.max(
+                            showTsLine ? pt.tsNormalized : 0.06,
+                            showChatLine ? pt.chatNormalized : 0.06
+                          );
+                          const cy = 96 - topNorm * 78;
+
+                          return (
+                            <circle
+                              key={`dot_${pt.index}`}
+                              cx={cx}
+                              cy={cy}
+                              r="4.2"
+                              fill="rgb(225, 29, 72)"
+                            />
                           );
                         })}
                       </svg>
