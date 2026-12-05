@@ -1695,8 +1695,6 @@ export default function ArchiveExplorer({
                       )}
 
                       <div className="relative flex-1 h-24 sm:h-28 bg-white border border-slate-200 rounded overflow-hidden select-none">
-                        <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-slate-100 pointer-events-none" />
-
                         <svg
                           viewBox="0 0 1000 100"
                           preserveAspectRatio="none"
