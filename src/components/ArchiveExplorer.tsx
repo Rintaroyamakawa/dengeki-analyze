@@ -475,6 +475,7 @@ export default function ArchiveExplorer({
   const [error, setError] = useState('');
   const [modalTarget, setModalTarget] = useState<ModalVideoTarget | null>(null);
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
+  const [modalBookmarkAnim, setModalBookmarkAnim] = useState(false);
   const [hoverPreview, setHoverPreview] = useState<HoverPreview | null>(null);
   const [showTsLine, setShowTsLine] = useState(true);
   const [showChatLine, setShowChatLine] = useState(true);
@@ -1016,13 +1017,16 @@ export default function ArchiveExplorer({
     }
   };
 
-  // 🎬 動画モーダルから現在再生秒数（または開始秒数）をマイ切り抜きポイントに保存・解除
+  // 🎬 動画モーダルから「開いているタイムスタンプ」の切り抜きお気に入りをオン・オフ切り替え
   const toggleModalBookmark = async () => {
     if (!modalTarget) return;
-    const sec = Math.max(0, Math.floor(displayPlayerSeconds));
-    const timeStr = formatSecondsToTimestamp(sec);
-    const clipId = `${modalTarget.videoId}_${sec}`;
+
+    const targetItem = modalTarget.item;
+    const clipId = `${modalTarget.videoId}_${targetItem.seconds}`;
     const exists = myBookmarks.some((b) => b.id === clipId);
+
+    setModalBookmarkAnim(true);
+    window.setTimeout(() => setModalBookmarkAnim(false), 320);
 
     if (exists) {
       const updated = myBookmarks.filter((b) => b.id !== clipId);
@@ -1035,20 +1039,17 @@ export default function ArchiveExplorer({
       }
     } else {
       const nowMs = Date.now();
-      const labelText =
-        sec === modalTarget.item.seconds
-          ? modalTarget.item.label
-          : `${modalTarget.item.label}（${timeStr}付近）`;
       const newBookmark: MyBookmark = {
         id: clipId,
         videoId: modalTarget.videoId,
         videoTitle: modalTarget.videoTitle,
-        time: timeStr,
-        seconds: sec,
-        label: labelText,
+        time: targetItem.time,
+        seconds: targetItem.seconds,
+        label: targetItem.label,
         createdAt: new Date(nowMs).toLocaleString('ja-JP'),
         createdAtMs: nowMs,
       };
+
       const updated = [newBookmark, ...myBookmarks];
       setMyBookmarks(updated);
       localStorage.setItem('my_clip_bookmarks', JSON.stringify(updated));
@@ -2375,35 +2376,37 @@ export default function ArchiveExplorer({
                 </button>
 
                 {(() => {
-                  const currentSec = Math.max(0, Math.floor(displayPlayerSeconds));
-                  const isCurrentBookmarked = myBookmarks.some(
-                    (b) => b.id === `${modalTarget.videoId}_${currentSec}`
-                  );
+                  const clipId = `${modalTarget.videoId}_${modalTarget.item.seconds}`;
+                  const isItemBookmarked = myBookmarks.some((b) => b.id === clipId);
                   return (
                     <button
                       type="button"
                       onClick={toggleModalBookmark}
                       title={
-                        isCurrentBookmarked
-                          ? 'この秒数の切り抜きポイントを解除'
-                          : 'この秒数をマイ切り抜きポイントに保存'
+                        isItemBookmarked
+                          ? `${modalTarget.item.time} の切り抜きポイントを解除（オフ）`
+                          : `${modalTarget.item.time} をマイ切り抜きポイントに保存（オン）`
                       }
-                      aria-label="マイ切り抜きポイントに保存"
-                      className={`px-2.5 py-1.5 rounded-lg border transition-all active:scale-95 cursor-pointer flex items-center gap-1 shrink-0 ${
-                        isCurrentBookmarked
-                          ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+                      aria-label="マイ切り抜きポイントのオン・オフ"
+                      className={`px-2.5 py-1.5 rounded-lg border transition-all duration-200 active:scale-90 cursor-pointer flex items-center gap-1 shrink-0 ${
+                        isItemBookmarked
+                          ? 'bg-amber-500/25 border-amber-400 text-amber-300 shadow-sm'
                           : 'bg-gray-800 hover:bg-gray-700 border-gray-700 text-gray-200'
                       }`}
                     >
                       <img
                         src="/lottie/nicosuko_bookmark_on_picture.png"
                         alt="切り抜きお気に入り"
-                        className={`w-4 h-4 object-contain select-none transition-opacity ${
-                          isCurrentBookmarked ? 'opacity-100 scale-110' : 'opacity-70'
+                        className={`w-4 h-4 object-contain select-none transition-transform duration-300 ${
+                          modalBookmarkAnim
+                            ? 'scale-125 rotate-[-8deg]'
+                            : isItemBookmarked
+                            ? 'scale-110 opacity-100'
+                            : 'scale-100 opacity-75'
                         }`}
                       />
                       <span className="font-bold text-[11px] hidden sm:inline">
-                        {isCurrentBookmarked ? '保存済' : '切り抜き'}
+                        {isItemBookmarked ? '保存済' : '切り抜き'}
                       </span>
                     </button>
                   );
