@@ -1250,11 +1250,7 @@ export default function ArchiveExplorer({
         idx === sortedItems.length - 1 ? 100 : (xCenterPercent + nextCenter) / 2;
 
       const tsNormalized =
-        maxCount === 1
-          ? 0.32
-          : count === 1
-          ? 0.22
-          : Math.max(0.38, Math.min(1, count / maxCount));
+        maxCount === 1 ? 0.36 : Math.max(0.26, Math.min(1, count / maxCount));
 
       const nearChatPts = points.filter((p) => Math.abs(p.midSec - safeSec) <= 120);
       const maxChatNearPerSec =
@@ -1570,12 +1566,12 @@ export default function ArchiveExplorer({
                           onClick={() => setShowChatLine((prev) => !prev)}
                           className={`flex items-center gap-1.5 px-2 py-0.5 rounded border transition-opacity cursor-pointer ${
                             showChatLine
-                              ? 'border-sky-200 bg-sky-50/70 text-slate-800 opacity-100'
+                              ? 'border-sky-200 bg-sky-50/60 text-slate-700 opacity-100'
                               : 'border-slate-200 bg-slate-50 text-slate-400 opacity-50'
                           }`}
                           title="クリックでライブチャット量線の表示/非表示を切り替え"
                         >
-                          <span className="w-3 h-[3px] rounded-full bg-[#0284C7] inline-block" />
+                          <span className="w-3 h-[2.5px] rounded-full bg-[#38BDF8] inline-block" />
                           <span className="font-bold">青線：ライブチャット量（毎分）</span>
                           <span className="text-slate-500 hidden md:inline">
                             {hasChatData ? '（チャット速度・個/sec.）' : '（データなし）'}
@@ -1639,62 +1635,7 @@ export default function ArchiveExplorer({
                           preserveAspectRatio="none"
                           className="w-full h-full block pointer-events-none"
                         >
-                          {/* 特に盛り上がった区間の淡い背景ハイライト */}
-                          {allTsBars.map((bar) => {
-                            if (!bar.isHighlight) return null;
-                            const cx = (bar.xCenterPercent / 100) * 1000;
-                            const topNorm = Math.max(
-                              showTsLine ? bar.tsNormalized : 0.06,
-                              showChatLine ? bar.chatNormalizedNear : 0.06
-                            );
-                            const cy = 96 - topNorm * 78;
-
-                            return (
-                              <rect
-                                key={`bg_${bar.index}`}
-                                x={Math.max(0, cx - 5)}
-                                y={cy}
-                                width={10}
-                                height={100 - cy}
-                                fill="rgba(255, 0, 0, 0.08)"
-                              />
-                            );
-                          })}
-
-                          {/* YouTubeレッド：すべてのタイムスタンプ（棒グラフ・1件設定は淡め・2件以上重複は高く濃く表示） */}
-                          {showTsLine &&
-                            allTsBars.map((bar) => {
-                              const barHeight = Math.max(6, bar.tsNormalized * 78);
-                              const barW = allTsBars.length > 180 ? 3.5 : 5;
-                              const centerX = (bar.xCenterPercent / 100) * 1000;
-                              const xPos = Math.max(
-                                0,
-                                Math.min(1000 - barW, centerX - barW / 2)
-                              );
-                              const yPos = 96 - barHeight;
-                              const isHovered = hoverPreview?.barIndex === bar.index;
-                              const isMulti = bar.overlapCount >= 2;
-
-                              return (
-                                <rect
-                                  key={`bar_${bar.index}`}
-                                  x={xPos}
-                                  y={yPos}
-                                  width={barW}
-                                  height={barHeight}
-                                  rx="1"
-                                  fill={
-                                    isHovered
-                                      ? '#FF0000'
-                                      : isMulti
-                                      ? 'rgba(220, 38, 38, 0.88)'
-                                      : 'rgba(239, 68, 68, 0.45)'
-                                  }
-                                />
-                              );
-                            })}
-
-                          {/* ホライゾンブルー：毎分のライブチャット量（波形） */}
+                          {/* 明るいホライゾンブルー：毎分のライブチャット量（棒グラフの裏に引く波形） */}
                           {showChatLine && wavePoints.length > 0 && (
                             <>
                               <path
@@ -1709,7 +1650,7 @@ export default function ArchiveExplorer({
                                     .join(' ');
                                   return `${line} L 1000 100 L 0 100 Z`;
                                 })()}
-                                fill="rgba(2, 132, 199, 0.14)"
+                                fill="rgba(56, 189, 248, 0.10)"
                               />
                               <path
                                 d={wavePoints
@@ -1720,17 +1661,83 @@ export default function ArchiveExplorer({
                                   })
                                   .join(' ')}
                                 fill="none"
-                                stroke="rgb(2, 132, 199)"
-                                strokeWidth="2"
+                                stroke="rgb(56, 189, 248)"
+                                strokeWidth="1.5"
                               />
                             </>
                           )}
+
+                          {/* 特に盛り上がった区間の淡い背景ハイライト（棒の幅に合わせて描画） */}
+                          {allTsBars.map((bar) => {
+                            if (!bar.isHighlight) return null;
+                            const barW = allTsBars.length > 180 ? 3.5 : 5;
+                            const centerX = (bar.xCenterPercent / 100) * 1000;
+                            const xPos = Math.max(
+                              0,
+                              Math.min(1000 - barW, centerX - barW / 2)
+                            );
+                            const topNorm = Math.max(
+                              showTsLine ? bar.tsNormalized : 0.06,
+                              showChatLine ? bar.chatNormalizedNear : 0.06
+                            );
+                            const cy = 96 - topNorm * 78;
+
+                            return (
+                              <rect
+                                key={`bg_${bar.index}`}
+                                x={xPos}
+                                y={cy}
+                                width={barW}
+                                height={100 - cy}
+                                fill="rgba(255, 0, 0, 0.08)"
+                              />
+                            );
+                          })}
+
+                          {/* YouTubeレッド：すべてのタイムスタンプ（1件設定も色を薄くせずしっかり表示） */}
+                          {showTsLine &&
+                            allTsBars.map((bar) => {
+                              const barHeight = Math.max(6, bar.tsNormalized * 78);
+                              const barW = allTsBars.length > 180 ? 3.5 : 5;
+                              const centerX = (bar.xCenterPercent / 100) * 1000;
+                              const xPos = Math.max(
+                                0,
+                                Math.min(1000 - barW, centerX - barW / 2)
+                              );
+                              const yPos = 96 - barHeight;
+                              const isHovered = hoverPreview?.barIndex === bar.index;
+
+                              return (
+                                <g key={`bar_group_${bar.index}`}>
+                                  {isHovered && (
+                                    <rect
+                                      x={xPos}
+                                      y={0}
+                                      width={barW}
+                                      height={100}
+                                      fill="rgba(255, 0, 0, 0.16)"
+                                    />
+                                  )}
+                                  <rect
+                                    x={xPos}
+                                    y={yPos}
+                                    width={barW}
+                                    height={barHeight}
+                                    rx="1"
+                                    fill={
+                                      isHovered
+                                        ? '#FF0000'
+                                        : 'rgba(220, 38, 38, 0.88)'
+                                    }
+                                  />
+                                </g>
+                              );
+                            })}
                         </svg>
 
-                        {/* クリック＆ホバー判定領域（全タイムスタンプに1対1対応） */}
+                        {/* クリック＆ホバー判定領域（背景色はつけず、赤棒の帯に合わせて表示） */}
                         <div className="absolute inset-0">
                           {interactiveBars.map((bar) => {
-                            const isHovered = hoverPreview?.barIndex === bar.index;
                             const widthPct = Math.max(0.25, bar.hitEndPercent - bar.hitStartPercent);
                             return (
                               <button
@@ -1784,9 +1791,7 @@ export default function ArchiveExplorer({
                                   setIsVideoLoaded(false);
                                 }}
                                 aria-label={`${bar.displayTime} ${bar.targetLabel} を再生`}
-                                className={`absolute top-0 h-full cursor-pointer transition-colors focus:outline-none ${
-                                  isHovered ? 'bg-red-400/15' : 'hover:bg-red-400/10'
-                                }`}
+                                className="absolute top-0 h-full cursor-pointer focus:outline-none bg-transparent"
                               />
                             );
                           })}
@@ -1794,7 +1799,7 @@ export default function ArchiveExplorer({
                       </div>
 
                       {showChatLine && hasChatData && (
-                        <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-[#0284C7]/85 py-0.5 select-none shrink-0 text-left w-12 sm:w-14">
+                        <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-[#0EA5E9]/75 py-0.5 select-none shrink-0 text-left w-12 sm:w-14">
                           <span>{maxChatPerSec.toFixed(1)}/s</span>
                           <span>{(maxChatPerSec / 2).toFixed(1)}/s</span>
                           <span>0個/s</span>
