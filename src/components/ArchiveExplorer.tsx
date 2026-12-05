@@ -975,6 +975,7 @@ export default function ArchiveExplorer({
 
   const handleLogout = async () => {
     if (!auth) return;
+    if (!window.confirm('ログアウトしますか？（クラウド同期が停止します）')) return;
     await signOut(auth);
   };
 
