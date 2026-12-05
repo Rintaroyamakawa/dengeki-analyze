@@ -1016,6 +1016,51 @@ export default function ArchiveExplorer({
     }
   };
 
+  // 🎬 動画モーダルから現在再生秒数（または開始秒数）をマイ切り抜きポイントに保存・解除
+  const toggleModalBookmark = async () => {
+    if (!modalTarget) return;
+    const sec = Math.max(0, Math.floor(displayPlayerSeconds));
+    const timeStr = formatSecondsToTimestamp(sec);
+    const clipId = `${modalTarget.videoId}_${sec}`;
+    const exists = myBookmarks.some((b) => b.id === clipId);
+
+    if (exists) {
+      const updated = myBookmarks.filter((b) => b.id !== clipId);
+      setMyBookmarks(updated);
+      setSelectedBookmarkIds((prev) => prev.filter((id) => id !== clipId));
+      localStorage.setItem('my_clip_bookmarks', JSON.stringify(updated));
+
+      if (currentUser && db) {
+        await deleteDoc(doc(db, 'users', currentUser.uid, 'bookmarks', clipId)).catch(console.error);
+      }
+    } else {
+      const nowMs = Date.now();
+      const labelText =
+        sec === modalTarget.item.seconds
+          ? modalTarget.item.label
+          : `${modalTarget.item.label}（${timeStr}付近）`;
+      const newBookmark: MyBookmark = {
+        id: clipId,
+        videoId: modalTarget.videoId,
+        videoTitle: modalTarget.videoTitle,
+        time: timeStr,
+        seconds: sec,
+        label: labelText,
+        createdAt: new Date(nowMs).toLocaleString('ja-JP'),
+        createdAtMs: nowMs,
+      };
+      const updated = [newBookmark, ...myBookmarks];
+      setMyBookmarks(updated);
+      localStorage.setItem('my_clip_bookmarks', JSON.stringify(updated));
+
+      if (currentUser && db) {
+        await setDoc(doc(db, 'users', currentUser.uid, 'bookmarks', clipId), newBookmark).catch(
+          console.error
+        );
+      }
+    }
+  };
+
   const removeBookmark = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (dismissingBookmarkIds.includes(id)) return;
@@ -2296,8 +2341,8 @@ export default function ArchiveExplorer({
               />
             </div>
 
-            {/* ⏮ 初めに巻き戻し & -5秒 / +5秒 コントロールバー */}
-            <div className="bg-gray-900 text-white px-3 sm:px-4 py-2.5 border-t border-gray-800 flex items-center justify-between gap-2 text-xs">
+            {/* ⏮ 初めに巻き戻し & -5秒 / +5秒 & 切り抜きお気に入りボタン */}
+            <div className="bg-gray-900 text-white px-3 sm:px-4 py-2.5 border-t border-gray-800 flex flex-wrap items-center justify-between gap-2 text-xs">
               <button
                 type="button"
                 onClick={handleRewindToTimestampStart}
@@ -2328,6 +2373,41 @@ export default function ArchiveExplorer({
                 >
                   +5秒 ⏩
                 </button>
+
+                {(() => {
+                  const currentSec = Math.max(0, Math.floor(displayPlayerSeconds));
+                  const isCurrentBookmarked = myBookmarks.some(
+                    (b) => b.id === `${modalTarget.videoId}_${currentSec}`
+                  );
+                  return (
+                    <button
+                      type="button"
+                      onClick={toggleModalBookmark}
+                      title={
+                        isCurrentBookmarked
+                          ? 'この秒数の切り抜きポイントを解除'
+                          : 'この秒数をマイ切り抜きポイントに保存'
+                      }
+                      aria-label="マイ切り抜きポイントに保存"
+                      className={`px-2.5 py-1.5 rounded-lg border transition-all active:scale-95 cursor-pointer flex items-center gap-1 shrink-0 ${
+                        isCurrentBookmarked
+                          ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+                          : 'bg-gray-800 hover:bg-gray-700 border-gray-700 text-gray-200'
+                      }`}
+                    >
+                      <img
+                        src="/lottie/nicosuko_bookmark_on_picture.png"
+                        alt="切り抜きお気に入り"
+                        className={`w-4 h-4 object-contain select-none transition-opacity ${
+                          isCurrentBookmarked ? 'opacity-100 scale-110' : 'opacity-70'
+                        }`}
+                      />
+                      <span className="font-bold text-[11px] hidden sm:inline">
+                        {isCurrentBookmarked ? '保存済' : '切り抜き'}
+                      </span>
+                    </button>
+                  );
+                })()}
               </div>
             </div>
           </div>
