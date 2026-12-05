@@ -164,6 +164,7 @@ export default function AdminPage() {
   const [channelInput, setChannelInput] = useState(DEFAULT_CHANNEL_ID);
   const [uncollectedVideos, setUncollectedVideos] = useState<SyncedVideo[]>([]);
   const [showUncollectedList, setShowUncollectedList] = useState(false);
+  const [showSavedArchives, setShowSavedArchives] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isCollecting, setIsCollecting] = useState(false);
   // 🔀 GitHub手動更新用ステート
@@ -939,62 +940,75 @@ export default function AdminPage() {
         </section>
 
         {/* 4. ローカル保存済みデータ一覧 */}
-        <section className="space-y-3">
-          <div>
-            <h2 className="text-base font-extrabold text-gray-900">
-              ローカル保存済みデータ一覧（{archives.length}件）
-            </h2>
-            <p className="text-xs text-gray-500">
-              dataフォルダに実ファイルとして保存されているデータです。プルダウンから表示項目（カテゴリ）を個別に変更できます。
-            </p>
+        <section className="bg-gray-50 border border-gray-200 rounded-xl p-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="space-y-1">
+              <h2 className="text-base font-extrabold text-gray-900">
+                ローカル保存済みデータ一覧（{archives.length}件）
+              </h2>
+              <p className="text-xs text-gray-500">
+                dataフォルダに実ファイルとして保存されているデータです。プルダウンから表示項目（カテゴリ）を個別に変更できます。
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowSavedArchives((prev) => !prev)}
+              className="text-xs font-bold bg-white hover:bg-gray-100 text-gray-800 border border-gray-300 px-3.5 py-2 rounded-lg transition-colors cursor-pointer shrink-0 self-start sm:self-center"
+            >
+              {showSavedArchives ? '▲ 一覧を閉じる' : `▼ 一覧を開く（${archives.length}件）`}
+            </button>
           </div>
 
-          {loading ? (
-            <div className="text-center py-8 text-gray-400 text-sm">読み込み中...</div>
-          ) : (
-            <div className="border border-gray-200 rounded-xl overflow-hidden divide-y">
-              {archives.map((item) => (
-                <div
-                  key={item.videoId}
-                  className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white hover:bg-gray-50 transition-colors"
-                >
-                  <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <img
-                      src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`}
-                      alt={item.title}
-                      className="w-24 aspect-video object-cover rounded shrink-0 bg-gray-900"
-                    />
-                    <div className="space-y-1 min-w-0">
-                      <h3 className="text-xs font-bold text-gray-800 line-clamp-2">
-                        {item.title}
-                      </h3>
-                      <div className="flex items-center gap-3 text-[10px] text-gray-400 font-mono">
-                        <span>ID: {item.videoId}</span>
-                        {item.updatedAt && (
-                          <span>更新: {new Date(item.updatedAt).toLocaleString('ja-JP')}</span>
-                        )}
+          {showSavedArchives && (
+            <>
+              {loading ? (
+                <div className="text-center py-8 text-gray-400 text-sm">読み込み中...</div>
+              ) : (
+                <div className="border border-gray-200 rounded-xl overflow-hidden divide-y">
+                  {archives.map((item) => (
+                    <div
+                      key={item.videoId}
+                      className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white hover:bg-gray-50 transition-colors"
+                    >
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <img
+                          src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`}
+                          alt={item.title}
+                          className="w-24 aspect-video object-cover rounded shrink-0 bg-gray-900"
+                        />
+                        <div className="space-y-1 min-w-0">
+                          <h3 className="text-xs font-bold text-gray-800 line-clamp-2">
+                            {item.title}
+                          </h3>
+                          <div className="flex items-center gap-3 text-[10px] text-gray-400 font-mono">
+                            <span>ID: {item.videoId}</span>
+                            {item.updatedAt && (
+                              <span>更新: {new Date(item.updatedAt).toLocaleString('ja-JP')}</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-xs text-gray-500 font-bold">項目:</span>
+                        <select
+                          value={item.category || ''}
+                          onChange={(e) => handleCategoryChange(item.videoId, e.target.value)}
+                          className="border border-gray-300 bg-white px-3 py-1.5 rounded-lg text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                          <option value="">（自動判定に任せる）</option>
+                          {categories.map((cat) => (
+                            <option key={cat} value={cat}>
+                              {cat}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs text-gray-500 font-bold">項目:</span>
-                    <select
-                      value={item.category || ''}
-                      onChange={(e) => handleCategoryChange(item.videoId, e.target.value)}
-                      className="border border-gray-300 bg-white px-3 py-1.5 rounded-lg text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="">（自動判定に任せる）</option>
-                      {categories.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           )}
         </section>
 
