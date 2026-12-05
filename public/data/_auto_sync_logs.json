@@ -1,0 +1,41 @@
+[
+  {
+    "trigger": "scheduled_5m",
+    "videoId": "_G9Yo4b8o6M",
+    "title": "【スーパーマリオ64】完全初見でマリオやってみる⚡#05【電撃ニコ / ぽけぶい】",
+    "phase": "fast_5m",
+    "outcome": "updated",
+    "message": "終了10分後の初回収集を実行（TS 84件）。次は5分後に確認します。",
+    "timestampCountBefore": 0,
+    "timestampCountAfter": 84,
+    "id": "1796479168537_smwcj0",
+    "executedAt": "2026-12-05T13:59:28.537Z",
+    "executedAtJst": "2026/12/05 22:59:28"
+  },
+  {
+    "trigger": "scheduled_5m",
+    "videoId": "_t6T_oZABn4",
+    "title": "【スーパーマリオサンシャイン】完全初見でやってみる⚡青コイン探し！ #10 【電撃ニコ / ぽけぶい】【3Dコレクション】",
+    "phase": "fast_5m",
+    "outcome": "updated",
+    "message": "終了10分後の初回収集を実行（TS 102件）。次は5分後に確認します。",
+    "timestampCountBefore": 0,
+    "timestampCountAfter": 102,
+    "id": "1796479168537_5smlzr",
+    "executedAt": "2026-12-05T13:59:28.537Z",
+    "executedAtJst": "2026/12/05 22:59:28"
+  },
+  {
+    "trigger": "scheduled_5m",
+    "videoId": "_5iW_lpbm-Y",
+    "title": "【ポケモンホワイト/ BW】#19   ポケモン初心者による完全初見プレイ！チャンピオンアデクさんにリベンジ！！【電撃ニコ / ぽけぶい】",
+    "phase": "fast_5m",
+    "outcome": "updated",
+    "message": "終了10分後の初回収集を実行（TS 86件）。次は5分後に確認します。",
+    "timestampCountBefore": 0,
+    "timestampCountAfter": 86,
+    "id": "1796479168537_n1i7xn",
+    "executedAt": "2026-12-05T13:59:28.537Z",
+    "executedAtJst": "2026/12/05 22:59:28"
+  }
+]
