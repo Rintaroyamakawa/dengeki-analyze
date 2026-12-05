@@ -1117,7 +1117,7 @@ export default function ArchiveExplorer({
     return result;
   }, [archives, selectedCategory, sortOrder, getCategory]);
 
-  // 📈 青：全タイムスタンプ（棒グラフ・設定人数に応じた高さ）／ 緑：毎分（60秒ごと）のライブチャット量（個/sec.）
+  // 📈 YouTubeレッド：全タイムスタンプ（棒グラフ・設定人数に応じた高さ）／ ホライゾンブルー：毎分（60秒ごと）のライブチャット量（個/sec.）
   const {
     wavePoints,
     allTsBars,
@@ -1154,7 +1154,7 @@ export default function ArchiveExplorer({
       chatByMinute.set(m, (chatByMinute.get(m) ?? 0) + Math.max(0, hm.count || 0));
     });
 
-    // 1) 緑線：ライブチャットは「1分（60秒）」単位を基本に細かく刻む（最大300点）
+    // 1) ホライゾンブルー線：ライブチャットは「1分（60秒）」単位を基本に細かく刻む（最大300点）
     const totalMinutes = Math.max(1, Math.ceil(totalSec / 60));
     const minuteStep = anyChat
       ? Math.max(1, Math.ceil(totalMinutes / 300))
@@ -1221,7 +1221,7 @@ export default function ArchiveExplorer({
       };
     });
 
-    // 2) 青棒：全タイムスタンプ（1件設定〜複数人重複まですべて）を1対1でマッピング
+    // 2) YouTubeレッド棒：全タイムスタンプ（1件設定〜複数人重複まですべて）を1対1でマッピング
     const sortedItems = [...timestamps].sort((a, b) => a.seconds - b.seconds);
     const maxCount = Math.max(1, ...sortedItems.map((t) => Math.max(1, t.count || 1)));
     const multiItems = sortedItems.filter((t) => (t.count || 1) >= 2);
@@ -1249,7 +1249,6 @@ export default function ArchiveExplorer({
       const hitEndPercent =
         idx === sortedItems.length - 1 ? 100 : (xCenterPercent + nextCenter) / 2;
 
-      // 1件設定もはっきり見える最低高さを確保しつつ、2件以上重複は設定人数に比例して高く伸ばす
       const tsNormalized =
         maxCount === 1
           ? 0.32
@@ -1257,7 +1256,6 @@ export default function ArchiveExplorer({
           ? 0.22
           : Math.max(0.38, Math.min(1, count / maxCount));
 
-      // 前後2分以内の最大チャット速度
       const nearChatPts = points.filter((p) => Math.abs(p.midSec - safeSec) <= 120);
       const maxChatNearPerSec =
         nearChatPts.length > 0 ? Math.max(...nearChatPts.map((p) => p.smoothChat)) : 0;
@@ -1286,7 +1284,6 @@ export default function ArchiveExplorer({
       };
     });
 
-    // タイムスタンプが0件の配信向けフォールバック判定ゾーン
     const fallbackZones: AllTsBar[] =
       builtAllBars.length > 0
         ? []
@@ -1558,13 +1555,13 @@ export default function ArchiveExplorer({
                           onClick={() => setShowTsLine((prev) => !prev)}
                           className={`flex items-center gap-1.5 px-2 py-0.5 rounded border transition-opacity cursor-pointer ${
                             showTsLine
-                              ? 'border-blue-200 bg-blue-50/70 text-slate-800 opacity-100'
+                              ? 'border-red-200 bg-red-50/70 text-slate-800 opacity-100'
                               : 'border-slate-200 bg-slate-50 text-slate-400 opacity-50'
                           }`}
                           title="クリックでタイムスタンプ棒グラフの表示/非表示を切り替え"
                         >
-                          <span className="w-2.5 h-3 rounded-[2px] bg-blue-500 inline-block" />
-                          <span className="font-bold">青棒：全タイムスタンプ</span>
+                          <span className="w-2.5 h-3 rounded-[2px] bg-[#FF0000] inline-block" />
+                          <span className="font-bold">赤棒：全タイムスタンプ</span>
                           <span className="text-slate-500 hidden md:inline">（高いほど複数人設定）</span>
                         </button>
 
@@ -1573,13 +1570,13 @@ export default function ArchiveExplorer({
                           onClick={() => setShowChatLine((prev) => !prev)}
                           className={`flex items-center gap-1.5 px-2 py-0.5 rounded border transition-opacity cursor-pointer ${
                             showChatLine
-                              ? 'border-emerald-200 bg-emerald-50/70 text-slate-800 opacity-100'
+                              ? 'border-sky-200 bg-sky-50/70 text-slate-800 opacity-100'
                               : 'border-slate-200 bg-slate-50 text-slate-400 opacity-50'
                           }`}
                           title="クリックでライブチャット量線の表示/非表示を切り替え"
                         >
-                          <span className="w-3 h-[3px] rounded-full bg-emerald-500 inline-block" />
-                          <span className="font-bold">緑線：ライブチャット量（毎分）</span>
+                          <span className="w-3 h-[3px] rounded-full bg-[#0284C7] inline-block" />
+                          <span className="font-bold">青線：ライブチャット量（毎分）</span>
                           <span className="text-slate-500 hidden md:inline">
                             {hasChatData ? '（チャット速度・個/sec.）' : '（データなし）'}
                           </span>
@@ -1595,7 +1592,7 @@ export default function ArchiveExplorer({
                       {hoverPreview ? (
                         <>
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="font-mono font-bold text-blue-600 shrink-0">
+                            <span className="font-mono font-bold text-[#DC2626] shrink-0">
                               {hoverPreview.displayTime}
                             </span>
                             <span className="font-bold text-slate-800 truncate">
@@ -1613,7 +1610,7 @@ export default function ArchiveExplorer({
                                 チャット {hoverPreview.maxChatNearPerSec.toFixed(1)}個/sec.
                               </span>
                             )}
-                            <span className="text-[10px] text-blue-600 font-bold">
+                            <span className="text-[10px] text-[#DC2626] font-bold">
                               クリックで再生 ↗
                             </span>
                           </div>
@@ -1627,7 +1624,7 @@ export default function ArchiveExplorer({
 
                     <div className="flex items-stretch gap-1.5">
                       {showTsLine && allTsBars.length > 0 && (
-                        <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-blue-600/80 py-0.5 select-none shrink-0 text-right w-8 sm:w-9">
+                        <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-[#DC2626]/80 py-0.5 select-none shrink-0 text-right w-8 sm:w-9">
                           <span>{maxOverlapCount}人</span>
                           <span>{maxOverlapCount > 1 ? Math.max(1, Math.round(maxOverlapCount / 2)) : 1}人</span>
                           <span>0</span>
@@ -1659,12 +1656,12 @@ export default function ArchiveExplorer({
                                 y={cy}
                                 width={10}
                                 height={100 - cy}
-                                fill="rgba(244, 63, 94, 0.14)"
+                                fill="rgba(255, 0, 0, 0.08)"
                               />
                             );
                           })}
 
-                          {/* 青：すべてのタイムスタンプ（棒グラフ・1件設定は淡め・2件以上重複は高く濃く表示） */}
+                          {/* YouTubeレッド：すべてのタイムスタンプ（棒グラフ・1件設定は淡め・2件以上重複は高く濃く表示） */}
                           {showTsLine &&
                             allTsBars.map((bar) => {
                               const barHeight = Math.max(6, bar.tsNormalized * 78);
@@ -1688,16 +1685,16 @@ export default function ArchiveExplorer({
                                   rx="1"
                                   fill={
                                     isHovered
-                                      ? 'rgba(37, 99, 235, 0.98)'
+                                      ? '#FF0000'
                                       : isMulti
-                                      ? 'rgba(37, 99, 235, 0.85)'
-                                      : 'rgba(59, 130, 246, 0.45)'
+                                      ? 'rgba(220, 38, 38, 0.88)'
+                                      : 'rgba(239, 68, 68, 0.45)'
                                   }
                                 />
                               );
                             })}
 
-                          {/* 緑：毎分のライブチャット量（波形） */}
+                          {/* ホライゾンブルー：毎分のライブチャット量（波形） */}
                           {showChatLine && wavePoints.length > 0 && (
                             <>
                               <path
@@ -1712,7 +1709,7 @@ export default function ArchiveExplorer({
                                     .join(' ');
                                   return `${line} L 1000 100 L 0 100 Z`;
                                 })()}
-                                fill="rgba(16, 185, 129, 0.12)"
+                                fill="rgba(2, 132, 199, 0.14)"
                               />
                               <path
                                 d={wavePoints
@@ -1723,7 +1720,7 @@ export default function ArchiveExplorer({
                                   })
                                   .join(' ')}
                                 fill="none"
-                                stroke="rgb(16, 185, 129)"
+                                stroke="rgb(2, 132, 199)"
                                 strokeWidth="2"
                               />
                             </>
@@ -1788,7 +1785,7 @@ export default function ArchiveExplorer({
                                 }}
                                 aria-label={`${bar.displayTime} ${bar.targetLabel} を再生`}
                                 className={`absolute top-0 h-full cursor-pointer transition-colors focus:outline-none ${
-                                  isHovered ? 'bg-blue-400/15' : 'hover:bg-blue-400/10'
+                                  isHovered ? 'bg-red-400/15' : 'hover:bg-red-400/10'
                                 }`}
                               />
                             );
@@ -1797,7 +1794,7 @@ export default function ArchiveExplorer({
                       </div>
 
                       {showChatLine && hasChatData && (
-                        <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-emerald-600/80 py-0.5 select-none shrink-0 text-left w-12 sm:w-14">
+                        <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-[#0284C7]/85 py-0.5 select-none shrink-0 text-left w-12 sm:w-14">
                           <span>{maxChatPerSec.toFixed(1)}/s</span>
                           <span>{(maxChatPerSec / 2).toFixed(1)}/s</span>
                           <span>0個/s</span>
