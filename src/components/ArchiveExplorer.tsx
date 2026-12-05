@@ -42,6 +42,16 @@ type HeatmapItem = {
   targetLabel?: string;
 };
 
+type TsBarBucket = {
+  index: number;
+  startSec: number;
+  endSec: number;
+  xCenterPercent: number;
+  widthPercent: number;
+  rawTsOverlapCount: number;
+  tsNormalized: number;
+};
+
 type WavePoint = {
   index: number;
   midSec: number;
@@ -1091,9 +1101,10 @@ export default function ArchiveExplorer({
     return result;
   }, [archives, selectedCategory, sortOrder, getCategory]);
 
-  // 📈 青：純粋なタイムスタンプ重複個数（棒グラフ）／ 緑：ライブチャット量・速度（毎分 60秒刻み・個/sec.）
+  // 📈 青：約10分（600秒）ごとのタイムスタンプ重複個数（棒グラフ）／ 緑：毎分（60秒ごと）のライブチャット量（個/sec.）
   const {
     wavePoints,
+    tsBarBuckets,
     effectiveDurationSeconds,
     hasChatData,
     maxTsOverlapCount,
@@ -1119,7 +1130,53 @@ export default function ArchiveExplorer({
 
     const anyChat = rawHeatmap.some((h) => (h.count || 0) > 0);
 
-    // ライブチャットがある場合は「1分（60秒）」単位を基本に細かく刻む（最大300点）
+    // 1) 青棒：これまで通り約10分（600秒）ごとの区間で集計
+    const tsSpanSec = 600;
+    const tsBucketCount = Math.max(1, Math.ceil(totalSec / tsSpanSec));
+    const rawTsBuckets = Array.from({ length: tsBucketCount }, (_, idx) => {
+      const startSec = idx * tsSpanSec;
+      const endSec = Math.min(totalSec, (idx + 1) * tsSpanSec);
+      const inRangeTs = timestamps.filter(
+        (ts) => ts.seconds >= startSec && ts.seconds < endSec
+      );
+      const rawTsOverlapCount = inRangeTs.reduce(
+        (sum, ts) => sum + Math.max(1, ts.count || 1),
+        0
+      );
+      return {
+        index: idx,
+        startSec,
+        endSec,
+        rawTsOverlapCount,
+      };
+    });
+
+    const maxTsOverlap = Math.max(1, ...rawTsBuckets.map((b) => b.rawTsOverlapCount));
+    const avgTsOverlap =
+      rawTsBuckets.reduce((acc, b) => acc + b.rawTsOverlapCount, 0) /
+      Math.max(1, rawTsBuckets.length);
+    const tsHighlightThreshold = Math.max(avgTsOverlap * 1.65, maxTsOverlap * 0.72);
+
+    const builtTsBuckets: TsBarBucket[] = rawTsBuckets.map((b) => {
+      const startPct = Math.min(100, Math.max(0, (b.startSec / totalSec) * 100));
+      const endPct = Math.min(100, Math.max(0, (b.endSec / totalSec) * 100));
+      const spanPct = Math.max(0.4, endPct - startPct);
+      const widthPercent = Math.max(0.3, spanPct * 0.68);
+      const xCenterPercent = startPct + spanPct / 2;
+      const tsNormalized =
+        b.rawTsOverlapCount <= 0
+          ? 0
+          : Math.max(0.08, Math.min(1, b.rawTsOverlapCount / maxTsOverlap));
+
+      return {
+        ...b,
+        xCenterPercent,
+        widthPercent,
+        tsNormalized,
+      };
+    });
+
+    // 2) 緑線：ライブチャットは「1分（60秒）」単位を基本に細かく刻む（最大300点）
     const totalMinutes = Math.max(1, Math.ceil(totalSec / 60));
     const minuteStep = anyChat
       ? Math.max(1, Math.ceil(totalMinutes / 300))
@@ -1139,14 +1196,6 @@ export default function ArchiveExplorer({
       const midSec = Math.min(totalSec, startSec + Math.floor(stepSec / 2));
       const timeLabel = formatSecondsToTimestamp(startSec);
 
-      const inRangeTs = timestamps.filter(
-        (ts) => ts.seconds >= startSec && ts.seconds < endSec
-      );
-      const rawTsOverlapCount = inRangeTs.reduce(
-        (sum, ts) => sum + Math.max(1, ts.count || 1),
-        0
-      );
-
       const startMin = Math.floor(startSec / 60);
       const endMinExclusive = Math.max(startMin + 1, Math.ceil(endSec / 60));
       let rawChatCount = 0;
@@ -1156,8 +1205,20 @@ export default function ArchiveExplorer({
       const coveredSeconds = Math.max(60, (endMinExclusive - startMin) * 60);
       const rawChatPerSec = rawChatCount / coveredSeconds;
 
+      // ホバー時に参照する10分枠のタイムスタンプ重複情報
+      const bucketIdx = Math.min(
+        builtTsBuckets.length - 1,
+        Math.max(0, Math.floor(startSec / tsSpanSec))
+      );
+      const matchedBucket = builtTsBuckets[bucketIdx];
+      const bucketTsList = timestamps.filter(
+        (ts) =>
+          ts.seconds >= (matchedBucket?.startSec ?? 0) &&
+          ts.seconds < (matchedBucket?.endSec ?? totalSec)
+      );
+
       const bestTs =
-        [...inRangeTs].sort((a, b) => (b.count || 1) - (a.count || 1))[0] ??
+        [...bucketTsList].sort((a, b) => (b.count || 1) - (a.count || 1))[0] ??
         timestamps.reduce<TimestampItem | null>((closest, cur) => {
           if (!closest) return cur;
           return Math.abs(cur.seconds - startSec) < Math.abs(closest.seconds - startSec)
@@ -1178,8 +1239,10 @@ export default function ArchiveExplorer({
         displayTime,
         targetSeconds,
         targetLabel,
-        tsCount: inRangeTs.length,
-        rawTsOverlapCount,
+        tsCount: bucketTsList.length,
+        rawTsOverlapCount: matchedBucket?.rawTsOverlapCount ?? 0,
+        tsNormalized: matchedBucket?.tsNormalized ?? 0,
+        isTsPeak: (matchedBucket?.rawTsOverlapCount ?? 0) >= tsHighlightThreshold,
         rawChatIntensity: rawChatCount,
         rawChatPerSec,
       };
@@ -1193,43 +1256,30 @@ export default function ArchiveExplorer({
       return { ...pt, smoothChat: smoothChatPerSec };
     });
 
-    const maxTsOverlap = Math.max(1, ...smoothedChat.map((p) => p.rawTsOverlapCount));
     const maxChatSpeed = Math.max(0.1, ...smoothedChat.map((p) => p.smoothChat));
-    const avgTsOverlap =
-      smoothedChat.reduce((acc, p) => acc + p.rawTsOverlapCount, 0) /
-      Math.max(1, smoothedChat.length);
     const avgChat =
       smoothedChat.reduce((acc, p) => acc + p.smoothChat, 0) /
       Math.max(1, smoothedChat.length);
-
-    const tsHighlightThreshold = Math.max(avgTsOverlap * 1.65, maxTsOverlap * 0.72);
     const chatHighlightThreshold = Math.max(avgChat * 1.8, maxChatSpeed * 0.75);
 
     const points: WavePoint[] = smoothedChat.map((pt) => {
       const xPercent = Math.min(100, Math.max(0, ((pt.index * stepSec) / totalSec) * 100));
-      const tsNormalized =
-        pt.rawTsOverlapCount <= 0
-          ? 0
-          : Math.max(0.08, Math.min(1, pt.rawTsOverlapCount / maxTsOverlap));
       const chatNormalized =
         pt.smoothChat <= 0 ? 0.02 : Math.max(0.03, Math.min(1, pt.smoothChat / maxChatSpeed));
-
-      const isTsPeak =
-        pt.rawTsOverlapCount > 0 && pt.rawTsOverlapCount >= tsHighlightThreshold;
       const isChatPeak =
         anyChat && pt.smoothChat > 0 && pt.smoothChat >= chatHighlightThreshold;
 
       return {
         ...pt,
         xPercent,
-        tsNormalized,
         chatNormalized,
-        isHighlight: isTsPeak || isChatPeak,
+        isHighlight: pt.isTsPeak || isChatPeak,
       };
     });
 
     return {
       wavePoints: points,
+      tsBarBuckets: builtTsBuckets,
       effectiveDurationSeconds: totalSec,
       hasChatData: anyChat,
       maxTsOverlapCount: maxTsOverlap,
@@ -1334,11 +1384,6 @@ export default function ArchiveExplorer({
       </div>
     );
   };
-
-  const barWidth = Math.max(
-    2.5,
-    Math.min(18, wavePoints.length > 1 ? (1000 / wavePoints.length) * 0.65 : 10)
-  );
 
   return (
     <main className="min-h-screen bg-gray-50 text-gray-900 font-sans pb-16">
@@ -1488,7 +1533,7 @@ export default function ArchiveExplorer({
                         >
                           <span className="w-2.5 h-3 rounded-[2px] bg-blue-500 inline-block" />
                           <span className="font-bold">青棒：タイムスタンプ重複個数</span>
-                          <span className="text-slate-500 hidden md:inline">（純粋な重複数の合計）</span>
+                          <span className="text-slate-500 hidden md:inline">（約10分おき集計）</span>
                         </button>
 
                         <button
@@ -1532,7 +1577,7 @@ export default function ArchiveExplorer({
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             <span className="text-[10px] text-slate-500 hidden sm:inline font-mono">
-                              重複{hoveredWavePoint.rawTsOverlapCount}個
+                              10分枠重複{hoveredWavePoint.rawTsOverlapCount}個
                               {hasChatData && ` / 約${hoveredWavePoint.rawChatPerSec.toFixed(1)}個/sec.`}
                             </span>
                             <span className="text-[10px] text-blue-600 font-bold">
@@ -1593,32 +1638,33 @@ export default function ArchiveExplorer({
                             );
                           })}
 
-                          {/* 青：タイムスタンプ重複個数の棒グラフ */}
+                          {/* 青：約10分おきのタイムスタンプ重複個数（棒グラフ） */}
                           {showTsLine &&
-                            wavePoints.map((pt) => {
-                              if (pt.rawTsOverlapCount <= 0) return null;
-                              const barHeight = Math.max(3, pt.tsNormalized * 78);
-                              const centerX = (pt.xPercent / 100) * 1000;
+                            tsBarBuckets.map((bkt) => {
+                              if (bkt.rawTsOverlapCount <= 0) return null;
+                              const barHeight = Math.max(4, bkt.tsNormalized * 78);
+                              const barW = Math.max(6, (bkt.widthPercent / 100) * 1000);
+                              const centerX = (bkt.xCenterPercent / 100) * 1000;
                               const xPos = Math.max(
                                 0,
-                                Math.min(1000 - barWidth, centerX - barWidth / 2)
+                                Math.min(1000 - barW, centerX - barW / 2)
                               );
                               const yPos = 96 - barHeight;
 
                               return (
                                 <rect
-                                  key={`bar_${pt.index}`}
+                                  key={`bar_${bkt.index}`}
                                   x={xPos}
                                   y={yPos}
-                                  width={barWidth}
+                                  width={barW}
                                   height={barHeight}
-                                  rx="1.5"
-                                  fill="rgba(59, 130, 246, 0.78)"
+                                  rx="2"
+                                  fill="rgba(59, 130, 246, 0.72)"
                                 />
                               );
                             })}
 
-                          {/* 緑：ライブチャット量（毎分）の波形 */}
+                          {/* 緑：毎分のライブチャット量（波形） */}
                           {showChatLine && (
                             <>
                               <path
