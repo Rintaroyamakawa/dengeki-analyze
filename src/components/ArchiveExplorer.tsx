@@ -1553,7 +1553,7 @@ export default function ArchiveExplorer({
                        activeArchiveTitle ||
                        (analyzing ? '配信情報を読み込み中...' : 'タイトル不明')}
                     </h3>
-                    <p className="text-[11px] sm:text-xs text-gray-500 mt-1">
+                    <p className="text-[11px] sm:text-xs text-gray-500 mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5">
                       {data ? (
                         (() => {
                           const rawPublishedAt =
@@ -1570,7 +1570,17 @@ export default function ArchiveExplorer({
                           return (
                             <>
                               {formattedDate && <>配信日: {formattedDate} ／ </>}
-                              総時間: {hours}時間{mins}分 ／ 抽出タイムスタンプ: <span className="font-bold text-blue-600">{data.timestamps.length}件</span>
+                              総時間: {hours}時間{mins}分 ／ タイムスタンプの数:{' '}
+                              <span className="font-bold text-blue-600">
+                                {data.timestamps.length}件
+                              </span>
+                              {' ／ '}
+                              <span>
+                                videoID:{' '}
+                                <span className="font-mono text-gray-700 select-all">
+                                  {data.videoId}
+                                </span>
+                              </span>
                             </>
                           );
                         })()
