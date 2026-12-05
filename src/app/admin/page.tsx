@@ -18,6 +18,20 @@ type SyncedVideo = {
   publishedAt: string;
 };
 
+type AutoSyncLogItem = {
+  id: string;
+  executedAt: string;
+  executedAtJst: string;
+  trigger: 'scheduled_5m' | 'daily_sweep_05jst' | 'manual_cli';
+  videoId: string;
+  title: string;
+  phase: 'waiting_10m' | 'fast_5m' | 'slow_30m' | 'done' | 'daily_sweep';
+  outcome: 'updated' | 'no_change' | 'completed' | 'error';
+  message: string;
+  timestampCountBefore?: number;
+  timestampCountAfter?: number;
+};
+
 const SERIES_OPTIONS = [
   'マリオシリーズ',
   'ゼルダの伝説シリーズ',
@@ -88,6 +102,53 @@ function normalizeYoutubeUrl(input: string): string {
   return trimmed;
 }
 
+function formatPhaseLabel(phase: AutoSyncLogItem['phase']): string {
+  switch (phase) {
+    case 'waiting_10m':
+      return '終了10分待機';
+    case 'fast_5m':
+      return '5分間隔更新';
+    case 'slow_30m':
+      return '30分間隔更新';
+    case 'done':
+      return '更新完了';
+    case 'daily_sweep':
+      return '朝5時全体巡回';
+    default:
+      return phase;
+  }
+}
+
+function renderOutcomeBadge(outcome: AutoSyncLogItem['outcome']) {
+  switch (outcome) {
+    case 'updated':
+      return (
+        <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">
+          更新あり
+        </span>
+      );
+    case 'completed':
+      return (
+        <span className="bg-blue-100 text-blue-800 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">
+          打ち切り完了
+        </span>
+      );
+    case 'error':
+      return (
+        <span className="bg-red-100 text-red-700 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">
+          エラー
+        </span>
+      );
+    case 'no_change':
+    default:
+      return (
+        <span className="bg-gray-100 text-gray-600 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">
+          変化なし
+        </span>
+      );
+  }
+}
+
 export default function AdminPage() {
   const [archives, setArchives] = useState<ArchiveItem[]>([]);
   const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
@@ -110,6 +171,29 @@ export default function AdminPage() {
   const [bulkUrls, setBulkUrls] = useState('');
   const [statusText, setStatusText] = useState('準備完了');
   const [noticeMessage, setNoticeMessage] = useState('');
+
+  // 🕒 自動更新履歴ステート
+  const [autoLogs, setAutoLogs] = useState<AutoSyncLogItem[]>([]);
+  const [activeTrackedCount, setActiveTrackedCount] = useState(0);
+  const [lastDailySweepDateJst, setLastDailySweepDateJst] = useState<string | null>(null);
+  const [loadingAutoLogs, setLoadingAutoLogs] = useState(false);
+
+  const fetchAutoSyncLogs = useCallback(async () => {
+    setLoadingAutoLogs(true);
+    try {
+      const res = await fetch('/api/auto-sync-logs?limit=80');
+      if (res.ok) {
+        const json = await res.json();
+        setAutoLogs(Array.isArray(json.logs) ? json.logs : []);
+        setActiveTrackedCount(Number(json.activeTrackedCount || 0));
+        setLastDailySweepDateJst(json.lastDailySweepDateJst || null);
+      }
+    } catch (e) {
+      console.error('自動更新ログの取得エラー:', e);
+    } finally {
+      setLoadingAutoLogs(false);
+    }
+  }, []);
 
   const persistConfig = useCallback(
     async (
@@ -240,9 +324,10 @@ export default function AdminPage() {
         setChannelInput(savedChannel);
       }
       await fetchArchives(baseAssignments);
+      await fetchAutoSyncLogs();
     };
     init();
-  }, [fetchArchives]);
+  }, [fetchArchives, fetchAutoSyncLogs]);
 
   const showNotice = (msg: string) => {
     setNoticeMessage(msg);
@@ -906,6 +991,73 @@ export default function AdminPage() {
                         </option>
                       ))}
                     </select>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* 5. 自動更新の実行履歴（GitHub Actions 連携ログ） */}
+        <section className="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="space-y-1">
+              <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                <span>🕒</span>
+                <span>自動更新の実行履歴</span>
+              </h2>
+              <p className="text-xs text-slate-600">
+                GitHub Actions が「いつ・どの配信に・どう処理したか」を記録したログです（最新の自動更新を取り込むときはローカルで{' '}
+                <code className="bg-white px-1.5 py-0.5 rounded border text-[11px]">git pull</code>{' '}
+                してから更新ボタンを押してください）。
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={fetchAutoSyncLogs}
+              disabled={loadingAutoLogs}
+              className="text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0 self-start sm:self-center"
+            >
+              {loadingAutoLogs ? '読込中...' : '🔄 履歴を更新'}
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-600 bg-white border border-slate-200 rounded-lg px-3 py-2">
+            <span>監視中配信: <strong>{activeTrackedCount}件</strong></span>
+            <span>／</span>
+            <span>最終朝5時巡回日(JST): <strong>{lastDailySweepDateJst || '未実行'}</strong></span>
+            <span>／</span>
+            <span>履歴表示: <strong>{autoLogs.length}件</strong></span>
+          </div>
+
+          {autoLogs.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded-lg p-6 text-center text-xs text-slate-400">
+              自動更新の実行履歴はまだありません。GitHub Actions の初回実行後にログが記録されます。
+            </div>
+          ) : (
+            <div className="bg-white border border-slate-200 rounded-lg divide-y max-h-96 overflow-y-auto">
+              {autoLogs.map((log) => (
+                <div
+                  key={log.id}
+                  className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50"
+                >
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono text-[11px] text-slate-500 font-bold">
+                        {log.executedAtJst}
+                      </span>
+                      <span className="bg-slate-100 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded">
+                        {formatPhaseLabel(log.phase)}
+                      </span>
+                      {renderOutcomeBadge(log.outcome)}
+                    </div>
+                    <div className="font-bold text-slate-800 line-clamp-1">
+                      {log.title}{' '}
+                      <span className="font-mono text-[10px] text-slate-400 font-normal">
+                        ({log.videoId})
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-600">{log.message}</p>
                   </div>
                 </div>
               ))}

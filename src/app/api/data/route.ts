@@ -22,8 +22,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Data not found' }, { status: 404 });
   }
 
-  const files = fs.readdirSync(dataDir).filter(file => file.endsWith('.json'));
-  const list = files.map(file => {
+  const files = fs
+    .readdirSync(dataDir)
+    .filter((file) => file.endsWith('.json') && !file.startsWith('_'));
+  const list = files.map((file) => {
     const filePath = path.join(dataDir, file);
     const stat = fs.statSync(filePath);
     const videoId = file.replace('.json', '');
@@ -80,7 +82,9 @@ export async function POST(request: Request) {
     // タイトルが不明な場合のみoEmbedで補完
     try {
       if (!body.title || body.title === 'タイトル不明') {
-        const oembedRes = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`);
+        const oembedRes = await fetch(
+          `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`
+        );
         if (oembedRes.ok) {
           const oembedData = await oembedRes.json();
           if (oembedData.title) {
