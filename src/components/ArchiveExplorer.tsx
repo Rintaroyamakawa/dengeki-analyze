@@ -52,6 +52,7 @@ type WavePoint = {
   tsCount: number;
   rawTsOverlapCount: number;
   rawChatIntensity: number;
+  rawChatPerSec: number;
   smoothChat: number;
   xPercent: number;
   tsNormalized: number;
@@ -1090,8 +1091,14 @@ export default function ArchiveExplorer({
     return result;
   }, [archives, selectedCategory, sortOrder, getCategory]);
 
-  // 📈 青：純粋なタイムスタンプ重複個数（棒グラフ用）／ 緑：ライブチャット量のみ（現在の波形）
-  const { wavePoints, effectiveDurationSeconds, hasChatData } = useMemo(() => {
+  // 📈 青：純粋なタイムスタンプ重複個数（棒グラフ）／ 緑：ライブチャット量・速度（毎分 60秒刻み・個/sec.）
+  const {
+    wavePoints,
+    effectiveDurationSeconds,
+    hasChatData,
+    maxTsOverlapCount,
+    maxChatPerSec,
+  } = useMemo(() => {
     const timestamps = data?.timestamps ?? [];
     const rawHeatmap = data?.heatmapData ?? [];
 
@@ -1101,7 +1108,7 @@ export default function ArchiveExplorer({
         : 0;
     const lastHeatmapSec =
       rawHeatmap.length > 0
-        ? rawHeatmap[rawHeatmap.length - 1].minute * 60
+        ? Math.max(...rawHeatmap.map((h) => Math.max(0, h.minute) * 60))
         : 0;
     const totalSec = Math.max(
       60,
@@ -1110,50 +1117,59 @@ export default function ArchiveExplorer({
       lastHeatmapSec
     );
 
-    const pointCount = Math.min(72, Math.max(24, Math.round(totalSec / 600)));
-    const spanSec = totalSec / pointCount;
+    const anyChat = rawHeatmap.some((h) => (h.count || 0) > 0);
+
+    // ライブチャットがある場合は「1分（60秒）」単位を基本に細かく刻む（最大300点）
+    const totalMinutes = Math.max(1, Math.ceil(totalSec / 60));
+    const minuteStep = anyChat
+      ? Math.max(1, Math.ceil(totalMinutes / 300))
+      : Math.max(1, Math.round(totalSec / 600 / 60));
+    const stepSec = minuteStep * 60;
+    const pointCount = Math.max(2, Math.ceil(totalSec / stepSec) + 1);
+
+    const chatByMinute = new Map<number, number>();
+    rawHeatmap.forEach((hm) => {
+      const m = Math.max(0, Math.floor(hm.minute || 0));
+      chatByMinute.set(m, (chatByMinute.get(m) ?? 0) + Math.max(0, hm.count || 0));
+    });
 
     const rawScores = Array.from({ length: pointCount }, (_, idx) => {
-      const startSec = Math.floor(idx * spanSec);
-      const endSec = Math.floor((idx + 1) * spanSec);
-      const midSec = Math.floor((startSec + endSec) / 2);
-
-      const timeLabel = formatSecondsToTimestamp(midSec);
+      const startSec = idx * stepSec;
+      const endSec = Math.min(totalSec, (idx + 1) * stepSec);
+      const midSec = Math.min(totalSec, startSec + Math.floor(stepSec / 2));
+      const timeLabel = formatSecondsToTimestamp(startSec);
 
       const inRangeTs = timestamps.filter(
         (ts) => ts.seconds >= startSec && ts.seconds < endSec
       );
-      // 純粋なタイムスタンプの重複個数（各タイムスタンプの count 合計）
       const rawTsOverlapCount = inRangeTs.reduce(
         (sum, ts) => sum + Math.max(1, ts.count || 1),
         0
       );
 
-      // 配信中のライブチャットの量のみ（該当区間のチャット件数合計）
-      const matchedHeat = rawHeatmap.filter(
-        (hm) => hm.minute * 60 >= startSec && hm.minute * 60 < endSec
-      );
-      const rawChatIntensity = matchedHeat.reduce(
-        (sum, hm) => sum + Math.max(0, hm.count || 0),
-        0
-      );
+      const startMin = Math.floor(startSec / 60);
+      const endMinExclusive = Math.max(startMin + 1, Math.ceil(endSec / 60));
+      let rawChatCount = 0;
+      for (let m = startMin; m < endMinExclusive; m++) {
+        rawChatCount += chatByMinute.get(m) ?? 0;
+      }
+      const coveredSeconds = Math.max(60, (endMinExclusive - startMin) * 60);
+      const rawChatPerSec = rawChatCount / coveredSeconds;
 
       const bestTs =
         [...inRangeTs].sort((a, b) => (b.count || 1) - (a.count || 1))[0] ??
         timestamps.reduce<TimestampItem | null>((closest, cur) => {
           if (!closest) return cur;
-          return Math.abs(cur.seconds - midSec) < Math.abs(closest.seconds - midSec)
+          return Math.abs(cur.seconds - startSec) < Math.abs(closest.seconds - startSec)
             ? cur
             : closest;
         }, null);
 
-      const targetSeconds = bestTs ? bestTs.seconds : midSec;
+      const targetSeconds = bestTs ? bestTs.seconds : startSec;
       const targetLabel = bestTs
         ? bestTs.label
         : `${timeLabel} 付近の配信シーン`;
-      const displayTime = bestTs
-        ? bestTs.time
-        : formatSecondsToTimestamp(midSec);
+      const displayTime = bestTs ? bestTs.time : timeLabel;
 
       return {
         index: idx,
@@ -1164,21 +1180,21 @@ export default function ArchiveExplorer({
         targetLabel,
         tsCount: inRangeTs.length,
         rawTsOverlapCount,
-        rawChatIntensity,
+        rawChatIntensity: rawChatCount,
+        rawChatPerSec,
       };
     });
 
-    // 緑のチャット量だけ現在の波形通り平滑化（青は純粋な重複個数のまま）
     const smoothedChat = rawScores.map((pt, i) => {
       const prev = rawScores[Math.max(0, i - 1)];
       const next = rawScores[Math.min(rawScores.length - 1, i + 1)];
-      const smoothChat =
-        prev.rawChatIntensity * 0.2 + pt.rawChatIntensity * 0.6 + next.rawChatIntensity * 0.2;
-      return { ...pt, smoothChat };
+      const smoothChatPerSec =
+        prev.rawChatPerSec * 0.15 + pt.rawChatPerSec * 0.7 + next.rawChatPerSec * 0.15;
+      return { ...pt, smoothChat: smoothChatPerSec };
     });
 
     const maxTsOverlap = Math.max(1, ...smoothedChat.map((p) => p.rawTsOverlapCount));
-    const maxChat = Math.max(1, ...smoothedChat.map((p) => p.smoothChat));
+    const maxChatSpeed = Math.max(0.1, ...smoothedChat.map((p) => p.smoothChat));
     const avgTsOverlap =
       smoothedChat.reduce((acc, p) => acc + p.rawTsOverlapCount, 0) /
       Math.max(1, smoothedChat.length);
@@ -1186,18 +1202,17 @@ export default function ArchiveExplorer({
       smoothedChat.reduce((acc, p) => acc + p.smoothChat, 0) /
       Math.max(1, smoothedChat.length);
 
-    const anyChat = rawHeatmap.some((h) => (h.count || 0) > 0);
     const tsHighlightThreshold = Math.max(avgTsOverlap * 1.65, maxTsOverlap * 0.72);
-    const chatHighlightThreshold = Math.max(avgChat * 1.65, maxChat * 0.72);
+    const chatHighlightThreshold = Math.max(avgChat * 1.8, maxChatSpeed * 0.75);
 
-    const points: WavePoint[] = smoothedChat.map((pt, i) => {
-      const xPercent = pointCount <= 1 ? 0 : (i / (pointCount - 1)) * 100;
+    const points: WavePoint[] = smoothedChat.map((pt) => {
+      const xPercent = Math.min(100, Math.max(0, ((pt.index * stepSec) / totalSec) * 100));
       const tsNormalized =
         pt.rawTsOverlapCount <= 0
           ? 0
           : Math.max(0.08, Math.min(1, pt.rawTsOverlapCount / maxTsOverlap));
       const chatNormalized =
-        pt.smoothChat <= 0 ? 0.05 : Math.max(0.06, Math.min(1, pt.smoothChat / maxChat));
+        pt.smoothChat <= 0 ? 0.02 : Math.max(0.03, Math.min(1, pt.smoothChat / maxChatSpeed));
 
       const isTsPeak =
         pt.rawTsOverlapCount > 0 && pt.rawTsOverlapCount >= tsHighlightThreshold;
@@ -1217,6 +1232,8 @@ export default function ArchiveExplorer({
       wavePoints: points,
       effectiveDurationSeconds: totalSec,
       hasChatData: anyChat,
+      maxTsOverlapCount: maxTsOverlap,
+      maxChatPerSec: maxChatSpeed,
     };
   }, [data?.timestamps, data?.duration, data?.heatmapData]);
 
@@ -1318,8 +1335,10 @@ export default function ArchiveExplorer({
     );
   };
 
-  const barSlotWidth = wavePoints.length > 0 ? 1000 / wavePoints.length : 10;
-  const barWidth = Math.max(2, barSlotWidth * 0.62);
+  const barWidth = Math.max(
+    2.5,
+    Math.min(18, wavePoints.length > 1 ? (1000 / wavePoints.length) * 0.65 : 10)
+  );
 
   return (
     <main className="min-h-screen bg-gray-50 text-gray-900 font-sans pb-16">
@@ -1469,7 +1488,7 @@ export default function ArchiveExplorer({
                         >
                           <span className="w-2.5 h-3 rounded-[2px] bg-blue-500 inline-block" />
                           <span className="font-bold">青棒：タイムスタンプ重複個数</span>
-                          <span className="text-slate-500 hidden md:inline">（設定数の合計）</span>
+                          <span className="text-slate-500 hidden md:inline">（純粋な重複数の合計）</span>
                         </button>
 
                         <button
@@ -1483,9 +1502,9 @@ export default function ArchiveExplorer({
                           title="クリックでライブチャット量線の表示/非表示を切り替え"
                         >
                           <span className="w-3 h-[3px] rounded-full bg-emerald-500 inline-block" />
-                          <span className="font-bold">緑線：ライブチャット量</span>
+                          <span className="font-bold">緑線：ライブチャット量（毎分）</span>
                           <span className="text-slate-500 hidden md:inline">
-                            {hasChatData ? '（配信中のチャット量）' : '（データなし）'}
+                            {hasChatData ? '（チャット速度・個/sec.）' : '（データなし）'}
                           </span>
                         </button>
                       </div>
@@ -1512,9 +1531,9 @@ export default function ArchiveExplorer({
                             )}
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-[10px] text-slate-500 hidden sm:inline">
+                            <span className="text-[10px] text-slate-500 hidden sm:inline font-mono">
                               重複{hoveredWavePoint.rawTsOverlapCount}個
-                              {hasChatData && ` / チャット${Math.round(hoveredWavePoint.rawChatIntensity)}件`}
+                              {hasChatData && ` / 約${hoveredWavePoint.rawChatPerSec.toFixed(1)}個/sec.`}
                             </span>
                             <span className="text-[10px] text-blue-600 font-bold">
                               クリックで再生 ↗
@@ -1528,154 +1547,174 @@ export default function ArchiveExplorer({
                       )}
                     </div>
 
-                    <div className="relative h-24 sm:h-28 bg-white border-b border-x border-slate-200 rounded-t overflow-hidden select-none">
-                      <svg
-                        viewBox="0 0 1000 100"
-                        preserveAspectRatio="none"
-                        className="w-full h-full block pointer-events-none"
-                      >
-                        {wavePoints.map((pt, idx) => {
-                          if (!pt.isHighlight) return null;
-                          const cx = (pt.xPercent / 100) * 1000;
-                          const prevPt = wavePoints[Math.max(0, idx - 1)];
-                          const nextPt = wavePoints[Math.min(wavePoints.length - 1, idx + 1)];
-                          const xStart = prevPt
-                            ? ((prevPt.xPercent + pt.xPercent) / 200) * 1000
-                            : Math.max(0, cx - 8);
-                          const xEnd = nextPt
-                            ? ((pt.xPercent + nextPt.xPercent) / 200) * 1000
-                            : Math.min(1000, cx + 8);
-                          const topNorm = Math.max(
-                            showTsLine ? pt.tsNormalized : 0.06,
-                            showChatLine ? pt.chatNormalized : 0.06
-                          );
-                          const cy = 96 - topNorm * 78;
+                    <div className="flex items-stretch gap-1.5">
+                      {showTsLine && (
+                        <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-blue-600/80 py-0.5 select-none shrink-0 text-right w-8 sm:w-9">
+                          <span>{maxTsOverlapCount}個</span>
+                          <span>{Math.round(maxTsOverlapCount / 2)}個</span>
+                          <span>0</span>
+                        </div>
+                      )}
 
-                          return (
-                            <rect
-                              key={`bg_${pt.index}`}
-                              x={xStart}
-                              y={cy}
-                              width={Math.max(4, xEnd - xStart)}
-                              height={100 - cy}
-                              fill="rgba(244, 63, 94, 0.16)"
-                            />
-                          );
-                        })}
+                      <div className="relative flex-1 h-24 sm:h-28 bg-white border border-slate-200 rounded overflow-hidden select-none">
+                        <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-slate-100 pointer-events-none" />
 
-                        {/* 青：タイムスタンプ重複個数の棒グラフ */}
-                        {showTsLine &&
-                          wavePoints.map((pt) => {
-                            if (pt.rawTsOverlapCount <= 0) return null;
-                            const barHeight = Math.max(3, pt.tsNormalized * 78);
-                            const centerX = (pt.xPercent / 100) * 1000;
-                            const xPos = Math.max(
-                              0,
-                              Math.min(1000 - barWidth, centerX - barWidth / 2)
+                        <svg
+                          viewBox="0 0 1000 100"
+                          preserveAspectRatio="none"
+                          className="w-full h-full block pointer-events-none"
+                        >
+                          {wavePoints.map((pt, idx) => {
+                            if (!pt.isHighlight) return null;
+                            const cx = (pt.xPercent / 100) * 1000;
+                            const prevPt = wavePoints[Math.max(0, idx - 1)];
+                            const nextPt = wavePoints[Math.min(wavePoints.length - 1, idx + 1)];
+                            const xStart = prevPt
+                              ? ((prevPt.xPercent + pt.xPercent) / 200) * 1000
+                              : Math.max(0, cx - 8);
+                            const xEnd = nextPt
+                              ? ((pt.xPercent + nextPt.xPercent) / 200) * 1000
+                              : Math.min(1000, cx + 8);
+                            const topNorm = Math.max(
+                              showTsLine ? pt.tsNormalized : 0.06,
+                              showChatLine ? pt.chatNormalized : 0.06
                             );
-                            const yPos = 96 - barHeight;
+                            const cy = 96 - topNorm * 78;
 
                             return (
                               <rect
-                                key={`bar_${pt.index}`}
-                                x={xPos}
-                                y={yPos}
-                                width={barWidth}
-                                height={barHeight}
-                                rx="1.5"
-                                fill="rgba(59, 130, 246, 0.78)"
+                                key={`bg_${pt.index}`}
+                                x={xStart}
+                                y={cy}
+                                width={Math.max(4, xEnd - xStart)}
+                                height={100 - cy}
+                                fill="rgba(244, 63, 94, 0.16)"
                               />
                             );
                           })}
 
-                        {/* 緑：ライブチャット量のみの滑らかな線＋面（形状維持） */}
-                        {showChatLine && (
-                          <>
-                            <path
-                              d={(() => {
-                                const coords = wavePoints.map((pt) => {
-                                  const x = (pt.xPercent / 100) * 1000;
-                                  const y = 96 - pt.chatNormalized * 78;
-                                  return { x, y };
-                                });
-                                const line = coords
-                                  .map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
-                                  .join(' ');
-                                return `${line} L 1000 100 L 0 100 Z`;
-                              })()}
-                              fill="rgba(16, 185, 129, 0.12)"
-                            />
-                            <path
-                              d={wavePoints
-                                .map((pt, idx) => {
-                                  const x = (pt.xPercent / 100) * 1000;
-                                  const y = 96 - pt.chatNormalized * 78;
-                                  return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
-                                })
-                                .join(' ')}
-                              fill="none"
-                              stroke="rgb(16, 185, 129)"
-                              strokeWidth="2"
-                            />
-                          </>
-                        )}
+                          {/* 青：タイムスタンプ重複個数の棒グラフ */}
+                          {showTsLine &&
+                            wavePoints.map((pt) => {
+                              if (pt.rawTsOverlapCount <= 0) return null;
+                              const barHeight = Math.max(3, pt.tsNormalized * 78);
+                              const centerX = (pt.xPercent / 100) * 1000;
+                              const xPos = Math.max(
+                                0,
+                                Math.min(1000 - barWidth, centerX - barWidth / 2)
+                              );
+                              const yPos = 96 - barHeight;
 
-                        {wavePoints.map((pt) => {
-                          if (!pt.isHighlight) return null;
-                          const cx = (pt.xPercent / 100) * 1000;
-                          const topNorm = Math.max(
-                            showTsLine ? pt.tsNormalized : 0.06,
-                            showChatLine ? pt.chatNormalized : 0.06
-                          );
-                          const cy = 96 - topNorm * 78;
+                              return (
+                                <rect
+                                  key={`bar_${pt.index}`}
+                                  x={xPos}
+                                  y={yPos}
+                                  width={barWidth}
+                                  height={barHeight}
+                                  rx="1.5"
+                                  fill="rgba(59, 130, 246, 0.78)"
+                                />
+                              );
+                            })}
 
-                          return (
-                            <circle
-                              key={`dot_${pt.index}`}
-                              cx={cx}
-                              cy={cy}
-                              r="4.2"
-                              fill="rgb(225, 29, 72)"
-                            />
-                          );
-                        })}
-                      </svg>
+                          {/* 緑：ライブチャット量（毎分）の波形 */}
+                          {showChatLine && (
+                            <>
+                              <path
+                                d={(() => {
+                                  const coords = wavePoints.map((pt) => {
+                                    const x = (pt.xPercent / 100) * 1000;
+                                    const y = 96 - pt.chatNormalized * 78;
+                                    return { x, y };
+                                  });
+                                  const line = coords
+                                    .map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
+                                    .join(' ');
+                                  return `${line} L 1000 100 L 0 100 Z`;
+                                })()}
+                                fill="rgba(16, 185, 129, 0.12)"
+                              />
+                              <path
+                                d={wavePoints
+                                  .map((pt, idx) => {
+                                    const x = (pt.xPercent / 100) * 1000;
+                                    const y = 96 - pt.chatNormalized * 78;
+                                    return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+                                  })
+                                  .join(' ')}
+                                fill="none"
+                                stroke="rgb(16, 185, 129)"
+                                strokeWidth="2"
+                              />
+                            </>
+                          )}
 
-                      <div className="absolute inset-0 flex">
-                        {wavePoints.map((pt) => {
-                          const isHovered = hoveredWaveIndex === pt.index;
-                          return (
-                            <button
-                              key={pt.index}
-                              type="button"
-                              onMouseEnter={() => setHoveredWaveIndex(pt.index)}
-                              onMouseLeave={() =>
-                                setHoveredWaveIndex((prev) => (prev === pt.index ? null : prev))
-                              }
-                              onFocus={() => setHoveredWaveIndex(pt.index)}
-                              onBlur={() =>
-                                setHoveredWaveIndex((prev) => (prev === pt.index ? null : prev))
-                              }
-                              onClick={() => {
-                                setHoveredWaveIndex(pt.index);
-                                setActiveItem({
-                                  time: pt.displayTime,
-                                  seconds: pt.targetSeconds,
-                                  label: pt.targetLabel,
-                                  source: '盛り上がり推移',
-                                  authors: ['集計'],
-                                  count: pt.isHighlight ? 2 : 1,
-                                });
-                                setIsVideoLoaded(false);
-                              }}
-                              aria-label={`${pt.displayTime} ${pt.targetLabel} を再生`}
-                              className={`flex-1 h-full cursor-pointer transition-colors focus:outline-none ${
-                                isHovered ? 'bg-amber-300/20' : 'hover:bg-amber-300/15'
-                              }`}
-                            />
-                          );
-                        })}
+                          {wavePoints.map((pt) => {
+                            if (!pt.isHighlight) return null;
+                            const cx = (pt.xPercent / 100) * 1000;
+                            const topNorm = Math.max(
+                              showTsLine ? pt.tsNormalized : 0.06,
+                              showChatLine ? pt.chatNormalized : 0.06
+                            );
+                            const cy = 96 - topNorm * 78;
+
+                            return (
+                              <circle
+                                key={`dot_${pt.index}`}
+                                cx={cx}
+                                cy={cy}
+                                r="4.2"
+                                fill="rgb(225, 29, 72)"
+                              />
+                            );
+                          })}
+                        </svg>
+
+                        <div className="absolute inset-0 flex">
+                          {wavePoints.map((pt) => {
+                            const isHovered = hoveredWaveIndex === pt.index;
+                            return (
+                              <button
+                                key={pt.index}
+                                type="button"
+                                onMouseEnter={() => setHoveredWaveIndex(pt.index)}
+                                onMouseLeave={() =>
+                                  setHoveredWaveIndex((prev) => (prev === pt.index ? null : prev))
+                                }
+                                onFocus={() => setHoveredWaveIndex(pt.index)}
+                                onBlur={() =>
+                                  setHoveredWaveIndex((prev) => (prev === pt.index ? null : prev))
+                                }
+                                onClick={() => {
+                                  setHoveredWaveIndex(pt.index);
+                                  setActiveItem({
+                                    time: pt.displayTime,
+                                    seconds: pt.targetSeconds,
+                                    label: pt.targetLabel,
+                                    source: '盛り上がり推移',
+                                    authors: ['集計'],
+                                    count: pt.isHighlight ? 2 : 1,
+                                  });
+                                  setIsVideoLoaded(false);
+                                }}
+                                aria-label={`${pt.displayTime} ${pt.targetLabel} を再生`}
+                                className={`flex-1 h-full cursor-pointer transition-colors focus:outline-none ${
+                                  isHovered ? 'bg-amber-300/20' : 'hover:bg-amber-300/15'
+                                }`}
+                              />
+                            );
+                          })}
+                        </div>
                       </div>
+
+                      {showChatLine && hasChatData && (
+                        <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-emerald-600/80 py-0.5 select-none shrink-0 text-left w-12 sm:w-14">
+                          <span>{maxChatPerSec.toFixed(1)}/s</span>
+                          <span>{(maxChatPerSec / 2).toFixed(1)}/s</span>
+                          <span>0個/s</span>
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex justify-between text-[10px] sm:text-[11px] text-slate-400 mt-1 px-1 font-mono">
