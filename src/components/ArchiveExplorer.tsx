@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback, useDeferredValue } from 'react';
+import { useState, useEffect, useMemo, useCallback, useDeferredValue, useRef } from 'react';
 import Link from 'next/link';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import {
@@ -446,6 +446,92 @@ export default function ArchiveExplorer({
   const [hoveredWaveIndex, setHoveredWaveIndex] = useState<number | null>(null);
   const [showTsLine, setShowTsLine] = useState(true);
   const [showChatLine, setShowChatLine] = useState(true);
+
+  // 🎬 YouTubeプレイヤー制御用 ref & 現在再生秒数
+  const youtubeIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const currentPlayerSecondsRef = useRef<number>(0);
+  const [displayPlayerSeconds, setDisplayPlayerSeconds] = useState<number>(0);
+
+  // activeItem が切り替わったら開始秒数を初期化
+  useEffect(() => {
+    if (activeItem) {
+      currentPlayerSecondsRef.current = activeItem.seconds;
+      setDisplayPlayerSeconds(activeItem.seconds);
+    }
+  }, [activeItem]);
+
+  // YouTube IFrame postMessage リスナー（再生位置を自動受信）
+  useEffect(() => {
+    if (!activeItem) return;
+
+    const handleYouTubeMessage = (event: MessageEvent) => {
+      if (!event.origin.includes('youtube.com')) return;
+      try {
+        const parsed =
+          typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+        if (
+          parsed?.event === 'infoDelivery' &&
+          typeof parsed?.info?.currentTime === 'number'
+        ) {
+          currentPlayerSecondsRef.current = parsed.info.currentTime;
+          setDisplayPlayerSeconds(Math.floor(parsed.info.currentTime));
+        }
+      } catch {
+        // JSON以外のメッセージは無視
+      }
+    };
+
+    window.addEventListener('message', handleYouTubeMessage);
+    return () => window.removeEventListener('message', handleYouTubeMessage);
+  }, [activeItem]);
+
+  // iframe読み込み後、YouTubeへ定期情報送信(listening)をリクエスト
+  const handleYouTubeIframeLoad = () => {
+    setIsVideoLoaded(true);
+    const win = youtubeIframeRef.current?.contentWindow;
+    if (!win) return;
+    win.postMessage(
+      JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }),
+      '*'
+    );
+  };
+
+  // 指定秒数へシーク＆再生
+  const seekYouTubeTo = (targetSeconds: number) => {
+    const safeSec = Math.max(0, Math.floor(targetSeconds));
+    currentPlayerSecondsRef.current = safeSec;
+    setDisplayPlayerSeconds(safeSec);
+
+    const win = youtubeIframeRef.current?.contentWindow;
+    if (!win) return;
+
+    win.postMessage(
+      JSON.stringify({
+        event: 'command',
+        func: 'seekTo',
+        args: [safeSec, true],
+      }),
+      '*'
+    );
+    win.postMessage(
+      JSON.stringify({
+        event: 'command',
+        func: 'playVideo',
+        args: [],
+      }),
+      '*'
+    );
+  };
+
+  const handleSeekRelative = (deltaSeconds: number) => {
+    const nextSec = Math.max(0, currentPlayerSecondsRef.current + deltaSeconds);
+    seekYouTubeTo(nextSec);
+  };
+
+  const handleRewindToTimestampStart = () => {
+    if (!activeItem) return;
+    seekYouTubeTo(activeItem.seconds);
+  };
 
   const getCategory = useCallback(
     (item: ArchiveItem) => {
@@ -2044,7 +2130,7 @@ export default function ArchiveExplorer({
               </div>
               <button
                 onClick={() => setActiveItem(null)}
-                className="text-gray-400 hover:text-white text-lg sm:text-xl font-bold px-2 py-0.5 rounded hover:bg-gray-800 transition-colors"
+                className="text-gray-400 hover:text-white text-lg sm:text-xl font-bold px-2 py-0.5 rounded hover:bg-gray-800 transition-colors cursor-pointer"
               >
                 ✕
               </button>
@@ -2058,13 +2144,49 @@ export default function ArchiveExplorer({
                 </div>
               )}
               <iframe
-                src={`https://www.youtube.com/embed/${data.videoId}?start=${activeItem.seconds}&autoplay=1`}
+                ref={youtubeIframeRef}
+                src={`https://www.youtube.com/embed/${data.videoId}?start=${activeItem.seconds}&autoplay=1&enablejsapi=1`}
                 title={activeItem.label}
                 className="w-full h-full"
-                onLoad={() => setIsVideoLoaded(true)}
+                onLoad={handleYouTubeIframeLoad}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
               />
+            </div>
+
+            {/* ⏮ 初めに巻き戻し & -5秒 / +5秒 コントロールバー */}
+            <div className="bg-gray-900 text-white px-3 sm:px-4 py-2.5 border-t border-gray-800 flex items-center justify-between gap-2 text-xs">
+              <button
+                type="button"
+                onClick={handleRewindToTimestampStart}
+                className="bg-gray-800 hover:bg-gray-700 active:scale-95 text-gray-100 font-bold px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 shrink-0"
+                title={`開始位置（${activeItem.time}）へ巻き戻し`}
+              >
+                <span>⏮</span>
+                <span>初めへ ({activeItem.time})</span>
+              </button>
+
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleSeekRelative(-5)}
+                  className="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold px-3 py-1.5 rounded-lg transition-all cursor-pointer"
+                >
+                  ⏪ -5秒
+                </button>
+
+                <span className="font-mono text-[11px] sm:text-xs text-gray-300 px-1.5 min-w-[54px] text-center">
+                  {formatSecondsToTimestamp(displayPlayerSeconds)}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => handleSeekRelative(5)}
+                  className="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold px-3 py-1.5 rounded-lg transition-all cursor-pointer"
+                >
+                  +5秒 ⏩
+                </button>
+              </div>
             </div>
           </div>
         </div>
