@@ -103,6 +103,12 @@ type CrossTimestampHit = {
   item: TimestampItem;
 };
 
+type ModalVideoTarget = {
+  videoId: string;
+  videoTitle: string;
+  item: TimestampItem;
+};
+
 type MyBookmark = {
   id: string;
   videoId: string;
@@ -467,7 +473,7 @@ export default function ArchiveExplorer({
     maxCount: number;
   } | null>(null);
   const [error, setError] = useState('');
-  const [activeItem, setActiveItem] = useState<TimestampItem | null>(null);
+  const [modalTarget, setModalTarget] = useState<ModalVideoTarget | null>(null);
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
   const [hoverPreview, setHoverPreview] = useState<HoverPreview | null>(null);
   const [showTsLine, setShowTsLine] = useState(true);
@@ -479,14 +485,14 @@ export default function ArchiveExplorer({
   const [displayPlayerSeconds, setDisplayPlayerSeconds] = useState<number>(0);
 
   useEffect(() => {
-    if (activeItem) {
-      currentPlayerSecondsRef.current = activeItem.seconds;
-      setDisplayPlayerSeconds(activeItem.seconds);
+    if (modalTarget) {
+      currentPlayerSecondsRef.current = modalTarget.item.seconds;
+      setDisplayPlayerSeconds(modalTarget.item.seconds);
     }
-  }, [activeItem]);
+  }, [modalTarget]);
 
   useEffect(() => {
-    if (!activeItem) return;
+    if (!modalTarget) return;
 
     const handleYouTubeMessage = (event: MessageEvent) => {
       if (!event.origin.includes('youtube.com')) return;
@@ -507,7 +513,7 @@ export default function ArchiveExplorer({
 
     window.addEventListener('message', handleYouTubeMessage);
     return () => window.removeEventListener('message', handleYouTubeMessage);
-  }, [activeItem]);
+  }, [modalTarget]);
 
   const handleYouTubeIframeLoad = () => {
     setIsVideoLoaded(true);
@@ -551,8 +557,8 @@ export default function ArchiveExplorer({
   };
 
   const handleRewindToTimestampStart = () => {
-    if (!activeItem) return;
-    seekYouTubeTo(activeItem.seconds);
+    if (!modalTarget) return;
+    seekYouTubeTo(modalTarget.item.seconds);
   };
 
   const getCategory = useCallback(
@@ -961,23 +967,14 @@ export default function ArchiveExplorer({
     };
   }, [deferredQuery, archives, detailCache, sortOrder]);
 
+  // 🔍 ワード検索結果クリック時：グラフや解析パネルは開かず、動画モーダルだけを直接開く
   const handleOpenCrossHit = (hit: CrossTimestampHit) => {
-    const cached = detailCache[hit.videoId];
-    const baseData = cached ?? {
-      videoId: hit.videoId,
-      title: hit.videoTitle,
-      publishedAt: hit.publishedAt,
-      duration: 0,
-      timestamps: [hit.item],
-      heatmapData: [],
-      maxCount: 1,
-    };
-
-    setData(baseData);
-    setActiveArchiveTitle(hit.videoTitle);
-    setError('');
     setIsVideoLoaded(false);
-    setActiveItem(hit.item);
+    setModalTarget({
+      videoId: hit.videoId,
+      videoTitle: hit.videoTitle,
+      item: hit.item,
+    });
   };
 
   const toggleBookmark = async (item: TimestampItem) => {
@@ -1329,7 +1326,7 @@ export default function ArchiveExplorer({
     setAnalyzing(true);
     setError('');
     setData(null);
-    setActiveItem(null);
+    setModalTarget(null);
     setHoverPreview(null);
     if (title) {
       setActiveArchiveTitle(title);
@@ -1360,9 +1357,15 @@ export default function ArchiveExplorer({
     }
   };
 
-  const handleOpenModal = (item: TimestampItem) => {
+  const handleOpenModal = (item: TimestampItem, videoId?: string, videoTitle?: string) => {
+    const targetVideoId = videoId || data?.videoId;
+    if (!targetVideoId) return;
     setIsVideoLoaded(false);
-    setActiveItem(item);
+    setModalTarget({
+      videoId: targetVideoId,
+      videoTitle: videoTitle || data?.title || activeArchiveTitle || '配信アーカイブ',
+      item,
+    });
   };
 
   const renderArchiveCard = (item: ArchiveItem) => {
@@ -1788,17 +1791,16 @@ export default function ArchiveExplorer({
                                     prev?.barIndex === bar.index ? null : prev
                                   )
                                 }
-                                onClick={() => {
-                                  setActiveItem({
+                                onClick={() =>
+                                  handleOpenModal({
                                     time: bar.displayTime,
                                     seconds: bar.targetSeconds,
                                     label: bar.targetLabel,
                                     source: '盛り上がり推移',
                                     authors: ['集計'],
                                     count: Math.max(1, bar.overlapCount),
-                                  });
-                                  setIsVideoLoaded(false);
-                                }}
+                                  })
+                                }
                                 aria-label={`${bar.displayTime} ${bar.targetLabel} を再生`}
                                 className="absolute top-0 h-full cursor-pointer focus:outline-none bg-transparent"
                               />
@@ -2191,19 +2193,20 @@ export default function ArchiveExplorer({
                         <div className="space-y-1 min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                             <span
-                              onClick={() => {
-                                handleSelectArchive(clip.videoId, clip.videoTitle);
-                                setTimeout(() => {
-                                  setActiveItem({
+                              onClick={() =>
+                                handleOpenModal(
+                                  {
                                     time: clip.time,
                                     seconds: clip.seconds,
                                     label: clip.label,
                                     source: 'マイ切り抜きポイント',
                                     authors: ['自分'],
                                     count: 1,
-                                  });
-                                }, 600);
-                              }}
+                                  },
+                                  clip.videoId,
+                                  clip.videoTitle
+                                )
+                              }
                               className="font-mono font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded cursor-pointer hover:underline text-xs"
                             >
                               ▶ {clip.time} から再生
@@ -2259,16 +2262,16 @@ export default function ArchiveExplorer({
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
 
       {/* 🎬 ポップアップ小窓レイヤー */}
-      {activeItem && data && (
+      {modalTarget && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-3 sm:p-4">
           <div className="bg-white rounded-lg shadow-2xl w-full max-w-xl overflow-hidden animate-fadeIn">
             <div className="flex justify-between items-center bg-gray-900 text-white px-3.5 sm:px-4 py-2.5 sm:py-3">
               <div className="flex items-center gap-2 truncate">
-                <span className="font-mono text-blue-400 font-bold text-xs sm:text-sm">{activeItem.time}</span>
-                <span className="text-xs sm:text-sm truncate">{activeItem.label}</span>
+                <span className="font-mono text-blue-400 font-bold text-xs sm:text-sm">{modalTarget.item.time}</span>
+                <span className="text-xs sm:text-sm truncate">{modalTarget.item.label}</span>
               </div>
               <button
-                onClick={() => setActiveItem(null)}
+                onClick={() => setModalTarget(null)}
                 className="text-gray-400 hover:text-white text-lg sm:text-xl font-bold px-2 py-0.5 rounded hover:bg-gray-800 transition-colors cursor-pointer"
               >
                 ✕
@@ -2284,8 +2287,8 @@ export default function ArchiveExplorer({
               )}
               <iframe
                 ref={youtubeIframeRef}
-                src={`https://www.youtube.com/embed/${data.videoId}?start=${activeItem.seconds}&autoplay=1&enablejsapi=1`}
-                title={activeItem.label}
+                src={`https://www.youtube.com/embed/${modalTarget.videoId}?start=${modalTarget.item.seconds}&autoplay=1&enablejsapi=1`}
+                title={modalTarget.item.label}
                 className="w-full h-full"
                 onLoad={handleYouTubeIframeLoad}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -2299,10 +2302,10 @@ export default function ArchiveExplorer({
                 type="button"
                 onClick={handleRewindToTimestampStart}
                 className="bg-gray-800 hover:bg-gray-700 active:scale-95 text-gray-100 font-bold px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 shrink-0"
-                title={`開始位置（${activeItem.time}）へ巻き戻し`}
+                title={`開始位置（${modalTarget.item.time}）へ巻き戻し`}
               >
                 <span>⏮</span>
-                <span>初めへ ({activeItem.time})</span>
+                <span>初めへ ({modalTarget.item.time})</span>
               </button>
 
               <div className="flex items-center gap-1.5 sm:gap-2">
