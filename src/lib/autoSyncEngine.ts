@@ -555,13 +555,13 @@ export async function runAutoSyncCycle(options?: {
 
   // 新規終了配信をスケジュール登録（実際の終了時刻 + 10分後が初回実行）
   for (const vid of videos) {
+    const filePath = path.join(getDataDir(), `${vid.videoId}.json`);
+    const alreadyCollected = existingArchiveIds.has(vid.videoId) || fs.existsSync(filePath);
+
     if (!state.videos[vid.videoId]) {
       const endMs = new Date(vid.actualEndTime).getTime();
       const firstRunMs = (Number.isFinite(endMs) ? endMs : nowMs) + TEN_MINUTES_MS;
       const firstRunIso = new Date(firstRunMs).toISOString();
-
-      // すでに過去に収集済みの古い配信が初めて状態管理に入った場合は完了扱いにして無駄な過去巡回を防ぐ
-      const alreadyCollected = existingArchiveIds.has(vid.videoId);
 
       state.videos[vid.videoId] = {
         videoId: vid.videoId,
@@ -580,7 +580,11 @@ export async function runAutoSyncCycle(options?: {
       };
       hasFileChanges = true;
     } else {
-      // タイトル更新があれば反映
+      if (alreadyCollected && state.videos[vid.videoId].phase !== 'done') {
+        state.videos[vid.videoId].phase = 'done';
+        state.videos[vid.videoId].updatedAt = nowIso;
+        hasFileChanges = true;
+      }
       if (state.videos[vid.videoId].title !== vid.title) {
         state.videos[vid.videoId].title = vid.title;
         hasFileChanges = true;
@@ -663,7 +667,6 @@ export async function runAutoSyncCycle(options?: {
         entry.updatedAt = nowIso;
 
         if (reachedNoChangeLimit || reachedTwoHours) {
-          // 5分間隔 → 30分間隔へ移行
           entry.phase = 'slow_30m';
           entry.noChangeCount = 0;
           entry.nextCheckAt = new Date(nowMs + THIRTY_MINUTES_MS).toISOString();
