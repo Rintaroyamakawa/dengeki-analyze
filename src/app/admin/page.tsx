@@ -178,6 +178,7 @@ export default function AdminPage() {
   const [activeTrackedCount, setActiveTrackedCount] = useState(0);
   const [lastDailySweepDateJst, setLastDailySweepDateJst] = useState<string | null>(null);
   const [loadingAutoLogs, setLoadingAutoLogs] = useState(false);
+  const [isResettingAutoSync, setIsResettingAutoSync] = useState(false);
 
   const fetchAutoSyncLogs = useCallback(async () => {
     setLoadingAutoLogs(true);
@@ -195,6 +196,41 @@ export default function AdminPage() {
       setLoadingAutoLogs(false);
     }
   }, []);
+
+  const showNotice = useCallback((msg: string) => {
+    setNoticeMessage(msg);
+    setTimeout(() => setNoticeMessage(''), 3000);
+  }, []);
+
+  const handleResetAutoSyncState = async () => {
+    const firstConfirm = window.confirm(
+      '【確認 1/2】自動更新の監視状態と実行履歴をリセットします。よろしいですか？\n（保存済みのアーカイブJSONデータ自体は削除されません）'
+    );
+    if (!firstConfirm) return;
+
+    const secondConfirm = window.confirm(
+      '【最終確認 2/2】本当にリセットを実行しますか？この操作は元に戻せません。'
+    );
+    if (!secondConfirm) return;
+
+    setIsResettingAutoSync(true);
+    try {
+      const res = await fetch('/api/auto-sync-reset', { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'リセットに失敗しました');
+      }
+      setAutoLogs([]);
+      setActiveTrackedCount(0);
+      setLastDailySweepDateJst(null);
+      showNotice('自動更新の状態と実行履歴をリセットしました！');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'リセットエラーが発生しました';
+      showNotice(`リセットに失敗しました: ${msg}`);
+    } finally {
+      setIsResettingAutoSync(false);
+    }
+  };
 
   const persistConfig = useCallback(
     async (
@@ -329,11 +365,6 @@ export default function AdminPage() {
     };
     init();
   }, [fetchArchives, fetchAutoSyncLogs]);
-
-  const showNotice = (msg: string) => {
-    setNoticeMessage(msg);
-    setTimeout(() => setNoticeMessage(''), 3000);
-  };
 
   // 🔀 GitHubへ手動プッシュ
   const handleGitPush = async () => {
@@ -1026,14 +1057,24 @@ export default function AdminPage() {
                 してから更新ボタンを押してください）。
               </p>
             </div>
-            <button
-              type="button"
-              onClick={fetchAutoSyncLogs}
-              disabled={loadingAutoLogs}
-              className="text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0 self-start sm:self-center"
-            >
-              {loadingAutoLogs ? '読込中...' : '🔄 履歴を更新'}
-            </button>
+            <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
+              <button
+                type="button"
+                onClick={handleResetAutoSyncState}
+                disabled={isResettingAutoSync || loadingAutoLogs}
+                className="text-xs font-bold bg-red-50 hover:bg-red-100 disabled:bg-gray-100 text-red-700 disabled:text-gray-400 border border-red-200 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+              >
+                {isResettingAutoSync ? 'リセット中...' : '🗑️ 状態をリセット'}
+              </button>
+              <button
+                type="button"
+                onClick={fetchAutoSyncLogs}
+                disabled={loadingAutoLogs || isResettingAutoSync}
+                className="text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+              >
+                {loadingAutoLogs ? '読込中...' : '🔄 履歴を更新'}
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-600 bg-white border border-slate-200 rounded-lg px-3 py-2">
