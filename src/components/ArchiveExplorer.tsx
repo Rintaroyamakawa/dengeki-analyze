@@ -50,9 +50,8 @@ type WavePoint = {
   targetSeconds: number;
   targetLabel: string;
   tsCount: number;
-  rawTsIntensity: number;
+  rawTsOverlapCount: number;
   rawChatIntensity: number;
-  smoothTs: number;
   smoothChat: number;
   xPercent: number;
   tsNormalized: number;
@@ -452,7 +451,6 @@ export default function ArchiveExplorer({
   const currentPlayerSecondsRef = useRef<number>(0);
   const [displayPlayerSeconds, setDisplayPlayerSeconds] = useState<number>(0);
 
-  // activeItem が切り替わったら開始秒数を初期化
   useEffect(() => {
     if (activeItem) {
       currentPlayerSecondsRef.current = activeItem.seconds;
@@ -460,7 +458,6 @@ export default function ArchiveExplorer({
     }
   }, [activeItem]);
 
-  // YouTube IFrame postMessage リスナー（再生位置を自動受信）
   useEffect(() => {
     if (!activeItem) return;
 
@@ -485,7 +482,6 @@ export default function ArchiveExplorer({
     return () => window.removeEventListener('message', handleYouTubeMessage);
   }, [activeItem]);
 
-  // iframe読み込み後、YouTubeへ定期情報送信(listening)をリクエスト
   const handleYouTubeIframeLoad = () => {
     setIsVideoLoaded(true);
     const win = youtubeIframeRef.current?.contentWindow;
@@ -496,7 +492,6 @@ export default function ArchiveExplorer({
     );
   };
 
-  // 指定秒数へシーク＆再生
   const seekYouTubeTo = (targetSeconds: number) => {
     const safeSec = Math.max(0, Math.floor(targetSeconds));
     currentPlayerSecondsRef.current = safeSec;
@@ -1095,6 +1090,7 @@ export default function ArchiveExplorer({
     return result;
   }, [archives, selectedCategory, sortOrder, getCategory]);
 
+  // 📈 青：純粋なタイムスタンプ重複個数（棒グラフ用）／ 緑：ライブチャット量のみ（現在の波形）
   const { wavePoints, effectiveDurationSeconds, hasChatData } = useMemo(() => {
     const timestamps = data?.timestamps ?? [];
     const rawHeatmap = data?.heatmapData ?? [];
@@ -1127,18 +1123,20 @@ export default function ArchiveExplorer({
       const inRangeTs = timestamps.filter(
         (ts) => ts.seconds >= startSec && ts.seconds < endSec
       );
-      const rawTsIntensity = inRangeTs.reduce(
+      // 純粋なタイムスタンプの重複個数（各タイムスタンプの count 合計）
+      const rawTsOverlapCount = inRangeTs.reduce(
         (sum, ts) => sum + Math.max(1, ts.count || 1),
         0
       );
 
+      // 配信中のライブチャットの量のみ（該当区間のチャット件数合計）
       const matchedHeat = rawHeatmap.filter(
         (hm) => hm.minute * 60 >= startSec && hm.minute * 60 < endSec
       );
-      const rawChatIntensity =
-        matchedHeat.length > 0
-          ? Math.max(...matchedHeat.map((hm) => hm.count || 0))
-          : 0;
+      const rawChatIntensity = matchedHeat.reduce(
+        (sum, hm) => sum + Math.max(0, hm.count || 0),
+        0
+      );
 
       const bestTs =
         [...inRangeTs].sort((a, b) => (b.count || 1) - (a.count || 1))[0] ??
@@ -1165,41 +1163,46 @@ export default function ArchiveExplorer({
         targetSeconds,
         targetLabel,
         tsCount: inRangeTs.length,
-        rawTsIntensity,
+        rawTsOverlapCount,
         rawChatIntensity,
       };
     });
 
-    const smoothed = rawScores.map((pt, i) => {
+    // 緑のチャット量だけ現在の波形通り平滑化（青は純粋な重複個数のまま）
+    const smoothedChat = rawScores.map((pt, i) => {
       const prev = rawScores[Math.max(0, i - 1)];
       const next = rawScores[Math.min(rawScores.length - 1, i + 1)];
-      const smoothTs =
-        prev.rawTsIntensity * 0.2 + pt.rawTsIntensity * 0.6 + next.rawTsIntensity * 0.2;
       const smoothChat =
         prev.rawChatIntensity * 0.2 + pt.rawChatIntensity * 0.6 + next.rawChatIntensity * 0.2;
-      return { ...pt, smoothTs, smoothChat };
+      return { ...pt, smoothChat };
     });
 
-    const maxTs = Math.max(1, ...smoothed.map((p) => p.smoothTs));
-    const maxChat = Math.max(1, ...smoothed.map((p) => p.smoothChat));
-    const avgTs =
-      smoothed.reduce((acc, p) => acc + p.smoothTs, 0) / Math.max(1, smoothed.length);
+    const maxTsOverlap = Math.max(1, ...smoothedChat.map((p) => p.rawTsOverlapCount));
+    const maxChat = Math.max(1, ...smoothedChat.map((p) => p.smoothChat));
+    const avgTsOverlap =
+      smoothedChat.reduce((acc, p) => acc + p.rawTsOverlapCount, 0) /
+      Math.max(1, smoothedChat.length);
     const avgChat =
-      smoothed.reduce((acc, p) => acc + p.smoothChat, 0) / Math.max(1, smoothed.length);
+      smoothedChat.reduce((acc, p) => acc + p.smoothChat, 0) /
+      Math.max(1, smoothedChat.length);
 
     const anyChat = rawHeatmap.some((h) => (h.count || 0) > 0);
-    const tsHighlightThreshold = Math.max(avgTs * 1.65, maxTs * 0.72);
+    const tsHighlightThreshold = Math.max(avgTsOverlap * 1.65, maxTsOverlap * 0.72);
     const chatHighlightThreshold = Math.max(avgChat * 1.65, maxChat * 0.72);
 
-    const points: WavePoint[] = smoothed.map((pt, i) => {
+    const points: WavePoint[] = smoothedChat.map((pt, i) => {
       const xPercent = pointCount <= 1 ? 0 : (i / (pointCount - 1)) * 100;
       const tsNormalized =
-        pt.smoothTs <= 0 ? 0.05 : Math.max(0.06, Math.min(1, pt.smoothTs / maxTs));
+        pt.rawTsOverlapCount <= 0
+          ? 0
+          : Math.max(0.08, Math.min(1, pt.rawTsOverlapCount / maxTsOverlap));
       const chatNormalized =
         pt.smoothChat <= 0 ? 0.05 : Math.max(0.06, Math.min(1, pt.smoothChat / maxChat));
 
-      const isTsPeak = pt.smoothTs > 0 && pt.smoothTs >= tsHighlightThreshold;
-      const isChatPeak = anyChat && pt.smoothChat > 0 && pt.smoothChat >= chatHighlightThreshold;
+      const isTsPeak =
+        pt.rawTsOverlapCount > 0 && pt.rawTsOverlapCount >= tsHighlightThreshold;
+      const isChatPeak =
+        anyChat && pt.smoothChat > 0 && pt.smoothChat >= chatHighlightThreshold;
 
       return {
         ...pt,
@@ -1314,6 +1317,9 @@ export default function ArchiveExplorer({
       </div>
     );
   };
+
+  const barSlotWidth = wavePoints.length > 0 ? 1000 / wavePoints.length : 10;
+  const barWidth = Math.max(2, barSlotWidth * 0.62);
 
   return (
     <main className="min-h-screen bg-gray-50 text-gray-900 font-sans pb-16">
@@ -1459,11 +1465,11 @@ export default function ArchiveExplorer({
                               ? 'border-blue-200 bg-blue-50/70 text-slate-800 opacity-100'
                               : 'border-slate-200 bg-slate-50 text-slate-400 opacity-50'
                           }`}
-                          title="クリックでタイムスタンプ線の表示/非表示を切り替え"
+                          title="クリックでタイムスタンプ重複棒グラフの表示/非表示を切り替え"
                         >
-                          <span className="w-3 h-[3px] rounded-full bg-blue-500 inline-block" />
-                          <span className="font-bold">青線：タイムスタンプ集中度</span>
-                          <span className="text-slate-500 hidden md:inline">（人の目による見どころ密度）</span>
+                          <span className="w-2.5 h-3 rounded-[2px] bg-blue-500 inline-block" />
+                          <span className="font-bold">青棒：タイムスタンプ重複個数</span>
+                          <span className="text-slate-500 hidden md:inline">（設定数の合計）</span>
                         </button>
 
                         <button
@@ -1474,18 +1480,18 @@ export default function ArchiveExplorer({
                               ? 'border-emerald-200 bg-emerald-50/70 text-slate-800 opacity-100'
                               : 'border-slate-200 bg-slate-50 text-slate-400 opacity-50'
                           }`}
-                          title="クリックでライブチャット熱量線の表示/非表示を切り替え"
+                          title="クリックでライブチャット量線の表示/非表示を切り替え"
                         >
                           <span className="w-3 h-[3px] rounded-full bg-emerald-500 inline-block" />
-                          <span className="font-bold">緑線：ライブチャット熱量</span>
+                          <span className="font-bold">緑線：ライブチャット量</span>
                           <span className="text-slate-500 hidden md:inline">
-                            {hasChatData ? '（配信中のチャット勢い）' : '（データなし）'}
+                            {hasChatData ? '（配信中のチャット量）' : '（データなし）'}
                           </span>
                         </button>
                       </div>
 
                       <span className="text-[10px] text-slate-400 hidden sm:inline">
-                        凡例クリックで線ON/OFF
+                        凡例クリックで表示ON/OFF
                       </span>
                     </div>
 
@@ -1507,8 +1513,8 @@ export default function ArchiveExplorer({
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             <span className="text-[10px] text-slate-500 hidden sm:inline">
-                              スタンプ{hoveredWavePoint.tsCount}件
-                              {hasChatData && ` / チャット熱量${Math.round(hoveredWavePoint.rawChatIntensity)}`}
+                              重複{hoveredWavePoint.rawTsOverlapCount}個
+                              {hasChatData && ` / チャット${Math.round(hoveredWavePoint.rawChatIntensity)}件`}
                             </span>
                             <span className="text-[10px] text-blue-600 font-bold">
                               クリックで再生 ↗
@@ -1517,7 +1523,7 @@ export default function ArchiveExplorer({
                         </>
                       ) : (
                         <span className="text-slate-400">
-                          波の上をなぞるかタップするとシーン名が出て、クリックで動画再生できます
+                          グラフの上をなぞるかタップするとシーン名が出て、クリックで動画再生できます
                         </span>
                       )}
                     </div>
@@ -1557,6 +1563,32 @@ export default function ArchiveExplorer({
                           );
                         })}
 
+                        {/* 青：タイムスタンプ重複個数の棒グラフ */}
+                        {showTsLine &&
+                          wavePoints.map((pt) => {
+                            if (pt.rawTsOverlapCount <= 0) return null;
+                            const barHeight = Math.max(3, pt.tsNormalized * 78);
+                            const centerX = (pt.xPercent / 100) * 1000;
+                            const xPos = Math.max(
+                              0,
+                              Math.min(1000 - barWidth, centerX - barWidth / 2)
+                            );
+                            const yPos = 96 - barHeight;
+
+                            return (
+                              <rect
+                                key={`bar_${pt.index}`}
+                                x={xPos}
+                                y={yPos}
+                                width={barWidth}
+                                height={barHeight}
+                                rx="1.5"
+                                fill="rgba(59, 130, 246, 0.78)"
+                              />
+                            );
+                          })}
+
+                        {/* 緑：ライブチャット量のみの滑らかな線＋面（形状維持） */}
                         {showChatLine && (
                           <>
                             <path
@@ -1584,37 +1616,6 @@ export default function ArchiveExplorer({
                               fill="none"
                               stroke="rgb(16, 185, 129)"
                               strokeWidth="2"
-                            />
-                          </>
-                        )}
-
-                        {showTsLine && (
-                          <>
-                            <path
-                              d={(() => {
-                                const coords = wavePoints.map((pt) => {
-                                  const x = (pt.xPercent / 100) * 1000;
-                                  const y = 96 - pt.tsNormalized * 78;
-                                  return { x, y };
-                                });
-                                const line = coords
-                                  .map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
-                                  .join(' ');
-                                return `${line} L 1000 100 L 0 100 Z`;
-                              })()}
-                              fill="rgba(59, 130, 246, 0.14)"
-                            />
-                            <path
-                              d={wavePoints
-                                .map((pt, idx) => {
-                                  const x = (pt.xPercent / 100) * 1000;
-                                  const y = 96 - pt.tsNormalized * 78;
-                                  return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
-                                })
-                                .join(' ')}
-                              fill="none"
-                              stroke="rgb(59, 130, 246)"
-                              strokeWidth="2.2"
                             />
                           </>
                         )}
