@@ -1117,7 +1117,7 @@ export default function ArchiveExplorer({
     return result;
   }, [archives, selectedCategory, sortOrder, getCategory]);
 
-  // 📈 YouTubeレッド：全タイムスタンプ（棒グラフ・設定人数に応じた高さ）／ ホライゾンブルー：毎分（60秒ごと）のライブチャット量（個/sec.）
+  // 📈 赤棒：全タイムスタンプ（1件設定はやや薄め・2件以上重複は濃く高く）／ ホライゾンブルー：毎分（60秒ごと）のライブチャット量（背景で控えめに表示）
   const {
     wavePoints,
     allTsBars,
@@ -1221,7 +1221,7 @@ export default function ArchiveExplorer({
       };
     });
 
-    // 2) YouTubeレッド棒：全タイムスタンプ（1件設定〜複数人重複まですべて）を1対1でマッピング
+    // 2) 赤棒：全タイムスタンプを1対1でマッピング
     const sortedItems = [...timestamps].sort((a, b) => a.seconds - b.seconds);
     const maxCount = Math.max(1, ...sortedItems.map((t) => Math.max(1, t.count || 1)));
     const multiItems = sortedItems.filter((t) => (t.count || 1) >= 2);
@@ -1250,7 +1250,11 @@ export default function ArchiveExplorer({
         idx === sortedItems.length - 1 ? 100 : (xCenterPercent + nextCenter) / 2;
 
       const tsNormalized =
-        maxCount === 1 ? 0.36 : Math.max(0.26, Math.min(1, count / maxCount));
+        maxCount === 1
+          ? 0.36
+          : count === 1
+          ? 0.24
+          : Math.max(0.42, Math.min(1, count / maxCount));
 
       const nearChatPts = points.filter((p) => Math.abs(p.midSec - safeSec) <= 120);
       const maxChatNearPerSec =
@@ -1316,6 +1320,10 @@ export default function ArchiveExplorer({
   }, [data?.timestamps, data?.duration, data?.heatmapData]);
 
   const interactiveBars = allTsBars.length > 0 ? allTsBars : fallbackHitZones;
+
+  // 密集時に重なりが一目でわかるよう、棒の本数に応じて太さを調整
+  const barWidth =
+    allTsBars.length > 180 ? 2.6 : allTsBars.length > 80 ? 3.4 : 4.6;
 
   const handleSelectArchive = async (videoId: string, title?: string) => {
     setAnalyzing(true);
@@ -1556,9 +1564,9 @@ export default function ArchiveExplorer({
                           }`}
                           title="クリックでタイムスタンプ棒グラフの表示/非表示を切り替え"
                         >
-                          <span className="w-2.5 h-3 rounded-[2px] bg-[#FF0000] inline-block" />
+                          <span className="w-2.5 h-3 rounded-[2px] bg-[#DC2626] inline-block" />
                           <span className="font-bold">赤棒：全タイムスタンプ</span>
-                          <span className="text-slate-500 hidden md:inline">（高いほど複数人設定）</span>
+                          <span className="text-slate-500 hidden md:inline">（1件はやや薄め・重複は濃く高く）</span>
                         </button>
 
                         <button
@@ -1635,7 +1643,7 @@ export default function ArchiveExplorer({
                           preserveAspectRatio="none"
                           className="w-full h-full block pointer-events-none"
                         >
-                          {/* 明るいホライゾンブルー：毎分のライブチャット量（棒グラフの裏に引く波形） */}
+                          {/* 明るいホライゾンブルー：毎分のライブチャット量（棒グラフの裏に引く波形・一番薄め） */}
                           {showChatLine && wavePoints.length > 0 && (
                             <>
                               <path
@@ -1670,11 +1678,10 @@ export default function ArchiveExplorer({
                           {/* 特に盛り上がった区間の淡い背景ハイライト（棒の幅に合わせて描画） */}
                           {allTsBars.map((bar) => {
                             if (!bar.isHighlight) return null;
-                            const barW = allTsBars.length > 180 ? 3.5 : 5;
                             const centerX = (bar.xCenterPercent / 100) * 1000;
                             const xPos = Math.max(
                               0,
-                              Math.min(1000 - barW, centerX - barW / 2)
+                              Math.min(1000 - barWidth, centerX - barWidth / 2)
                             );
                             const topNorm = Math.max(
                               showTsLine ? bar.tsNormalized : 0.06,
@@ -1687,25 +1694,25 @@ export default function ArchiveExplorer({
                                 key={`bg_${bar.index}`}
                                 x={xPos}
                                 y={cy}
-                                width={barW}
+                                width={barWidth}
                                 height={100 - cy}
                                 fill="rgba(255, 0, 0, 0.08)"
                               />
                             );
                           })}
 
-                          {/* YouTubeレッド：すべてのタイムスタンプ（1件設定も色を薄くせずしっかり表示） */}
+                          {/* 赤棒：全タイムスタンプ（1件設定はやや薄め・2件以上重複は濃く高く・青線よりは常に濃い） */}
                           {showTsLine &&
                             allTsBars.map((bar) => {
                               const barHeight = Math.max(6, bar.tsNormalized * 78);
-                              const barW = allTsBars.length > 180 ? 3.5 : 5;
                               const centerX = (bar.xCenterPercent / 100) * 1000;
                               const xPos = Math.max(
                                 0,
-                                Math.min(1000 - barW, centerX - barW / 2)
+                                Math.min(1000 - barWidth, centerX - barWidth / 2)
                               );
                               const yPos = 96 - barHeight;
                               const isHovered = hoverPreview?.barIndex === bar.index;
+                              const isMulti = bar.overlapCount >= 2;
 
                               return (
                                 <g key={`bar_group_${bar.index}`}>
@@ -1713,7 +1720,7 @@ export default function ArchiveExplorer({
                                     <rect
                                       x={xPos}
                                       y={0}
-                                      width={barW}
+                                      width={barWidth}
                                       height={100}
                                       fill="rgba(255, 0, 0, 0.16)"
                                     />
@@ -1721,13 +1728,15 @@ export default function ArchiveExplorer({
                                   <rect
                                     x={xPos}
                                     y={yPos}
-                                    width={barW}
+                                    width={barWidth}
                                     height={barHeight}
                                     rx="1"
                                     fill={
                                       isHovered
                                         ? '#FF0000'
-                                        : 'rgba(220, 38, 38, 0.88)'
+                                        : isMulti
+                                        ? 'rgba(220, 38, 38, 0.90)'
+                                        : 'rgba(239, 68, 68, 0.52)'
                                     }
                                   />
                                 </g>
