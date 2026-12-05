@@ -42,18 +42,16 @@ type HeatmapItem = {
   targetLabel?: string;
 };
 
-type TsBarBucket = {
+type OverlapTsBar = {
   index: number;
-  startSec: number;
-  endSec: number;
-  xStartPercent: number;
-  xEndPercent: number;
+  seconds: number;
   xCenterPercent: number;
-  widthPercent: number;
-  rawTsOverlapCount: number;
+  hitStartPercent: number;
+  hitEndPercent: number;
+  overlapCount: number;
   tsNormalized: number;
-  maxChatInBucketPerSec: number;
-  chatNormalizedInBucket: number;
+  maxChatNearPerSec: number;
+  chatNormalizedNear: number;
   isHighlight: boolean;
   targetSeconds: number;
   targetLabel: string;
@@ -82,11 +80,10 @@ type HoverPreview = {
   displayTime: string;
   targetLabel: string;
   targetSeconds: number;
-  rawTsOverlapCount: number;
-  maxChatInBucketPerSec: number;
+  overlapCount: number;
+  maxChatNearPerSec: number;
   isHighlight: boolean;
-  count: number;
-  bucketIndex: number;
+  barIndex: number;
 };
 
 type ArchiveDetailCache = {
@@ -1120,13 +1117,14 @@ export default function ArchiveExplorer({
     return result;
   }, [archives, selectedCategory, sortOrder, getCategory]);
 
-  // 📈 青：約10分（600秒）ごとのタイムスタンプ重複個数（棒グラフ）／ 緑：毎分（60秒ごと）のライブチャット量（個/sec.）
+  // 📈 青：2件以上重複している全タイムスタンプ（棒グラフ）／ 緑：毎分（60秒ごと）のライブチャット量（個/sec.）
   const {
     wavePoints,
-    tsBarBuckets,
+    overlapTsBars,
+    fallbackHitZones,
     effectiveDurationSeconds,
     hasChatData,
-    maxTsOverlapCount,
+    maxOverlapCount,
     maxChatPerSec,
   } = useMemo(() => {
     const timestamps = data?.timestamps ?? [];
@@ -1222,106 +1220,114 @@ export default function ArchiveExplorer({
       };
     });
 
-    // 2) 青棒（約10分＝600秒おき）：タイムスタンプ重複個数＆ホバー/クリック代表シーン
-    const tsSpanSec = 600;
-    const tsBucketCount = Math.max(1, Math.ceil(totalSec / tsSpanSec));
-    const rawTsBuckets = Array.from({ length: tsBucketCount }, (_, idx) => {
-      const startSec = idx * tsSpanSec;
-      const endSec = Math.min(totalSec, (idx + 1) * tsSpanSec);
-      const midSec = Math.min(totalSec, Math.floor((startSec + endSec) / 2));
-      const fallbackTime = formatSecondsToTimestamp(startSec);
+    // 2) 青棒：2件以上重複している全タイムスタンプ（count >= 2）をすべて抽出して1対1でマッピング
+    const multiOverlapItems = [...timestamps]
+      .filter((ts) => (ts.count || 1) >= 2)
+      .sort((a, b) => a.seconds - b.seconds);
 
-      const inRangeTs = timestamps.filter(
-        (ts) => ts.seconds >= startSec && ts.seconds < endSec
-      );
-      const rawTsOverlapCount = inRangeTs.reduce(
-        (sum, ts) => sum + Math.max(1, ts.count || 1),
-        0
-      );
+    const maxOverlap = Math.max(2, ...multiOverlapItems.map((t) => t.count || 2));
+    const avgOverlap =
+      multiOverlapItems.length > 0
+        ? multiOverlapItems.reduce((acc, t) => acc + (t.count || 2), 0) /
+          multiOverlapItems.length
+        : 2;
+    const overlapHighlightThreshold = Math.max(avgOverlap * 1.35, maxOverlap * 0.75);
 
-      // 枠内にタイムスタンプがあれば重複が多いものを優先、なければ全タイムスタンプから最も近いものを自動選択
-      const bestTs =
-        [...inRangeTs].sort((a, b) => (b.count || 1) - (a.count || 1))[0] ??
-        timestamps.reduce<TimestampItem | null>((closest, cur) => {
-          if (!closest) return cur;
-          return Math.abs(cur.seconds - midSec) < Math.abs(closest.seconds - midSec)
-            ? cur
-            : closest;
-        }, null);
+    const builtOverlapBars: OverlapTsBar[] = multiOverlapItems.map((ts, idx) => {
+      const safeSec = Math.max(0, ts.seconds || 0);
+      const count = ts.count || 2;
+      const xCenterPercent = Math.min(99.5, Math.max(0.5, (safeSec / totalSec) * 100));
 
-      const targetSeconds = bestTs ? bestTs.seconds : startSec;
-      const targetLabel = bestTs
-        ? bestTs.label
-        : `${fallbackTime} 付近の配信シーン`;
-      const displayTime = bestTs ? bestTs.time : fallbackTime;
-
-      const bucketChatPts = points.filter(
-        (p) => p.midSec >= startSec && p.midSec < endSec
-      );
-      const maxChatInBucketPerSec =
-        bucketChatPts.length > 0
-          ? Math.max(...bucketChatPts.map((p) => p.smoothChat))
+      const prevCenter =
+        idx > 0
+          ? Math.min(99.5, Math.max(0.5, (multiOverlapItems[idx - 1].seconds / totalSec) * 100))
           : 0;
+      const nextCenter =
+        idx < multiOverlapItems.length - 1
+          ? Math.min(99.5, Math.max(0.5, (multiOverlapItems[idx + 1].seconds / totalSec) * 100))
+          : 100;
+
+      const hitStartPercent = idx === 0 ? 0 : (prevCenter + xCenterPercent) / 2;
+      const hitEndPercent =
+        idx === multiOverlapItems.length - 1 ? 100 : (xCenterPercent + nextCenter) / 2;
+
+      const tsNormalized = Math.max(0.14, Math.min(1, count / maxOverlap));
+
+      // 前後2分以内の最大チャット速度
+      const nearChatPts = points.filter((p) => Math.abs(p.midSec - safeSec) <= 120);
+      const maxChatNearPerSec =
+        nearChatPts.length > 0 ? Math.max(...nearChatPts.map((p) => p.smoothChat)) : 0;
+      const chatNormalizedNear =
+        maxChatNearPerSec <= 0
+          ? 0.02
+          : Math.max(0.03, Math.min(1, maxChatNearPerSec / maxChatSpeed));
+
+      const isTsPeak = count >= overlapHighlightThreshold;
+      const isChatPeakNear = anyChat && maxChatNearPerSec >= chatHighlightThreshold;
 
       return {
         index: idx,
-        startSec,
-        endSec,
-        rawTsOverlapCount,
-        maxChatInBucketPerSec,
-        targetSeconds,
-        targetLabel,
-        displayTime,
-      };
-    });
-
-    const maxTsOverlap = Math.max(1, ...rawTsBuckets.map((b) => b.rawTsOverlapCount));
-    const avgTsOverlap =
-      rawTsBuckets.reduce((acc, b) => acc + b.rawTsOverlapCount, 0) /
-      Math.max(1, rawTsBuckets.length);
-    const tsHighlightThreshold = Math.max(avgTsOverlap * 1.65, maxTsOverlap * 0.72);
-
-    const builtTsBuckets: TsBarBucket[] = rawTsBuckets.map((b) => {
-      const startPct = Math.min(100, Math.max(0, (b.startSec / totalSec) * 100));
-      const endPct = Math.min(100, Math.max(0, (b.endSec / totalSec) * 100));
-      const spanPct = Math.max(0.4, endPct - startPct);
-      const widthPercent = Math.max(0.3, spanPct * 0.68);
-      const xCenterPercent = startPct + spanPct / 2;
-      const tsNormalized =
-        b.rawTsOverlapCount <= 0
-          ? 0
-          : Math.max(0.08, Math.min(1, b.rawTsOverlapCount / maxTsOverlap));
-      const chatNormalizedInBucket =
-        b.maxChatInBucketPerSec <= 0
-          ? 0.02
-          : Math.max(0.03, Math.min(1, b.maxChatInBucketPerSec / maxChatSpeed));
-
-      const isTsPeak =
-        b.rawTsOverlapCount > 0 && b.rawTsOverlapCount >= tsHighlightThreshold;
-      const isChatPeakInBucket =
-        anyChat && b.maxChatInBucketPerSec >= chatHighlightThreshold;
-
-      return {
-        ...b,
-        xStartPercent: startPct,
-        xEndPercent: endPct,
+        seconds: safeSec,
         xCenterPercent,
-        widthPercent,
+        hitStartPercent,
+        hitEndPercent,
+        overlapCount: count,
         tsNormalized,
-        chatNormalizedInBucket,
-        isHighlight: isTsPeak || isChatPeakInBucket,
+        maxChatNearPerSec,
+        chatNormalizedNear,
+        isHighlight: isTsPeak || isChatPeakNear,
+        targetSeconds: safeSec,
+        targetLabel: ts.label || `${ts.time} のタイムスタンプ`,
+        displayTime: ts.time || formatSecondsToTimestamp(safeSec),
       };
     });
+
+    // 2件以上重複タイムスタンプが1つもない場合のフォールバック判定ゾーン
+    const fallbackZones: OverlapTsBar[] =
+      builtOverlapBars.length > 0
+        ? []
+        : Array.from({ length: Math.max(1, Math.ceil(totalSec / 600)) }, (_, idx) => {
+            const startSec = idx * 600;
+            const endSec = Math.min(totalSec, (idx + 1) * 600);
+            const midSec = Math.floor((startSec + endSec) / 2);
+            const closest = timestamps.reduce<TimestampItem | null>((best, cur) => {
+              if (!best) return cur;
+              return Math.abs(cur.seconds - midSec) < Math.abs(best.seconds - midSec)
+                ? cur
+                : best;
+            }, null);
+
+            return {
+              index: idx,
+              seconds: closest ? closest.seconds : startSec,
+              xCenterPercent: ((startSec + endSec) / 2 / totalSec) * 100,
+              hitStartPercent: (startSec / totalSec) * 100,
+              hitEndPercent: (endSec / totalSec) * 100,
+              overlapCount: closest?.count ?? 1,
+              tsNormalized: 0,
+              maxChatNearPerSec: 0,
+              chatNormalizedNear: 0,
+              isHighlight: false,
+              targetSeconds: closest ? closest.seconds : startSec,
+              targetLabel: closest
+                ? closest.label
+                : `${formatSecondsToTimestamp(startSec)} 付近の配信シーン`,
+              displayTime: closest ? closest.time : formatSecondsToTimestamp(startSec),
+            };
+          });
 
     return {
       wavePoints: points,
-      tsBarBuckets: builtTsBuckets,
+      overlapTsBars: builtOverlapBars,
+      fallbackHitZones: fallbackZones,
       effectiveDurationSeconds: totalSec,
       hasChatData: anyChat,
-      maxTsOverlapCount: maxTsOverlap,
+      maxOverlapCount: maxOverlap,
       maxChatPerSec: maxChatSpeed,
     };
   }, [data?.timestamps, data?.duration, data?.heatmapData]);
+
+  const interactiveBars = overlapTsBars.length > 0 ? overlapTsBars : fallbackHitZones;
 
   const handleSelectArchive = async (videoId: string, title?: string) => {
     setAnalyzing(true);
@@ -1536,13 +1542,13 @@ export default function ArchiveExplorer({
                   </button>
                 </div>
 
-                {data && tsBarBuckets.length > 0 && (
+                {data && (
                   <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 sm:p-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-2">
                       <h4 className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                         <span>📈 配信の盛り上がり推移</span>
                         <span className="text-[10px] font-normal text-slate-500">
-                          （盛り上がった区間は淡い背景色で表示）
+                          （2件以上重複タイムスタンプ: {overlapTsBars.length}箇所）
                         </span>
                       </h4>
                       <span className="text-[10px] sm:text-[11px] text-slate-400 font-normal">
@@ -1563,8 +1569,8 @@ export default function ArchiveExplorer({
                           title="クリックでタイムスタンプ重複棒グラフの表示/非表示を切り替え"
                         >
                           <span className="w-2.5 h-3 rounded-[2px] bg-blue-500 inline-block" />
-                          <span className="font-bold">青棒：タイムスタンプ重複個数</span>
-                          <span className="text-slate-500 hidden md:inline">（約10分おき集計）</span>
+                          <span className="font-bold">青棒：2件以上重複タイムスタンプ</span>
+                          <span className="text-slate-500 hidden md:inline">（設定人数）</span>
                         </button>
 
                         <button
@@ -1600,17 +1606,18 @@ export default function ArchiveExplorer({
                             <span className="font-bold text-slate-800 truncate">
                               {hoverPreview.targetLabel}
                             </span>
-                            {hoverPreview.isHighlight && (
-                              <span className="bg-rose-100 text-rose-700 text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0">
-                                🔥 盛り上がり
+                            {hoverPreview.overlapCount >= 2 && (
+                              <span className="bg-orange-100 text-orange-700 text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0">
+                                🔥 {hoverPreview.overlapCount}人設定
                               </span>
                             )}
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-[10px] text-slate-500 hidden sm:inline font-mono">
-                              10分枠重複{hoverPreview.rawTsOverlapCount}個
-                              {hasChatData && ` / 最大${hoverPreview.maxChatInBucketPerSec.toFixed(1)}個/sec.`}
-                            </span>
+                            {hasChatData && hoverPreview.maxChatNearPerSec > 0 && (
+                              <span className="text-[10px] text-slate-500 hidden sm:inline font-mono">
+                                チャット {hoverPreview.maxChatNearPerSec.toFixed(1)}個/sec.
+                              </span>
+                            )}
                             <span className="text-[10px] text-blue-600 font-bold">
                               クリックで再生 ↗
                             </span>
@@ -1618,16 +1625,18 @@ export default function ArchiveExplorer({
                         </>
                       ) : (
                         <span className="text-slate-400">
-                          グラフの上をなぞるかタップするとシーン名が出て、クリックで動画再生できます
+                          {overlapTsBars.length > 0
+                            ? '青棒（2件以上重複タイムスタンプ）の上をなぞるかタップするとシーン名が出て、クリックで再生できます'
+                            : 'グラフの上をなぞるかタップするとシーン名が出て、クリックで動画再生できます'}
                         </span>
                       )}
                     </div>
 
                     <div className="flex items-stretch gap-1.5">
-                      {showTsLine && (
+                      {showTsLine && overlapTsBars.length > 0 && (
                         <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-blue-600/80 py-0.5 select-none shrink-0 text-right w-8 sm:w-9">
-                          <span>{maxTsOverlapCount}個</span>
-                          <span>{Math.round(maxTsOverlapCount / 2)}個</span>
+                          <span>{maxOverlapCount}人</span>
+                          <span>{Math.max(2, Math.round(maxOverlapCount / 2))}人</span>
                           <span>0</span>
                         </div>
                       )}
@@ -1640,51 +1649,54 @@ export default function ArchiveExplorer({
                           preserveAspectRatio="none"
                           className="w-full h-full block pointer-events-none"
                         >
-                          {/* 盛り上がり区間（10分枠・青棒基準）の背景ハイライト */}
-                          {tsBarBuckets.map((bkt) => {
-                            if (!bkt.isHighlight) return null;
-                            const xStart = (bkt.xStartPercent / 100) * 1000;
-                            const xEnd = (bkt.xEndPercent / 100) * 1000;
+                          {/* 特に盛り上がった2件以上重複タイムスタンプの淡い背景ハイライト */}
+                          {overlapTsBars.map((bar) => {
+                            if (!bar.isHighlight) return null;
+                            const cx = (bar.xCenterPercent / 100) * 1000;
                             const topNorm = Math.max(
-                              showTsLine ? bkt.tsNormalized : 0.06,
-                              showChatLine ? bkt.chatNormalizedInBucket : 0.06
+                              showTsLine ? bar.tsNormalized : 0.06,
+                              showChatLine ? bar.chatNormalizedNear : 0.06
                             );
                             const cy = 96 - topNorm * 78;
 
                             return (
                               <rect
-                                key={`bg_${bkt.index}`}
-                                x={xStart}
+                                key={`bg_${bar.index}`}
+                                x={Math.max(0, cx - 6)}
                                 y={cy}
-                                width={Math.max(4, xEnd - xStart)}
+                                width={12}
                                 height={100 - cy}
                                 fill="rgba(244, 63, 94, 0.14)"
                               />
                             );
                           })}
 
-                          {/* 青：約10分おきのタイムスタンプ重複個数（棒グラフ） */}
+                          {/* 青：すべての2件以上重複タイムスタンプ（棒グラフ） */}
                           {showTsLine &&
-                            tsBarBuckets.map((bkt) => {
-                              if (bkt.rawTsOverlapCount <= 0) return null;
-                              const barHeight = Math.max(4, bkt.tsNormalized * 78);
-                              const barW = Math.max(6, (bkt.widthPercent / 100) * 1000);
-                              const centerX = (bkt.xCenterPercent / 100) * 1000;
+                            overlapTsBars.map((bar) => {
+                              const barHeight = Math.max(8, bar.tsNormalized * 78);
+                              const barW = 6;
+                              const centerX = (bar.xCenterPercent / 100) * 1000;
                               const xPos = Math.max(
                                 0,
                                 Math.min(1000 - barW, centerX - barW / 2)
                               );
                               const yPos = 96 - barHeight;
+                              const isHovered = hoverPreview?.barIndex === bar.index;
 
                               return (
                                 <rect
-                                  key={`bar_${bkt.index}`}
+                                  key={`bar_${bar.index}`}
                                   x={xPos}
                                   y={yPos}
                                   width={barW}
                                   height={barHeight}
-                                  rx="2"
-                                  fill="rgba(59, 130, 246, 0.72)"
+                                  rx="1.5"
+                                  fill={
+                                    isHovered
+                                      ? 'rgba(37, 99, 235, 0.98)'
+                                      : 'rgba(59, 130, 246, 0.78)'
+                                  }
                                 />
                               );
                             })}
@@ -1722,67 +1734,65 @@ export default function ArchiveExplorer({
                           )}
                         </svg>
 
-                        {/* クリック＆ホバー判定領域 */}
+                        {/* クリック＆ホバー判定領域（全2件以上重複タイムスタンプに1対1対応） */}
                         <div className="absolute inset-0">
-                          {tsBarBuckets.map((bkt) => {
-                            const isHovered = hoverPreview?.bucketIndex === bkt.index;
-                            const widthPct = Math.max(0.5, bkt.xEndPercent - bkt.xStartPercent);
+                          {interactiveBars.map((bar) => {
+                            const isHovered = hoverPreview?.barIndex === bar.index;
+                            const widthPct = Math.max(0.4, bar.hitEndPercent - bar.hitStartPercent);
                             return (
                               <button
-                                key={bkt.index}
+                                key={bar.index}
                                 type="button"
                                 style={{
-                                  left: `${bkt.xStartPercent}%`,
+                                  left: `${bar.hitStartPercent}%`,
                                   width: `${widthPct}%`,
                                 }}
                                 onMouseEnter={() =>
                                   setHoverPreview({
-                                    displayTime: bkt.displayTime,
-                                    targetLabel: bkt.targetLabel,
-                                    targetSeconds: bkt.targetSeconds,
-                                    rawTsOverlapCount: bkt.rawTsOverlapCount,
-                                    maxChatInBucketPerSec: bkt.maxChatInBucketPerSec,
-                                    isHighlight: bkt.isHighlight,
-                                    count: bkt.rawTsOverlapCount > 0 ? bkt.rawTsOverlapCount : 1,
-                                    bucketIndex: bkt.index,
+                                    displayTime: bar.displayTime,
+                                    targetLabel: bar.targetLabel,
+                                    targetSeconds: bar.targetSeconds,
+                                    overlapCount: bar.overlapCount,
+                                    maxChatNearPerSec: bar.maxChatNearPerSec,
+                                    isHighlight: bar.isHighlight,
+                                    barIndex: bar.index,
                                   })
                                 }
                                 onMouseLeave={() =>
                                   setHoverPreview((prev) =>
-                                    prev?.bucketIndex === bkt.index ? null : prev
+                                    prev?.barIndex === bar.index ? null : prev
                                   )
                                 }
                                 onFocus={() =>
                                   setHoverPreview({
-                                    displayTime: bkt.displayTime,
-                                    targetLabel: bkt.targetLabel,
-                                    targetSeconds: bkt.targetSeconds,
-                                    rawTsOverlapCount: bkt.rawTsOverlapCount,
-                                    maxChatInBucketPerSec: bkt.maxChatInBucketPerSec,
-                                    isHighlight: bkt.isHighlight,
-                                    count: bkt.rawTsOverlapCount > 0 ? bkt.rawTsOverlapCount : 1,
-                                    bucketIndex: bkt.index,
+                                    displayTime: bar.displayTime,
+                                    targetLabel: bar.targetLabel,
+                                    targetSeconds: bar.targetSeconds,
+                                    overlapCount: bar.overlapCount,
+                                    maxChatNearPerSec: bar.maxChatNearPerSec,
+                                    isHighlight: bar.isHighlight,
+                                    barIndex: bar.index,
                                   })
                                 }
                                 onBlur={() =>
                                   setHoverPreview((prev) =>
-                                    prev?.bucketIndex === bkt.index ? null : prev
+                                    prev?.barIndex === bar.index ? null : prev
                                   )
                                 }
                                 onClick={() => {
                                   setActiveItem({
-                                    time: bkt.displayTime,
-                                    seconds: bkt.targetSeconds,
-                                    label: bkt.targetLabel,
+                                    time: bar.displayTime,
+                                    seconds: bar.targetSeconds,
+                                    label: bar.targetLabel,
                                     source: '盛り上がり推移',
                                     authors: ['集計'],
-                                    count: bkt.rawTsOverlapCount > 0 ? bkt.rawTsOverlapCount : 1,
+                                    count: bar.overlapCount,
                                   });
                                   setIsVideoLoaded(false);
                                 }}
-                                aria-label={`${bkt.displayTime} ${bkt.targetLabel} を再生`}
+                                aria-label={`${bar.displayTime} ${bar.targetLabel} を再生`}
                                 className={`absolute top-0 h-full cursor-pointer transition-colors focus:outline-none ${
-                                  isHovered ? 'bg-amber-300/20' : 'hover:bg-amber-300/15'
+                                  isHovered ? 'bg-blue-400/15' : 'hover:bg-blue-400/10'
                                 }`}
                               />
                             );
