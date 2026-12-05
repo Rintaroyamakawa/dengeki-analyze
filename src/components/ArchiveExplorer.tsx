@@ -46,10 +46,18 @@ type TsBarBucket = {
   index: number;
   startSec: number;
   endSec: number;
+  xStartPercent: number;
+  xEndPercent: number;
   xCenterPercent: number;
   widthPercent: number;
   rawTsOverlapCount: number;
   tsNormalized: number;
+  maxChatInBucketPerSec: number;
+  chatNormalizedInBucket: number;
+  isHighlight: boolean;
+  targetSeconds: number;
+  targetLabel: string;
+  displayTime: string;
 };
 
 type WavePoint = {
@@ -453,7 +461,8 @@ export default function ArchiveExplorer({
   const [error, setError] = useState('');
   const [activeItem, setActiveItem] = useState<TimestampItem | null>(null);
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
-  const [hoveredWaveIndex, setHoveredWaveIndex] = useState<number | null>(null);
+  // 10分枠（TsBarBucket）のインデックスを保持
+  const [hoveredBucketIndex, setHoveredBucketIndex] = useState<number | null>(null);
   const [showTsLine, setShowTsLine] = useState(true);
   const [showChatLine, setShowChatLine] = useState(true);
 
@@ -1101,7 +1110,7 @@ export default function ArchiveExplorer({
     return result;
   }, [archives, selectedCategory, sortOrder, getCategory]);
 
-  // 📈 青：約10分（600秒）ごとのタイムスタンプ重複個数（棒グラフ）／ 緑：毎分（60秒ごと）のライブチャット量（個/sec.）
+  // 📈 青：約10分（600秒）ごとのタイムスタンプ重複個数（棒グラフ＋クリック/赤点基準）／ 緑：毎分（60秒ごと）のライブチャット量（個/sec.）
   const {
     wavePoints,
     tsBarBuckets,
@@ -1130,65 +1139,19 @@ export default function ArchiveExplorer({
 
     const anyChat = rawHeatmap.some((h) => (h.count || 0) > 0);
 
-    // 1) 青棒：これまで通り約10分（600秒）ごとの区間で集計
-    const tsSpanSec = 600;
-    const tsBucketCount = Math.max(1, Math.ceil(totalSec / tsSpanSec));
-    const rawTsBuckets = Array.from({ length: tsBucketCount }, (_, idx) => {
-      const startSec = idx * tsSpanSec;
-      const endSec = Math.min(totalSec, (idx + 1) * tsSpanSec);
-      const inRangeTs = timestamps.filter(
-        (ts) => ts.seconds >= startSec && ts.seconds < endSec
-      );
-      const rawTsOverlapCount = inRangeTs.reduce(
-        (sum, ts) => sum + Math.max(1, ts.count || 1),
-        0
-      );
-      return {
-        index: idx,
-        startSec,
-        endSec,
-        rawTsOverlapCount,
-      };
+    const chatByMinute = new Map<number, number>();
+    rawHeatmap.forEach((hm) => {
+      const m = Math.max(0, Math.floor(hm.minute || 0));
+      chatByMinute.set(m, (chatByMinute.get(m) ?? 0) + Math.max(0, hm.count || 0));
     });
 
-    const maxTsOverlap = Math.max(1, ...rawTsBuckets.map((b) => b.rawTsOverlapCount));
-    const avgTsOverlap =
-      rawTsBuckets.reduce((acc, b) => acc + b.rawTsOverlapCount, 0) /
-      Math.max(1, rawTsBuckets.length);
-    const tsHighlightThreshold = Math.max(avgTsOverlap * 1.65, maxTsOverlap * 0.72);
-
-    const builtTsBuckets: TsBarBucket[] = rawTsBuckets.map((b) => {
-      const startPct = Math.min(100, Math.max(0, (b.startSec / totalSec) * 100));
-      const endPct = Math.min(100, Math.max(0, (b.endSec / totalSec) * 100));
-      const spanPct = Math.max(0.4, endPct - startPct);
-      const widthPercent = Math.max(0.3, spanPct * 0.68);
-      const xCenterPercent = startPct + spanPct / 2;
-      const tsNormalized =
-        b.rawTsOverlapCount <= 0
-          ? 0
-          : Math.max(0.08, Math.min(1, b.rawTsOverlapCount / maxTsOverlap));
-
-      return {
-        ...b,
-        xCenterPercent,
-        widthPercent,
-        tsNormalized,
-      };
-    });
-
-    // 2) 緑線：ライブチャットは「1分（60秒）」単位を基本に細かく刻む（最大300点）
+    // 1) 緑線：ライブチャットは「1分（60秒）」単位を基本に細かく刻む（最大300点）
     const totalMinutes = Math.max(1, Math.ceil(totalSec / 60));
     const minuteStep = anyChat
       ? Math.max(1, Math.ceil(totalMinutes / 300))
       : Math.max(1, Math.round(totalSec / 600 / 60));
     const stepSec = minuteStep * 60;
     const pointCount = Math.max(2, Math.ceil(totalSec / stepSec) + 1);
-
-    const chatByMinute = new Map<number, number>();
-    rawHeatmap.forEach((hm) => {
-      const m = Math.max(0, Math.floor(hm.minute || 0));
-      chatByMinute.set(m, (chatByMinute.get(m) ?? 0) + Math.max(0, hm.count || 0));
-    });
 
     const rawScores = Array.from({ length: pointCount }, (_, idx) => {
       const startSec = idx * stepSec;
@@ -1205,44 +1168,10 @@ export default function ArchiveExplorer({
       const coveredSeconds = Math.max(60, (endMinExclusive - startMin) * 60);
       const rawChatPerSec = rawChatCount / coveredSeconds;
 
-      // ホバー時に参照する10分枠のタイムスタンプ重複情報
-      const bucketIdx = Math.min(
-        builtTsBuckets.length - 1,
-        Math.max(0, Math.floor(startSec / tsSpanSec))
-      );
-      const matchedBucket = builtTsBuckets[bucketIdx];
-      const bucketTsList = timestamps.filter(
-        (ts) =>
-          ts.seconds >= (matchedBucket?.startSec ?? 0) &&
-          ts.seconds < (matchedBucket?.endSec ?? totalSec)
-      );
-
-      const bestTs =
-        [...bucketTsList].sort((a, b) => (b.count || 1) - (a.count || 1))[0] ??
-        timestamps.reduce<TimestampItem | null>((closest, cur) => {
-          if (!closest) return cur;
-          return Math.abs(cur.seconds - startSec) < Math.abs(closest.seconds - startSec)
-            ? cur
-            : closest;
-        }, null);
-
-      const targetSeconds = bestTs ? bestTs.seconds : startSec;
-      const targetLabel = bestTs
-        ? bestTs.label
-        : `${timeLabel} 付近の配信シーン`;
-      const displayTime = bestTs ? bestTs.time : timeLabel;
-
       return {
         index: idx,
         midSec,
         timeLabel,
-        displayTime,
-        targetSeconds,
-        targetLabel,
-        tsCount: bucketTsList.length,
-        rawTsOverlapCount: matchedBucket?.rawTsOverlapCount ?? 0,
-        tsNormalized: matchedBucket?.tsNormalized ?? 0,
-        isTsPeak: (matchedBucket?.rawTsOverlapCount ?? 0) >= tsHighlightThreshold,
         rawChatIntensity: rawChatCount,
         rawChatPerSec,
       };
@@ -1271,9 +1200,107 @@ export default function ArchiveExplorer({
 
       return {
         ...pt,
+        displayTime: pt.timeLabel,
+        targetSeconds: pt.midSec,
+        targetLabel: `${pt.timeLabel} 付近の配信シーン`,
+        tsCount: 0,
+        rawTsOverlapCount: 0,
         xPercent,
+        tsNormalized: 0,
         chatNormalized,
-        isHighlight: pt.isTsPeak || isChatPeak,
+        isHighlight: isChatPeak,
+      };
+    });
+
+    // 2) 青棒（約10分＝600秒おき）：タイムスタンプ重複個数＆クリック/赤点ターゲットをこの枠に統一
+    const tsSpanSec = 600;
+    const tsBucketCount = Math.max(1, Math.ceil(totalSec / tsSpanSec));
+    const rawTsBuckets = Array.from({ length: tsBucketCount }, (_, idx) => {
+      const startSec = idx * tsSpanSec;
+      const endSec = Math.min(totalSec, (idx + 1) * tsSpanSec);
+      const midSec = Math.min(totalSec, Math.floor((startSec + endSec) / 2));
+      const fallbackTime = formatSecondsToTimestamp(startSec);
+
+      const inRangeTs = timestamps.filter(
+        (ts) => ts.seconds >= startSec && ts.seconds < endSec
+      );
+      const rawTsOverlapCount = inRangeTs.reduce(
+        (sum, ts) => sum + Math.max(1, ts.count || 1),
+        0
+      );
+
+      // 枠内のタイムスタンプからクリック再生用の代表シーンを選択（重複が多いもの優先、なければ枠に最も近いもの）
+      const bestTs =
+        [...inRangeTs].sort((a, b) => (b.count || 1) - (a.count || 1))[0] ??
+        timestamps.reduce<TimestampItem | null>((closest, cur) => {
+          if (!closest) return cur;
+          return Math.abs(cur.seconds - midSec) < Math.abs(closest.seconds - midSec)
+            ? cur
+            : closest;
+        }, null);
+
+      const targetSeconds = bestTs ? bestTs.seconds : startSec;
+      const targetLabel = bestTs
+        ? bestTs.label
+        : `${fallbackTime} 付近の配信シーン`;
+      const displayTime = bestTs ? bestTs.time : fallbackTime;
+
+      // この10分枠内での最大チャット速度（個/sec.）
+      const bucketChatPts = points.filter(
+        (p) => p.midSec >= startSec && p.midSec < endSec
+      );
+      const maxChatInBucketPerSec =
+        bucketChatPts.length > 0
+          ? Math.max(...bucketChatPts.map((p) => p.smoothChat))
+          : 0;
+
+      return {
+        index: idx,
+        startSec,
+        endSec,
+        rawTsOverlapCount,
+        maxChatInBucketPerSec,
+        targetSeconds,
+        targetLabel,
+        displayTime,
+      };
+    });
+
+    const maxTsOverlap = Math.max(1, ...rawTsBuckets.map((b) => b.rawTsOverlapCount));
+    const avgTsOverlap =
+      rawTsBuckets.reduce((acc, b) => acc + b.rawTsOverlapCount, 0) /
+      Math.max(1, rawTsBuckets.length);
+    const tsHighlightThreshold = Math.max(avgTsOverlap * 1.65, maxTsOverlap * 0.72);
+
+    const builtTsBuckets: TsBarBucket[] = rawTsBuckets.map((b) => {
+      const startPct = Math.min(100, Math.max(0, (b.startSec / totalSec) * 100));
+      const endPct = Math.min(100, Math.max(0, (b.endSec / totalSec) * 100));
+      const spanPct = Math.max(0.4, endPct - startPct);
+      const widthPercent = Math.max(0.3, spanPct * 0.68);
+      const xCenterPercent = startPct + spanPct / 2;
+      const tsNormalized =
+        b.rawTsOverlapCount <= 0
+          ? 0
+          : Math.max(0.08, Math.min(1, b.rawTsOverlapCount / maxTsOverlap));
+      const chatNormalizedInBucket =
+        b.maxChatInBucketPerSec <= 0
+          ? 0.02
+          : Math.max(0.03, Math.min(1, b.maxChatInBucketPerSec / maxChatSpeed));
+
+      const isTsPeak =
+        b.rawTsOverlapCount > 0 && b.rawTsOverlapCount >= tsHighlightThreshold;
+      const isChatPeakInBucket =
+        anyChat && b.maxChatInBucketPerSec >= chatHighlightThreshold;
+
+      return {
+        ...b,
+        xStartPercent: startPct,
+        xEndPercent: endPct,
+        xCenterPercent,
+        widthPercent,
+        tsNormalized,
+        chatNormalizedInBucket,
+        isHighlight: isTsPeak || isChatPeakInBucket,
       };
     });
 
@@ -1287,17 +1314,17 @@ export default function ArchiveExplorer({
     };
   }, [data?.timestamps, data?.duration, data?.heatmapData]);
 
-  const hoveredWavePoint = useMemo(() => {
-    if (hoveredWaveIndex === null) return null;
-    return wavePoints[hoveredWaveIndex] ?? null;
-  }, [hoveredWaveIndex, wavePoints]);
+  const hoveredBucket = useMemo(() => {
+    if (hoveredBucketIndex === null) return null;
+    return tsBarBuckets[hoveredBucketIndex] ?? null;
+  }, [hoveredBucketIndex, tsBarBuckets]);
 
   const handleSelectArchive = async (videoId: string, title?: string) => {
     setAnalyzing(true);
     setError('');
     setData(null);
     setActiveItem(null);
-    setHoveredWaveIndex(null);
+    setHoveredBucketIndex(null);
     if (title) {
       setActiveArchiveTitle(title);
     }
@@ -1505,7 +1532,7 @@ export default function ArchiveExplorer({
                   </button>
                 </div>
 
-                {data && wavePoints.length > 0 && (
+                {data && tsBarBuckets.length > 0 && (
                   <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 sm:p-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-2">
                       <h4 className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
@@ -1560,16 +1587,16 @@ export default function ArchiveExplorer({
                     </div>
 
                     <div className="min-h-[26px] mb-1.5 px-2.5 py-1 rounded bg-white border border-slate-200 text-[11px] flex items-center justify-between gap-2">
-                      {hoveredWavePoint ? (
+                      {hoveredBucket ? (
                         <>
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="font-mono font-bold text-blue-600 shrink-0">
-                              {hoveredWavePoint.displayTime}
+                              {hoveredBucket.displayTime}
                             </span>
                             <span className="font-bold text-slate-800 truncate">
-                              {hoveredWavePoint.targetLabel}
+                              {hoveredBucket.targetLabel}
                             </span>
-                            {hoveredWavePoint.isHighlight && (
+                            {hoveredBucket.isHighlight && (
                               <span className="bg-rose-100 text-rose-700 text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0">
                                 🔥 盛り上がり
                               </span>
@@ -1577,8 +1604,8 @@ export default function ArchiveExplorer({
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             <span className="text-[10px] text-slate-500 hidden sm:inline font-mono">
-                              10分枠重複{hoveredWavePoint.rawTsOverlapCount}個
-                              {hasChatData && ` / 約${hoveredWavePoint.rawChatPerSec.toFixed(1)}個/sec.`}
+                              10分枠重複{hoveredBucket.rawTsOverlapCount}個
+                              {hasChatData && ` / 最大${hoveredBucket.maxChatInBucketPerSec.toFixed(1)}個/sec.`}
                             </span>
                             <span className="text-[10px] text-blue-600 font-bold">
                               クリックで再生 ↗
@@ -1587,7 +1614,7 @@ export default function ArchiveExplorer({
                         </>
                       ) : (
                         <span className="text-slate-400">
-                          グラフの上をなぞるかタップするとシーン名が出て、クリックで動画再生できます
+                          10分ごとの区間をなぞるかタップするとタイムスタンプ名が出て、クリックで動画再生できます
                         </span>
                       )}
                     </div>
@@ -1609,26 +1636,20 @@ export default function ArchiveExplorer({
                           preserveAspectRatio="none"
                           className="w-full h-full block pointer-events-none"
                         >
-                          {wavePoints.map((pt, idx) => {
-                            if (!pt.isHighlight) return null;
-                            const cx = (pt.xPercent / 100) * 1000;
-                            const prevPt = wavePoints[Math.max(0, idx - 1)];
-                            const nextPt = wavePoints[Math.min(wavePoints.length - 1, idx + 1)];
-                            const xStart = prevPt
-                              ? ((prevPt.xPercent + pt.xPercent) / 200) * 1000
-                              : Math.max(0, cx - 8);
-                            const xEnd = nextPt
-                              ? ((pt.xPercent + nextPt.xPercent) / 200) * 1000
-                              : Math.min(1000, cx + 8);
+                          {/* 盛り上がり区間（10分枠・青棒基準）の背景ハイライト */}
+                          {tsBarBuckets.map((bkt) => {
+                            if (!bkt.isHighlight) return null;
+                            const xStart = (bkt.xStartPercent / 100) * 1000;
+                            const xEnd = (bkt.xEndPercent / 100) * 1000;
                             const topNorm = Math.max(
-                              showTsLine ? pt.tsNormalized : 0.06,
-                              showChatLine ? pt.chatNormalized : 0.06
+                              showTsLine ? bkt.tsNormalized : 0.06,
+                              showChatLine ? bkt.chatNormalizedInBucket : 0.06
                             );
                             const cy = 96 - topNorm * 78;
 
                             return (
                               <rect
-                                key={`bg_${pt.index}`}
+                                key={`bg_${bkt.index}`}
                                 x={xStart}
                                 y={cy}
                                 width={Math.max(4, xEnd - xStart)}
@@ -1665,7 +1686,7 @@ export default function ArchiveExplorer({
                             })}
 
                           {/* 緑：毎分のライブチャット量（波形） */}
-                          {showChatLine && (
+                          {showChatLine && wavePoints.length > 0 && (
                             <>
                               <path
                                 d={(() => {
@@ -1696,18 +1717,19 @@ export default function ArchiveExplorer({
                             </>
                           )}
 
-                          {wavePoints.map((pt) => {
-                            if (!pt.isHighlight) return null;
-                            const cx = (pt.xPercent / 100) * 1000;
+                          {/* 赤い点：10分枠（青棒）の中心位置に揃えて表示 */}
+                          {tsBarBuckets.map((bkt) => {
+                            if (!bkt.isHighlight) return null;
+                            const cx = (bkt.xCenterPercent / 100) * 1000;
                             const topNorm = Math.max(
-                              showTsLine ? pt.tsNormalized : 0.06,
-                              showChatLine ? pt.chatNormalized : 0.06
+                              showTsLine ? bkt.tsNormalized : 0.06,
+                              showChatLine ? bkt.chatNormalizedInBucket : 0.06
                             );
                             const cy = 96 - topNorm * 78;
 
                             return (
                               <circle
-                                key={`dot_${pt.index}`}
+                                key={`dot_${bkt.index}`}
                                 cx={cx}
                                 cy={cy}
                                 r="4.2"
@@ -1717,35 +1739,41 @@ export default function ArchiveExplorer({
                           })}
                         </svg>
 
-                        <div className="absolute inset-0 flex">
-                          {wavePoints.map((pt) => {
-                            const isHovered = hoveredWaveIndex === pt.index;
+                        {/* クリック＆ホバー判定を10分枠（青棒）に合わせて配置 */}
+                        <div className="absolute inset-0">
+                          {tsBarBuckets.map((bkt) => {
+                            const isHovered = hoveredBucketIndex === bkt.index;
+                            const widthPct = Math.max(0.5, bkt.xEndPercent - bkt.xStartPercent);
                             return (
                               <button
-                                key={pt.index}
+                                key={bkt.index}
                                 type="button"
-                                onMouseEnter={() => setHoveredWaveIndex(pt.index)}
+                                style={{
+                                  left: `${bkt.xStartPercent}%`,
+                                  width: `${widthPct}%`,
+                                }}
+                                onMouseEnter={() => setHoveredBucketIndex(bkt.index)}
                                 onMouseLeave={() =>
-                                  setHoveredWaveIndex((prev) => (prev === pt.index ? null : prev))
+                                  setHoveredBucketIndex((prev) => (prev === bkt.index ? null : prev))
                                 }
-                                onFocus={() => setHoveredWaveIndex(pt.index)}
+                                onFocus={() => setHoveredBucketIndex(bkt.index)}
                                 onBlur={() =>
-                                  setHoveredWaveIndex((prev) => (prev === pt.index ? null : prev))
+                                  setHoveredBucketIndex((prev) => (prev === bkt.index ? null : prev))
                                 }
                                 onClick={() => {
-                                  setHoveredWaveIndex(pt.index);
+                                  setHoveredBucketIndex(bkt.index);
                                   setActiveItem({
-                                    time: pt.displayTime,
-                                    seconds: pt.targetSeconds,
-                                    label: pt.targetLabel,
+                                    time: bkt.displayTime,
+                                    seconds: bkt.targetSeconds,
+                                    label: bkt.targetLabel,
                                     source: '盛り上がり推移',
                                     authors: ['集計'],
-                                    count: pt.isHighlight ? 2 : 1,
+                                    count: bkt.rawTsOverlapCount > 0 ? bkt.rawTsOverlapCount : 1,
                                   });
                                   setIsVideoLoaded(false);
                                 }}
-                                aria-label={`${pt.displayTime} ${pt.targetLabel} を再生`}
-                                className={`flex-1 h-full cursor-pointer transition-colors focus:outline-none ${
+                                aria-label={`${bkt.displayTime} ${bkt.targetLabel} を再生`}
+                                className={`absolute top-0 h-full cursor-pointer transition-colors focus:outline-none ${
                                   isHovered ? 'bg-amber-300/20' : 'hover:bg-amber-300/15'
                                 }`}
                               />
