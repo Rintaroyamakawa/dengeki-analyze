@@ -421,6 +421,7 @@ export default function ArchiveExplorer({
 
   // 🔐 ログイン＆クラウド同期ステート
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [isAuthReady, setIsAuthReady] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [syncingBookmarks, setSyncingBookmarks] = useState(false);
 
@@ -540,12 +541,16 @@ export default function ArchiveExplorer({
 
   // 🔐 Firebase 認証状態監視＆ローカル保存分の自動マージ・リアルタイム同期
   useEffect(() => {
-    if (!auth || !db) return;
+    if (!auth || !db) {
+      setIsAuthReady(true);
+      return;
+    }
 
     let unsubscribeSnapshot: (() => void) | null = null;
 
     const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
+      setIsAuthReady(true);
 
       if (unsubscribeSnapshot) {
         unsubscribeSnapshot();
@@ -1245,7 +1250,9 @@ export default function ArchiveExplorer({
               最終反映: {lastUpdatedTime}
             </span>
 
-            {currentUser ? (
+            {!isAuthReady ? (
+              <div className="h-6 w-28 bg-gray-100 rounded-full animate-pulse shrink-0" />
+            ) : currentUser ? (
               <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full text-[11px]">
                 <span className="text-emerald-700 font-bold truncate max-w-[140px] sm:max-w-[180px]">
                   {syncingBookmarks
@@ -1882,7 +1889,7 @@ export default function ArchiveExplorer({
             )}
           </div>
 
-          {selectedCategory === 'bookmarks' && !currentUser && (
+          {selectedCategory === 'bookmarks' && isAuthReady && !currentUser && (
             <div className="bg-blue-50 border border-blue-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
               <p className="text-blue-900">
                 💡 現在は<strong>このブラウザ内のみ</strong>に保存されています。Googleまたはメールアドレスでログインすると、スマホとPCでデータを統一できます。
