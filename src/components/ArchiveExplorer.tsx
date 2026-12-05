@@ -60,16 +60,6 @@ type TsBarBucket = {
   displayTime: string;
 };
 
-type TsPinMarker = {
-  key: string;
-  seconds: number;
-  time: string;
-  label: string;
-  count: number;
-  xPercent: number;
-  bucketIndex: number;
-};
-
 type WavePoint = {
   index: number;
   midSec: number;
@@ -97,7 +87,6 @@ type HoverPreview = {
   isHighlight: boolean;
   count: number;
   bucketIndex: number;
-  pinKey?: string;
 };
 
 type ArchiveDetailCache = {
@@ -1131,11 +1120,10 @@ export default function ArchiveExplorer({
     return result;
   }, [archives, selectedCategory, sortOrder, getCategory]);
 
-  // 📈 青：約10分（600秒）ごとのタイムスタンプ重複個数（棒グラフ＋赤点）／ 緑：毎分（60秒ごと）のライブチャット量（個/sec.）／ 全タイムスタンプ個別マーカー
+  // 📈 青：約10分（600秒）ごとのタイムスタンプ重複個数（棒グラフ）／ 緑：毎分（60秒ごと）のライブチャット量（個/sec.）
   const {
     wavePoints,
     tsBarBuckets,
-    tsPinMarkers,
     effectiveDurationSeconds,
     hasChatData,
     maxTsOverlapCount,
@@ -1234,12 +1222,13 @@ export default function ArchiveExplorer({
       };
     });
 
-    // 2) 青棒（約10分＝600秒おき）：タイムスタンプ重複個数＆赤点ピーク
+    // 2) 青棒（約10分＝600秒おき）：タイムスタンプ重複個数＆ホバー/クリック代表シーン
     const tsSpanSec = 600;
     const tsBucketCount = Math.max(1, Math.ceil(totalSec / tsSpanSec));
     const rawTsBuckets = Array.from({ length: tsBucketCount }, (_, idx) => {
       const startSec = idx * tsSpanSec;
       const endSec = Math.min(totalSec, (idx + 1) * tsSpanSec);
+      const midSec = Math.min(totalSec, Math.floor((startSec + endSec) / 2));
       const fallbackTime = formatSecondsToTimestamp(startSec);
 
       const inRangeTs = timestamps.filter(
@@ -1250,11 +1239,20 @@ export default function ArchiveExplorer({
         0
       );
 
-      const bestTs = [...inRangeTs].sort((a, b) => (b.count || 1) - (a.count || 1))[0];
+      // 枠内にタイムスタンプがあれば重複が多いものを優先、なければ全タイムスタンプから最も近いものを自動選択
+      const bestTs =
+        [...inRangeTs].sort((a, b) => (b.count || 1) - (a.count || 1))[0] ??
+        timestamps.reduce<TimestampItem | null>((closest, cur) => {
+          if (!closest) return cur;
+          return Math.abs(cur.seconds - midSec) < Math.abs(closest.seconds - midSec)
+            ? cur
+            : closest;
+        }, null);
+
       const targetSeconds = bestTs ? bestTs.seconds : startSec;
       const targetLabel = bestTs
         ? bestTs.label
-        : `${fallbackTime}〜${formatSecondsToTimestamp(endSec)}（タイムスタンプなし）`;
+        : `${fallbackTime} 付近の配信シーン`;
       const displayTime = bestTs ? bestTs.time : fallbackTime;
 
       const bucketChatPts = points.filter(
@@ -1315,29 +1313,9 @@ export default function ArchiveExplorer({
       };
     });
 
-    // 3) 抽出された全タイムスタンプを個別にホバー＆クリックできるようマーカー化
-    const pins: TsPinMarker[] = timestamps.map((ts, idx) => {
-      const safeSec = Math.max(0, ts.seconds || 0);
-      const xPercent = Math.min(99.2, Math.max(0.8, (safeSec / totalSec) * 100));
-      const bucketIndex = Math.min(
-        builtTsBuckets.length - 1,
-        Math.max(0, Math.floor(safeSec / tsSpanSec))
-      );
-      return {
-        key: `ts_${safeSec}_${idx}`,
-        seconds: safeSec,
-        time: ts.time || formatSecondsToTimestamp(safeSec),
-        label: ts.label || `${ts.time} のタイムスタンプ`,
-        count: Math.max(1, ts.count || 1),
-        xPercent,
-        bucketIndex,
-      };
-    });
-
     return {
       wavePoints: points,
       tsBarBuckets: builtTsBuckets,
-      tsPinMarkers: pins,
       effectiveDurationSeconds: totalSec,
       hasChatData: anyChat,
       maxTsOverlapCount: maxTsOverlap,
@@ -1564,11 +1542,11 @@ export default function ArchiveExplorer({
                       <h4 className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                         <span>📈 配信の盛り上がり推移</span>
                         <span className="text-[10px] font-normal text-slate-500">
-                          （特に盛り上がった区間だけ赤く表示）
+                          （盛り上がった区間は淡い背景色で表示）
                         </span>
                       </h4>
                       <span className="text-[10px] sm:text-[11px] text-slate-400 font-normal">
-                        全タイムスタンプ（{tsPinMarkers.length}件）をピンまたは10分枠から再生可能
+                        クリックするとその付近の動画が開きます
                       </span>
                     </div>
 
@@ -1605,11 +1583,6 @@ export default function ArchiveExplorer({
                             {hasChatData ? '（チャット速度・個/sec.）' : '（データなし）'}
                           </span>
                         </button>
-
-                        <span className="flex items-center gap-1 text-slate-600">
-                          <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
-                          <span className="font-bold">黄点：全タイムスタンプ</span>
-                        </span>
                       </div>
 
                       <span className="text-[10px] text-slate-400 hidden sm:inline">
@@ -1645,7 +1618,7 @@ export default function ArchiveExplorer({
                         </>
                       ) : (
                         <span className="text-slate-400">
-                          グラフや下のタイムスタンプ点（黄点）をなぞるかタップするとシーン名が出て、クリックで再生できます
+                          グラフの上をなぞるかタップするとシーン名が出て、クリックで動画再生できます
                         </span>
                       )}
                     </div>
@@ -1685,7 +1658,7 @@ export default function ArchiveExplorer({
                                 y={cy}
                                 width={Math.max(4, xEnd - xStart)}
                                 height={100 - cy}
-                                fill="rgba(244, 63, 94, 0.16)"
+                                fill="rgba(244, 63, 94, 0.14)"
                               />
                             );
                           })}
@@ -1747,33 +1720,12 @@ export default function ArchiveExplorer({
                               />
                             </>
                           )}
-
-                          {/* 赤い点：10分枠（青棒）の中心位置に揃えて表示 */}
-                          {tsBarBuckets.map((bkt) => {
-                            if (!bkt.isHighlight) return null;
-                            const cx = (bkt.xCenterPercent / 100) * 1000;
-                            const topNorm = Math.max(
-                              showTsLine ? bkt.tsNormalized : 0.06,
-                              showChatLine ? bkt.chatNormalizedInBucket : 0.06
-                            );
-                            const cy = 96 - topNorm * 78;
-
-                            return (
-                              <circle
-                                key={`dot_${bkt.index}`}
-                                cx={cx}
-                                cy={cy}
-                                r="4.2"
-                                fill="rgb(225, 29, 72)"
-                              />
-                            );
-                          })}
                         </svg>
 
-                        {/* 10分枠ごとの背景ホバー＆クリック領域 */}
+                        {/* クリック＆ホバー判定領域 */}
                         <div className="absolute inset-0">
                           {tsBarBuckets.map((bkt) => {
-                            const isHovered = hoverPreview?.bucketIndex === bkt.index && !hoverPreview?.pinKey;
+                            const isHovered = hoverPreview?.bucketIndex === bkt.index;
                             const widthPct = Math.max(0.5, bkt.xEndPercent - bkt.xStartPercent);
                             return (
                               <button
@@ -1797,7 +1749,7 @@ export default function ArchiveExplorer({
                                 }
                                 onMouseLeave={() =>
                                   setHoverPreview((prev) =>
-                                    prev?.bucketIndex === bkt.index && !prev?.pinKey ? null : prev
+                                    prev?.bucketIndex === bkt.index ? null : prev
                                   )
                                 }
                                 onFocus={() =>
@@ -1814,7 +1766,7 @@ export default function ArchiveExplorer({
                                 }
                                 onBlur={() =>
                                   setHoverPreview((prev) =>
-                                    prev?.bucketIndex === bkt.index && !prev?.pinKey ? null : prev
+                                    prev?.bucketIndex === bkt.index ? null : prev
                                   )
                                 }
                                 onClick={() => {
@@ -1822,7 +1774,7 @@ export default function ArchiveExplorer({
                                     time: bkt.displayTime,
                                     seconds: bkt.targetSeconds,
                                     label: bkt.targetLabel,
-                                    source: '盛り上がり推移（10分枠）',
+                                    source: '盛り上がり推移',
                                     authors: ['集計'],
                                     count: bkt.rawTsOverlapCount > 0 ? bkt.rawTsOverlapCount : 1,
                                   });
@@ -1830,83 +1782,12 @@ export default function ArchiveExplorer({
                                 }}
                                 aria-label={`${bkt.displayTime} ${bkt.targetLabel} を再生`}
                                 className={`absolute top-0 h-full cursor-pointer transition-colors focus:outline-none ${
-                                  isHovered ? 'bg-amber-300/20' : 'hover:bg-amber-300/10'
+                                  isHovered ? 'bg-amber-300/20' : 'hover:bg-amber-300/15'
                                 }`}
                               />
                             );
                           })}
                         </div>
-
-                        {/* 全タイムスタンプ個別マーカー（下部に並べて漏れなく選択可能） */}
-                        {tsPinMarkers.map((pin) => {
-                          const bkt = tsBarBuckets[pin.bucketIndex];
-                          const isPinHovered = hoverPreview?.pinKey === pin.key;
-                          return (
-                            <button
-                              key={pin.key}
-                              type="button"
-                              style={{ left: `${pin.xPercent}%` }}
-                              onMouseEnter={() =>
-                                setHoverPreview({
-                                  displayTime: pin.time,
-                                  targetLabel: pin.label,
-                                  targetSeconds: pin.seconds,
-                                  rawTsOverlapCount: bkt?.rawTsOverlapCount ?? 0,
-                                  maxChatInBucketPerSec: bkt?.maxChatInBucketPerSec ?? 0,
-                                  isHighlight: bkt?.isHighlight ?? false,
-                                  count: pin.count,
-                                  bucketIndex: pin.bucketIndex,
-                                  pinKey: pin.key,
-                                })
-                              }
-                              onMouseLeave={() =>
-                                setHoverPreview((prev) =>
-                                  prev?.pinKey === pin.key ? null : prev
-                                )
-                              }
-                              onFocus={() =>
-                                setHoverPreview({
-                                  displayTime: pin.time,
-                                  targetLabel: pin.label,
-                                  targetSeconds: pin.seconds,
-                                  rawTsOverlapCount: bkt?.rawTsOverlapCount ?? 0,
-                                  maxChatInBucketPerSec: bkt?.maxChatInBucketPerSec ?? 0,
-                                  isHighlight: bkt?.isHighlight ?? false,
-                                  count: pin.count,
-                                  bucketIndex: pin.bucketIndex,
-                                  pinKey: pin.key,
-                                })
-                              }
-                              onBlur={() =>
-                                setHoverPreview((prev) =>
-                                  prev?.pinKey === pin.key ? null : prev
-                                )
-                              }
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setActiveItem({
-                                  time: pin.time,
-                                  seconds: pin.seconds,
-                                  label: pin.label,
-                                  source: 'タイムスタンプマーカー',
-                                  authors: ['集計'],
-                                  count: pin.count,
-                                });
-                                setIsVideoLoaded(false);
-                              }}
-                              aria-label={`${pin.time} ${pin.label} を再生`}
-                              className="absolute bottom-1 -translate-x-1/2 z-10 p-0.5 cursor-pointer group focus:outline-none"
-                            >
-                              <span
-                                className={`block rounded-full transition-transform ${
-                                  pin.count > 1 ? 'w-2.5 h-2.5 bg-orange-500' : 'w-2 h-2 bg-amber-400'
-                                } border border-white shadow-sm ${
-                                  isPinHovered ? 'scale-150 ring-2 ring-blue-500' : 'group-hover:scale-125'
-                                }`}
-                              />
-                            </button>
-                          );
-                        })}
                       </div>
 
                       {showChatLine && hasChatData && (
