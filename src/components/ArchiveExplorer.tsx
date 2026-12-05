@@ -2,7 +2,19 @@
 
 import { useState, useEffect, useMemo, useCallback, useDeferredValue } from 'react';
 import Link from 'next/link';
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import {
+  collection,
+  doc,
+  setDoc,
+  deleteDoc,
+  onSnapshot,
+  writeBatch,
+  getDocs,
+} from 'firebase/firestore';
 import BookmarkButton from '@/components/BookmarkButton';
+import AuthModal from '@/components/AuthModal';
+import { auth, db } from '@/lib/firebase';
 
 export type ArchiveItem = {
   videoId: string;
@@ -73,6 +85,7 @@ type MyBookmark = {
   seconds: number;
   label: string;
   createdAt: string;
+  createdAtMs?: number;
 };
 
 const MANUAL_CATEGORY: { [videoId: string]: string } = {
@@ -406,6 +419,11 @@ export default function ArchiveExplorer({
     initialArchives.length > 0 ? '初期データ反映済' : '読込中...'
   );
 
+  // 🔐 ログイン＆クラウド同期ステート
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [syncingBookmarks, setSyncingBookmarks] = useState(false);
+
   const [myBookmarks, setMyBookmarks] = useState<MyBookmark[]>([]);
   const [selectedBookmarkIds, setSelectedBookmarkIds] = useState<string[]>([]);
   const [dismissingBookmarkIds, setDismissingBookmarkIds] = useState<string[]>([]);
@@ -519,6 +537,95 @@ export default function ArchiveExplorer({
       };
     });
   }, [archives, categories, seriesMap, getCategory]);
+
+  // 🔐 Firebase 認証状態監視＆ローカル保存分の自動マージ・リアルタイム同期
+  useEffect(() => {
+    if (!auth || !db) return;
+
+    let unsubscribeSnapshot: (() => void) | null = null;
+
+    const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
+      setCurrentUser(user);
+
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+
+      if (!user || !db) {
+        const savedBookmarks = localStorage.getItem('my_clip_bookmarks');
+        if (savedBookmarks) {
+          try {
+            setMyBookmarks(JSON.parse(savedBookmarks));
+          } catch {
+            setMyBookmarks([]);
+          }
+        } else {
+          setMyBookmarks([]);
+        }
+        return;
+      }
+
+      setSyncingBookmarks(true);
+      const userBookmarksCol = collection(db, 'users', user.uid, 'bookmarks');
+
+      try {
+        const rawLocal = localStorage.getItem('my_clip_bookmarks');
+        if (rawLocal) {
+          const localList: MyBookmark[] = JSON.parse(rawLocal);
+          if (Array.isArray(localList) && localList.length > 0) {
+            const existingSnap = await getDocs(userBookmarksCol);
+            const existingIds = new Set(existingSnap.docs.map((d) => d.id));
+            const batch = writeBatch(db);
+            let hasNewToUpload = false;
+
+            localList.forEach((item) => {
+              if (item?.id && !existingIds.has(item.id)) {
+                const ref = doc(db!, 'users', user.uid, 'bookmarks', item.id);
+                batch.set(ref, {
+                  ...item,
+                  createdAtMs: item.createdAtMs ?? Date.now(),
+                });
+                hasNewToUpload = true;
+              }
+            });
+
+            if (hasNewToUpload) {
+              await batch.commit();
+            }
+          }
+        }
+      } catch (err) {
+        console.error('ローカル切り抜きポイントの統合に失敗しました:', err);
+      }
+
+      unsubscribeSnapshot = onSnapshot(
+        userBookmarksCol,
+        (snapshot) => {
+          const cloudList: MyBookmark[] = snapshot.docs.map((d) => {
+            const val = d.data() as MyBookmark;
+            return {
+              ...val,
+              id: d.id,
+            };
+          });
+          cloudList.sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
+          setMyBookmarks(cloudList);
+          localStorage.setItem('my_clip_bookmarks', JSON.stringify(cloudList));
+          setSyncingBookmarks(false);
+        },
+        (err) => {
+          console.error('クラウド同期の監視に失敗しました:', err);
+          setSyncingBookmarks(false);
+        }
+      );
+    });
+
+    return () => {
+      unsubscribeAuth();
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+    };
+  }, []);
 
   useEffect(() => {
     let baseCategories = [...CATEGORIES];
@@ -760,17 +867,23 @@ export default function ArchiveExplorer({
     setActiveItem(hit.item);
   };
 
-  const toggleBookmark = (item: TimestampItem) => {
+  const toggleBookmark = async (item: TimestampItem) => {
     if (!data) return;
     const clipId = `${data.videoId}_${item.seconds}`;
     const exists = myBookmarks.some(b => b.id === clipId);
 
-    let updated: MyBookmark[];
     if (exists) {
-      updated = myBookmarks.filter(b => b.id !== clipId);
+      const updated = myBookmarks.filter(b => b.id !== clipId);
+      setMyBookmarks(updated);
       setSelectedBookmarkIds(selectedBookmarkIds.filter(id => id !== clipId));
+      localStorage.setItem('my_clip_bookmarks', JSON.stringify(updated));
+
+      if (currentUser && db) {
+        await deleteDoc(doc(db, 'users', currentUser.uid, 'bookmarks', clipId)).catch(console.error);
+      }
     } else {
       const currentTitle = data.title || activeArchiveTitle || '無題の配信';
+      const nowMs = Date.now();
       const newBookmark: MyBookmark = {
         id: clipId,
         videoId: data.videoId,
@@ -778,13 +891,19 @@ export default function ArchiveExplorer({
         time: item.time,
         seconds: item.seconds,
         label: item.label,
-        createdAt: new Date().toLocaleString('ja-JP'),
+        createdAt: new Date(nowMs).toLocaleString('ja-JP'),
+        createdAtMs: nowMs,
       };
-      updated = [newBookmark, ...myBookmarks];
-    }
+      const updated = [newBookmark, ...myBookmarks];
+      setMyBookmarks(updated);
+      localStorage.setItem('my_clip_bookmarks', JSON.stringify(updated));
 
-    setMyBookmarks(updated);
-    localStorage.setItem('my_clip_bookmarks', JSON.stringify(updated));
+      if (currentUser && db) {
+        await setDoc(doc(db, 'users', currentUser.uid, 'bookmarks', clipId), newBookmark).catch(
+          console.error
+        );
+      }
+    }
   };
 
   const removeBookmark = (id: string, e: React.MouseEvent) => {
@@ -793,7 +912,7 @@ export default function ArchiveExplorer({
 
     setDismissingBookmarkIds((prev) => [...prev, id]);
 
-    window.setTimeout(() => {
+    window.setTimeout(async () => {
       setMyBookmarks((prev) => {
         const updated = prev.filter((b) => b.id !== id);
         localStorage.setItem('my_clip_bookmarks', JSON.stringify(updated));
@@ -801,6 +920,10 @@ export default function ArchiveExplorer({
       });
       setSelectedBookmarkIds((prev) => prev.filter((i) => i !== id));
       setDismissingBookmarkIds((prev) => prev.filter((i) => i !== id));
+
+      if (currentUser && db) {
+        await deleteDoc(doc(db, 'users', currentUser.uid, 'bookmarks', id)).catch(console.error);
+      }
     }, 300);
   };
 
@@ -827,7 +950,7 @@ export default function ArchiveExplorer({
     const targetIds = [...selectedBookmarkIds];
     setDismissingBookmarkIds((prev) => Array.from(new Set([...prev, ...targetIds])));
 
-    window.setTimeout(() => {
+    window.setTimeout(async () => {
       setMyBookmarks((prev) => {
         const updated = prev.filter((b) => !targetIds.includes(b.id));
         localStorage.setItem('my_clip_bookmarks', JSON.stringify(updated));
@@ -835,7 +958,24 @@ export default function ArchiveExplorer({
       });
       setSelectedBookmarkIds([]);
       setDismissingBookmarkIds((prev) => prev.filter((i) => !targetIds.includes(i)));
+
+      if (currentUser && db) {
+        try {
+          const batch = writeBatch(db);
+          targetIds.forEach((id) => {
+            batch.delete(doc(db!, 'users', currentUser.uid, 'bookmarks', id));
+          });
+          await batch.commit();
+        } catch (err) {
+          console.error('クラウド一括削除に失敗しました:', err);
+        }
+      }
     }, 300);
+  };
+
+  const handleLogout = async () => {
+    if (!auth) return;
+    await signOut(auth);
   };
 
   const filteredArchives = useMemo(() => {
@@ -863,7 +1003,6 @@ export default function ArchiveExplorer({
     return result;
   }, [archives, selectedCategory, sortOrder, getCategory]);
 
-  // タイムスタンプ集中度（青線）とライブチャット熱量（緑線）の2本の波を生成
   const { wavePoints, effectiveDurationSeconds, hasChatData } = useMemo(() => {
     const timestamps = data?.timestamps ?? [];
     const rawHeatmap = data?.heatmapData ?? [];
@@ -1092,7 +1231,7 @@ export default function ArchiveExplorer({
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               <span className="text-xl sm:text-2xl shrink-0">⚡</span>
               <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-gray-900 truncate">
-                電撃ニコ 見どころアーカイブ解析所
+                ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
               </h1>
             </div>
             <span className="bg-yellow-100 text-yellow-800 text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-full shrink-0">
@@ -1100,10 +1239,36 @@ export default function ArchiveExplorer({
             </span>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-3">
-            <span className="text-[10px] sm:text-[11px] font-mono text-gray-400">
+          <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3">
+            <span className="text-[10px] sm:text-[11px] font-mono text-gray-400 hidden md:inline">
               最終反映: {lastUpdatedTime}
             </span>
+
+            {currentUser ? (
+              <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full text-[11px]">
+                <span className="text-emerald-700 font-bold truncate max-w-[140px] sm:max-w-[180px]">
+                  {syncingBookmarks
+                    ? '🔄 同期中...'
+                    : `☁️ ${currentUser.displayName || currentUser.email}`}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="text-gray-500 hover:text-red-600 font-bold underline cursor-pointer shrink-0"
+                >
+                  ログアウト
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsAuthModalOpen(true)}
+                className="text-[11px] sm:text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 sm:px-3 py-1 rounded-full transition-colors cursor-pointer shrink-0"
+              >
+                ☁️ ログインして同期
+              </button>
+            )}
+
             {isLocal && (
               <Link
                 href="/admin"
@@ -1190,7 +1355,6 @@ export default function ArchiveExplorer({
                       </span>
                     </div>
 
-                    {/* 2本の線の意味を説明する凡例＋表示切り替え */}
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-2.5 py-1.5 rounded bg-white border border-slate-200 text-[10px] sm:text-[11px]">
                       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                         <button
@@ -1231,7 +1395,6 @@ export default function ArchiveExplorer({
                       </span>
                     </div>
 
-                    {/* カーソル／タップ時のタイムスタンプスタイル表示 */}
                     <div className="min-h-[26px] mb-1.5 px-2.5 py-1 rounded bg-white border border-slate-200 text-[11px] flex items-center justify-between gap-2">
                       {hoveredWavePoint ? (
                         <>
@@ -1428,7 +1591,6 @@ export default function ArchiveExplorer({
                   </div>
                 )}
 
-                {/* タイムスタンプ一覧 */}
                 {data && (
                   <div className="border rounded-lg divide-y bg-white max-h-[340px] sm:max-h-[380px] overflow-y-auto">
                     {data.timestamps.length === 0 ? (
@@ -1719,6 +1881,21 @@ export default function ArchiveExplorer({
             )}
           </div>
 
+          {selectedCategory === 'bookmarks' && !currentUser && (
+            <div className="bg-blue-50 border border-blue-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+              <p className="text-blue-900">
+                💡 現在は<strong>このブラウザ内のみ</strong>に保存されています。Googleまたはメールアドレスでログインすると、スマホとPCでデータを統一できます。
+              </p>
+              <button
+                type="button"
+                onClick={() => setIsAuthModalOpen(true)}
+                className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
+              >
+                ☁️ ログインして同期する
+              </button>
+            </div>
+          )}
+
           {selectedCategory === 'bookmarks' && myBookmarks.length > 0 && (
             <div className="bg-white border rounded-xl p-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
               <label className="flex items-center gap-2 cursor-pointer font-bold text-gray-700 select-none">
@@ -1844,6 +2021,9 @@ export default function ArchiveExplorer({
           )}
         </section>
       </div>
+
+      {/* 🔐 ログイン＆同期モーダル */}
+      <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
 
       {/* 🎬 ポップアップ小窓レイヤー */}
       {activeItem && data && (
