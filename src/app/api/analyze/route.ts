@@ -25,16 +25,33 @@ function timeToSeconds(timeStr: string): number {
   return 0;
 }
 
+function cleanLabelText(raw: string): string {
+  return raw
+    .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
+    .replace(/[~〜]+/g, ' ')
+    .replace(/^[\s\-・:：、。/／()（）\[\]【】]+|[\s\-・:：、。/／()（）\[\]【】]+$/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 function extractTimestampsFromText(text: string, author: string) {
   const lines = text.split('\n');
   const results: { time: string; seconds: number; label: string; source: string; author: string }[] = [];
-  const timeRegex = /\b(\d{1,2}:\d{2}(?::\d{2})?)\b/;
+  const timeMatchRegex = /\b(\d{1,2}:\d{2}(?::\d{2})?)\b/g;
 
   for (const line of lines) {
-    const match = line.match(timeRegex);
-    if (match) {
-      const timeStr = match[1];
-      const label = line.replace(timeStr, '').replace(/^[\s\-・:：]+/, '').trim() || '（見どころ）';
+    const matches = Array.from(line.matchAll(timeMatchRegex));
+    if (matches.length === 0) continue;
+
+    // 1行にタイムスタンプが1つだけの場合：従来の自然なラベル抽出
+    if (matches.length === 1) {
+      const timeStr = matches[0][1];
+      const label =
+        line
+          .replace(timeStr, '')
+          .replace(/^[\s\-・:：]+/, '')
+          .trim() || '（見どころ）';
+
       results.push({
         time: timeStr,
         seconds: timeToSeconds(timeStr),
@@ -42,8 +59,40 @@ function extractTimestampsFromText(text: string, author: string) {
         source: 'コメント',
         author,
       });
+      continue;
+    }
+
+    // 1行に複数タイムスタンプがある場合（例: "12:52 21:12 21:19 ... 24:19~ すき"）
+    // 各タイムスタンプの直後〜次のタイムスタンプ手前までの断片をラベル候補にする
+    const lineCleanedLabel = cleanLabelText(line);
+
+    for (let i = 0; i < matches.length; i++) {
+      const currentMatch = matches[i];
+      const timeStr = currentMatch[1];
+      const startIdx = (currentMatch.index ?? 0) + timeStr.length;
+      const endIdx = i + 1 < matches.length ? (matches[i + 1].index ?? line.length) : line.length;
+
+      const segmentText = cleanLabelText(line.slice(startIdx, endIdx));
+      const fallbackText =
+        i === matches.length - 1
+          ? cleanLabelText(line.slice(startIdx))
+          : '';
+
+      const resolvedLabel =
+        segmentText ||
+        fallbackText ||
+        (lineCleanedLabel ? `${lineCleanedLabel}（連続タイムスタンプ）` : '（見どころ）');
+
+      results.push({
+        time: timeStr,
+        seconds: timeToSeconds(timeStr),
+        label: resolvedLabel,
+        source: 'コメント',
+        author,
+      });
     }
   }
+
   return results;
 }
 
@@ -111,7 +160,7 @@ export async function POST(req: NextRequest) {
     title = title || 'タイトル不明';
 
     const duration = info.basic_info.duration || 0;
-    
+
     const rawDate = info.basic_info.start_timestamp || info.basic_info.upload_date;
     const publishedAt = rawDate ? new Date(rawDate).toISOString() : null;
 
@@ -120,7 +169,7 @@ export async function POST(req: NextRequest) {
     try {
       const commentsSection: any = await youtube.getComments(videoId);
       const contents = commentsSection?.contents || commentsSection;
-      
+
       if (contents && Array.isArray(contents)) {
         for (const thread of contents) {
           const comment = thread.comment;
@@ -220,7 +269,7 @@ export async function POST(req: NextRequest) {
     for (let m = 0; m < totalMinutes; m++) {
       const count = minuteMap[m] || 0;
       if (count > maxCount) maxCount = count;
-      
+
       const hours = Math.floor(m / 60);
       const mins = m % 60;
       const timeLabel = hours > 0 ? `${hours}h${mins}m` : `${mins}m`;
