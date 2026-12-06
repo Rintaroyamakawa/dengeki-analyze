@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "trigger": "daily_sweep_05jst",
+    "videoId": "ALL_ARCHIVES",
+    "title": "@DengekiNico 全156アーカイブ全体巡回",
+    "phase": "daily_sweep",
+    "outcome": "updated",
+    "message": "朝5時巡回完了：51件を更新（うち未収集補完 0件）。",
+    "timestampCountAfter": 156,
+    "id": "1796519953166_a7yasw",
+    "executedAt": "2026-12-06T01:19:13.166Z",
+    "executedAtJst": "2026/12/06 10:19:13"
+  }
+]

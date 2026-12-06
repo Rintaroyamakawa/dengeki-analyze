@@ -1,13 +1,24 @@
 {
   "videoId": "DZY-KbJrbuU",
   "title": "【ポケモンホワイト/ BW】#20   ポケモン初心者による完全初見プレイ！チャンピオンアデクさんに今度こそ勝つぞ！！！【電撃ニコ / ぽけぶい】",
-  "duration": 9445,
-  "publishedAt": "2026-11-24T05:44:54.000Z",
+  "duration": 0,
+  "publishedAt": "2026-11-24T05:44:54Z",
   "timestamps": [
     {
-      "time": "4:37",
-      "seconds": 277,
-      "label": "配信開始　寝坊しちゃった",
+      "time": "4:38",
+      "seconds": 278,
+      "label": "寝坊でこんニコ",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "7:42",
+      "seconds": 462,
+      "label": "昨日の配信後ポケモンやってた話",
       "source": "コメント",
       "authors": [
         "@凪ちゃん-nagi"
@@ -23,800 +34,1082 @@
         "@凪ちゃん-nagi"
       ],
       "count": 1
+    },
+    {
+      "time": "11:22",
+      "seconds": 682,
+      "label": "地震探しで自信をなくす",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "13:30",
+      "seconds": 810,
+      "label": "じいちゃん登場",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "18:23",
+      "seconds": 1103,
+      "label": "ポケモンバトルしてる夢を見た",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "19:25",
+      "seconds": 1165,
+      "label": "カエルだぁ！ぽよーん　ぽよーん",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "20:53",
+      "seconds": 1253,
+      "label": "やっぱ200円しか増えないのかぁ",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "24:12",
+      "seconds": 1452,
+      "label": "ここにもいるの？君(イシズマイ出現)",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "26:03",
+      "seconds": 1563,
+      "label": "ストーリーだと思って消してた",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "28:02",
+      "seconds": 1682,
+      "label": "古代の城探索",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "30:06",
+      "seconds": 1806,
+      "label": "10分ぐらい迷子になってた話",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "34:41",
+      "seconds": 2081,
+      "label": "ついに新たな場所に辿り着く",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "35:38",
+      "seconds": 2138,
+      "label": "プラズマ団とのバトル",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "37:07",
+      "seconds": 2227,
+      "label": "言動がかわいいプラズマ団",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "39:05",
+      "seconds": 2345,
+      "label": "七賢人のおじいちゃん発見",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "40:14",
+      "seconds": 2414,
+      "label": "迷走中に瞑想をもらう",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "40:31",
+      "seconds": 2431,
+      "label": "クソッ！何だよめいそうしてたまるか！",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "41:56",
+      "seconds": 2516,
+      "label": "右と言って左へ進むニコち",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "42:30",
+      "seconds": 2550,
+      "label": "迷子のニコち",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "43:13",
+      "seconds": 2593,
+      "label": "チラ見ウルガモスに伝説じゃん！",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "44:07",
+      "seconds": 2647,
+      "label": "正解のルートに辿り着く",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "45:00",
+      "seconds": 2700,
+      "label": "技マシン「じしん」ゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "45:32",
+      "seconds": 2732,
+      "label": "ぶっ倒しに行くのに捕まえてどうする",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "50:16",
+      "seconds": 3016,
+      "label": "ドパっておいしいみずを買う",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "53:24",
+      "seconds": 3204,
+      "label": "ロボちによるハロウィンボイス宣伝",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "58:49",
+      "seconds": 3529,
+      "label": "ひこうのジュエル持たせようか検討",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:01:49",
+      "seconds": 3709,
+      "label": "やみのジュエルはないのか？",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:02:43",
+      "seconds": 3763,
+      "label": "ゴーストジュエルだと気づく",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:03:35",
+      "seconds": 3815,
+      "label": "「じしん」を覚えさせてないと気づく",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:05:57",
+      "seconds": 3957,
+      "label": "「じしん」習得",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:06:53",
+      "seconds": 4013,
+      "label": "ツキミちゃん？",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:07:59",
+      "seconds": 4079,
+      "label": "四天王シキミ戦",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:08:42",
+      "seconds": 4122,
+      "label": "シキミ戦(1人目)",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:09:03",
+      "seconds": 4143,
+      "label": "はじけもし デスカーンのシャドボで赤耐え",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:10:06",
+      "seconds": 4206,
+      "label": "つたーぱ ブルンゲルにリフブレでミリ残し",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:10:23",
+      "seconds": 4223,
+      "label": "きせきのたねの効果を混乱するニコち",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:11:44",
+      "seconds": 4304,
+      "label": "ドパって交代ミス",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:12:48",
+      "seconds": 4368,
+      "label": "ふぶき外れる可能性もあるしね！当たる",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:13:12",
+      "seconds": 4392,
+      "label": "ナイス耐えからの突破",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:15:15",
+      "seconds": 4515,
+      "label": "えもにっこのナイスまひ付与成功",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:15:41",
+      "seconds": 4541,
+      "label": "えもにっこ フワライドに放電でミリ残し",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:17:32",
+      "seconds": 4652,
+      "label": "まろまろ シャンデラのシャドボで赤耐え",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:18:32",
+      "seconds": 4712,
+      "label": "まろまろ シャンデラのシャドボで赤耐え",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:21:54",
+      "seconds": 4914,
+      "label": "四天王レンブ戦",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:22:21",
+      "seconds": 4941,
+      "label": "レンブ戦(2人目)",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:25:08",
+      "seconds": 5108,
+      "label": "メモしていないじしんで攻撃される",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:27:33",
+      "seconds": 5253,
+      "label": "れごりゅー 鮫肌＋ゴツメでローブシンと相打ち",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:29:07",
+      "seconds": 5347,
+      "label": "ドラピオンは？メモミスしてた",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:29:45",
+      "seconds": 5385,
+      "label": "ワンパンで勝利",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:32:20",
+      "seconds": 5540,
+      "label": "四天王カトレア戦",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:32:49",
+      "seconds": 5569,
+      "label": "カトレア戦(3人目)",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:34:25",
+      "seconds": 5665,
+      "label": "はじけもしが急所でワンパンされる",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:35:39",
+      "seconds": 5739,
+      "label": "まろまろ シンボラーになみのりでミリ残し",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:37:28",
+      "seconds": 5848,
+      "label": "まろまろ シンボラーにプンポロでミリ残し",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:37:46",
+      "seconds": 5866,
+      "label": "交代して急所でワンパンされる",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:40:08",
+      "seconds": 6008,
+      "label": "はじけもし メタグロスにはじけるほのおでミリ残し",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:40:33",
+      "seconds": 6033,
+      "label": "ギガインパクトを耐えて突破",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:41:35",
+      "seconds": 6095,
+      "label": "奥歯で噛め！ガブリとガブリと！",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:42:45",
+      "seconds": 6165,
+      "label": "なんかが、なんかで、なんだっけ？",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:43:57",
+      "seconds": 6237,
+      "label": "まろまろ ドータクンのしっぺがえしで赤耐え",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:44:22",
+      "seconds": 6262,
+      "label": "ゴチルゼルどうするゼル？",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:45:33",
+      "seconds": 6333,
+      "label": "僕たちの絆をなめないでいただきたい",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:45:57",
+      "seconds": 6357,
+      "label": "絆なめんな！れごりゅーの活躍で勝利",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:47:45",
+      "seconds": 6465,
+      "label": "まんたん〜！まんたん〜！",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:48:46",
+      "seconds": 6526,
+      "label": "戦えば戦うほど僕弱くなってる",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:49:33",
+      "seconds": 6573,
+      "label": "四天王ギーマ戦",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:50:02",
+      "seconds": 6602,
+      "label": "ギーマ戦(4人目)",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 3
+    },
+    {
+      "time": "1:51:11",
+      "seconds": 6671,
+      "label": "鮫肌とゴツメのコンボ攻撃で突破",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:52:00",
+      "seconds": 6720,
+      "label": "つたーぱに変わるビアル",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:52:20",
+      "seconds": 6740,
+      "label": "つたーぱが急所で倒される",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:53:10",
+      "seconds": 6790,
+      "label": "僕は君の急所にホレボレするよ",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:54:20",
+      "seconds": 6860,
+      "label": "れごりゅー様に触れ！傷つけ！",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:54:53",
+      "seconds": 6893,
+      "label": "メロメロ状態でも動いて突破",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:55:55",
+      "seconds": 6955,
+      "label": "れごりゅー ドラピオンのかみくだくで赤耐え",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:56:31",
+      "seconds": 6991,
+      "label": "ダサい倒し方",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 3
+    },
+    {
+      "time": "1:57:21",
+      "seconds": 7041,
+      "label": "ナイス急所で勝利",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:57:54",
+      "seconds": 7074,
+      "label": "取り乱します！勝ったら叫びます！",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:58:36",
+      "seconds": 7116,
+      "label": "負けないぞ！アデクなんかに",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:59:20",
+      "seconds": 7160,
+      "label": "えもにっこにひこうのジュエル持たせる",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:00:51",
+      "seconds": 7251,
+      "label": "☆ 尻を洗って待ってろ",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "2:01:38",
+      "seconds": 7298,
+      "label": "チャンピオン　アデク戦",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:02:06",
+      "seconds": 7326,
+      "label": "アデク戦",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:06:45",
+      "seconds": 7605,
+      "label": "はじけもし バイバニラに弾ける炎でミリ残し",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "2:07:08",
+      "seconds": 7628,
+      "label": "ウルガモスが来なくてセーフ",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:07:57",
+      "seconds": 7677,
+      "label": "特性「そうしょく」にキレる　2:11:15 草食に余計翻弄される",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "2:08:36",
+      "seconds": 7716,
+      "label": "れごりゅー バッフロンのアフロブレイクで赤耐え",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:10:08",
+      "seconds": 7808,
+      "label": "まろまろがワンパンされる",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:11:29",
+      "seconds": 7889,
+      "label": "特性そうしょくに翻弄されて混乱",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:12:13",
+      "seconds": 7933,
+      "label": "おばっと バッフロンに電光石火でミリ残し",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "2:12:39",
+      "seconds": 7959,
+      "label": "一旦落ち着こう！ぺちぺちタイム",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:14:14",
+      "seconds": 8054,
+      "label": "読み負けるもナイス耐え",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:14:31",
+      "seconds": 8071,
+      "label": "はじけもし クリムガンのげきりんを赤耐え",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:14:54",
+      "seconds": 8094,
+      "label": "やけどのダメージで突破",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:15:15",
+      "seconds": 8115,
+      "label": "宿敵ウルガモスに威勢の良いニコち",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:15:55",
+      "seconds": 8155,
+      "label": "切り札発動できずに倒れる",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:16:15",
+      "seconds": 8175,
+      "label": "蝶らしく舞えよ！",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:18:43",
+      "seconds": 8323,
+      "label": "劣勢な状況ではじけもしのシャドボが急所に当たる",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "2:19:13",
+      "seconds": 8353,
+      "label": "泣きながら宿敵ウルガモス撃破",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:19:55",
+      "seconds": 8395,
+      "label": "最後に多分知らないポケモンにテンパる",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "2:20:46",
+      "seconds": 8446,
+      "label": "三角コーン呼び",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:21:24",
+      "seconds": 8484,
+      "label": "ギガインパクトをナイス回避",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:22:18",
+      "seconds": 8538,
+      "label": "☆ 総力戦にて無事勝利！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "2:23:21",
+      "seconds": 8601,
+      "label": "殿堂入りの部屋",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:24:00",
+      "seconds": 8640,
+      "label": "感極まってるニコち",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:24:26",
+      "seconds": 8666,
+      "label": "手持ちポケモンへ語りかけるニコち",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:26:33",
+      "seconds": 8793,
+      "label": "エンディング",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:34:23",
+      "seconds": 9263,
+      "label": "最強ポケモンはウルガモス",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
     }
   ],
-  "heatmapData": [
-    {
-      "minute": 0,
-      "timeLabel": "0m",
-      "count": 0
-    },
-    {
-      "minute": 1,
-      "timeLabel": "1m",
-      "count": 0
-    },
-    {
-      "minute": 2,
-      "timeLabel": "2m",
-      "count": 0
-    },
-    {
-      "minute": 3,
-      "timeLabel": "3m",
-      "count": 0
-    },
-    {
-      "minute": 4,
-      "timeLabel": "4m",
-      "count": 10
-    },
-    {
-      "minute": 5,
-      "timeLabel": "5m",
-      "count": 0
-    },
-    {
-      "minute": 6,
-      "timeLabel": "6m",
-      "count": 0
-    },
-    {
-      "minute": 7,
-      "timeLabel": "7m",
-      "count": 0
-    },
-    {
-      "minute": 8,
-      "timeLabel": "8m",
-      "count": 0
-    },
-    {
-      "minute": 9,
-      "timeLabel": "9m",
-      "count": 10
-    },
-    {
-      "minute": 10,
-      "timeLabel": "10m",
-      "count": 0
-    },
-    {
-      "minute": 11,
-      "timeLabel": "11m",
-      "count": 0
-    },
-    {
-      "minute": 12,
-      "timeLabel": "12m",
-      "count": 0
-    },
-    {
-      "minute": 13,
-      "timeLabel": "13m",
-      "count": 0
-    },
-    {
-      "minute": 14,
-      "timeLabel": "14m",
-      "count": 0
-    },
-    {
-      "minute": 15,
-      "timeLabel": "15m",
-      "count": 0
-    },
-    {
-      "minute": 16,
-      "timeLabel": "16m",
-      "count": 0
-    },
-    {
-      "minute": 17,
-      "timeLabel": "17m",
-      "count": 0
-    },
-    {
-      "minute": 18,
-      "timeLabel": "18m",
-      "count": 0
-    },
-    {
-      "minute": 19,
-      "timeLabel": "19m",
-      "count": 0
-    },
-    {
-      "minute": 20,
-      "timeLabel": "20m",
-      "count": 0
-    },
-    {
-      "minute": 21,
-      "timeLabel": "21m",
-      "count": 0
-    },
-    {
-      "minute": 22,
-      "timeLabel": "22m",
-      "count": 0
-    },
-    {
-      "minute": 23,
-      "timeLabel": "23m",
-      "count": 0
-    },
-    {
-      "minute": 24,
-      "timeLabel": "24m",
-      "count": 0
-    },
-    {
-      "minute": 25,
-      "timeLabel": "25m",
-      "count": 0
-    },
-    {
-      "minute": 26,
-      "timeLabel": "26m",
-      "count": 0
-    },
-    {
-      "minute": 27,
-      "timeLabel": "27m",
-      "count": 0
-    },
-    {
-      "minute": 28,
-      "timeLabel": "28m",
-      "count": 0
-    },
-    {
-      "minute": 29,
-      "timeLabel": "29m",
-      "count": 0
-    },
-    {
-      "minute": 30,
-      "timeLabel": "30m",
-      "count": 0
-    },
-    {
-      "minute": 31,
-      "timeLabel": "31m",
-      "count": 0
-    },
-    {
-      "minute": 32,
-      "timeLabel": "32m",
-      "count": 0
-    },
-    {
-      "minute": 33,
-      "timeLabel": "33m",
-      "count": 0
-    },
-    {
-      "minute": 34,
-      "timeLabel": "34m",
-      "count": 0
-    },
-    {
-      "minute": 35,
-      "timeLabel": "35m",
-      "count": 0
-    },
-    {
-      "minute": 36,
-      "timeLabel": "36m",
-      "count": 0
-    },
-    {
-      "minute": 37,
-      "timeLabel": "37m",
-      "count": 0
-    },
-    {
-      "minute": 38,
-      "timeLabel": "38m",
-      "count": 0
-    },
-    {
-      "minute": 39,
-      "timeLabel": "39m",
-      "count": 0
-    },
-    {
-      "minute": 40,
-      "timeLabel": "40m",
-      "count": 0
-    },
-    {
-      "minute": 41,
-      "timeLabel": "41m",
-      "count": 0
-    },
-    {
-      "minute": 42,
-      "timeLabel": "42m",
-      "count": 0
-    },
-    {
-      "minute": 43,
-      "timeLabel": "43m",
-      "count": 0
-    },
-    {
-      "minute": 44,
-      "timeLabel": "44m",
-      "count": 0
-    },
-    {
-      "minute": 45,
-      "timeLabel": "45m",
-      "count": 0
-    },
-    {
-      "minute": 46,
-      "timeLabel": "46m",
-      "count": 0
-    },
-    {
-      "minute": 47,
-      "timeLabel": "47m",
-      "count": 0
-    },
-    {
-      "minute": 48,
-      "timeLabel": "48m",
-      "count": 0
-    },
-    {
-      "minute": 49,
-      "timeLabel": "49m",
-      "count": 0
-    },
-    {
-      "minute": 50,
-      "timeLabel": "50m",
-      "count": 0
-    },
-    {
-      "minute": 51,
-      "timeLabel": "51m",
-      "count": 0
-    },
-    {
-      "minute": 52,
-      "timeLabel": "52m",
-      "count": 0
-    },
-    {
-      "minute": 53,
-      "timeLabel": "53m",
-      "count": 0
-    },
-    {
-      "minute": 54,
-      "timeLabel": "54m",
-      "count": 0
-    },
-    {
-      "minute": 55,
-      "timeLabel": "55m",
-      "count": 0
-    },
-    {
-      "minute": 56,
-      "timeLabel": "56m",
-      "count": 0
-    },
-    {
-      "minute": 57,
-      "timeLabel": "57m",
-      "count": 0
-    },
-    {
-      "minute": 58,
-      "timeLabel": "58m",
-      "count": 0
-    },
-    {
-      "minute": 59,
-      "timeLabel": "59m",
-      "count": 0
-    },
-    {
-      "minute": 60,
-      "timeLabel": "1h0m",
-      "count": 0
-    },
-    {
-      "minute": 61,
-      "timeLabel": "1h1m",
-      "count": 0
-    },
-    {
-      "minute": 62,
-      "timeLabel": "1h2m",
-      "count": 0
-    },
-    {
-      "minute": 63,
-      "timeLabel": "1h3m",
-      "count": 0
-    },
-    {
-      "minute": 64,
-      "timeLabel": "1h4m",
-      "count": 0
-    },
-    {
-      "minute": 65,
-      "timeLabel": "1h5m",
-      "count": 0
-    },
-    {
-      "minute": 66,
-      "timeLabel": "1h6m",
-      "count": 0
-    },
-    {
-      "minute": 67,
-      "timeLabel": "1h7m",
-      "count": 0
-    },
-    {
-      "minute": 68,
-      "timeLabel": "1h8m",
-      "count": 0
-    },
-    {
-      "minute": 69,
-      "timeLabel": "1h9m",
-      "count": 0
-    },
-    {
-      "minute": 70,
-      "timeLabel": "1h10m",
-      "count": 0
-    },
-    {
-      "minute": 71,
-      "timeLabel": "1h11m",
-      "count": 0
-    },
-    {
-      "minute": 72,
-      "timeLabel": "1h12m",
-      "count": 0
-    },
-    {
-      "minute": 73,
-      "timeLabel": "1h13m",
-      "count": 0
-    },
-    {
-      "minute": 74,
-      "timeLabel": "1h14m",
-      "count": 0
-    },
-    {
-      "minute": 75,
-      "timeLabel": "1h15m",
-      "count": 0
-    },
-    {
-      "minute": 76,
-      "timeLabel": "1h16m",
-      "count": 0
-    },
-    {
-      "minute": 77,
-      "timeLabel": "1h17m",
-      "count": 0
-    },
-    {
-      "minute": 78,
-      "timeLabel": "1h18m",
-      "count": 0
-    },
-    {
-      "minute": 79,
-      "timeLabel": "1h19m",
-      "count": 0
-    },
-    {
-      "minute": 80,
-      "timeLabel": "1h20m",
-      "count": 0
-    },
-    {
-      "minute": 81,
-      "timeLabel": "1h21m",
-      "count": 0
-    },
-    {
-      "minute": 82,
-      "timeLabel": "1h22m",
-      "count": 0
-    },
-    {
-      "minute": 83,
-      "timeLabel": "1h23m",
-      "count": 0
-    },
-    {
-      "minute": 84,
-      "timeLabel": "1h24m",
-      "count": 0
-    },
-    {
-      "minute": 85,
-      "timeLabel": "1h25m",
-      "count": 0
-    },
-    {
-      "minute": 86,
-      "timeLabel": "1h26m",
-      "count": 0
-    },
-    {
-      "minute": 87,
-      "timeLabel": "1h27m",
-      "count": 0
-    },
-    {
-      "minute": 88,
-      "timeLabel": "1h28m",
-      "count": 0
-    },
-    {
-      "minute": 89,
-      "timeLabel": "1h29m",
-      "count": 0
-    },
-    {
-      "minute": 90,
-      "timeLabel": "1h30m",
-      "count": 0
-    },
-    {
-      "minute": 91,
-      "timeLabel": "1h31m",
-      "count": 0
-    },
-    {
-      "minute": 92,
-      "timeLabel": "1h32m",
-      "count": 0
-    },
-    {
-      "minute": 93,
-      "timeLabel": "1h33m",
-      "count": 0
-    },
-    {
-      "minute": 94,
-      "timeLabel": "1h34m",
-      "count": 0
-    },
-    {
-      "minute": 95,
-      "timeLabel": "1h35m",
-      "count": 0
-    },
-    {
-      "minute": 96,
-      "timeLabel": "1h36m",
-      "count": 0
-    },
-    {
-      "minute": 97,
-      "timeLabel": "1h37m",
-      "count": 0
-    },
-    {
-      "minute": 98,
-      "timeLabel": "1h38m",
-      "count": 0
-    },
-    {
-      "minute": 99,
-      "timeLabel": "1h39m",
-      "count": 0
-    },
-    {
-      "minute": 100,
-      "timeLabel": "1h40m",
-      "count": 0
-    },
-    {
-      "minute": 101,
-      "timeLabel": "1h41m",
-      "count": 0
-    },
-    {
-      "minute": 102,
-      "timeLabel": "1h42m",
-      "count": 0
-    },
-    {
-      "minute": 103,
-      "timeLabel": "1h43m",
-      "count": 0
-    },
-    {
-      "minute": 104,
-      "timeLabel": "1h44m",
-      "count": 0
-    },
-    {
-      "minute": 105,
-      "timeLabel": "1h45m",
-      "count": 0
-    },
-    {
-      "minute": 106,
-      "timeLabel": "1h46m",
-      "count": 0
-    },
-    {
-      "minute": 107,
-      "timeLabel": "1h47m",
-      "count": 0
-    },
-    {
-      "minute": 108,
-      "timeLabel": "1h48m",
-      "count": 0
-    },
-    {
-      "minute": 109,
-      "timeLabel": "1h49m",
-      "count": 0
-    },
-    {
-      "minute": 110,
-      "timeLabel": "1h50m",
-      "count": 0
-    },
-    {
-      "minute": 111,
-      "timeLabel": "1h51m",
-      "count": 0
-    },
-    {
-      "minute": 112,
-      "timeLabel": "1h52m",
-      "count": 0
-    },
-    {
-      "minute": 113,
-      "timeLabel": "1h53m",
-      "count": 0
-    },
-    {
-      "minute": 114,
-      "timeLabel": "1h54m",
-      "count": 0
-    },
-    {
-      "minute": 115,
-      "timeLabel": "1h55m",
-      "count": 0
-    },
-    {
-      "minute": 116,
-      "timeLabel": "1h56m",
-      "count": 0
-    },
-    {
-      "minute": 117,
-      "timeLabel": "1h57m",
-      "count": 0
-    },
-    {
-      "minute": 118,
-      "timeLabel": "1h58m",
-      "count": 0
-    },
-    {
-      "minute": 119,
-      "timeLabel": "1h59m",
-      "count": 0
-    },
-    {
-      "minute": 120,
-      "timeLabel": "2h0m",
-      "count": 0
-    },
-    {
-      "minute": 121,
-      "timeLabel": "2h1m",
-      "count": 0
-    },
-    {
-      "minute": 122,
-      "timeLabel": "2h2m",
-      "count": 0
-    },
-    {
-      "minute": 123,
-      "timeLabel": "2h3m",
-      "count": 0
-    },
-    {
-      "minute": 124,
-      "timeLabel": "2h4m",
-      "count": 0
-    },
-    {
-      "minute": 125,
-      "timeLabel": "2h5m",
-      "count": 0
-    },
-    {
-      "minute": 126,
-      "timeLabel": "2h6m",
-      "count": 0
-    },
-    {
-      "minute": 127,
-      "timeLabel": "2h7m",
-      "count": 0
-    },
-    {
-      "minute": 128,
-      "timeLabel": "2h8m",
-      "count": 0
-    },
-    {
-      "minute": 129,
-      "timeLabel": "2h9m",
-      "count": 0
-    },
-    {
-      "minute": 130,
-      "timeLabel": "2h10m",
-      "count": 0
-    },
-    {
-      "minute": 131,
-      "timeLabel": "2h11m",
-      "count": 0
-    },
-    {
-      "minute": 132,
-      "timeLabel": "2h12m",
-      "count": 0
-    },
-    {
-      "minute": 133,
-      "timeLabel": "2h13m",
-      "count": 0
-    },
-    {
-      "minute": 134,
-      "timeLabel": "2h14m",
-      "count": 0
-    },
-    {
-      "minute": 135,
-      "timeLabel": "2h15m",
-      "count": 0
-    },
-    {
-      "minute": 136,
-      "timeLabel": "2h16m",
-      "count": 0
-    },
-    {
-      "minute": 137,
-      "timeLabel": "2h17m",
-      "count": 0
-    },
-    {
-      "minute": 138,
-      "timeLabel": "2h18m",
-      "count": 0
-    },
-    {
-      "minute": 139,
-      "timeLabel": "2h19m",
-      "count": 0
-    },
-    {
-      "minute": 140,
-      "timeLabel": "2h20m",
-      "count": 0
-    },
-    {
-      "minute": 141,
-      "timeLabel": "2h21m",
-      "count": 0
-    },
-    {
-      "minute": 142,
-      "timeLabel": "2h22m",
-      "count": 0
-    },
-    {
-      "minute": 143,
-      "timeLabel": "2h23m",
-      "count": 0
-    },
-    {
-      "minute": 144,
-      "timeLabel": "2h24m",
-      "count": 0
-    },
-    {
-      "minute": 145,
-      "timeLabel": "2h25m",
-      "count": 0
-    },
-    {
-      "minute": 146,
-      "timeLabel": "2h26m",
-      "count": 0
-    },
-    {
-      "minute": 147,
-      "timeLabel": "2h27m",
-      "count": 0
-    },
-    {
-      "minute": 148,
-      "timeLabel": "2h28m",
-      "count": 0
-    },
-    {
-      "minute": 149,
-      "timeLabel": "2h29m",
-      "count": 0
-    },
-    {
-      "minute": 150,
-      "timeLabel": "2h30m",
-      "count": 0
-    },
-    {
-      "minute": 151,
-      "timeLabel": "2h31m",
-      "count": 0
-    },
-    {
-      "minute": 152,
-      "timeLabel": "2h32m",
-      "count": 0
-    },
-    {
-      "minute": 153,
-      "timeLabel": "2h33m",
-      "count": 0
-    },
-    {
-      "minute": 154,
-      "timeLabel": "2h34m",
-      "count": 0
-    },
-    {
-      "minute": 155,
-      "timeLabel": "2h35m",
-      "count": 0
-    },
-    {
-      "minute": 156,
-      "timeLabel": "2h36m",
-      "count": 0
-    },
-    {
-      "minute": 157,
-      "timeLabel": "2h37m",
-      "count": 0
-    }
-  ],
-  "maxCount": 10,
-  "collectedAt": "2026-11-24T09:16:54.788Z"
+  "heatmapData": [],
+  "maxCount": 1,
+  "collectedAt": "2026-12-06T01:19:13.166Z"
 }
