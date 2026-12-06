@@ -1,5 +1,18 @@
 [
   {
+    "trigger": "scheduled_5m",
+    "videoId": "9QJmRClFSu4",
+    "title": "【スーパーマリオ 3Dワールド】#11 ラストステージも完全クリアめざすぞ！【電撃ニコ / ぽけぶい】【switch2】",
+    "phase": "fast_5m",
+    "outcome": "updated",
+    "message": "終了10分後の初回収集を実行（TS 20件）。次は5分後に確認します。",
+    "timestampCountBefore": 0,
+    "timestampCountAfter": 20,
+    "id": "1796554612501_0jlpjt",
+    "executedAt": "2026-12-06T10:56:52.501Z",
+    "executedAtJst": "2026/12/06 19:56:52"
+  },
+  {
     "trigger": "daily_sweep_05jst",
     "videoId": "ALL_ARCHIVES",
     "title": "@DengekiNico 全156アーカイブ全体巡回",
