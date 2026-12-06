@@ -1,6 +1,19 @@
 [
   {
     "trigger": "scheduled_5m",
+    "videoId": "WYXoqkBsJY4",
+    "title": "【スーパーマリオ フューリーワールド】#1 完全初見プレイ！フューリーワールド完全クリアめざすぞ！【電撃ニコ / ぽけぶい】【switch2】",
+    "phase": "fast_5m",
+    "outcome": "updated",
+    "message": "終了10分後の初回収集を実行（TS 81件）。次は5分後に確認します。",
+    "timestampCountBefore": 0,
+    "timestampCountAfter": 81,
+    "id": "1796583853693_4dsouq",
+    "executedAt": "2026-12-06T19:04:13.693Z",
+    "executedAtJst": "2026/12/07 04:04:13"
+  },
+  {
+    "trigger": "scheduled_5m",
     "videoId": "9QJmRClFSu4",
     "title": "【スーパーマリオ 3Dワールド】#11 ラストステージも完全クリアめざすぞ！【電撃ニコ / ぽけぶい】【switch2】",
     "phase": "fast_5m",
