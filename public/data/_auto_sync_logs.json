@@ -1,5 +1,31 @@
 [
   {
+    "trigger": "scheduled_5m",
+    "videoId": "UTy4XyS5nss",
+    "title": "【スーパーマリオ フューリーワールド】#2 完全初見プレイ！クッパが強すぎてネコシャインが集まらない！！【電撃ニコ / ぽけぶい】【switch2】",
+    "phase": "fast_5m",
+    "outcome": "updated",
+    "message": "終了10分後の初回収集を実行（TS 48件）。次は5分後に確認します。",
+    "timestampCountBefore": 0,
+    "timestampCountAfter": 48,
+    "id": "1796685893020_zcasli",
+    "executedAt": "2026-12-07T23:24:53.020Z",
+    "executedAtJst": "2026/12/08 08:24:53"
+  },
+  {
+    "trigger": "scheduled_5m",
+    "videoId": "P3hyK4OzqzY",
+    "title": "【同時視聴】アベンジャーズ／エイジ・オブ・ウルトロン同時視聴！＋雑談【電撃ニコ / ぽけぶい】",
+    "phase": "fast_5m",
+    "outcome": "updated",
+    "message": "終了10分後の初回収集を実行（TS 20件）。次は5分後に確認します。",
+    "timestampCountBefore": 0,
+    "timestampCountAfter": 20,
+    "id": "1796685893020_3fru9z",
+    "executedAt": "2026-12-07T23:24:53.020Z",
+    "executedAtJst": "2026/12/08 08:24:53"
+  },
+  {
     "trigger": "daily_sweep_05jst",
     "videoId": "ALL_ARCHIVES",
     "title": "@DengekiNico 全158アーカイブ全体巡回",
