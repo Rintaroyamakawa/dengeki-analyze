@@ -5,13 +5,13 @@
   "publishedAt": "2026-09-13T02:55:36Z",
   "timestamps": [
     {
-      "time": "6:37",
-      "seconds": 397,
-      "label": "はじまり（声入り）（+今月の目標）",
+      "time": "6:30",
+      "seconds": 390,
+      "label": "配信＆ゲーム開始",
       "source": "コメント",
       "authors": [
-        "@かいだんねこ_loacat",
-        "@ラスカルライブ"
+        "@ラスカルライブ",
+        "@かいだんねこ_loacat"
       ],
       "count": 2
     },
@@ -488,13 +488,13 @@
       "count": 1
     },
     {
-      "time": "2:32:04",
-      "seconds": 9124,
-      "label": "ステージ７『はるかなる月を目ざして』",
+      "time": "2:32:08",
+      "seconds": 9128,
+      "label": "ステージ７",
       "source": "コメント",
       "authors": [
-        "@かいだんねこ_loacat",
-        "@ラスカルライブ"
+        "@ラスカルライブ",
+        "@かいだんねこ_loacat"
       ],
       "count": 2
     },
@@ -1822,5 +1822,5 @@
   ],
   "heatmapData": [],
   "maxCount": 1,
-  "collectedAt": "2026-12-06T01:19:13.166Z"
+  "collectedAt": "2026-12-07T01:31:19.609Z"
 }

@@ -107,13 +107,13 @@
       "count": 2
     },
     {
-      "time": "39:30",
-      "seconds": 2370,
-      "label": "個人的に好きな珍回答",
+      "time": "39:23",
+      "seconds": 2363,
+      "label": "兵　いけにえ は物騒だよw",
       "source": "コメント",
       "authors": [
-        "@TakiRiku",
         "@けうさ-エレメイト",
+        "@TakiRiku",
         "@みゅっく25"
       ],
       "count": 3
@@ -454,5 +454,5 @@
   ],
   "heatmapData": [],
   "maxCount": 1,
-  "collectedAt": "2026-12-06T01:19:13.166Z"
+  "collectedAt": "2026-12-07T01:31:19.609Z"
 }

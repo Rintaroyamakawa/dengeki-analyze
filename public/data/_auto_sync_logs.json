@@ -1,5 +1,17 @@
 [
   {
+    "trigger": "daily_sweep_05jst",
+    "videoId": "ALL_ARCHIVES",
+    "title": "@DengekiNico 全158アーカイブ全体巡回",
+    "phase": "daily_sweep",
+    "outcome": "updated",
+    "message": "朝5時巡回完了：35件を更新（うち未収集補完 0件）。",
+    "timestampCountAfter": 158,
+    "id": "1796607079609_wmt0j8",
+    "executedAt": "2026-12-07T01:31:19.609Z",
+    "executedAtJst": "2026/12/07 10:31:19"
+  },
+  {
     "trigger": "scheduled_5m",
     "videoId": "WYXoqkBsJY4",
     "title": "【スーパーマリオ フューリーワールド】#1 完全初見プレイ！フューリーワールド完全クリアめざすぞ！【電撃ニコ / ぽけぶい】【switch2】",

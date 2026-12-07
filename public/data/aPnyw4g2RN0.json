@@ -345,13 +345,13 @@
       "count": 1
     },
     {
-      "time": "4:02:14",
-      "seconds": 14534,
-      "label": "にこちの口笛",
+      "time": "4:02:09",
+      "seconds": 14529,
+      "label": "口笛ニコち",
       "source": "コメント",
       "authors": [
-        "@棗なつめ-b4y",
-        "@凪ちゃん-nagi"
+        "@凪ちゃん-nagi",
+        "@棗なつめ-b4y"
       ],
       "count": 2
     },
@@ -1310,5 +1310,5 @@
   ],
   "heatmapData": [],
   "maxCount": 1,
-  "collectedAt": "2026-12-06T01:19:13.166Z"
+  "collectedAt": "2026-12-07T01:31:19.609Z"
 }

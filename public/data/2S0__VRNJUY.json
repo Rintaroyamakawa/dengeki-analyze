@@ -455,13 +455,13 @@
       "count": 1
     },
     {
-      "time": "04:39:25",
-      "seconds": 16765,
-      "label": "ボルトロスをワンパン１",
+      "time": "4:39:28",
+      "seconds": 16768,
+      "label": "ボルトロスを急所で倒してリセット",
       "source": "コメント",
       "authors": [
-        "@user-rin_yama",
-        "@凪ちゃん-nagi"
+        "@凪ちゃん-nagi",
+        "@user-rin_yama"
       ],
       "count": 2
     },
@@ -526,13 +526,13 @@
       "count": 1
     },
     {
-      "time": "04:59:32",
-      "seconds": 17972,
-      "label": "ボルトロスをワンパン２",
+      "time": "4:59:28",
+      "seconds": 17968,
+      "label": "ボルトロスと遭遇その5",
       "source": "コメント",
       "authors": [
-        "@user-rin_yama",
-        "@凪ちゃん-nagi"
+        "@凪ちゃん-nagi",
+        "@user-rin_yama"
       ],
       "count": 2
     },
@@ -607,13 +607,13 @@
       "count": 1
     },
     {
-      "time": "05:17:22",
-      "seconds": 19042,
-      "label": "ボルトロスゲット！",
+      "time": "5:17:23",
+      "seconds": 19043,
+      "label": "ボルトロスと遭遇その10",
       "source": "コメント",
       "authors": [
-        "@user-rin_yama",
-        "@凪ちゃん-nagi"
+        "@凪ちゃん-nagi",
+        "@user-rin_yama"
       ],
       "count": 2
     },
@@ -640,5 +640,5 @@
   ],
   "heatmapData": [],
   "maxCount": 1,
-  "collectedAt": "2026-12-06T01:19:13.166Z"
+  "collectedAt": "2026-12-07T01:31:19.609Z"
 }

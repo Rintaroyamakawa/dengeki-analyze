@@ -5,8 +5,8 @@
   "publishedAt": "2026-12-05T07:58:16Z",
   "timestamps": [
     {
-      "time": "7:59",
-      "seconds": 479,
+      "time": "8:00",
+      "seconds": 480,
       "label": "配信開始",
       "source": "コメント",
       "authors": [
@@ -1835,7 +1835,7 @@
     {
       "time": "6:13:35",
       "seconds": 22415,
-      "label": "ついにラストエリア突破",
+      "label": "ついにラストエリア突破！",
       "source": "コメント",
       "authors": [
         "@凪ちゃん-nagi"
@@ -1980,9 +1980,10 @@
       "label": "落下　元彼もぐもぐゾーン",
       "source": "コメント",
       "authors": [
-        "@けうさ-エレメイト"
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 2
     },
     {
       "time": "6:49:57",
@@ -2031,6 +2032,16 @@
       "source": "コメント",
       "authors": [
         "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "7:01:35",
+      "seconds": 25295,
+      "label": "微調整が出来ず惜しいデス",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
       ],
       "count": 1
     },
@@ -2095,6 +2106,16 @@
       "count": 1
     },
     {
+      "time": "7:25:22",
+      "seconds": 26722,
+      "label": "犬になれ〜",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
       "time": "7:25:48",
       "seconds": 26748,
       "label": "レーザー　レーザージャンプゾーン",
@@ -2135,14 +2156,25 @@
       "count": 1
     },
     {
+      "time": "7:45:30",
+      "seconds": 27930,
+      "label": "ちびマリオの歌",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
       "time": "7:46:27",
       "seconds": 27987,
       "label": "落下　レーザージャンプゾーン",
       "source": "コメント",
       "authors": [
-        "@けうさ-エレメイト"
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 2
     },
     {
       "time": "7:50:39",
@@ -2180,9 +2212,10 @@
       "label": "レーザー　レーザージャンプゾーン",
       "source": "コメント",
       "authors": [
-        "@けうさ-エレメイト"
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 2
     },
     {
       "time": "8:04:42",
@@ -2195,12 +2228,63 @@
       "count": 1
     },
     {
+      "time": "8:05:15",
+      "seconds": 29115,
+      "label": "クリアしたらちゅーのご褒美がある",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
       "time": "8:07:22",
       "seconds": 29242,
       "label": "落下　赤青序盤ゾーン　ゲームオーバー",
       "source": "コメント",
       "authors": [
-        "@けうさ-エレメイト"
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "8:07:47",
+      "seconds": 29267,
+      "label": "残機増やしタイム",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:13:26",
+      "seconds": 29606,
+      "label": "替え歌『全力少年』",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:14:32",
+      "seconds": 29672,
+      "label": "スロットで🔔揃う",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:15:18",
+      "seconds": 29718,
+      "label": "替え歌『チチもげ！』",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
       ],
       "count": 1
     },
@@ -2216,8 +2300,18 @@
       "count": 2
     },
     {
-      "time": "8:30:40",
-      "seconds": 30640,
+      "time": "8:26:54",
+      "seconds": 30414,
+      "label": "マリオの意思で戻った！？",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:30:45",
+      "seconds": 30645,
       "label": "3つ目のグリーンスターゲット",
       "source": "コメント",
       "authors": [
@@ -2268,6 +2362,26 @@
       "count": 1
     },
     {
+      "time": "8:36:28",
+      "seconds": 30988,
+      "label": "あぎゃー！グリーンスターゲット",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:36:45",
+      "seconds": 31005,
+      "label": "詰んだぁ！",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
       "time": "8:37:22",
       "seconds": 31042,
       "label": "トゲ棒　S2",
@@ -2288,12 +2402,73 @@
       "count": 1
     },
     {
+      "time": "8:42:47",
+      "seconds": 31367,
+      "label": "新アクション発見",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:45:30",
+      "seconds": 31530,
+      "label": "ローリング退出",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:53:26",
+      "seconds": 32006,
+      "label": "ヒップドロップで何とかならなかった",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:57:30",
+      "seconds": 32250,
+      "label": "はにゃ〜！タイムアップ",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:59:34",
+      "seconds": 32374,
+      "label": "箱に入れなくてぐるぐる遊ぶ",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
       "time": "9:02:34",
       "seconds": 32554,
       "label": "ノコノコ　S1",
       "source": "コメント",
       "authors": [
-        "@けうさ-エレメイト"
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
+      ],
+      "count": 2
+    },
+    {
+      "time": "9:04:40",
+      "seconds": 32680,
+      "label": "再び箱に入れなくてぐるぐる遊ぶ",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
       ],
       "count": 1
     },
@@ -2323,9 +2498,10 @@
       "label": "落下　S14",
       "source": "コメント",
       "authors": [
-        "@けうさ-エレメイト"
+        "@けうさ-エレメイト",
+        "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 2
     },
     {
       "time": "9:13:54",
@@ -2346,9 +2522,29 @@
         "@けうさ-エレメイト"
       ],
       "count": 1
+    },
+    {
+      "time": "9:21:11",
+      "seconds": 33671,
+      "label": "彼氏はこの世にひとりだけだよ",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "9:52:13",
+      "seconds": 35533,
+      "label": "キリがにゃいから明日続きやろう",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
     }
   ],
   "heatmapData": [],
   "maxCount": 1,
-  "collectedAt": "2026-12-06T01:19:13.166Z"
+  "collectedAt": "2026-12-07T01:31:19.609Z"
 }

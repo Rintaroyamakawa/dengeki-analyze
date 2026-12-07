@@ -745,6 +745,16 @@
       "count": 1
     },
     {
+      "time": "6:58:02",
+      "seconds": 25082,
+      "label": "隊長を踏む&引っ掻く",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
       "time": "7:19:25",
       "seconds": 26365,
       "label": "因縁の対決前に速攻倒す",
@@ -817,5 +827,5 @@
   ],
   "heatmapData": [],
   "maxCount": 1,
-  "collectedAt": "2026-12-06T19:04:13.693Z"
+  "collectedAt": "2026-12-07T01:31:19.609Z"
 }

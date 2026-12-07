@@ -49,6 +49,16 @@
       "count": 2
     },
     {
+      "time": "18:04",
+      "seconds": 1084,
+      "label": "焦らしニコち",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
       "time": "21:26",
       "seconds": 1286,
       "label": "右耳の周り 耳かき",
@@ -82,6 +92,16 @@
       "count": 2
     },
     {
+      "time": "35:19",
+      "seconds": 2119,
+      "label": "ゴリゴリした強めの音よき",
+      "source": "コメント",
+      "authors": [
+        "@KT-sp5mk"
+      ],
+      "count": 1
+    },
+    {
       "time": "39:37",
       "seconds": 2377,
       "label": "左耳 耳かき 右耳　耳フー　お耳タッチ",
@@ -97,9 +117,10 @@
       "label": "左耳 耳かき　右耳　ニコちのいたずら",
       "source": "コメント",
       "authors": [
-        "@あかりゅうかい"
+        "@あかりゅうかい",
+        "@KT-sp5mk"
       ],
-      "count": 1
+      "count": 2
     },
     {
       "time": "42:34",
@@ -230,6 +251,16 @@
       "count": 2
     },
     {
+      "time": "1:20:37",
+      "seconds": 4837,
+      "label": "耳たぶの言い方好き💛",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
       "time": "1:23:02",
       "seconds": 4982,
       "label": "お耳マッサージ本格",
@@ -294,5 +325,5 @@
   ],
   "heatmapData": [],
   "maxCount": 1,
-  "collectedAt": "2026-12-06T01:19:13.166Z"
+  "collectedAt": "2026-12-07T01:31:19.609Z"
 }
