@@ -2,6 +2,31 @@
   {
     "trigger": "daily_sweep_05jst",
     "videoId": "ALL_ARCHIVES",
+    "title": "@DengekiNico 全161アーカイブ全体巡回",
+    "phase": "daily_sweep",
+    "outcome": "updated",
+    "message": "朝5時巡回完了：35件を更新（うち未収集補完 0件）。",
+    "timestampCountAfter": 161,
+    "id": "1796762615794_yg6mdm",
+    "executedAt": "2026-12-08T20:43:35.794Z",
+    "executedAtJst": "2026/12/09 05:43:35"
+  },
+  {
+    "trigger": "scheduled_5m",
+    "videoId": "lxO8VXM5tik",
+    "title": "【ポケットモンスターファイアレッド】#1 ポケモン初心者による完全初見プレイ！【電撃ニコ / ぽけぶい】",
+    "phase": "fast_5m",
+    "outcome": "updated",
+    "message": "終了10分後の初回収集を実行（TS 162件）。次は5分後に確認します。",
+    "timestampCountBefore": 0,
+    "timestampCountAfter": 162,
+    "id": "1796762615794_4hf4fs",
+    "executedAt": "2026-12-08T20:43:35.794Z",
+    "executedAtJst": "2026/12/09 05:43:35"
+  },
+  {
+    "trigger": "daily_sweep_05jst",
+    "videoId": "ALL_ARCHIVES",
     "title": "@DengekiNico 全160アーカイブ全体巡回",
     "phase": "daily_sweep",
     "outcome": "updated",

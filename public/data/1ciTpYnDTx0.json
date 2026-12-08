@@ -87,13 +87,13 @@
       "count": 1
     },
     {
-      "time": "1:01:41",
-      "seconds": 3701,
-      "label": "叡智",
+      "time": "1:01:26",
+      "seconds": 3686,
+      "label": "叡智の本当の意味を知るニコち",
       "source": "コメント",
       "authors": [
-        "@棗なつめ-b4y",
-        "@凪ちゃん-nagi"
+        "@凪ちゃん-nagi",
+        "@棗なつめ-b4y"
       ],
       "count": 2
     },
@@ -213,5 +213,5 @@
   ],
   "heatmapData": [],
   "maxCount": 1,
-  "collectedAt": "2026-12-08T06:36:06.313Z"
+  "collectedAt": "2026-12-08T20:43:35.794Z"
 }

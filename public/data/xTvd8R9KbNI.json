@@ -11,18 +11,7 @@
       "source": "コメント",
       "authors": [
         "@かいだんねこ_loacat",
-        "@tts-ts",
-        "@みゅっく25"
-      ],
-      "count": 3
-    },
-    {
-      "time": "02:44",
-      "seconds": 164,
-      "label": "（見どころ）",
-      "source": "コメント",
-      "authors": [
-        "@みゅっく25"
+        "@tts-ts"
       ],
       "count": 2
     },
@@ -43,18 +32,7 @@
       "label": "自己紹介",
       "source": "コメント",
       "authors": [
-        "@tts-ts",
-        "@みゅっく25"
-      ],
-      "count": 3
-    },
-    {
-      "time": "06:11",
-      "seconds": 371,
-      "label": "（見どころ）",
-      "source": "コメント",
-      "authors": [
-        "@みゅっく25"
+        "@tts-ts"
       ],
       "count": 1
     },
@@ -80,43 +58,12 @@
       "count": 2
     },
     {
-      "time": "10:55",
-      "seconds": 655,
-      "label": "（見どころ）",
-      "source": "コメント",
-      "authors": [
-        "@みゅっく25"
-      ],
-      "count": 1
-    },
-    {
       "time": "12:07",
       "seconds": 727,
       "label": "ファンネーム決めアンケート（アンケートの項目に「ファンネーム」？）",
       "source": "コメント",
       "authors": [
-        "@かいだんねこ_loacat",
-        "@みゅっく25"
-      ],
-      "count": 2
-    },
-    {
-      "time": "12:52",
-      "seconds": 772,
-      "label": "21:12 21:19 22:09 22:22 22:35 22:49 23:14 23:53 24:19~ すき",
-      "source": "コメント",
-      "authors": [
-        "@ねてる_neteruyo"
-      ],
-      "count": 1
-    },
-    {
-      "time": "13:53",
-      "seconds": 833,
-      "label": "（見どころ）",
-      "source": "コメント",
-      "authors": [
-        "@みゅっく25"
+        "@かいだんねこ_loacat"
       ],
       "count": 1
     },
@@ -127,20 +74,9 @@
       "source": "コメント",
       "authors": [
         "@かいだんねこ_loacat",
-        "@tts-ts",
-        "@みゅっく25"
+        "@tts-ts"
       ],
-      "count": 4
-    },
-    {
-      "time": "15:23",
-      "seconds": 923,
-      "label": "（見どころ）",
-      "source": "コメント",
-      "authors": [
-        "@みゅっく25"
-      ],
-      "count": 1
+      "count": 3
     },
     {
       "time": "16:19",
@@ -149,10 +85,9 @@
       "source": "コメント",
       "authors": [
         "@かいだんねこ_loacat",
-        "@tts-ts",
-        "@みゅっく25"
+        "@tts-ts"
       ],
-      "count": 3
+      "count": 2
     },
     {
       "time": "16:49",
@@ -225,31 +160,9 @@
       "source": "コメント",
       "authors": [
         "@かいだんねこ_loacat",
-        "@セモりナ",
-        "@tts-ts",
-        "@みゅっく25"
+        "@tts-ts"
       ],
-      "count": 4
-    },
-    {
-      "time": "22:35",
-      "seconds": 1355,
-      "label": "（見どころ）",
-      "source": "コメント",
-      "authors": [
-        "@みゅっく25"
-      ],
-      "count": 1
-    },
-    {
-      "time": "23:18",
-      "seconds": 1398,
-      "label": "（見どころ）",
-      "source": "コメント",
-      "authors": [
-        "@みゅっく25"
-      ],
-      "count": 1
+      "count": 2
     },
     {
       "time": "23:48",
@@ -317,5 +230,5 @@
   ],
   "heatmapData": [],
   "maxCount": 1,
-  "collectedAt": "2026-12-07T01:31:19.609Z"
+  "collectedAt": "2026-12-08T20:43:35.794Z"
 }
