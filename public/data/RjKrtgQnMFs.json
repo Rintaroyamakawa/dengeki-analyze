@@ -49,6 +49,26 @@
       "count": 2
     },
     {
+      "time": "13:14",
+      "seconds": 794,
+      "label": "ここすき",
+      "source": "コメント",
+      "authors": [
+        "@ファミコン-famicom"
+      ],
+      "count": 1
+    },
+    {
+      "time": "14:10",
+      "seconds": 850,
+      "label": "フラグ🚩",
+      "source": "コメント",
+      "authors": [
+        "@ファミコン-famicom"
+      ],
+      "count": 1
+    },
+    {
       "time": "18:04",
       "seconds": 1084,
       "label": "焦らしニコち",
@@ -68,6 +88,26 @@
         "@ユーレカ"
       ],
       "count": 2
+    },
+    {
+      "time": "21:53",
+      "seconds": 1313,
+      "label": "オノマトペって言うんだっけ？これ好き",
+      "source": "コメント",
+      "authors": [
+        "@ファミコン-famicom"
+      ],
+      "count": 1
+    },
+    {
+      "time": "23:42",
+      "seconds": 1422,
+      "label": "ここら辺のゴリゴリ音好き",
+      "source": "コメント",
+      "authors": [
+        "@ファミコン-famicom"
+      ],
+      "count": 1
     },
     {
       "time": "26:11",
@@ -235,9 +275,10 @@
       "label": "音量注意:Be Careful of Volume",
       "source": "コメント",
       "authors": [
-        "@ユーレカ"
+        "@ユーレカ",
+        "@ファミコン-famicom"
       ],
-      "count": 1
+      "count": 2
     },
     {
       "time": "1:15:38",
@@ -287,9 +328,10 @@
       "label": "耳塞ぎ〜",
       "source": "コメント",
       "authors": [
-        "@あかりゅうかい"
+        "@あかりゅうかい",
+        "@ファミコン-famicom"
       ],
-      "count": 1
+      "count": 2
     },
     {
       "time": "1:33:12",
@@ -325,5 +367,5 @@
   ],
   "heatmapData": [],
   "maxCount": 1,
-  "collectedAt": "2026-12-07T01:31:19.609Z"
+  "collectedAt": "2026-12-08T06:36:06.313Z"
 }

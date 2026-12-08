@@ -285,13 +285,13 @@
       "count": 1
     },
     {
-      "time": "1:14:02",
-      "seconds": 4442,
-      "label": "Ｘの指示",
+      "time": "1:14:06",
+      "seconds": 4446,
+      "label": "地下?",
       "source": "コメント",
       "authors": [
-        "@ラスカルライブ",
-        "@棗なつめ-b4y"
+        "@棗なつめ-b4y",
+        "@ラスカルライブ"
       ],
       "count": 3
     },
@@ -634,8 +634,8 @@
       "label": "★ 出られなくなるニコち",
       "source": "コメント",
       "authors": [
-        "@sukima_0SiRi",
-        "@ラスカルライブ"
+        "@ラスカルライブ",
+        "@sukima_0SiRi"
       ],
       "count": 2
     },
@@ -1744,5 +1744,5 @@
   ],
   "heatmapData": [],
   "maxCount": 1,
-  "collectedAt": "2026-12-06T01:19:13.166Z"
+  "collectedAt": "2026-12-08T06:36:06.313Z"
 }

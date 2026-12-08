@@ -5,6 +5,96 @@
   "publishedAt": "2026-08-11T02:56:04Z",
   "timestamps": [
     {
+      "time": "4:40",
+      "seconds": 280,
+      "label": "配信開始",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:46",
+      "seconds": 526,
+      "label": "ゲーム開始",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 2
+    },
+    {
+      "time": "14:22",
+      "seconds": 862,
+      "label": "パラソル",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "18:54",
+      "seconds": 1134,
+      "label": "フライングディスク",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "22:42",
+      "seconds": 1362,
+      "label": "アレのエサ",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "25:58",
+      "seconds": 1558,
+      "label": "リミックス1",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "28:22",
+      "seconds": 1702,
+      "label": "ケロケロロケット",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "31:15",
+      "seconds": 1875,
+      "label": "カーアクション",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "37:02",
+      "seconds": 2222,
+      "label": "ハードル",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
       "time": "0:42:49",
       "seconds": 2569,
       "label": "本人も伸び縮みしたり音ズレと暴走で焦って「わかんないよ〜!!」",
@@ -25,12 +115,52 @@
       "count": 1
     },
     {
+      "time": "49:15",
+      "seconds": 2955,
+      "label": "プチプチ研究室",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "53:19",
+      "seconds": 3199,
+      "label": "リミックス2",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "55:51",
+      "seconds": 3351,
+      "label": "下ごしらえ",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
       "time": "57:18",
       "seconds": 3438,
       "label": "ﾊﾟｯﾊﾟｯﾊﾟｯﾊﾟｨﾂ",
       "source": "コメント",
       "authors": [
         "@よーぷす"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:00:27",
+      "seconds": 3627,
+      "label": "へくしょいムーン",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
       ],
       "count": 1
     },
@@ -45,6 +175,96 @@
       "count": 1
     },
     {
+      "time": "1:17:41",
+      "seconds": 4661,
+      "label": "カニトリオ",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:28:28",
+      "seconds": 5308,
+      "label": "コロコロ行進",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:41:25",
+      "seconds": 6085,
+      "label": "テレビの遅延補正",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:44:02",
+      "seconds": 6242,
+      "label": "コロコロ行進",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:46:49",
+      "seconds": 6409,
+      "label": "パラソル",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:48:59",
+      "seconds": 6539,
+      "label": "テレビの遅延補正",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:07:19",
+      "seconds": 7639,
+      "label": "コロコロ行進",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:12:24",
+      "seconds": 7944,
+      "label": "リミックス3",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:15:07",
+      "seconds": 8107,
+      "label": "パンプアップル",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
       "time": "2:22:06",
       "seconds": 8526,
       "label": "ｱｯﾎﾟｰ ﾚｯﾓーﾝ",
@@ -55,15 +275,36 @@
       "count": 1
     },
     {
-      "time": "02:42:35",
-      "seconds": 9755,
-      "label": "リズム地獄",
+      "time": "2:24:44",
+      "seconds": 8684,
+      "label": "会話",
       "source": "コメント",
       "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:33:50",
+      "seconds": 9230,
+      "label": "リサイクル",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:42:35",
+      "seconds": 9755,
+      "label": "ダンサー",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ",
         "@KT-sp5mk",
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 2
+      "count": 3
     },
     {
       "time": "2:53:32",
@@ -108,13 +349,13 @@
       "count": 1
     },
     {
-      "time": "03:26:40",
-      "seconds": 12400,
-      "label": "合わせろ！僕に！",
+      "time": "3:26:39",
+      "seconds": 12399,
+      "label": "「イライラする〜合わせろボクに!!」",
       "source": "コメント",
       "authors": [
-        "@KT-sp5mk",
         "@社畜_さいと",
+        "@KT-sp5mk",
         "@NavyBlue_ねいびーぶるー"
       ],
       "count": 3
@@ -139,6 +380,126 @@
         "@NavyBlue_ねいびーぶるー"
       ],
       "count": 2
+    },
+    {
+      "time": "3:53:00",
+      "seconds": 13980,
+      "label": "リミックス4",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:55:35",
+      "seconds": 14135,
+      "label": "虫取り",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "4:00:45",
+      "seconds": 14445,
+      "label": "雷",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "4:05:09",
+      "seconds": 14709,
+      "label": "そっとキャッチ",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "4:13:32",
+      "seconds": 15212,
+      "label": "ワイパー",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "4:19:57",
+      "seconds": 15597,
+      "label": "リミックス5",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "4:22:23",
+      "seconds": 15743,
+      "label": "虫取り",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "4:23:46",
+      "seconds": 15826,
+      "label": "リミックス5",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "4:26:19",
+      "seconds": 15979,
+      "label": "雷",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "4:29:49",
+      "seconds": 16189,
+      "label": "リミックス5",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "4:49:43",
+      "seconds": 17383,
+      "label": "シュート練習",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "4:55:20",
+      "seconds": 17720,
+      "label": "デッキブラシ",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
     },
     {
       "time": "4:57:19",
@@ -171,12 +532,152 @@
       "count": 1
     },
     {
+      "time": "5:02:07",
+      "seconds": 18127,
+      "label": "THE A",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "5:30:53",
+      "seconds": 19853,
+      "label": "侍",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "6:36:38",
+      "seconds": 23798,
+      "label": "リミックス6",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "7:12:27",
+      "seconds": 25947,
+      "label": "開発スタッフ紹介",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "7:18:49",
+      "seconds": 26329,
+      "label": "カーアクション2",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "7:24:53",
+      "seconds": 26693,
+      "label": "パンプアップル2",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "7:29:50",
+      "seconds": 26990,
+      "label": "コロコロ行進2",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "7:40:19",
+      "seconds": 27619,
+      "label": "パラソル2",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "7:41:05",
+      "seconds": 27665,
+      "label": "音がズレてるので調整中",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "7:48:40",
+      "seconds": 28120,
+      "label": "侍",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "7:54:15",
+      "seconds": 28455,
+      "label": "ダンサー",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "7:57:01",
+      "seconds": 28621,
+      "label": "リミックス5",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "7:59:22",
+      "seconds": 28762,
+      "label": "虫取り",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
       "time": "8:00:05",
       "seconds": 28805,
       "label": "「ねえ見てこの間抜けな顔ｗ」",
       "source": "コメント",
       "authors": [
         "@みゅっく25"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:04:53",
+      "seconds": 29093,
+      "label": "リミックス5",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
       ],
       "count": 1
     },
@@ -191,6 +692,16 @@
       "count": 1
     },
     {
+      "time": "8:12:36",
+      "seconds": 29556,
+      "label": "リミックス6",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
       "time": "8:15:04",
       "seconds": 29704,
       "label": "ズレを修正する前のスピンタイミングは…",
@@ -201,9 +712,99 @@
       "count": 1
     },
     {
+      "time": "8:15:41",
+      "seconds": 29741,
+      "label": "リミックス7",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
       "time": "8:18:21",
       "seconds": 29901,
       "label": "置いてかれるよ",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 2
+    },
+    {
+      "time": "8:24:58",
+      "seconds": 30298,
+      "label": "へくしょいムーン2",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:32:14",
+      "seconds": 30734,
+      "label": "ケロケロロケット2",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:39:20",
+      "seconds": 31160,
+      "label": "会話2",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:44:47",
+      "seconds": 31487,
+      "label": "パラソル",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:47:00",
+      "seconds": 31620,
+      "label": "リミックス8",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:50:19",
+      "seconds": 31819,
+      "label": "裏へ、バー",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:51:05",
+      "seconds": 31865,
+      "label": "輪くぐり2",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "8:56:50",
+      "seconds": 32210,
+      "label": "ダンサー2",
       "source": "コメント",
       "authors": [
         "@ラスカルライブ"
@@ -249,9 +850,139 @@
         "@ラスカルライブ"
       ],
       "count": 1
+    },
+    {
+      "time": "9:09:42",
+      "seconds": 32982,
+      "label": "虫取り2",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "9:15:09",
+      "seconds": 33309,
+      "label": "棒つかみ",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "9:20:45",
+      "seconds": 33645,
+      "label": "リミックス9",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "9:27:21",
+      "seconds": 34041,
+      "label": "デッキブラシ2",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "9:46:18",
+      "seconds": 35178,
+      "label": "パラソル",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "9:49:27",
+      "seconds": 35367,
+      "label": "デッキブラシ2",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "9:52:55",
+      "seconds": 35575,
+      "label": "テレビの遅延補正",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "9:53:52",
+      "seconds": 35632,
+      "label": "パラソル",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "9:55:27",
+      "seconds": 35727,
+      "label": "デッキブラシ2",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "10:00:00",
+      "seconds": 36000,
+      "label": "ハードル2",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "10:05:57",
+      "seconds": 36357,
+      "label": "雷2",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "10:13:18",
+      "seconds": 36798,
+      "label": "PETとなわとび",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
+    },
+    {
+      "time": "10:28:13",
+      "seconds": 37693,
+      "label": "リミックス10",
+      "source": "コメント",
+      "authors": [
+        "@ラスカルライブ"
+      ],
+      "count": 1
     }
   ],
   "heatmapData": [],
   "maxCount": 1,
-  "collectedAt": "2026-12-07T01:31:19.609Z"
+  "collectedAt": "2026-12-08T06:36:06.313Z"
 }

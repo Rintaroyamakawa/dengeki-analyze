@@ -475,13 +475,13 @@
       "count": 1
     },
     {
-      "time": "8:08:31",
-      "seconds": 29311,
-      "label": "コロ虐するの1匹じゃ物足りなくなっちゃったんだねw",
+      "time": "8:08:28",
+      "seconds": 29308,
+      "label": "コログ車が坂道でゴロンゴロン",
       "source": "コメント",
       "authors": [
-        "@TSUBASA-No.13",
-        "@凪ちゃん-nagi"
+        "@凪ちゃん-nagi",
+        "@TSUBASA-No.13"
       ],
       "count": 2
     },
@@ -698,5 +698,5 @@
   ],
   "heatmapData": [],
   "maxCount": 1,
-  "collectedAt": "2026-12-06T01:19:13.166Z"
+  "collectedAt": "2026-12-08T06:36:06.313Z"
 }

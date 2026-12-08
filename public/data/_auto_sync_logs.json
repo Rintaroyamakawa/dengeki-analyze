@@ -1,5 +1,17 @@
 [
   {
+    "trigger": "daily_sweep_05jst",
+    "videoId": "ALL_ARCHIVES",
+    "title": "@DengekiNico 全160アーカイブ全体巡回",
+    "phase": "daily_sweep",
+    "outcome": "updated",
+    "message": "朝5時巡回完了：38件を更新（うち未収集補完 0件）。",
+    "timestampCountAfter": 160,
+    "id": "1796711766313_7n6nwh",
+    "executedAt": "2026-12-08T06:36:06.313Z",
+    "executedAtJst": "2026/12/08 15:36:06"
+  },
+  {
     "trigger": "scheduled_5m",
     "videoId": "UTy4XyS5nss",
     "title": "【スーパーマリオ フューリーワールド】#2 完全初見プレイ！クッパが強すぎてネコシャインが集まらない！！【電撃ニコ / ぽけぶい】【switch2】",

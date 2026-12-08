@@ -405,6 +405,16 @@
       "count": 1
     },
     {
+      "time": "4:05:24",
+      "seconds": 14724,
+      "label": "見づらいネコシャインチップ発見",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
       "time": "4:10:28",
       "seconds": 15028,
       "label": "プレッシーが土管を壊す",
@@ -745,6 +755,16 @@
       "count": 1
     },
     {
+      "time": "6:56:37",
+      "seconds": 24997,
+      "label": "お腹が鳴った音",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
       "time": "6:58:02",
       "seconds": 25082,
       "label": "隊長を踏む&引っ掻く",
@@ -827,5 +847,5 @@
   ],
   "heatmapData": [],
   "maxCount": 1,
-  "collectedAt": "2026-12-07T01:31:19.609Z"
+  "collectedAt": "2026-12-08T06:36:06.313Z"
 }
