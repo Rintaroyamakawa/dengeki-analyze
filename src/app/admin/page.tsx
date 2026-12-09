@@ -25,7 +25,7 @@ type AutoSyncLogItem = {
   trigger: 'scheduled_5m' | 'daily_sweep_05jst' | 'manual_cli';
   videoId: string;
   title: string;
-  phase: 'waiting_10m' | 'fast_5m' | 'slow_30m' | 'done' | 'daily_sweep';
+  phase: 'waiting_5m' | 'waiting_10m' | 'fast_5m' | 'slow_30m' | 'done' | 'daily_sweep';
   outcome: 'updated' | 'no_change' | 'completed' | 'error';
   message: string;
   timestampCountBefore?: number;
@@ -50,6 +50,7 @@ const DEFAULT_CATEGORIES = [
   '🎧 ASMR',
   '🤝 コラボ',
   '☕ 雑談',
+  '🎬 同時視聴',
   '🍄 スーパーマリオ64',
   '☀️ スーパーマリオサンシャイン',
   '✨ スーパーマリオギャラクシー２',
@@ -57,10 +58,12 @@ const DEFAULT_CATEGORIES = [
   '⭐ スーパーマリオRPG',
   '📜 ペーパーマリオRPG',
   '💫 スーパーマリオ 3Dワールド',
+  '🐈 スーパーマリオ フューリーワールド',
   '🗡️ ブレスオブザワイルド',
   '🏹 ティアーズ オブ ザ キングダム',
   '🛡️ 時のオカリナ',
   '⚡ ポケモンBW',
+  '🔴 ポケモン赤緑',
   '🥁 リズム天国 ミラクルスターズ',
   '✏️ 漢字でGO！',
 ];
@@ -73,16 +76,19 @@ const DEFAULT_SERIES_MAP: Record<string, SeriesOption> = {
   '⭐ スーパーマリオRPG': 'マリオシリーズ',
   '📜 ペーパーマリオRPG': 'マリオシリーズ',
   '💫 スーパーマリオ 3Dワールド': 'マリオシリーズ',
+  '🐈 スーパーマリオ フューリーワールド': 'マリオシリーズ',
   '🗡️ ブレスオブザワイルド': 'ゼルダの伝説シリーズ',
   '🏹 ティアーズ オブ ザ キングダム': 'ゼルダの伝説シリーズ',
   '🛡️ 時のオカリナ': 'ゼルダの伝説シリーズ',
   '⚡ ポケモンBW': 'ポケモンシリーズ',
+  '🔴 ポケモン赤緑': 'ポケモンシリーズ',
   '🎤 歌枠': 'その他',
   '⏳ 耐久配信': 'その他',
   '🎉 記念配信': 'その他',
   '🎧 ASMR': 'その他',
   '🤝 コラボ': 'その他',
   '☕ 雑談': 'その他',
+  '🎬 同時視聴': 'その他',
   '🥁 リズム天国 ミラクルスターズ': 'その他',
   '✏️ 漢字でGO！': 'その他',
 };
@@ -104,6 +110,8 @@ function normalizeYoutubeUrl(input: string): string {
 
 function formatPhaseLabel(phase: AutoSyncLogItem['phase']): string {
   switch (phase) {
+    case 'waiting_5m':
+      return '検知5分後待機';
     case 'waiting_10m':
       return '終了10分待機';
     case 'fast_5m':
@@ -279,7 +287,7 @@ export default function AdminPage() {
           overrideManualMap ?? JSON.parse(localStorage.getItem('manual_assignments') || '{}');
         const initialized = list.map((item: ArchiveItem) => ({
           ...item,
-          category: normalizeCategoryName(manualMap[item.videoId] || ''),
+          category: normalizeCategoryName(manualMap[item.videoId] || item.category || ''),
         }));
         setArchives(initialized);
         return initialized as ArchiveItem[];
@@ -376,8 +384,8 @@ export default function AdminPage() {
       if (!res.ok) {
         throw new Error(result.error || 'GitHubへのプッシュに失敗しました');
       }
-      setStatusText('GitHubへの更新が完了しました（Vercelの反映をお待ちください）');
-      showNotice('GitHubへの更新が完了しました！');
+      setStatusText(result.message || 'GitHubへの更新が完了しました（Vercelの反映をお待ちください）');
+      showNotice(result.message || 'GitHubへの更新が完了しました！');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'GitHub更新エラーが発生しました';
       setStatusText(`エラー: ${msg}`);
