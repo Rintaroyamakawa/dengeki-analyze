@@ -1,8 +1,8 @@
 {
   "videoId": "BiXhV4YGLpQ",
   "title": "【スーパーマリオ 3Dワールド】#1 完全初見プレイ！ぼっちでもクリアできるし！【電撃ニコ / ぽけぶい】",
-  "duration": 15443,
-  "publishedAt": "2026-11-19T02:57:24.000Z",
+  "duration": 0,
+  "publishedAt": "2026-11-19T02:57:24Z",
   "timestamps": [
     {
       "time": "4:24",
@@ -10,7 +10,18 @@
       "label": "ドアップニコちで配信開始",
       "source": "コメント",
       "authors": [
-        "@凪ちゃん-nagi"
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "8:12",
+      "seconds": 492,
+      "label": "1-1　スーパーベルの丘",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
       ],
       "count": 1
     },
@@ -23,1300 +34,1591 @@
         "@凪ちゃん-nagi"
       ],
       "count": 1
+    },
+    {
+      "time": "11:40",
+      "seconds": 700,
+      "label": "1個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "13:37",
+      "seconds": 817,
+      "label": "スタンプゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "14:30",
+      "seconds": 870,
+      "label": "欲張ってタイムアップでミス",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "15:18",
+      "seconds": 918,
+      "label": "2個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "18:52",
+      "seconds": 1132,
+      "label": "まさかの身投げ",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "21:05",
+      "seconds": 1265,
+      "label": "視野広げてグリーンスター発見",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "21:50",
+      "seconds": 1310,
+      "label": "ステージクリアでおつニコ",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "23:30",
+      "seconds": 1410,
+      "label": "1-2　ノコノコ地下洞窟",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "25:06",
+      "seconds": 1506,
+      "label": "コウラに翻弄されてミス",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "26:50",
+      "seconds": 1610,
+      "label": "コウラが怖くてパニック状態",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "27:21",
+      "seconds": 1641,
+      "label": "コウラに当たりにいってミス",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "28:09",
+      "seconds": 1689,
+      "label": "爆速フラグ回収でダメージ食らう",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "28:55",
+      "seconds": 1735,
+      "label": "1個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "29:34",
+      "seconds": 1774,
+      "label": "2個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "30:12",
+      "seconds": 1812,
+      "label": "クソがぁ！",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "31:40",
+      "seconds": 1900,
+      "label": "スタンプゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "32:01",
+      "seconds": 1921,
+      "label": "まさかの落下で何とかならなかった",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "32:55",
+      "seconds": 1975,
+      "label": "今作が初のラグなしマリオという話",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "34:40",
+      "seconds": 2080,
+      "label": "クリア！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "35:25",
+      "seconds": 2125,
+      "label": "1ーA",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "36:27",
+      "seconds": 2187,
+      "label": "キノピオの家",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "36:50",
+      "seconds": 2210,
+      "label": "キノ虐",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "37:18",
+      "seconds": 2238,
+      "label": "1-3　てっぺんめざせ！のっぽ山",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "37:35",
+      "seconds": 2255,
+      "label": "1個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "39:25",
+      "seconds": 2365,
+      "label": "2個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "39:55",
+      "seconds": 2395,
+      "label": "スタンプゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "41:16",
+      "seconds": 2476,
+      "label": "3個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "41:41",
+      "seconds": 2501,
+      "label": "距離感掴めず落下",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "44:17",
+      "seconds": 2657,
+      "label": "クリア！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "45:47",
+      "seconds": 2747,
+      "label": "1-5",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "46:07",
+      "seconds": 2767,
+      "label": "ペッポを煽るニコち",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "48:22",
+      "seconds": 2902,
+      "label": "2個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "49:22",
+      "seconds": 2962,
+      "label": "3個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "49:41",
+      "seconds": 2981,
+      "label": "これ何だぁ〜？でゴール",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "51:44",
+      "seconds": 3104,
+      "label": "1個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "52:05",
+      "seconds": 3125,
+      "label": "ペッポに「はぁあああっ！」",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "57:50",
+      "seconds": 3470,
+      "label": "スタンプゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "59:02",
+      "seconds": 3542,
+      "label": "スロット",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "59:21",
+      "seconds": 3561,
+      "label": "目押しが出来ず全部バラバラに揃う",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "59:55",
+      "seconds": 3595,
+      "label": "ブーメランパンツ？",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:00:31",
+      "seconds": 3631,
+      "label": "1-4　プレッシーのザブンリバー",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:02:10",
+      "seconds": 3730,
+      "label": "スタンプゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:03:55",
+      "seconds": 3835,
+      "label": "スター0でゴール",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:05:06",
+      "seconds": 3906,
+      "label": "1個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:07:52",
+      "seconds": 4072,
+      "label": "隠し通路発見したのに落下で絶叫",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:09:12",
+      "seconds": 4152,
+      "label": "3個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:09:50",
+      "seconds": 4190,
+      "label": "クリア！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:10:15",
+      "seconds": 4215,
+      "label": "キノピオの家",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:10:48",
+      "seconds": 4248,
+      "label": "キノピオ隊長",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:11:52",
+      "seconds": 4312,
+      "label": "2個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:12:10",
+      "seconds": 4330,
+      "label": "3個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:12:37",
+      "seconds": 4357,
+      "label": "4個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:13:28",
+      "seconds": 4408,
+      "label": "1-クッパ城　対決！クッパのハイウェイ城",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:14:13",
+      "seconds": 4453,
+      "label": "1個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:15:30",
+      "seconds": 4530,
+      "label": "2個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:16:29",
+      "seconds": 4589,
+      "label": "WORLD1 ボス戦",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:17:20",
+      "seconds": 4640,
+      "label": "負ける理由が無いとフラグ発言",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:18:36",
+      "seconds": 4716,
+      "label": "にゃんこ取れず敗北",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:21:54",
+      "seconds": 4914,
+      "label": "ボス戦パート2",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:23:41",
+      "seconds": 5021,
+      "label": "妖精さんを助けようとウロウロ",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:24:20",
+      "seconds": 5060,
+      "label": "クリア！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:25:46",
+      "seconds": 5146,
+      "label": "WORLD2へ",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:26:08",
+      "seconds": 5168,
+      "label": "2-1　砂漠のツッコンドル遺跡",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:26:44",
+      "seconds": 5204,
+      "label": "1個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:27:52",
+      "seconds": 5272,
+      "label": "はぁあああっ！イジワル",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:29:25",
+      "seconds": 5365,
+      "label": "誰か助けて〜で落下",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:30:52",
+      "seconds": 5452,
+      "label": "2個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:31:44",
+      "seconds": 5504,
+      "label": "はぁあああっ！綺麗な落下",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:33:21",
+      "seconds": 5601,
+      "label": "キノピオ隊長と遊ぶニコち",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "1:33:56",
+      "seconds": 5636,
+      "label": "バチが当たってミス",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:36:15",
+      "seconds": 5775,
+      "label": "3個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:36:35",
+      "seconds": 5795,
+      "label": "クリア！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:38:20",
+      "seconds": 5900,
+      "label": "スタンプゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:38:53",
+      "seconds": 5933,
+      "label": "2-3　影の路地裏",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:39:32",
+      "seconds": 5972,
+      "label": "1個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:43:35",
+      "seconds": 6215,
+      "label": "スタンプゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:44:06",
+      "seconds": 6246,
+      "label": "2個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:44:30",
+      "seconds": 6270,
+      "label": "3個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:45:06",
+      "seconds": 6306,
+      "label": "クリア！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:46:04",
+      "seconds": 6364,
+      "label": "2-2　さわって！ひきだし山脈",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:51:36",
+      "seconds": 6696,
+      "label": "スタンプゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:53:50",
+      "seconds": 6830,
+      "label": "1個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:54:43",
+      "seconds": 6883,
+      "label": "落下してチョコレートもぐもぐ",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:57:12",
+      "seconds": 7032,
+      "label": "2個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:58:07",
+      "seconds": 7087,
+      "label": "3個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:58:36",
+      "seconds": 7116,
+      "label": "クリア！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "1:59:18",
+      "seconds": 7158,
+      "label": "スロット",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:01:10",
+      "seconds": 7270,
+      "label": "キノピオの家",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:02:01",
+      "seconds": 7321,
+      "label": "2-4　ぐるぐる回転平原",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:02:57",
+      "seconds": 7377,
+      "label": "1個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:06:44",
+      "seconds": 7604,
+      "label": "罠！わにゃ〜",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:08:46",
+      "seconds": 7726,
+      "label": "2個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:10:26",
+      "seconds": 7826,
+      "label": "一旦ゴール",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:11:40",
+      "seconds": 7900,
+      "label": "スタンプゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:17:17",
+      "seconds": 8237,
+      "label": "一旦ゴール",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:28:58",
+      "seconds": 8938,
+      "label": "一旦ゴール",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:31:45",
+      "seconds": 9105,
+      "label": "昔のドットルイージ出現",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:33:09",
+      "seconds": 9189,
+      "label": "頭をほぐしてグリーンスター発見",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "2:34:01",
+      "seconds": 9241,
+      "label": "クリア！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:38:02",
+      "seconds": 9482,
+      "label": "2−A",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:38:59",
+      "seconds": 9539,
+      "label": "2-ミステリーハウス",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:40:05",
+      "seconds": 9605,
+      "label": "1~5個",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:42:17",
+      "seconds": 9737,
+      "label": "2-5　ダブルチェリー峠",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:43:22",
+      "seconds": 9802,
+      "label": "1個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:44:32",
+      "seconds": 9872,
+      "label": "仲間が消滅してぼっちになっちゃった",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "2:46:16",
+      "seconds": 9976,
+      "label": "スタンプゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:47:00",
+      "seconds": 10020,
+      "label": "人数足らずゴール",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:48:52",
+      "seconds": 10132,
+      "label": "突然のホラゲ並みの悲鳴",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:52:06",
+      "seconds": 10326,
+      "label": "クリア！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:53:04",
+      "seconds": 10384,
+      "label": "2-クッパ城　クッパ軍のキラー戦車",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "2:54:45",
+      "seconds": 10485,
+      "label": "左手ちょっと無くなっただけじゃん",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "2:56:54",
+      "seconds": 10614,
+      "label": "WORLD2 ボス戦",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 3
+    },
+    {
+      "time": "2:57:31",
+      "seconds": 10651,
+      "label": "3個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:02:22",
+      "seconds": 10942,
+      "label": "2回目ブンブン戦　3:04:22　一旦ゴール",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:06:36",
+      "seconds": 11196,
+      "label": "スタンプゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:07:01",
+      "seconds": 11221,
+      "label": "シュールなボス戦",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 3
+    },
+    {
+      "time": "3:08:30",
+      "seconds": 11310,
+      "label": "クリア！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:09:41",
+      "seconds": 11381,
+      "label": "スロット",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:11:23",
+      "seconds": 11483,
+      "label": "WORLD3へ",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "3:12:30",
+      "seconds": 11550,
+      "label": "雪にテンション上がって落下",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "3:14:00",
+      "seconds": 11640,
+      "label": "一旦ゴール",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:15:20",
+      "seconds": 11720,
+      "label": "友達滅したぜ",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "3:16:08",
+      "seconds": 11768,
+      "label": "一瞬で消えて悲しい",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:17:33",
+      "seconds": 11853,
+      "label": "遊びすぎてタイムアップするミス",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:19:40",
+      "seconds": 11980,
+      "label": "ペッポにやられるミス",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:22:28",
+      "seconds": 12148,
+      "label": "スタンプゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:24:16",
+      "seconds": 12256,
+      "label": "2個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:25:51",
+      "seconds": 12351,
+      "label": "ちいかわのうさぎのモノマネ",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "3:27:22",
+      "seconds": 12442,
+      "label": "ぶいーん　ぶいーん",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:27:56",
+      "seconds": 12476,
+      "label": "シュールな絵面なマリオ",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:29:22",
+      "seconds": 12562,
+      "label": "3個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:29:46",
+      "seconds": 12586,
+      "label": "クリア！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:30:31",
+      "seconds": 12631,
+      "label": "クソがよ！",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "3:31:12",
+      "seconds": 12672,
+      "label": "1個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:34:04",
+      "seconds": 12844,
+      "label": "救済にウザっ！",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:34:45",
+      "seconds": 12885,
+      "label": "にゃんこ連呼でミス",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:35:18",
+      "seconds": 12918,
+      "label": "罠かよ〜",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:36:57",
+      "seconds": 13017,
+      "label": "スタンプゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "3:37:56",
+      "seconds": 13076,
+      "label": "一旦ゴール",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:39:41",
+      "seconds": 13181,
+      "label": "神プレイでグリーンスターゲットも落下",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "3:40:50",
+      "seconds": 13250,
+      "label": "生きてるーからのミス",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:41:43",
+      "seconds": 13303,
+      "label": "ちくわ嫌い！",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:44:30",
+      "seconds": 13470,
+      "label": "ロロノア・ニコち",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:47:21",
+      "seconds": 13641,
+      "label": "ふぎゃぁあああ！突破",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:47:43",
+      "seconds": 13663,
+      "label": "クリア！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:48:20",
+      "seconds": 13700,
+      "label": "3-3　お化け屋敷のうごく床",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:51:22",
+      "seconds": 13882,
+      "label": "2個目グリーンスターゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:53:39",
+      "seconds": 14019,
+      "label": "はぁあああっ！ニセモノかよ〜！",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:55:55",
+      "seconds": 14155,
+      "label": "風邪の時に亀ラップを勧めるニコち",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:57:23",
+      "seconds": 14243,
+      "label": "全力の「はぁあああっ！」",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "4:04:40",
+      "seconds": 14680,
+      "label": "一旦ゴール",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "4:05:41",
+      "seconds": 14741,
+      "label": "スタンプゲット！",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "4:07:40",
+      "seconds": 14860,
+      "label": "はぁぁぁぁっ！まぁでもいいや、許す",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi",
+        "@けうさ-エレメイト"
+      ],
+      "count": 2
+    },
+    {
+      "time": "4:08:11",
+      "seconds": 14891,
+      "label": "一旦ゴール",
+      "source": "コメント",
+      "authors": [
+        "@けうさ-エレメイト"
+      ],
+      "count": 1
+    },
+    {
+      "time": "4:11:25",
+      "seconds": 15085,
+      "label": "偶然何かを発見",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "4:12:35",
+      "seconds": 15155,
+      "label": "奇声をあげるニコち",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
     }
   ],
-  "heatmapData": [
-    {
-      "minute": 0,
-      "timeLabel": "0m",
-      "count": 0
-    },
-    {
-      "minute": 1,
-      "timeLabel": "1m",
-      "count": 0
-    },
-    {
-      "minute": 2,
-      "timeLabel": "2m",
-      "count": 0
-    },
-    {
-      "minute": 3,
-      "timeLabel": "3m",
-      "count": 0
-    },
-    {
-      "minute": 4,
-      "timeLabel": "4m",
-      "count": 10
-    },
-    {
-      "minute": 5,
-      "timeLabel": "5m",
-      "count": 0
-    },
-    {
-      "minute": 6,
-      "timeLabel": "6m",
-      "count": 0
-    },
-    {
-      "minute": 7,
-      "timeLabel": "7m",
-      "count": 0
-    },
-    {
-      "minute": 8,
-      "timeLabel": "8m",
-      "count": 0
-    },
-    {
-      "minute": 9,
-      "timeLabel": "9m",
-      "count": 10
-    },
-    {
-      "minute": 10,
-      "timeLabel": "10m",
-      "count": 0
-    },
-    {
-      "minute": 11,
-      "timeLabel": "11m",
-      "count": 0
-    },
-    {
-      "minute": 12,
-      "timeLabel": "12m",
-      "count": 0
-    },
-    {
-      "minute": 13,
-      "timeLabel": "13m",
-      "count": 0
-    },
-    {
-      "minute": 14,
-      "timeLabel": "14m",
-      "count": 0
-    },
-    {
-      "minute": 15,
-      "timeLabel": "15m",
-      "count": 0
-    },
-    {
-      "minute": 16,
-      "timeLabel": "16m",
-      "count": 0
-    },
-    {
-      "minute": 17,
-      "timeLabel": "17m",
-      "count": 0
-    },
-    {
-      "minute": 18,
-      "timeLabel": "18m",
-      "count": 0
-    },
-    {
-      "minute": 19,
-      "timeLabel": "19m",
-      "count": 0
-    },
-    {
-      "minute": 20,
-      "timeLabel": "20m",
-      "count": 0
-    },
-    {
-      "minute": 21,
-      "timeLabel": "21m",
-      "count": 0
-    },
-    {
-      "minute": 22,
-      "timeLabel": "22m",
-      "count": 0
-    },
-    {
-      "minute": 23,
-      "timeLabel": "23m",
-      "count": 0
-    },
-    {
-      "minute": 24,
-      "timeLabel": "24m",
-      "count": 0
-    },
-    {
-      "minute": 25,
-      "timeLabel": "25m",
-      "count": 0
-    },
-    {
-      "minute": 26,
-      "timeLabel": "26m",
-      "count": 0
-    },
-    {
-      "minute": 27,
-      "timeLabel": "27m",
-      "count": 0
-    },
-    {
-      "minute": 28,
-      "timeLabel": "28m",
-      "count": 0
-    },
-    {
-      "minute": 29,
-      "timeLabel": "29m",
-      "count": 0
-    },
-    {
-      "minute": 30,
-      "timeLabel": "30m",
-      "count": 0
-    },
-    {
-      "minute": 31,
-      "timeLabel": "31m",
-      "count": 0
-    },
-    {
-      "minute": 32,
-      "timeLabel": "32m",
-      "count": 0
-    },
-    {
-      "minute": 33,
-      "timeLabel": "33m",
-      "count": 0
-    },
-    {
-      "minute": 34,
-      "timeLabel": "34m",
-      "count": 0
-    },
-    {
-      "minute": 35,
-      "timeLabel": "35m",
-      "count": 0
-    },
-    {
-      "minute": 36,
-      "timeLabel": "36m",
-      "count": 0
-    },
-    {
-      "minute": 37,
-      "timeLabel": "37m",
-      "count": 0
-    },
-    {
-      "minute": 38,
-      "timeLabel": "38m",
-      "count": 0
-    },
-    {
-      "minute": 39,
-      "timeLabel": "39m",
-      "count": 0
-    },
-    {
-      "minute": 40,
-      "timeLabel": "40m",
-      "count": 0
-    },
-    {
-      "minute": 41,
-      "timeLabel": "41m",
-      "count": 0
-    },
-    {
-      "minute": 42,
-      "timeLabel": "42m",
-      "count": 0
-    },
-    {
-      "minute": 43,
-      "timeLabel": "43m",
-      "count": 0
-    },
-    {
-      "minute": 44,
-      "timeLabel": "44m",
-      "count": 0
-    },
-    {
-      "minute": 45,
-      "timeLabel": "45m",
-      "count": 0
-    },
-    {
-      "minute": 46,
-      "timeLabel": "46m",
-      "count": 0
-    },
-    {
-      "minute": 47,
-      "timeLabel": "47m",
-      "count": 0
-    },
-    {
-      "minute": 48,
-      "timeLabel": "48m",
-      "count": 0
-    },
-    {
-      "minute": 49,
-      "timeLabel": "49m",
-      "count": 0
-    },
-    {
-      "minute": 50,
-      "timeLabel": "50m",
-      "count": 0
-    },
-    {
-      "minute": 51,
-      "timeLabel": "51m",
-      "count": 0
-    },
-    {
-      "minute": 52,
-      "timeLabel": "52m",
-      "count": 0
-    },
-    {
-      "minute": 53,
-      "timeLabel": "53m",
-      "count": 0
-    },
-    {
-      "minute": 54,
-      "timeLabel": "54m",
-      "count": 0
-    },
-    {
-      "minute": 55,
-      "timeLabel": "55m",
-      "count": 0
-    },
-    {
-      "minute": 56,
-      "timeLabel": "56m",
-      "count": 0
-    },
-    {
-      "minute": 57,
-      "timeLabel": "57m",
-      "count": 0
-    },
-    {
-      "minute": 58,
-      "timeLabel": "58m",
-      "count": 0
-    },
-    {
-      "minute": 59,
-      "timeLabel": "59m",
-      "count": 0
-    },
-    {
-      "minute": 60,
-      "timeLabel": "1h0m",
-      "count": 0
-    },
-    {
-      "minute": 61,
-      "timeLabel": "1h1m",
-      "count": 0
-    },
-    {
-      "minute": 62,
-      "timeLabel": "1h2m",
-      "count": 0
-    },
-    {
-      "minute": 63,
-      "timeLabel": "1h3m",
-      "count": 0
-    },
-    {
-      "minute": 64,
-      "timeLabel": "1h4m",
-      "count": 0
-    },
-    {
-      "minute": 65,
-      "timeLabel": "1h5m",
-      "count": 0
-    },
-    {
-      "minute": 66,
-      "timeLabel": "1h6m",
-      "count": 0
-    },
-    {
-      "minute": 67,
-      "timeLabel": "1h7m",
-      "count": 0
-    },
-    {
-      "minute": 68,
-      "timeLabel": "1h8m",
-      "count": 0
-    },
-    {
-      "minute": 69,
-      "timeLabel": "1h9m",
-      "count": 0
-    },
-    {
-      "minute": 70,
-      "timeLabel": "1h10m",
-      "count": 0
-    },
-    {
-      "minute": 71,
-      "timeLabel": "1h11m",
-      "count": 0
-    },
-    {
-      "minute": 72,
-      "timeLabel": "1h12m",
-      "count": 0
-    },
-    {
-      "minute": 73,
-      "timeLabel": "1h13m",
-      "count": 0
-    },
-    {
-      "minute": 74,
-      "timeLabel": "1h14m",
-      "count": 0
-    },
-    {
-      "minute": 75,
-      "timeLabel": "1h15m",
-      "count": 0
-    },
-    {
-      "minute": 76,
-      "timeLabel": "1h16m",
-      "count": 0
-    },
-    {
-      "minute": 77,
-      "timeLabel": "1h17m",
-      "count": 0
-    },
-    {
-      "minute": 78,
-      "timeLabel": "1h18m",
-      "count": 0
-    },
-    {
-      "minute": 79,
-      "timeLabel": "1h19m",
-      "count": 0
-    },
-    {
-      "minute": 80,
-      "timeLabel": "1h20m",
-      "count": 0
-    },
-    {
-      "minute": 81,
-      "timeLabel": "1h21m",
-      "count": 0
-    },
-    {
-      "minute": 82,
-      "timeLabel": "1h22m",
-      "count": 0
-    },
-    {
-      "minute": 83,
-      "timeLabel": "1h23m",
-      "count": 0
-    },
-    {
-      "minute": 84,
-      "timeLabel": "1h24m",
-      "count": 0
-    },
-    {
-      "minute": 85,
-      "timeLabel": "1h25m",
-      "count": 0
-    },
-    {
-      "minute": 86,
-      "timeLabel": "1h26m",
-      "count": 0
-    },
-    {
-      "minute": 87,
-      "timeLabel": "1h27m",
-      "count": 0
-    },
-    {
-      "minute": 88,
-      "timeLabel": "1h28m",
-      "count": 0
-    },
-    {
-      "minute": 89,
-      "timeLabel": "1h29m",
-      "count": 0
-    },
-    {
-      "minute": 90,
-      "timeLabel": "1h30m",
-      "count": 0
-    },
-    {
-      "minute": 91,
-      "timeLabel": "1h31m",
-      "count": 0
-    },
-    {
-      "minute": 92,
-      "timeLabel": "1h32m",
-      "count": 0
-    },
-    {
-      "minute": 93,
-      "timeLabel": "1h33m",
-      "count": 0
-    },
-    {
-      "minute": 94,
-      "timeLabel": "1h34m",
-      "count": 0
-    },
-    {
-      "minute": 95,
-      "timeLabel": "1h35m",
-      "count": 0
-    },
-    {
-      "minute": 96,
-      "timeLabel": "1h36m",
-      "count": 0
-    },
-    {
-      "minute": 97,
-      "timeLabel": "1h37m",
-      "count": 0
-    },
-    {
-      "minute": 98,
-      "timeLabel": "1h38m",
-      "count": 0
-    },
-    {
-      "minute": 99,
-      "timeLabel": "1h39m",
-      "count": 0
-    },
-    {
-      "minute": 100,
-      "timeLabel": "1h40m",
-      "count": 0
-    },
-    {
-      "minute": 101,
-      "timeLabel": "1h41m",
-      "count": 0
-    },
-    {
-      "minute": 102,
-      "timeLabel": "1h42m",
-      "count": 0
-    },
-    {
-      "minute": 103,
-      "timeLabel": "1h43m",
-      "count": 0
-    },
-    {
-      "minute": 104,
-      "timeLabel": "1h44m",
-      "count": 0
-    },
-    {
-      "minute": 105,
-      "timeLabel": "1h45m",
-      "count": 0
-    },
-    {
-      "minute": 106,
-      "timeLabel": "1h46m",
-      "count": 0
-    },
-    {
-      "minute": 107,
-      "timeLabel": "1h47m",
-      "count": 0
-    },
-    {
-      "minute": 108,
-      "timeLabel": "1h48m",
-      "count": 0
-    },
-    {
-      "minute": 109,
-      "timeLabel": "1h49m",
-      "count": 0
-    },
-    {
-      "minute": 110,
-      "timeLabel": "1h50m",
-      "count": 0
-    },
-    {
-      "minute": 111,
-      "timeLabel": "1h51m",
-      "count": 0
-    },
-    {
-      "minute": 112,
-      "timeLabel": "1h52m",
-      "count": 0
-    },
-    {
-      "minute": 113,
-      "timeLabel": "1h53m",
-      "count": 0
-    },
-    {
-      "minute": 114,
-      "timeLabel": "1h54m",
-      "count": 0
-    },
-    {
-      "minute": 115,
-      "timeLabel": "1h55m",
-      "count": 0
-    },
-    {
-      "minute": 116,
-      "timeLabel": "1h56m",
-      "count": 0
-    },
-    {
-      "minute": 117,
-      "timeLabel": "1h57m",
-      "count": 0
-    },
-    {
-      "minute": 118,
-      "timeLabel": "1h58m",
-      "count": 0
-    },
-    {
-      "minute": 119,
-      "timeLabel": "1h59m",
-      "count": 0
-    },
-    {
-      "minute": 120,
-      "timeLabel": "2h0m",
-      "count": 0
-    },
-    {
-      "minute": 121,
-      "timeLabel": "2h1m",
-      "count": 0
-    },
-    {
-      "minute": 122,
-      "timeLabel": "2h2m",
-      "count": 0
-    },
-    {
-      "minute": 123,
-      "timeLabel": "2h3m",
-      "count": 0
-    },
-    {
-      "minute": 124,
-      "timeLabel": "2h4m",
-      "count": 0
-    },
-    {
-      "minute": 125,
-      "timeLabel": "2h5m",
-      "count": 0
-    },
-    {
-      "minute": 126,
-      "timeLabel": "2h6m",
-      "count": 0
-    },
-    {
-      "minute": 127,
-      "timeLabel": "2h7m",
-      "count": 0
-    },
-    {
-      "minute": 128,
-      "timeLabel": "2h8m",
-      "count": 0
-    },
-    {
-      "minute": 129,
-      "timeLabel": "2h9m",
-      "count": 0
-    },
-    {
-      "minute": 130,
-      "timeLabel": "2h10m",
-      "count": 0
-    },
-    {
-      "minute": 131,
-      "timeLabel": "2h11m",
-      "count": 0
-    },
-    {
-      "minute": 132,
-      "timeLabel": "2h12m",
-      "count": 0
-    },
-    {
-      "minute": 133,
-      "timeLabel": "2h13m",
-      "count": 0
-    },
-    {
-      "minute": 134,
-      "timeLabel": "2h14m",
-      "count": 0
-    },
-    {
-      "minute": 135,
-      "timeLabel": "2h15m",
-      "count": 0
-    },
-    {
-      "minute": 136,
-      "timeLabel": "2h16m",
-      "count": 0
-    },
-    {
-      "minute": 137,
-      "timeLabel": "2h17m",
-      "count": 0
-    },
-    {
-      "minute": 138,
-      "timeLabel": "2h18m",
-      "count": 0
-    },
-    {
-      "minute": 139,
-      "timeLabel": "2h19m",
-      "count": 0
-    },
-    {
-      "minute": 140,
-      "timeLabel": "2h20m",
-      "count": 0
-    },
-    {
-      "minute": 141,
-      "timeLabel": "2h21m",
-      "count": 0
-    },
-    {
-      "minute": 142,
-      "timeLabel": "2h22m",
-      "count": 0
-    },
-    {
-      "minute": 143,
-      "timeLabel": "2h23m",
-      "count": 0
-    },
-    {
-      "minute": 144,
-      "timeLabel": "2h24m",
-      "count": 0
-    },
-    {
-      "minute": 145,
-      "timeLabel": "2h25m",
-      "count": 0
-    },
-    {
-      "minute": 146,
-      "timeLabel": "2h26m",
-      "count": 0
-    },
-    {
-      "minute": 147,
-      "timeLabel": "2h27m",
-      "count": 0
-    },
-    {
-      "minute": 148,
-      "timeLabel": "2h28m",
-      "count": 0
-    },
-    {
-      "minute": 149,
-      "timeLabel": "2h29m",
-      "count": 0
-    },
-    {
-      "minute": 150,
-      "timeLabel": "2h30m",
-      "count": 0
-    },
-    {
-      "minute": 151,
-      "timeLabel": "2h31m",
-      "count": 0
-    },
-    {
-      "minute": 152,
-      "timeLabel": "2h32m",
-      "count": 0
-    },
-    {
-      "minute": 153,
-      "timeLabel": "2h33m",
-      "count": 0
-    },
-    {
-      "minute": 154,
-      "timeLabel": "2h34m",
-      "count": 0
-    },
-    {
-      "minute": 155,
-      "timeLabel": "2h35m",
-      "count": 0
-    },
-    {
-      "minute": 156,
-      "timeLabel": "2h36m",
-      "count": 0
-    },
-    {
-      "minute": 157,
-      "timeLabel": "2h37m",
-      "count": 0
-    },
-    {
-      "minute": 158,
-      "timeLabel": "2h38m",
-      "count": 0
-    },
-    {
-      "minute": 159,
-      "timeLabel": "2h39m",
-      "count": 0
-    },
-    {
-      "minute": 160,
-      "timeLabel": "2h40m",
-      "count": 0
-    },
-    {
-      "minute": 161,
-      "timeLabel": "2h41m",
-      "count": 0
-    },
-    {
-      "minute": 162,
-      "timeLabel": "2h42m",
-      "count": 0
-    },
-    {
-      "minute": 163,
-      "timeLabel": "2h43m",
-      "count": 0
-    },
-    {
-      "minute": 164,
-      "timeLabel": "2h44m",
-      "count": 0
-    },
-    {
-      "minute": 165,
-      "timeLabel": "2h45m",
-      "count": 0
-    },
-    {
-      "minute": 166,
-      "timeLabel": "2h46m",
-      "count": 0
-    },
-    {
-      "minute": 167,
-      "timeLabel": "2h47m",
-      "count": 0
-    },
-    {
-      "minute": 168,
-      "timeLabel": "2h48m",
-      "count": 0
-    },
-    {
-      "minute": 169,
-      "timeLabel": "2h49m",
-      "count": 0
-    },
-    {
-      "minute": 170,
-      "timeLabel": "2h50m",
-      "count": 0
-    },
-    {
-      "minute": 171,
-      "timeLabel": "2h51m",
-      "count": 0
-    },
-    {
-      "minute": 172,
-      "timeLabel": "2h52m",
-      "count": 0
-    },
-    {
-      "minute": 173,
-      "timeLabel": "2h53m",
-      "count": 0
-    },
-    {
-      "minute": 174,
-      "timeLabel": "2h54m",
-      "count": 0
-    },
-    {
-      "minute": 175,
-      "timeLabel": "2h55m",
-      "count": 0
-    },
-    {
-      "minute": 176,
-      "timeLabel": "2h56m",
-      "count": 0
-    },
-    {
-      "minute": 177,
-      "timeLabel": "2h57m",
-      "count": 0
-    },
-    {
-      "minute": 178,
-      "timeLabel": "2h58m",
-      "count": 0
-    },
-    {
-      "minute": 179,
-      "timeLabel": "2h59m",
-      "count": 0
-    },
-    {
-      "minute": 180,
-      "timeLabel": "3h0m",
-      "count": 0
-    },
-    {
-      "minute": 181,
-      "timeLabel": "3h1m",
-      "count": 0
-    },
-    {
-      "minute": 182,
-      "timeLabel": "3h2m",
-      "count": 0
-    },
-    {
-      "minute": 183,
-      "timeLabel": "3h3m",
-      "count": 0
-    },
-    {
-      "minute": 184,
-      "timeLabel": "3h4m",
-      "count": 0
-    },
-    {
-      "minute": 185,
-      "timeLabel": "3h5m",
-      "count": 0
-    },
-    {
-      "minute": 186,
-      "timeLabel": "3h6m",
-      "count": 0
-    },
-    {
-      "minute": 187,
-      "timeLabel": "3h7m",
-      "count": 0
-    },
-    {
-      "minute": 188,
-      "timeLabel": "3h8m",
-      "count": 0
-    },
-    {
-      "minute": 189,
-      "timeLabel": "3h9m",
-      "count": 0
-    },
-    {
-      "minute": 190,
-      "timeLabel": "3h10m",
-      "count": 0
-    },
-    {
-      "minute": 191,
-      "timeLabel": "3h11m",
-      "count": 0
-    },
-    {
-      "minute": 192,
-      "timeLabel": "3h12m",
-      "count": 0
-    },
-    {
-      "minute": 193,
-      "timeLabel": "3h13m",
-      "count": 0
-    },
-    {
-      "minute": 194,
-      "timeLabel": "3h14m",
-      "count": 0
-    },
-    {
-      "minute": 195,
-      "timeLabel": "3h15m",
-      "count": 0
-    },
-    {
-      "minute": 196,
-      "timeLabel": "3h16m",
-      "count": 0
-    },
-    {
-      "minute": 197,
-      "timeLabel": "3h17m",
-      "count": 0
-    },
-    {
-      "minute": 198,
-      "timeLabel": "3h18m",
-      "count": 0
-    },
-    {
-      "minute": 199,
-      "timeLabel": "3h19m",
-      "count": 0
-    },
-    {
-      "minute": 200,
-      "timeLabel": "3h20m",
-      "count": 0
-    },
-    {
-      "minute": 201,
-      "timeLabel": "3h21m",
-      "count": 0
-    },
-    {
-      "minute": 202,
-      "timeLabel": "3h22m",
-      "count": 0
-    },
-    {
-      "minute": 203,
-      "timeLabel": "3h23m",
-      "count": 0
-    },
-    {
-      "minute": 204,
-      "timeLabel": "3h24m",
-      "count": 0
-    },
-    {
-      "minute": 205,
-      "timeLabel": "3h25m",
-      "count": 0
-    },
-    {
-      "minute": 206,
-      "timeLabel": "3h26m",
-      "count": 0
-    },
-    {
-      "minute": 207,
-      "timeLabel": "3h27m",
-      "count": 0
-    },
-    {
-      "minute": 208,
-      "timeLabel": "3h28m",
-      "count": 0
-    },
-    {
-      "minute": 209,
-      "timeLabel": "3h29m",
-      "count": 0
-    },
-    {
-      "minute": 210,
-      "timeLabel": "3h30m",
-      "count": 0
-    },
-    {
-      "minute": 211,
-      "timeLabel": "3h31m",
-      "count": 0
-    },
-    {
-      "minute": 212,
-      "timeLabel": "3h32m",
-      "count": 0
-    },
-    {
-      "minute": 213,
-      "timeLabel": "3h33m",
-      "count": 0
-    },
-    {
-      "minute": 214,
-      "timeLabel": "3h34m",
-      "count": 0
-    },
-    {
-      "minute": 215,
-      "timeLabel": "3h35m",
-      "count": 0
-    },
-    {
-      "minute": 216,
-      "timeLabel": "3h36m",
-      "count": 0
-    },
-    {
-      "minute": 217,
-      "timeLabel": "3h37m",
-      "count": 0
-    },
-    {
-      "minute": 218,
-      "timeLabel": "3h38m",
-      "count": 0
-    },
-    {
-      "minute": 219,
-      "timeLabel": "3h39m",
-      "count": 0
-    },
-    {
-      "minute": 220,
-      "timeLabel": "3h40m",
-      "count": 0
-    },
-    {
-      "minute": 221,
-      "timeLabel": "3h41m",
-      "count": 0
-    },
-    {
-      "minute": 222,
-      "timeLabel": "3h42m",
-      "count": 0
-    },
-    {
-      "minute": 223,
-      "timeLabel": "3h43m",
-      "count": 0
-    },
-    {
-      "minute": 224,
-      "timeLabel": "3h44m",
-      "count": 0
-    },
-    {
-      "minute": 225,
-      "timeLabel": "3h45m",
-      "count": 0
-    },
-    {
-      "minute": 226,
-      "timeLabel": "3h46m",
-      "count": 0
-    },
-    {
-      "minute": 227,
-      "timeLabel": "3h47m",
-      "count": 0
-    },
-    {
-      "minute": 228,
-      "timeLabel": "3h48m",
-      "count": 0
-    },
-    {
-      "minute": 229,
-      "timeLabel": "3h49m",
-      "count": 0
-    },
-    {
-      "minute": 230,
-      "timeLabel": "3h50m",
-      "count": 0
-    },
-    {
-      "minute": 231,
-      "timeLabel": "3h51m",
-      "count": 0
-    },
-    {
-      "minute": 232,
-      "timeLabel": "3h52m",
-      "count": 0
-    },
-    {
-      "minute": 233,
-      "timeLabel": "3h53m",
-      "count": 0
-    },
-    {
-      "minute": 234,
-      "timeLabel": "3h54m",
-      "count": 0
-    },
-    {
-      "minute": 235,
-      "timeLabel": "3h55m",
-      "count": 0
-    },
-    {
-      "minute": 236,
-      "timeLabel": "3h56m",
-      "count": 0
-    },
-    {
-      "minute": 237,
-      "timeLabel": "3h57m",
-      "count": 0
-    },
-    {
-      "minute": 238,
-      "timeLabel": "3h58m",
-      "count": 0
-    },
-    {
-      "minute": 239,
-      "timeLabel": "3h59m",
-      "count": 0
-    },
-    {
-      "minute": 240,
-      "timeLabel": "4h0m",
-      "count": 0
-    },
-    {
-      "minute": 241,
-      "timeLabel": "4h1m",
-      "count": 0
-    },
-    {
-      "minute": 242,
-      "timeLabel": "4h2m",
-      "count": 0
-    },
-    {
-      "minute": 243,
-      "timeLabel": "4h3m",
-      "count": 0
-    },
-    {
-      "minute": 244,
-      "timeLabel": "4h4m",
-      "count": 0
-    },
-    {
-      "minute": 245,
-      "timeLabel": "4h5m",
-      "count": 0
-    },
-    {
-      "minute": 246,
-      "timeLabel": "4h6m",
-      "count": 0
-    },
-    {
-      "minute": 247,
-      "timeLabel": "4h7m",
-      "count": 0
-    },
-    {
-      "minute": 248,
-      "timeLabel": "4h8m",
-      "count": 0
-    },
-    {
-      "minute": 249,
-      "timeLabel": "4h9m",
-      "count": 0
-    },
-    {
-      "minute": 250,
-      "timeLabel": "4h10m",
-      "count": 0
-    },
-    {
-      "minute": 251,
-      "timeLabel": "4h11m",
-      "count": 0
-    },
-    {
-      "minute": 252,
-      "timeLabel": "4h12m",
-      "count": 0
-    },
-    {
-      "minute": 253,
-      "timeLabel": "4h13m",
-      "count": 0
-    },
-    {
-      "minute": 254,
-      "timeLabel": "4h14m",
-      "count": 0
-    },
-    {
-      "minute": 255,
-      "timeLabel": "4h15m",
-      "count": 0
-    },
-    {
-      "minute": 256,
-      "timeLabel": "4h16m",
-      "count": 0
-    },
-    {
-      "minute": 257,
-      "timeLabel": "4h17m",
-      "count": 0
-    }
-  ],
-  "maxCount": 10,
-  "collectedAt": "2026-11-19T07:54:20.690Z"
+  "heatmapData": [],
+  "maxCount": 1,
+  "collectedAt": "2026-12-06T01:19:13.166Z"
 }
