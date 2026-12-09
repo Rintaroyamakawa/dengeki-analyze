@@ -126,11 +126,6 @@ type MyBookmark = {
   createdAtMs?: number;
 };
 
-const MANUAL_CATEGORY: { [videoId: string]: string } = {
-  'Y6zCtzveayA': '☕ 雑談',
-  '3P5GTXoTH_Q': '☕ 雑談',
-};
-
 const SEARCH_VARIANTS: Array<[string, string]> = [
   ['囁き', 'ささやき'],
   ['囁く', 'ささやく'],
@@ -301,6 +296,7 @@ export default function ArchiveExplorer({
   const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
   const [seriesMap, setSeriesMap] = useState<Record<string, string>>(DEFAULT_SERIES_MAP);
   const [manualAssignments, setManualAssignments] = useState<Record<string, string>>({});
+  const [configLoaded, setConfigLoaded] = useState(false);
   const [loadingArchives, setLoadingArchives] = useState(initialArchives.length === 0);
   const [timestampQuery, setTimestampQuery] = useState('');
   const deferredQuery = useDeferredValue(timestampQuery);
@@ -428,7 +424,7 @@ export default function ArchiveExplorer({
   const getCategory = useCallback(
     (item: ArchiveItem) => {
       const cleanId = item.videoId.trim();
-      const manualCat = manualAssignments[cleanId] || MANUAL_CATEGORY[cleanId];
+      const manualCat = manualAssignments[cleanId];
       if (manualCat) {
         return normalizeLegacyCategoryName(manualCat);
       }
@@ -676,7 +672,7 @@ export default function ArchiveExplorer({
                 normalizedServerAssign[k] = normalizeLegacyCategoryName(v);
               }
             });
-            setManualAssignments((prev) => ({ ...prev, ...normalizedServerAssign }));
+            setManualAssignments(normalizedServerAssign);
           }
         }
 
@@ -694,6 +690,7 @@ export default function ArchiveExplorer({
       } catch (e) {
         console.error('初期データの取得に失敗しました:', e);
       } finally {
+        setConfigLoaded(true);
         setLoadingArchives(false);
       }
     };
@@ -809,7 +806,6 @@ export default function ArchiveExplorer({
     };
   }, [deferredQuery, archives, detailCache, sortOrder]);
 
-  // 🔍 ワード検索結果クリック時：グラフや解析パネルは開かず、動画モーダルだけを直接開く
   const handleOpenCrossHit = (hit: CrossTimestampHit) => {
     setIsVideoLoaded(false);
     setModalTarget({
@@ -858,7 +854,6 @@ export default function ArchiveExplorer({
     }
   };
 
-  // 🎬 動画モーダルから「開いているタイムスタンプ」の切り抜きお気に入りをオン・オフ切り替え
   const toggleModalBookmark = async () => {
     if (!modalTarget) return;
 
@@ -977,6 +972,10 @@ export default function ArchiveExplorer({
   };
 
   const filteredArchives = useMemo(() => {
+    if (!configLoaded && selectedCategory !== 'all' && selectedCategory !== 'bookmarks') {
+      return [];
+    }
+
     let result = [...archives];
 
     if (selectedCategory !== 'all' && selectedCategory !== 'bookmarks') {
@@ -999,9 +998,8 @@ export default function ArchiveExplorer({
     });
 
     return result;
-  }, [archives, selectedCategory, sortOrder, getCategory]);
+  }, [archives, selectedCategory, sortOrder, getCategory, configLoaded]);
 
-  // 📈 赤棒：全タイムスタンプ（1件設定はやや薄め・2件以上重複は濃く高く）／ ホライゾンブルー：毎分（60秒ごと）のライブチャット量（背景で控えめに表示）
   const {
     wavePoints,
     allTsBars,
@@ -1038,7 +1036,6 @@ export default function ArchiveExplorer({
       chatByMinute.set(m, (chatByMinute.get(m) ?? 0) + Math.max(0, hm.count || 0));
     });
 
-    // 1) ホライゾンブルー線：ライブチャットは「1分（60秒）」単位を基本に細かく刻む（最大300点）
     const totalMinutes = Math.max(1, Math.ceil(totalSec / 60));
     const minuteStep = anyChat
       ? Math.max(1, Math.ceil(totalMinutes / 300))
@@ -1105,7 +1102,6 @@ export default function ArchiveExplorer({
       };
     });
 
-    // 2) 赤棒：全タイムスタンプを1対1でマッピング
     const sortedItems = [...timestamps].sort((a, b) => a.seconds - b.seconds);
     const maxCount = Math.max(1, ...sortedItems.map((t) => Math.max(1, t.count || 1)));
     const multiItems = sortedItems.filter((t) => (t.count || 1) >= 2);
@@ -1205,7 +1201,6 @@ export default function ArchiveExplorer({
 
   const interactiveBars = allTsBars.length > 0 ? allTsBars : fallbackHitZones;
 
-  // 密集時に重なりが一目でわかるよう、棒の本数に応じて太さを調整
   const barWidth =
     allTsBars.length > 180 ? 2.6 : allTsBars.length > 80 ? 3.4 : 4.6;
 
@@ -1369,7 +1364,6 @@ export default function ArchiveExplorer({
       </header>
 
       <div className="max-w-5xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 space-y-6 sm:space-y-8">
-        {/* 🔍 見どころ解析パネル（解析結果・エラー・ローディング時のみ表示） */}
         {(data || analyzing || error) && (
           <section className="bg-white border rounded-xl p-4 sm:p-5 shadow-sm">
             {error && (
@@ -1541,7 +1535,6 @@ export default function ArchiveExplorer({
                           preserveAspectRatio="none"
                           className="w-full h-full block pointer-events-none"
                         >
-                          {/* 明るいホライゾンブルー：毎分のライブチャット量（棒グラフの裏に引く波形・一番薄め） */}
                           {showChatLine && wavePoints.length > 0 && (
                             <>
                               <path
@@ -1573,7 +1566,6 @@ export default function ArchiveExplorer({
                             </>
                           )}
 
-                          {/* 特に盛り上がった区間の淡い背景ハイライト（棒の幅に合わせて描画） */}
                           {allTsBars.map((bar) => {
                             if (!bar.isHighlight) return null;
                             const centerX = (bar.xCenterPercent / 100) * 1000;
@@ -1599,7 +1591,6 @@ export default function ArchiveExplorer({
                             );
                           })}
 
-                          {/* 赤棒：全タイムスタンプ（1件設定はやや薄め・2件以上重複は濃く高く・青線よりは常に濃い） */}
                           {showTsLine &&
                             allTsBars.map((bar) => {
                               const barHeight = Math.max(6, bar.tsNormalized * 78);
@@ -1642,7 +1633,6 @@ export default function ArchiveExplorer({
                             })}
                         </svg>
 
-                        {/* クリック＆ホバー判定領域（背景色はつけず、赤棒の帯に合わせて表示） */}
                         <div className="absolute inset-0">
                           {interactiveBars.map((bar) => {
                             const widthPct = Math.max(0.25, bar.hitEndPercent - bar.hitStartPercent);
@@ -1775,7 +1765,6 @@ export default function ArchiveExplorer({
           </section>
         )}
 
-        {/* 📚 保存済みアーカイブ一覧セクション */}
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
             <h2 className="text-base font-extrabold text-gray-800 flex items-center gap-2">
@@ -1890,7 +1879,6 @@ export default function ArchiveExplorer({
             </div>
           )}
 
-          {/* 🎯 カテゴリ目次 */}
           <div className="bg-white border rounded-xl p-3.5 sm:p-4 shadow-sm space-y-3">
             <div className="text-xs font-bold text-gray-500 flex items-center justify-between gap-2">
               <button
@@ -2153,10 +2141,8 @@ export default function ArchiveExplorer({
         </section>
       </div>
 
-      {/* 🔐 ログイン＆同期モーダル */}
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
 
-      {/* 🎬 ポップアップ小窓レイヤー */}
       {modalTarget && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-3 sm:p-4">
           <div className="bg-white rounded-lg shadow-2xl w-full max-w-xl overflow-hidden animate-fadeIn">
@@ -2191,7 +2177,6 @@ export default function ArchiveExplorer({
               />
             </div>
 
-            {/* ⏮ 初めに巻き戻し & -5秒 / +5秒 & 切り抜きお気に入りボタン */}
             <div className="bg-gray-900 text-white px-3 sm:px-4 py-2.5 border-t border-gray-800 flex flex-wrap items-center justify-between gap-2 text-xs">
               <button
                 type="button"
