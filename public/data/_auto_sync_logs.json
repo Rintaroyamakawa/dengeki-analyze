@@ -5,6 +5,18 @@
     "title": "@DengekiNico 全161アーカイブ全体巡回",
     "phase": "daily_sweep",
     "outcome": "updated",
+    "message": "朝5時巡回完了：36件を更新（うち未収集補完 0件）。",
+    "timestampCountAfter": 161,
+    "id": "1796790240451_xlt720",
+    "executedAt": "2026-12-09T04:24:00.451Z",
+    "executedAtJst": "2026/12/09 13:24:00"
+  },
+  {
+    "trigger": "daily_sweep_05jst",
+    "videoId": "ALL_ARCHIVES",
+    "title": "@DengekiNico 全161アーカイブ全体巡回",
+    "phase": "daily_sweep",
+    "outcome": "updated",
     "message": "朝5時巡回完了：35件を更新（うち未収集補完 0件）。",
     "timestampCountAfter": 161,
     "id": "1796762615794_yg6mdm",
