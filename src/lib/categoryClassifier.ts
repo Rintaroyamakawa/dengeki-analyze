@@ -1,7 +1,3 @@
-import fs from 'fs';
-import path from 'path';
-import type { CategoryConfigData } from '@/app/api/category-config/route';
-
 export const DEFAULT_CATEGORIES = [
   '🎤 歌枠',
   '⏳ 耐久配信',
@@ -258,27 +254,4 @@ export function resolveCategoryForVideo(options: {
   }
 
   return '☕ 雑談';
-}
-
-export function loadServerCategoryConfigSafe(): Partial<CategoryConfigData> {
-  try {
-    const cfgPath = path.join(process.cwd(), 'src', 'config', 'category-config.json');
-    if (fs.existsSync(cfgPath)) {
-      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
-      return {
-        categories: Array.isArray(parsed.categories) ? parsed.categories : undefined,
-        seriesMap:
-          parsed.seriesMap && typeof parsed.seriesMap === 'object'
-            ? parsed.seriesMap
-            : undefined,
-        manualAssignments:
-          parsed.manualAssignments && typeof parsed.manualAssignments === 'object'
-            ? parsed.manualAssignments
-            : undefined,
-      };
-    }
-  } catch {
-    // 読み込み失敗時はフォールバック
-  }
-  return {};
 }

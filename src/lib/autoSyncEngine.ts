@@ -1,17 +1,21 @@
 import fs from 'fs';
 import path from 'path';
 import { Innertube } from 'youtubei.js';
+import { resolveCategoryForVideo } from '@/lib/categoryClassifier';
+import { loadServerCategoryConfigSafe } from '@/lib/categoryClassifier.server';
 
-export type SyncPhase = 'waiting_10m' | 'fast_5m' | 'slow_30m' | 'done';
+export type SyncPhase = 'waiting_5m' | 'fast_5m' | 'slow_30m' | 'done';
 
 export type AutoSyncVideoState = {
   videoId: string;
   title: string;
   publishedAt: string | null;
   actualEndTime: string;
+  detectedAt: string;
   firstRunAt: string;
   phase: SyncPhase;
-  fastPhaseStartedAt: string | null;
+  fastRunCount: number;
+  slowRunCount: number;
   noChangeCount: number;
   lastTimestampCount: number;
   lastSignature: string;
@@ -41,18 +45,26 @@ export type AutoSyncLogEntry = {
 };
 
 const CHANNEL_HANDLE = '@DengekiNico';
-const TEN_MINUTES_MS = 10 * 60 * 1000;
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
 const THIRTY_MINUTES_MS = 30 * 60 * 1000;
-const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
 
-const FAST_NO_CHANGE_LIMIT = 3; // 5分間隔で3回変化なし → 30分間隔へ
-const SLOW_NO_CHANGE_LIMIT = 2; // 30分間隔で2回変化なし → 打ち切り
+const FAST_RUN_LIMIT = 3; // 5分間隔で3回実行 → 30分間隔へ移行
+const SLOW_NO_CHANGE_LIMIT = 2; // 30分間隔で2回連続変化なし → 完了
+const SLOW_MAX_RUNS = 5; // 30分間隔フェーズは最長5回まで
+
+const SYSTEM_JSON_FILES = new Set([
+  '_auto_sync_state.json',
+  '_auto_sync_logs.json',
+]);
 
 let innertubeInstance: Innertube | null = null;
 
 function getDataDir(): string {
   return path.join(process.cwd(), 'public', 'data');
+}
+
+function isArchiveFile(fileName: string): boolean {
+  return fileName.endsWith('.json') && !SYSTEM_JSON_FILES.has(fileName);
 }
 
 function getStateFilePath(): string {
@@ -188,7 +200,13 @@ function timeToSeconds(timeStr: string): number {
 
 function extractTimestampsFromText(text: string, author: string) {
   const lines = text.split('\n');
-  const results: { time: string; seconds: number; label: string; source: string; author: string }[] = [];
+  const results: {
+    time: string;
+    seconds: number;
+    label: string;
+    source: string;
+    author: string;
+  }[] = [];
   const timeRegex = /\b(\d{1,2}:\d{2}(?::\d{2})?)\b/;
 
   for (const line of lines) {
@@ -363,8 +381,13 @@ export async function analyzeVideoFresh(
   const publishedAt =
     fallbackPublishedAt || (rawDate ? new Date(String(rawDate)).toISOString() : null);
 
-  let rawTimestamps: { time: string; seconds: number; label: string; source: string; author: string }[] =
-    [];
+  let rawTimestamps: {
+    time: string;
+    seconds: number;
+    label: string;
+    source: string;
+    author: string;
+  }[] = [];
 
   try {
     const commentsSection: any = await youtube.getComments(videoId);
@@ -400,7 +423,14 @@ export async function analyzeVideoFresh(
 
   const mergedMap = new Map<
     number,
-    { time: string; seconds: number; label: string; source: string; authors: string[]; count: number }
+    {
+      time: string;
+      seconds: number;
+      label: string;
+      source: string;
+      authors: string[];
+      count: number;
+    }
   >();
 
   for (const item of rawTimestamps) {
@@ -489,36 +519,50 @@ export async function analyzeVideoFresh(
   };
 }
 
-function buildTimestampSignature(timestamps: Array<{ seconds: number; label: string; count: number }>): string {
-  return timestamps
-    .map((t) => `${t.seconds}:${t.count}:${t.label}`)
-    .join('|');
+function buildTimestampSignature(
+  timestamps: Array<{ seconds: number; label: string; count: number }>
+): string {
+  return timestamps.map((t) => `${t.seconds}:${t.count}:${t.label}`).join('|');
 }
 
 function writeVideoArchiveJson(
   videoId: string,
   payload: Record<string, unknown>,
   nowIso: string
-): void {
+): string {
   ensureDataDir();
-  const filePath = path.join(getDataDir(), `${videoId}.json`);
+  const safeId = path.basename(videoId);
+  const filePath = path.join(getDataDir(), `${safeId}.json`);
   let existingCategory: string | undefined;
 
   if (fs.existsSync(filePath)) {
     try {
       const prev = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-      if (prev?.category) existingCategory = prev.category;
+      if (typeof prev?.category === 'string') existingCategory = prev.category;
     } catch {
       // 無視
     }
   }
 
+  const title = typeof payload.title === 'string' ? payload.title : safeId;
+  const serverCfg = loadServerCategoryConfigSafe();
+  const category = resolveCategoryForVideo({
+    videoId: safeId,
+    title,
+    existingCategory:
+      typeof payload.category === 'string' ? payload.category : existingCategory,
+    manualAssignments: serverCfg.manualAssignments,
+    categories: serverCfg.categories,
+  });
+
   const nextPayload = {
     ...payload,
-    ...(existingCategory ? { category: existingCategory } : {}),
+    videoId: safeId,
+    category,
     collectedAt: nowIso,
   };
   fs.writeFileSync(filePath, JSON.stringify(nextPayload, null, 2), 'utf-8');
+  return category;
 }
 
 export async function runAutoSyncCycle(options?: {
@@ -540,7 +584,10 @@ export async function runAutoSyncCycle(options?: {
   const state = loadAutoSyncState();
   let hasFileChanges = false;
 
-  const { channelId, videos } = await fetchDengekiNicoFinishedLives(apiKey, state.channelId);
+  const { channelId, videos } = await fetchDengekiNicoFinishedLives(
+    apiKey,
+    state.channelId
+  );
   if (state.channelId !== channelId) {
     state.channelId = channelId;
     hasFileChanges = true;
@@ -549,28 +596,29 @@ export async function runAutoSyncCycle(options?: {
   const existingArchiveIds = new Set(
     fs
       .readdirSync(getDataDir())
-      .filter((f) => f.endsWith('.json') && !f.startsWith('_'))
-      .map((f) => f.replace('.json', ''))
+      .filter(isArchiveFile)
+      .map((f) => f.replace(/\.json$/, ''))
   );
 
-  // 新規終了配信をスケジュール登録（実際の終了時刻 + 10分後が初回実行）
+  // 検知時点（now）から 5分後 を初回スケジュールとして登録
   for (const vid of videos) {
-    const filePath = path.join(getDataDir(), `${vid.videoId}.json`);
-    const alreadyCollected = existingArchiveIds.has(vid.videoId) || fs.existsSync(filePath);
+    const filePath = path.join(getDataDir(), `${path.basename(vid.videoId)}.json`);
+    const alreadyCollected =
+      existingArchiveIds.has(vid.videoId) || fs.existsSync(filePath);
 
     if (!state.videos[vid.videoId]) {
-      const endMs = new Date(vid.actualEndTime).getTime();
-      const firstRunMs = (Number.isFinite(endMs) ? endMs : nowMs) + TEN_MINUTES_MS;
-      const firstRunIso = new Date(firstRunMs).toISOString();
+      const firstRunIso = new Date(nowMs + FIVE_MINUTES_MS).toISOString();
 
       state.videos[vid.videoId] = {
         videoId: vid.videoId,
         title: vid.title,
         publishedAt: vid.publishedAt || null,
         actualEndTime: vid.actualEndTime,
+        detectedAt: nowIso,
         firstRunAt: firstRunIso,
-        phase: alreadyCollected ? 'done' : 'waiting_10m',
-        fastPhaseStartedAt: null,
+        phase: alreadyCollected ? 'done' : 'waiting_5m',
+        fastRunCount: 0,
+        slowRunCount: 0,
         noChangeCount: 0,
         lastTimestampCount: 0,
         lastSignature: '',
@@ -580,19 +628,21 @@ export async function runAutoSyncCycle(options?: {
       };
       hasFileChanges = true;
     } else {
-      if (alreadyCollected && state.videos[vid.videoId].phase !== 'done') {
-        state.videos[vid.videoId].phase = 'done';
-        state.videos[vid.videoId].updatedAt = nowIso;
-        hasFileChanges = true;
+      const current = state.videos[vid.videoId];
+      if (!current.detectedAt) {
+        current.detectedAt = current.firstRunAt || nowIso;
       }
-      if (state.videos[vid.videoId].title !== vid.title) {
-        state.videos[vid.videoId].title = vid.title;
+      if (typeof current.fastRunCount !== 'number') current.fastRunCount = 0;
+      if (typeof current.slowRunCount !== 'number') current.slowRunCount = 0;
+
+      if (current.title !== vid.title) {
+        current.title = vid.title;
         hasFileChanges = true;
       }
     }
   }
 
-  // 1) 5分おきの段階更新対象を処理
+  // 1) 5分後スタート → 5分間隔×3回 → 30分間隔（2回連続変化なし・最長5回）で更新
   for (const entry of Object.values(state.videos)) {
     if (entry.phase === 'done') continue;
     const nextCheckMs = new Date(entry.nextCheckAt).getTime();
@@ -600,8 +650,10 @@ export async function runAutoSyncCycle(options?: {
       continue;
     }
 
-    const isFirstRun = entry.phase === 'waiting_10m';
-    const currentPhaseBeforeRun: SyncPhase = isFirstRun ? 'fast_5m' : entry.phase;
+    const isInitialFiveMinRun = entry.phase === 'waiting_5m';
+    const currentPhaseBeforeRun: SyncPhase = isInitialFiveMinRun
+      ? 'fast_5m'
+      : entry.phase;
 
     try {
       const analyzed = await analyzeVideoFresh(
@@ -613,7 +665,7 @@ export async function runAutoSyncCycle(options?: {
       const sigAfter = buildTimestampSignature(analyzed.timestamps);
       const countBefore = entry.lastTimestampCount;
 
-      const changed = isFirstRun
+      const changed = isInitialFiveMinRun
         ? !existingArchiveIds.has(entry.videoId) || sigAfter !== entry.lastSignature
         : sigAfter !== entry.lastSignature || tsCountAfter !== countBefore;
 
@@ -623,57 +675,22 @@ export async function runAutoSyncCycle(options?: {
         hasFileChanges = true;
       }
 
-      const fastStartedAt =
-        entry.fastPhaseStartedAt || (isFirstRun ? nowIso : entry.fastPhaseStartedAt);
-      const fastElapsedMs = fastStartedAt
-        ? nowMs - new Date(fastStartedAt).getTime()
-        : 0;
-
-      if (isFirstRun) {
-        entry.phase = 'fast_5m';
-        entry.fastPhaseStartedAt = fastStartedAt;
-        entry.noChangeCount = changed ? 0 : 1;
-        entry.lastTimestampCount = tsCountAfter;
-        entry.lastSignature = sigAfter;
-        entry.lastCheckedAt = nowIso;
-        entry.nextCheckAt = new Date(nowMs + FIVE_MINUTES_MS).toISOString();
-        entry.updatedAt = nowIso;
-
-        appendAutoSyncLog(
-          {
-            trigger: baseTrigger,
-            videoId: entry.videoId,
-            title: analyzed.title,
-            phase: 'fast_5m',
-            outcome: 'updated',
-            message: `終了10分後の初回収集を実行（TS ${tsCountAfter}件）。次は5分後に確認します。`,
-            timestampCountBefore: 0,
-            timestampCountAfter: tsCountAfter,
-          },
-          now
-        );
-        hasFileChanges = true;
-        continue;
-      }
-
       if (currentPhaseBeforeRun === 'fast_5m') {
+        const nextFastRunCount = entry.fastRunCount + 1;
         const nextNoChange = changed ? 0 : entry.noChangeCount + 1;
-        const reachedTwoHours = fastElapsedMs >= TWO_HOURS_MS;
-        const reachedNoChangeLimit = nextNoChange >= FAST_NO_CHANGE_LIMIT;
 
+        entry.fastRunCount = nextFastRunCount;
         entry.lastTimestampCount = tsCountAfter;
         entry.lastSignature = sigAfter;
         entry.lastCheckedAt = nowIso;
         entry.updatedAt = nowIso;
 
-        if (reachedNoChangeLimit || reachedTwoHours) {
+        if (nextFastRunCount >= FAST_RUN_LIMIT) {
+          // 5分間隔を3回実施したら30分間隔フェーズへ移行
           entry.phase = 'slow_30m';
+          entry.slowRunCount = 0;
           entry.noChangeCount = 0;
           entry.nextCheckAt = new Date(nowMs + THIRTY_MINUTES_MS).toISOString();
-
-          const reason = reachedNoChangeLimit
-            ? `5分間隔で変化なしが${FAST_NO_CHANGE_LIMIT}回連続`
-            : '5分間隔の集中更新（2時間）が経過';
 
           appendAutoSyncLog(
             {
@@ -682,13 +699,14 @@ export async function runAutoSyncCycle(options?: {
               title: analyzed.title,
               phase: 'slow_30m',
               outcome: changed ? 'updated' : 'no_change',
-              message: `${reason}したため30分間隔へ移行（TS ${tsCountAfter}件）。`,
+              message: `5分間隔（${FAST_RUN_LIMIT}回）を完了し30分間隔へ移行（TS ${tsCountAfter}件）。次は30分後に確認します。`,
               timestampCountBefore: countBefore,
               timestampCountAfter: tsCountAfter,
             },
             now
           );
         } else {
+          entry.phase = 'fast_5m';
           entry.noChangeCount = nextNoChange;
           entry.nextCheckAt = new Date(nowMs + FIVE_MINUTES_MS).toISOString();
 
@@ -699,29 +717,42 @@ export async function runAutoSyncCycle(options?: {
               title: analyzed.title,
               phase: 'fast_5m',
               outcome: changed ? 'updated' : 'no_change',
-              message: changed
-                ? `5分間隔更新で変更を検知（TS ${countBefore} → ${tsCountAfter}件）。`
-                : `5分間隔更新：変化なし（${nextNoChange}/${FAST_NO_CHANGE_LIMIT}回目・TS ${tsCountAfter}件）。`,
+              message: isInitialFiveMinRun
+                ? `アーカイブ検知5分後の初回収集を実行（5分間隔 ${nextFastRunCount}/${FAST_RUN_LIMIT}回目・TS ${tsCountAfter}件）。`
+                : changed
+                ? `5分間隔再取得（${nextFastRunCount}/${FAST_RUN_LIMIT}回目）で変更を検知（TS ${countBefore} → ${tsCountAfter}件）。`
+                : `5分間隔再取得（${nextFastRunCount}/${FAST_RUN_LIMIT}回目）：変化なし（TS ${tsCountAfter}件）。`,
               timestampCountBefore: countBefore,
               timestampCountAfter: tsCountAfter,
             },
             now
           );
         }
+
         hasFileChanges = true;
         continue;
       }
 
       if (currentPhaseBeforeRun === 'slow_30m') {
+        const nextSlowRunCount = entry.slowRunCount + 1;
         const nextNoChange = changed ? 0 : entry.noChangeCount + 1;
+
+        entry.slowRunCount = nextSlowRunCount;
         entry.lastTimestampCount = tsCountAfter;
         entry.lastSignature = sigAfter;
         entry.lastCheckedAt = nowIso;
         entry.updatedAt = nowIso;
 
-        if (nextNoChange >= SLOW_NO_CHANGE_LIMIT) {
+        const reachedNoChangeStop = nextNoChange >= SLOW_NO_CHANGE_LIMIT;
+        const reachedMaxSlowRuns = nextSlowRunCount >= SLOW_MAX_RUNS;
+
+        if (reachedNoChangeStop || reachedMaxSlowRuns) {
           entry.phase = 'done';
           entry.noChangeCount = nextNoChange;
+
+          const reason = reachedNoChangeStop
+            ? `30分間隔で${SLOW_NO_CHANGE_LIMIT}回連続変化なし`
+            : `30分間隔の最大回数（${SLOW_MAX_RUNS}回）に到達`;
 
           appendAutoSyncLog(
             {
@@ -730,7 +761,7 @@ export async function runAutoSyncCycle(options?: {
               title: analyzed.title,
               phase: 'done',
               outcome: 'completed',
-              message: `30分間隔で変化なしが${SLOW_NO_CHANGE_LIMIT}回連続したため自動更新を完了（最終TS ${tsCountAfter}件）。`,
+              message: `${reason}のため自動更新を完了（30分枠 ${nextSlowRunCount}/${SLOW_MAX_RUNS}回目・最終TS ${tsCountAfter}件）。`,
               timestampCountBefore: countBefore,
               timestampCountAfter: tsCountAfter,
             },
@@ -748,14 +779,15 @@ export async function runAutoSyncCycle(options?: {
               phase: 'slow_30m',
               outcome: changed ? 'updated' : 'no_change',
               message: changed
-                ? `30分間隔更新で変更を検知（TS ${countBefore} → ${tsCountAfter}件）。`
-                : `30分間隔更新：変化なし（${nextNoChange}/${SLOW_NO_CHANGE_LIMIT}回目・TS ${tsCountAfter}件）。`,
+                ? `30分間隔更新（${nextSlowRunCount}/${SLOW_MAX_RUNS}回目）で変更を検知（TS ${countBefore} → ${tsCountAfter}件）。`
+                : `30分間隔更新（${nextSlowRunCount}/${SLOW_MAX_RUNS}回目）：変化なし（連続${nextNoChange}/${SLOW_NO_CHANGE_LIMIT}回・TS ${tsCountAfter}件）。`,
               timestampCountBefore: countBefore,
               timestampCountAfter: tsCountAfter,
             },
             now
           );
         }
+
         hasFileChanges = true;
       }
     } catch (err: unknown) {
@@ -789,11 +821,15 @@ export async function runAutoSyncCycle(options?: {
     let sweepMissingCount = 0;
 
     for (const vid of videos) {
-      const filePath = path.join(getDataDir(), `${vid.videoId}.json`);
+      const filePath = path.join(getDataDir(), `${path.basename(vid.videoId)}.json`);
       const missingFile = !fs.existsSync(filePath);
 
       try {
-        const analyzed = await analyzeVideoFresh(vid.videoId, vid.title, vid.publishedAt);
+        const analyzed = await analyzeVideoFresh(
+          vid.videoId,
+          vid.title,
+          vid.publishedAt
+        );
         const nextSig = buildTimestampSignature(analyzed.timestamps);
         const nextCount = analyzed.timestamps.length;
 
@@ -802,7 +838,9 @@ export async function runAutoSyncCycle(options?: {
         if (!missingFile) {
           try {
             const prevJson = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-            prevCount = Array.isArray(prevJson.timestamps) ? prevJson.timestamps.length : 0;
+            prevCount = Array.isArray(prevJson.timestamps)
+              ? prevJson.timestamps.length
+              : 0;
             prevSig = buildTimestampSignature(
               Array.isArray(prevJson.timestamps) ? prevJson.timestamps : []
             );

@@ -15,6 +15,12 @@ import {
 import BookmarkButton from '@/components/BookmarkButton';
 import AuthModal from '@/components/AuthModal';
 import { auth, db } from '@/lib/firebase';
+import {
+  DEFAULT_CATEGORIES,
+  DEFAULT_SERIES_MAP,
+  normalizeLegacyCategoryName,
+  inferCategoryFromTitle,
+} from '@/lib/categoryClassifier';
 
 export type ArchiveItem = {
   videoId: string;
@@ -247,149 +253,6 @@ const renderHighlightedLabel = (label: string, rawQuery: string) => {
   });
 };
 
-const matchCategoryFromText = (text: string): string | null => {
-  if (text.includes('歌枠') || text.includes('歌ってみた') || text.includes('カラオケ')) {
-    return '🎤 歌枠';
-  }
-  if (text.includes('耐久')) {
-    return '⏳ 耐久配信';
-  }
-  if (text.includes('記念') || text.includes('万人') || text.includes('周年') || text.includes('初配信')) {
-    return '🎉 記念配信';
-  }
-  if (text.includes('ASMR')) {
-    return '🎧 ASMR';
-  }
-  if (text.includes('コラボ') || text.includes('ゲスト') || text.includes('対談') || text.includes('Phasmophobia')) {
-    return '🤝 コラボ';
-  }
-  if (text.includes('雑談') || text.includes('振り返り')) {
-    return '☕ 雑談';
-  }
-  if (text.includes('3Dワールド') || text.includes('３Ｄワールド')) {
-    return '💫 スーパーマリオ 3Dワールド';
-  }
-  if (text.includes('マリオ64') || text.includes('スーパーマリオ64')) {
-    return '🍄 スーパーマリオ64';
-  }
-  if (text.includes('サンシャイン')) {
-    return '☀️ スーパーマリオサンシャイン';
-  }
-  if (text.includes('ギャラクシー２') || text.includes('ギャラクシー2')) {
-    return '✨ スーパーマリオギャラクシー２';
-  }
-  if (text.includes('ギャラクシー')) {
-    return '🌟 マリオギャラクシー';
-  }
-  if (text.includes('ペーパーマリオ')) {
-    return '📜 ペーパーマリオRPG';
-  }
-  if (text.includes('マリオRPG')) {
-    return '⭐ スーパーマリオRPG';
-  }
-  if (text.includes('リズム天国') || text.includes('ミラクルスターズ')) {
-    return '🥁 リズム天国 ミラクルスターズ';
-  }
-  if (
-    text.includes('ティアキン') ||
-    text.includes('TotK') ||
-    text.includes('ティアーズ オブ ザ キングダム') ||
-    text.includes('ティアーズオブザキングダム')
-  ) {
-    return '🏹 ティアーズ オブ ザ キングダム';
-  }
-  if (
-    text.includes('ブレワイ') ||
-    text.includes('BotW') ||
-    text.includes('ブレス オブ ザ ワイルド') ||
-    text.includes('ブレスオブザワイルド')
-  ) {
-    return '🗡️ ブレスオブザワイルド';
-  }
-  if (text.includes('時のオカリナ') || text.includes('時オカ')) {
-    return '🛡️ 時のオカリナ';
-  }
-  if (text.includes('ポケモン') || text.includes('BW') || text.includes('ホワイト') || text.includes('ポケットモンスター')) {
-    return '⚡ ポケモンBW';
-  }
-  if (text.includes('漢字でGO')) {
-    return '✏️ 漢字でGO！';
-  }
-
-  return null;
-};
-
-const CATEGORIES = [
-  '🎤 歌枠',
-  '⏳ 耐久配信',
-  '🎉 記念配信',
-  '🎧 ASMR',
-  '🤝 コラボ',
-  '☕ 雑談',
-  '🍄 スーパーマリオ64',
-  '☀️ スーパーマリオサンシャイン',
-  '✨ スーパーマリオギャラクシー２',
-  '🌟 マリオギャラクシー',
-  '⭐ スーパーマリオRPG',
-  '📜 ペーパーマリオRPG',
-  '🥁 リズム天国 ミラクルスターズ',
-  '🗡️ ブレスオブザワイルド',
-  '🏹 ティアーズ オブ ザ キングダム',
-  '🛡️ 時のオカリナ',
-  '⚡ ポケモンBW',
-  '✏️ 漢字でGO！',
-  '💫 スーパーマリオ 3Dワールド',
-];
-
-const SERIES_GROUPS: { title: string; categories: string[] }[] = [
-  {
-    title: 'マリオシリーズ',
-    categories: [
-      '🍄 スーパーマリオ64',
-      '☀️ スーパーマリオサンシャイン',
-      '✨ スーパーマリオギャラクシー２',
-      '🌟 マリオギャラクシー',
-      '⭐ スーパーマリオRPG',
-      '📜 ペーパーマリオRPG',
-      '💫 スーパーマリオ 3Dワールド',
-    ],
-  },
-  {
-    title: 'ゼルダの伝説シリーズ',
-    categories: [
-      '🗡️ ブレスオブザワイルド',
-      '🏹 ティアーズ オブ ザ キングダム',
-      '🛡️ 時のオカリナ',
-    ],
-  },
-  {
-    title: 'ポケモンシリーズ',
-    categories: [
-      '⚡ ポケモンBW',
-    ],
-  },
-  {
-    title: 'その他',
-    categories: [
-      '🎤 歌枠',
-      '⏳ 耐久配信',
-      '🎉 記念配信',
-      '🎧 ASMR',
-      '🤝 コラボ',
-      '☕ 雑談',
-      '🥁 リズム天国 ミラクルスターズ',
-      '✏️ 漢字でGO！',
-    ],
-  },
-];
-
-const normalizeLegacyCategoryName = (cat: string): string => {
-  if (cat === '🐈 スーパーマリオ 3Dワールド') {
-    return '💫 スーパーマリオ 3Dワールド';
-  }
-  return cat;
-};
-
 const parseArchiveTimestamp = (item: ArchiveItem): number | null => {
   const raw = item.publishedAt || item.updatedAt;
   if (!raw) return null;
@@ -435,8 +298,8 @@ export default function ArchiveExplorer({
   initialArchives?: ArchiveItem[];
 }) {
   const [archives, setArchives] = useState<ArchiveItem[]>(initialArchives);
-  const [categories, setCategories] = useState<string[]>(CATEGORIES);
-  const [seriesMap, setSeriesMap] = useState<Record<string, string>>({});
+  const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
+  const [seriesMap, setSeriesMap] = useState<Record<string, string>>(DEFAULT_SERIES_MAP);
   const [manualAssignments, setManualAssignments] = useState<Record<string, string>>({});
   const [loadingArchives, setLoadingArchives] = useState(initialArchives.length === 0);
   const [timestampQuery, setTimestampQuery] = useState('');
@@ -565,38 +428,19 @@ export default function ArchiveExplorer({
   const getCategory = useCallback(
     (item: ArchiveItem) => {
       const cleanId = item.videoId.trim();
-      if (manualAssignments[cleanId]) {
-        return normalizeLegacyCategoryName(manualAssignments[cleanId]);
-      }
-      if (MANUAL_CATEGORY[cleanId]) {
-        return normalizeLegacyCategoryName(MANUAL_CATEGORY[cleanId]);
+      const manualCat = manualAssignments[cleanId] || MANUAL_CATEGORY[cleanId];
+      if (manualCat) {
+        return normalizeLegacyCategoryName(manualCat);
       }
 
-      const title = item.title.trim();
-
-      const bracketMatches = title.match(/【([^】]+)】/g);
-      if (bracketMatches) {
-        const bracketText = bracketMatches
-          .map(m => m.slice(1, -1))
-          .filter(inner => !inner.includes('電撃ニコ'))
-          .join(' ');
-
-        if (bracketText) {
-          const catFromBracket = matchCategoryFromText(bracketText);
-          if (catFromBracket) return catFromBracket;
-        }
-      }
-
-      if (title.startsWith('雑談') || title.includes('歌枠のお礼') || title.includes('振り返り')) {
+      const inferred = inferCategoryFromTitle(item.title);
+      const availableCats = new Set(categories.map(normalizeLegacyCategoryName));
+      if (availableCats.size > 0 && !availableCats.has(inferred)) {
         return '☕ 雑談';
       }
-
-      const catFromTitle = matchCategoryFromText(title);
-      if (catFromTitle) return catFromTitle;
-
-      return '☕ 雑談';
+      return inferred;
     },
-    [manualAssignments]
+    [manualAssignments, categories]
   );
 
   const groupedCategorySections = useMemo(() => {
@@ -607,7 +451,11 @@ export default function ArchiveExplorer({
       'その他',
     ];
 
-    const allKnownCats = Array.from(new Set([...CATEGORIES, ...categories]));
+    const allKnownCats = Array.from(new Set([...DEFAULT_CATEGORIES, ...categories]));
+    const mergedSeriesMap: Record<string, string> = {
+      ...DEFAULT_SERIES_MAP,
+      ...seriesMap,
+    };
 
     const oldestTimeByCategory = new Map<string, number>();
     archives.forEach((item) => {
@@ -622,18 +470,11 @@ export default function ArchiveExplorer({
 
     return orderedGroups.map((groupTitle) => {
       const matchedCats = allKnownCats.filter((cat) => {
-        const assignedSeries = seriesMap[cat];
+        const assignedSeries = mergedSeriesMap[cat];
         if (assignedSeries) {
           return assignedSeries === groupTitle;
         }
-        const fallbackGroup = SERIES_GROUPS.find((g) => g.title === groupTitle);
-        if (groupTitle === 'その他') {
-          const inOtherSeries = SERIES_GROUPS.some(
-            (g) => g.title !== 'その他' && g.categories.includes(cat)
-          );
-          return !inOtherSeries;
-        }
-        return fallbackGroup ? fallbackGroup.categories.includes(cat) : false;
+        return groupTitle === 'その他';
       });
 
       const uniqueCats = Array.from(new Set(matchedCats));
@@ -748,8 +589,8 @@ export default function ArchiveExplorer({
   }, []);
 
   useEffect(() => {
-    let baseCategories = [...CATEGORIES];
-    let baseSeriesMap: Record<string, string> = {};
+    let baseCategories = [...DEFAULT_CATEGORIES];
+    let baseSeriesMap: Record<string, string> = { ...DEFAULT_SERIES_MAP };
     let baseAssignments: Record<string, string> = {};
 
     if (typeof window !== 'undefined') {
@@ -777,7 +618,7 @@ export default function ArchiveExplorer({
           const parsed = JSON.parse(savedCategories);
           if (Array.isArray(parsed)) {
             const normalizedParsed = parsed.map((c: string) => normalizeLegacyCategoryName(c));
-            baseCategories = Array.from(new Set([...CATEGORIES, ...normalizedParsed]));
+            baseCategories = Array.from(new Set([...DEFAULT_CATEGORIES, ...normalizedParsed]));
           }
         } catch (e) {
           console.error('カテゴリの読み込みに失敗しました:', e);
@@ -823,7 +664,7 @@ export default function ArchiveExplorer({
             const normalizedServerCats = serverCfg.categories.map((c: string) =>
               normalizeLegacyCategoryName(c)
             );
-            setCategories(normalizedServerCats);
+            setCategories(Array.from(new Set([...DEFAULT_CATEGORIES, ...normalizedServerCats])));
           }
           if (serverCfg.seriesMap && typeof serverCfg.seriesMap === 'object') {
             setSeriesMap((prev) => ({ ...prev, ...serverCfg.seriesMap }));
