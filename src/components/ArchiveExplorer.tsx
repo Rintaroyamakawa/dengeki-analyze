@@ -242,97 +242,99 @@ const renderHighlightedLabel = (label: string, rawQuery: string) => {
 };
 
 const matchCategoryFromText = (text: string): string | null => {
+  const normalizedText = text.normalize('NFKC');
+
   if (
-    text.includes('ポケモン赤緑') ||
-    text.includes('赤緑') ||
-    text.includes('ポケットモンスター 赤') ||
-    text.includes('ポケットモンスター 緑') ||
-    text.includes('ポケットモンスターファイアレッド') ||
-    text.includes('ファイアレッド') ||
-    text.includes('リーフグリーン') ||
-    text.includes('ポケモン赤') ||
-    text.includes('ポケモン緑')
+    normalizedText.includes('ポケモン赤緑') ||
+    normalizedText.includes('赤緑') ||
+    normalizedText.includes('ポケットモンスター 赤') ||
+    normalizedText.includes('ポケットモンスター 緑') ||
+    normalizedText.includes('ポケットモンスターファイアレッド') ||
+    normalizedText.includes('ファイアレッド') ||
+    normalizedText.includes('リーフグリーン') ||
+    normalizedText.includes('ポケモン赤') ||
+    normalizedText.includes('ポケモン緑')
   ) {
     return '🔴 ポケモン赤緑';
   }
   if (
-    text.includes('ポケモンBW') ||
-    text.includes('BW') ||
-    text.includes('ポケモンホワイト') ||
-    text.includes('ポケモンブラック') ||
-    text.includes('ポケモン') ||
-    text.includes('ポケットモンスター')
+    normalizedText.includes('ポケモンBW') ||
+    normalizedText.includes('BW') ||
+    normalizedText.includes('ポケモンホワイト') ||
+    normalizedText.includes('ポケモンブラック') ||
+    normalizedText.includes('ポケモン') ||
+    normalizedText.includes('ポケットモンスター')
   ) {
     return '⚡ ポケモンBW';
   }
-  if (text.includes('フューリーワールド')) {
+  if (normalizedText.includes('フューリーワールド')) {
     return '🐈 スーパーマリオ フューリーワールド';
   }
-  if (text.includes('3Dワールド') || text.includes('３Ｄワールド')) {
+  if (normalizedText.includes('3Dワールド')) {
     return '💫 スーパーマリオ 3Dワールド';
   }
-  if (text.includes('マリオ64') || text.includes('スーパーマリオ64')) {
+  if (normalizedText.includes('マリオ64') || normalizedText.includes('スーパーマリオ64')) {
     return '🍄 スーパーマリオ64';
   }
-  if (text.includes('サンシャイン')) {
+  if (normalizedText.includes('サンシャイン')) {
     return '☀️ スーパーマリオサンシャイン';
   }
-  if (text.includes('ギャラクシー２') || text.includes('ギャラクシー2')) {
+  if (normalizedText.includes('ギャラクシー2') || normalizedText.includes('ギャラクシー２')) {
     return '✨ スーパーマリオギャラクシー２';
   }
-  if (text.includes('ギャラクシー')) {
+  if (normalizedText.includes('ギャラクシー')) {
     return '🌟 マリオギャラクシー';
   }
-  if (text.includes('ペーパーマリオ')) {
+  if (normalizedText.includes('ペーパーマリオ')) {
     return '📜 ペーパーマリオRPG';
   }
-  if (text.includes('マリオRPG')) {
+  if (normalizedText.includes('マリオRPG')) {
     return '⭐ スーパーマリオRPG';
   }
-  if (text.includes('リズム天国') || text.includes('ミラクルスターズ')) {
+  if (normalizedText.includes('リズム天国') || normalizedText.includes('ミラクルスターズ')) {
     return '🥁 リズム天国 ミラクルスターズ';
   }
   if (
-    text.includes('ティアキン') ||
-    text.includes('TotK') ||
-    text.includes('ティアーズ オブ ザ キングダム') ||
-    text.includes('ティアーズオブザキングダム')
+    normalizedText.includes('ティアキン') ||
+    normalizedText.includes('TotK') ||
+    normalizedText.includes('ティアーズ オブ ザ キングダム') ||
+    normalizedText.includes('ティアーズオブザキングダム')
   ) {
     return '🏹 ティアーズ オブ ザ キングダム';
   }
   if (
-    text.includes('ブレワイ') ||
-    text.includes('BotW') ||
-    text.includes('ブレス オブ ザ ワイルド') ||
-    text.includes('ブレスオブザワイルド')
+    normalizedText.includes('ブレワイ') ||
+    normalizedText.includes('BotW') ||
+    normalizedText.includes('ブレス オブ ザ ワイルド') ||
+    normalizedText.includes('ブレスオブザワイルド')
   ) {
     return '🗡️ ブレスオブザワイルド';
   }
-  if (text.includes('時のオカリナ') || text.includes('時オカ')) {
+  if (normalizedText.includes('時のオカリナ') || normalizedText.includes('時オカ')) {
     return '🛡️ 時のオカリナ';
   }
-  if (text.includes('漢字でGO')) {
+  if (normalizedText.includes('漢字でGO')) {
     return '✏️ 漢字でGO！';
   }
-  if (text.includes('同時視聴') || text.includes('ウォッチパーティ')) {
+  if (normalizedText.includes('同時視聴') || normalizedText.includes('ウォッチパーティ')) {
     return '🎬 同時視聴';
   }
-  if (text.includes('歌枠') || text.includes('歌ってみた') || text.includes('カラオケ')) {
+  if (normalizedText.includes('歌枠') || normalizedText.includes('歌ってみた') || normalizedText.includes('カラオケ')) {
     return '🎤 歌枠';
   }
-  if (text.includes('耐久')) {
+  if (normalizedText.includes('耐久')) {
     return '⏳ 耐久配信';
   }
-  if (text.includes('記念') || text.includes('万人') || text.includes('周年') || text.includes('初配信')) {
+  if (normalizedText.includes('記念') || normalizedText.includes('万人') || normalizedText.includes('周年') || normalizedText.includes('初配信')) {
     return '🎉 記念配信';
   }
-  if (text.includes('ASMR')) {
+  if (normalizedText.includes('ASMR')) {
     return '🎧 ASMR';
   }
-  if (text.includes('コラボ') || text.includes('ゲスト') || text.includes('対談') || text.includes('Phasmophobia')) {
+  if (normalizedText.includes('コラボ') || normalizedText.includes('ゲスト') || normalizedText.includes('対談') || normalizedText.includes('Phasmophobia')) {
     return '🤝 コラボ';
   }
-  if (text.includes('雑談') || text.includes('振り返り')) {
+  if (normalizedText.includes('雑談') || normalizedText.includes('振り返り')) {
     return '☕ 雑談';
   }
 
@@ -410,7 +412,7 @@ const SERIES_GROUPS: { title: string; categories: string[] }[] = [
 ];
 
 const normalizeLegacyCategoryName = (cat: string): string => {
-  const trimmed = cat.trim();
+  const trimmed = cat.trim().replace(/\u3000+/g, ' ');
   if (trimmed === '🐈 スーパーマリオ 3Dワールド') {
     return '💫 スーパーマリオ 3Dワールド';
   }
@@ -609,7 +611,7 @@ export default function ArchiveExplorer({
 
         if (bracketText) {
           const catFromBracket = matchCategoryFromText(bracketText);
-          if (catFromBracket) return catFromBracket;
+          if (catFromBracket) return normalizeLegacyCategoryName(catFromBracket);
         }
       }
 
@@ -618,7 +620,7 @@ export default function ArchiveExplorer({
       }
 
       const catFromTitle = matchCategoryFromText(title);
-      if (catFromTitle) return catFromTitle;
+      if (catFromTitle) return normalizeLegacyCategoryName(catFromTitle);
 
       return '☕ 雑談';
     },
@@ -634,7 +636,7 @@ export default function ArchiveExplorer({
     ];
 
     const allKnownCats = Array.from<string>(
-      new Set<string>(categories.map(normalizeLegacyCategoryName))
+      new Set<string>([...CATEGORIES, ...categories].map(normalizeLegacyCategoryName))
     );
 
     const oldestTimeByCategory = new Map<string, number>();
@@ -808,7 +810,7 @@ export default function ArchiveExplorer({
           if (Array.isArray(parsed) && parsed.length > 0) {
             baseCategories = Array.from<string>(
               new Set<string>(
-                parsed
+                [...CATEGORIES, ...parsed]
                   .filter((c): c is string => typeof c === 'string')
                   .map((c) => normalizeLegacyCategoryName(c))
               )
@@ -857,7 +859,7 @@ export default function ArchiveExplorer({
           if (Array.isArray(serverCfg.categories) && serverCfg.categories.length > 0) {
             const normalizedServerCats: string[] = Array.from<string>(
               new Set<string>(
-                serverCfg.categories
+                [...CATEGORIES, ...serverCfg.categories]
                   .filter((c: unknown): c is string => typeof c === 'string')
                   .map((c: string) => normalizeLegacyCategoryName(c))
               )
@@ -1143,7 +1145,9 @@ export default function ArchiveExplorer({
 
     if (selectedCategory !== 'all' && selectedCategory !== 'bookmarks') {
       const normalizedSelected = normalizeLegacyCategoryName(selectedCategory);
-      result = result.filter((item) => getCategory(item) === normalizedSelected);
+      result = result.filter(
+        (item) => normalizeLegacyCategoryName(getCategory(item)) === normalizedSelected
+      );
     }
 
     result.sort((a, b) => {
@@ -2124,7 +2128,9 @@ export default function ArchiveExplorer({
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {group.categories.map((cat) => {
-                          const count = archives.filter((item) => getCategory(item) === cat).length;
+                          const count = archives.filter(
+                            (item) => normalizeLegacyCategoryName(getCategory(item)) === cat
+                          ).length;
                           return (
                             <button
                               key={cat}
