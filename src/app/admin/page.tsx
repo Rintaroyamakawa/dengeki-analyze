@@ -414,18 +414,50 @@ export default function AdminPage() {
     setTimeout(() => setNoticeMessage(''), 3000);
   };
 
-  // 🔀 GitHubへ手動プッシュ
+  // 🔀 最新のキーワード・項目設定を保存してからGitHubへプッシュ
   const handleGitPush = async () => {
     setIsPushing(true);
-    setStatusText('GitHubへ変更をプッシュ中...');
+    setStatusText('キーワード設定を保存中...');
     try {
-      const res = await fetch('/api/git-push', { method: 'POST' });
+      const currentManualAssignments = buildManualAssignments(archives);
+
+      localStorage.setItem('custom_categories', JSON.stringify(categories));
+      localStorage.setItem('category_series_map', JSON.stringify(seriesMap));
+      localStorage.setItem('manual_assignments', JSON.stringify(currentManualAssignments));
+      localStorage.setItem('category_keywords', JSON.stringify(categoryKeywords));
+
+      const saveCfgRes = await fetch('/api/category-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          categories,
+          seriesMap,
+          manualAssignments: currentManualAssignments,
+          categoryKeywords,
+        }),
+      });
+      if (!saveCfgRes.ok) {
+        const cfgErr = await saveCfgRes.json().catch(() => ({}));
+        throw new Error(cfgErr.error || 'キーワード設定の保存に失敗しました');
+      }
+
+      setStatusText('GitHubへ変更をプッシュ中...');
+      const res = await fetch('/api/git-push', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          categories,
+          seriesMap,
+          manualAssignments: currentManualAssignments,
+          categoryKeywords,
+        }),
+      });
       const result = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(result.error || 'GitHubへのプッシュに失敗しました');
       }
       setStatusText('GitHubへの更新が完了しました（Vercelの反映をお待ちください）');
-      showNotice('GitHubへの更新が完了しました！');
+      showNotice('キーワード設定を保存してGitHubへ更新しました！');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'GitHub更新エラーが発生しました';
       setStatusText(`エラー: ${msg}`);
@@ -704,7 +736,7 @@ export default function AdminPage() {
       buildManualAssignments(archives),
       updatedKeywords
     );
-    showNotice(`「${cat}」にキーワードを追加しました！`);
+    showNotice(`「${cat}」にキーワードを追加しました！（GitHub更新で反映）`);
   };
 
   // 🔑 キーワードの名称変更を確定
@@ -734,7 +766,7 @@ export default function AdminPage() {
       buildManualAssignments(archives),
       updatedKeywords
     );
-    showNotice(`「${category}」のキーワードを更新しました！`);
+    showNotice(`「${category}」のキーワードを更新しました！（GitHub更新で反映）`);
   };
 
   // 🔑 キーワードの削除
@@ -757,7 +789,7 @@ export default function AdminPage() {
       buildManualAssignments(archives),
       updatedKeywords
     );
-    showNotice(`「${cat}」からキーワードを削除しました！`);
+    showNotice(`「${cat}」からキーワードを削除しました！（GitHub更新で反映）`);
   };
 
   // ✏️ 項目名変更の開始
@@ -1039,7 +1071,7 @@ export default function AdminPage() {
               <span>項目・自動判定キーワードの管理</span>
             </h2>
             <p className="text-[11px] text-gray-500">
-              0件でも公開版に表示されます。各キーワードの名称変更・削除・追加が可能です。
+              0件でも公開版に表示されます。各キーワードの名称変更・削除・追加が可能です（変更後は右上の「GitHub更新」で反映）。
             </p>
           </div>
 
