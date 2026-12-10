@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import ArchiveExplorer, { type ArchiveItem } from '../components/ArchiveExplorer';
+import { resolveCategoryForVideo } from '@/lib/categoryClassifier';
+import { loadServerCategoryConfigSafe } from '@/lib/categoryClassifier.server';
 
 const DATA_DIR = path.join(process.cwd(), 'public', 'data');
 
@@ -10,6 +12,7 @@ function loadInitialArchives(): ArchiveItem[] {
       return [];
     }
 
+    const serverConfig = loadServerCategoryConfigSafe();
     const files = fs.readdirSync(DATA_DIR).filter((file) => file.endsWith('.json'));
 
     const list: ArchiveItem[] = files.map((file) => {
@@ -20,6 +23,7 @@ function loadInitialArchives(): ArchiveItem[] {
       let publishedAt: string | null = null;
       let collectedAt: string | null = null;
       let timestampCount = 0;
+      let existingCategory: string | null = null;
 
       try {
         const content = fs.readFileSync(filePath, 'utf-8');
@@ -36,11 +40,22 @@ function loadInitialArchives(): ArchiveItem[] {
         if (Array.isArray(json.timestamps)) {
           timestampCount = json.timestamps.length;
         }
+        if (typeof json.category === 'string' && json.category.trim()) {
+          existingCategory = json.category;
+        }
       } catch {
         // 個別JSONの読み込みエラー時はフォールバック値を使用
       }
 
       const fallbackDate = publishedAt || collectedAt || '1970-01-01T00:00:00.000Z';
+      const resolvedCategory = resolveCategoryForVideo({
+        videoId,
+        title,
+        existingCategory,
+        manualAssignments: serverConfig.manualAssignments,
+        categories: serverConfig.categories,
+        categoryKeywords: serverConfig.categoryKeywords,
+      });
 
       return {
         videoId,
@@ -49,6 +64,7 @@ function loadInitialArchives(): ArchiveItem[] {
         updatedAt: fallbackDate,
         collectedAt: collectedAt || fallbackDate,
         timestampCount,
+        category: resolvedCategory,
       };
     });
 
