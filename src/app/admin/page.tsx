@@ -18,20 +18,6 @@ type SyncedVideo = {
   publishedAt: string;
 };
 
-type AutoSyncLogItem = {
-  id: string;
-  executedAt: string;
-  executedAtJst: string;
-  trigger: 'scheduled_5m' | 'daily_sweep_05jst' | 'manual_cli';
-  videoId: string;
-  title: string;
-  phase: 'waiting_5m' | 'waiting_10m' | 'fast_5m' | 'slow_30m' | 'done' | 'daily_sweep';
-  outcome: 'updated' | 'no_change' | 'completed' | 'error';
-  message: string;
-  timestampCountBefore?: number;
-  timestampCountAfter?: number;
-};
-
 const SERIES_OPTIONS = [
   'マリオシリーズ',
   'ゼルダの伝説シリーズ',
@@ -50,7 +36,6 @@ const DEFAULT_CATEGORIES = [
   '🎧 ASMR',
   '🤝 コラボ',
   '☕ 雑談',
-  '🎬 同時視聴',
   '🍄 スーパーマリオ64',
   '☀️ スーパーマリオサンシャイン',
   '✨ スーパーマリオギャラクシー２',
@@ -58,12 +43,10 @@ const DEFAULT_CATEGORIES = [
   '⭐ スーパーマリオRPG',
   '📜 ペーパーマリオRPG',
   '💫 スーパーマリオ 3Dワールド',
-  '🐈 スーパーマリオ フューリーワールド',
   '🗡️ ブレスオブザワイルド',
   '🏹 ティアーズ オブ ザ キングダム',
   '🛡️ 時のオカリナ',
   '⚡ ポケモンBW',
-  '🔴 ポケモン赤緑',
   '🥁 リズム天国 ミラクルスターズ',
   '✏️ 漢字でGO！',
 ];
@@ -76,19 +59,16 @@ const DEFAULT_SERIES_MAP: Record<string, SeriesOption> = {
   '⭐ スーパーマリオRPG': 'マリオシリーズ',
   '📜 ペーパーマリオRPG': 'マリオシリーズ',
   '💫 スーパーマリオ 3Dワールド': 'マリオシリーズ',
-  '🐈 スーパーマリオ フューリーワールド': 'マリオシリーズ',
   '🗡️ ブレスオブザワイルド': 'ゼルダの伝説シリーズ',
   '🏹 ティアーズ オブ ザ キングダム': 'ゼルダの伝説シリーズ',
   '🛡️ 時のオカリナ': 'ゼルダの伝説シリーズ',
   '⚡ ポケモンBW': 'ポケモンシリーズ',
-  '🔴 ポケモン赤緑': 'ポケモンシリーズ',
   '🎤 歌枠': 'その他',
   '⏳ 耐久配信': 'その他',
   '🎉 記念配信': 'その他',
   '🎧 ASMR': 'その他',
   '🤝 コラボ': 'その他',
   '☕ 雑談': 'その他',
-  '🎬 同時視聴': 'その他',
   '🥁 リズム天国 ミラクルスターズ': 'その他',
   '✏️ 漢字でGO！': 'その他',
 };
@@ -108,55 +88,6 @@ function normalizeYoutubeUrl(input: string): string {
   return trimmed;
 }
 
-function formatPhaseLabel(phase: AutoSyncLogItem['phase']): string {
-  switch (phase) {
-    case 'waiting_5m':
-      return '検知5分後待機';
-    case 'waiting_10m':
-      return '終了10分待機';
-    case 'fast_5m':
-      return '5分間隔更新';
-    case 'slow_30m':
-      return '30分間隔更新';
-    case 'done':
-      return '更新完了';
-    case 'daily_sweep':
-      return '朝5時全体巡回';
-    default:
-      return phase;
-  }
-}
-
-function renderOutcomeBadge(outcome: AutoSyncLogItem['outcome']) {
-  switch (outcome) {
-    case 'updated':
-      return (
-        <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">
-          更新あり
-        </span>
-      );
-    case 'completed':
-      return (
-        <span className="bg-blue-100 text-blue-800 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">
-          打ち切り完了
-        </span>
-      );
-    case 'error':
-      return (
-        <span className="bg-red-100 text-red-700 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">
-          エラー
-        </span>
-      );
-    case 'no_change':
-    default:
-      return (
-        <span className="bg-gray-100 text-gray-600 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">
-          変化なし
-        </span>
-      );
-  }
-}
-
 export default function AdminPage() {
   const [archives, setArchives] = useState<ArchiveItem[]>([]);
   const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
@@ -172,7 +103,6 @@ export default function AdminPage() {
   const [channelInput, setChannelInput] = useState(DEFAULT_CHANNEL_ID);
   const [uncollectedVideos, setUncollectedVideos] = useState<SyncedVideo[]>([]);
   const [showUncollectedList, setShowUncollectedList] = useState(false);
-  const [showSavedArchives, setShowSavedArchives] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isCollecting, setIsCollecting] = useState(false);
   // 🔀 GitHub手動更新用ステート
@@ -180,65 +110,6 @@ export default function AdminPage() {
   const [bulkUrls, setBulkUrls] = useState('');
   const [statusText, setStatusText] = useState('準備完了');
   const [noticeMessage, setNoticeMessage] = useState('');
-
-  // 🕒 自動更新履歴ステート
-  const [autoLogs, setAutoLogs] = useState<AutoSyncLogItem[]>([]);
-  const [activeTrackedCount, setActiveTrackedCount] = useState(0);
-  const [lastDailySweepDateJst, setLastDailySweepDateJst] = useState<string | null>(null);
-  const [loadingAutoLogs, setLoadingAutoLogs] = useState(false);
-  const [isResettingAutoSync, setIsResettingAutoSync] = useState(false);
-
-  const fetchAutoSyncLogs = useCallback(async () => {
-    setLoadingAutoLogs(true);
-    try {
-      const res = await fetch('/api/auto-sync-logs?limit=80');
-      if (res.ok) {
-        const json = await res.json();
-        setAutoLogs(Array.isArray(json.logs) ? json.logs : []);
-        setActiveTrackedCount(Number(json.activeTrackedCount || 0));
-        setLastDailySweepDateJst(json.lastDailySweepDateJst || null);
-      }
-    } catch (e) {
-      console.error('自動更新ログの取得エラー:', e);
-    } finally {
-      setLoadingAutoLogs(false);
-    }
-  }, []);
-
-  const showNotice = useCallback((msg: string) => {
-    setNoticeMessage(msg);
-    setTimeout(() => setNoticeMessage(''), 3000);
-  }, []);
-
-  const handleResetAutoSyncState = async () => {
-    const firstConfirm = window.confirm(
-      '【確認 1/2】自動更新の監視状態と実行履歴をリセットします。よろしいですか？\n（保存済みのアーカイブJSONデータ自体は削除されません）'
-    );
-    if (!firstConfirm) return;
-
-    const secondConfirm = window.confirm(
-      '【最終確認 2/2】本当にリセットを実行しますか？この操作は元に戻せません。'
-    );
-    if (!secondConfirm) return;
-
-    setIsResettingAutoSync(true);
-    try {
-      const res = await fetch('/api/auto-sync-reset', { method: 'POST' });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || 'リセットに失敗しました');
-      }
-      setAutoLogs([]);
-      setActiveTrackedCount(0);
-      setLastDailySweepDateJst(null);
-      showNotice('自動更新の状態と実行履歴をリセットしました！');
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'リセットエラーが発生しました';
-      showNotice(`リセットに失敗しました: ${msg}`);
-    } finally {
-      setIsResettingAutoSync(false);
-    }
-  };
 
   const persistConfig = useCallback(
     async (
@@ -287,7 +158,7 @@ export default function AdminPage() {
           overrideManualMap ?? JSON.parse(localStorage.getItem('manual_assignments') || '{}');
         const initialized = list.map((item: ArchiveItem) => ({
           ...item,
-          category: normalizeCategoryName(manualMap[item.videoId] || item.category || ''),
+          category: normalizeCategoryName(manualMap[item.videoId] || ''),
         }));
         setArchives(initialized);
         return initialized as ArchiveItem[];
@@ -369,10 +240,14 @@ export default function AdminPage() {
         setChannelInput(savedChannel);
       }
       await fetchArchives(baseAssignments);
-      await fetchAutoSyncLogs();
     };
     init();
-  }, [fetchArchives, fetchAutoSyncLogs]);
+  }, [fetchArchives]);
+
+  const showNotice = (msg: string) => {
+    setNoticeMessage(msg);
+    setTimeout(() => setNoticeMessage(''), 3000);
+  };
 
   // 🔀 GitHubへ手動プッシュ
   const handleGitPush = async () => {
@@ -384,8 +259,8 @@ export default function AdminPage() {
       if (!res.ok) {
         throw new Error(result.error || 'GitHubへのプッシュに失敗しました');
       }
-      setStatusText(result.message || 'GitHubへの更新が完了しました（Vercelの反映をお待ちください）');
-      showNotice(result.message || 'GitHubへの更新が完了しました！');
+      setStatusText('GitHubへの更新が完了しました（Vercelの反映をお待ちください）');
+      showNotice('GitHubへの更新が完了しました！');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'GitHub更新エラーが発生しました';
       setStatusText(`エラー: ${msg}`);
@@ -979,148 +854,58 @@ export default function AdminPage() {
         </section>
 
         {/* 4. ローカル保存済みデータ一覧 */}
-        <section className="bg-gray-50 border border-gray-200 rounded-xl p-5 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="space-y-1">
-              <h2 className="text-base font-extrabold text-gray-900">
-                ローカル保存済みデータ一覧（{archives.length}件）
-              </h2>
-              <p className="text-xs text-gray-500">
-                dataフォルダに実ファイルとして保存されているデータです。プルダウンから表示項目（カテゴリ）を個別に変更できます。
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowSavedArchives((prev) => !prev)}
-              className="text-xs font-bold bg-white hover:bg-gray-100 text-gray-800 border border-gray-300 px-3.5 py-2 rounded-lg transition-colors cursor-pointer shrink-0 self-start sm:self-center"
-            >
-              {showSavedArchives ? '▲ 一覧を閉じる' : `▼ 一覧を開く（${archives.length}件）`}
-            </button>
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-base font-extrabold text-gray-900">
+              ローカル保存済みデータ一覧（{archives.length}件）
+            </h2>
+            <p className="text-xs text-gray-500">
+              dataフォルダに実ファイルとして保存されているデータです。プルダウンから表示項目（カテゴリ）を個別に変更できます。
+            </p>
           </div>
 
-          {showSavedArchives && (
-            <>
-              {loading ? (
-                <div className="text-center py-8 text-gray-400 text-sm">読み込み中...</div>
-              ) : (
-                <div className="border border-gray-200 rounded-xl overflow-hidden divide-y">
-                  {archives.map((item) => (
-                    <div
-                      key={item.videoId}
-                      className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white hover:bg-gray-50 transition-colors"
-                    >
-                      <div className="flex items-center gap-3 flex-1 min-w-0">
-                        <img
-                          src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`}
-                          alt={item.title}
-                          className="w-24 aspect-video object-cover rounded shrink-0 bg-gray-900"
-                        />
-                        <div className="space-y-1 min-w-0">
-                          <h3 className="text-xs font-bold text-gray-800 line-clamp-2">
-                            {item.title}
-                          </h3>
-                          <div className="flex items-center gap-3 text-[10px] text-gray-400 font-mono">
-                            <span>ID: {item.videoId}</span>
-                            {item.updatedAt && (
-                              <span>更新: {new Date(item.updatedAt).toLocaleString('ja-JP')}</span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs text-gray-500 font-bold">項目:</span>
-                        <select
-                          value={item.category || ''}
-                          onChange={(e) => handleCategoryChange(item.videoId, e.target.value)}
-                          className="border border-gray-300 bg-white px-3 py-1.5 rounded-lg text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        >
-                          <option value="">（自動判定に任せる）</option>
-                          {categories.map((cat) => (
-                            <option key={cat} value={cat}>
-                              {cat}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-        </section>
-
-        {/* 5. 自動更新の実行履歴（GitHub Actions 連携ログ） */}
-        <section className="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="space-y-1">
-              <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-                <span>🕒</span>
-                <span>自動更新の実行履歴</span>
-              </h2>
-              <p className="text-xs text-slate-600">
-                GitHub Actions が「いつ・どの配信に・どう処理したか」を記録したログです（最新の自動更新を取り込むときはローカルで{' '}
-                <code className="bg-white px-1.5 py-0.5 rounded border text-[11px]">git pull</code>{' '}
-                してから更新ボタンを押してください）。
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
-              <button
-                type="button"
-                onClick={handleResetAutoSyncState}
-                disabled={isResettingAutoSync || loadingAutoLogs}
-                className="text-xs font-bold bg-red-50 hover:bg-red-100 disabled:bg-gray-100 text-red-700 disabled:text-gray-400 border border-red-200 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
-              >
-                {isResettingAutoSync ? 'リセット中...' : '🗑️ 状態をリセット'}
-              </button>
-              <button
-                type="button"
-                onClick={fetchAutoSyncLogs}
-                disabled={loadingAutoLogs || isResettingAutoSync}
-                className="text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
-              >
-                {loadingAutoLogs ? '読込中...' : '🔄 履歴を更新'}
-              </button>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-600 bg-white border border-slate-200 rounded-lg px-3 py-2">
-            <span>監視中配信: <strong>{activeTrackedCount}件</strong></span>
-            <span>／</span>
-            <span>最終朝5時巡回日(JST): <strong>{lastDailySweepDateJst || '未実行'}</strong></span>
-            <span>／</span>
-            <span>履歴表示: <strong>{autoLogs.length}件</strong></span>
-          </div>
-
-          {autoLogs.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-lg p-6 text-center text-xs text-slate-400">
-              自動更新の実行履歴はまだありません。GitHub Actions の初回実行後にログが記録されます。
-            </div>
+          {loading ? (
+            <div className="text-center py-8 text-gray-400 text-sm">読み込み中...</div>
           ) : (
-            <div className="bg-white border border-slate-200 rounded-lg divide-y max-h-96 overflow-y-auto">
-              {autoLogs.map((log) => (
+            <div className="border border-gray-200 rounded-xl overflow-hidden divide-y">
+              {archives.map((item) => (
                 <div
-                  key={log.id}
-                  className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50"
+                  key={item.videoId}
+                  className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white hover:bg-gray-50 transition-colors"
                 >
-                  <div className="space-y-1 min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-[11px] text-slate-500 font-bold">
-                        {log.executedAtJst}
-                      </span>
-                      <span className="bg-slate-100 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded">
-                        {formatPhaseLabel(log.phase)}
-                      </span>
-                      {renderOutcomeBadge(log.outcome)}
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <img
+                      src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`}
+                      alt={item.title}
+                      className="w-24 aspect-video object-cover rounded shrink-0 bg-gray-900"
+                    />
+                    <div className="space-y-1 min-w-0">
+                      <h3 className="text-xs font-bold text-gray-800 line-clamp-2">
+                        {item.title}
+                      </h3>
+                      <div className="flex items-center gap-3 text-[10px] text-gray-400 font-mono">
+                        <span>ID: {item.videoId}</span>
+                        {item.updatedAt && (
+                          <span>更新: {new Date(item.updatedAt).toLocaleString('ja-JP')}</span>
+                        )}
+                      </div>
                     </div>
-                    <div className="font-bold text-slate-800 line-clamp-1">
-                      {log.title}{' '}
-                      <span className="font-mono text-[10px] text-slate-400 font-normal">
-                        ({log.videoId})
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-600">{log.message}</p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-xs text-gray-500 font-bold">項目:</span>
+                    <select
+                      value={item.category || ''}
+                      onChange={(e) => handleCategoryChange(item.videoId, e.target.value)}
+                      className="border border-gray-300 bg-white px-3 py-1.5 rounded-lg text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="">（自動判定に任せる）</option>
+                      {categories.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
               ))}

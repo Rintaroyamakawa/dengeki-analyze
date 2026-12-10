@@ -25,39 +25,16 @@ function timeToSeconds(timeStr: string): number {
   return 0;
 }
 
-function toFullwidthNumber(num: number): string {
-  return String(num).replace(/[0-9]/g, (d) =>
-    String.fromCharCode(d.charCodeAt(0) + 0xfee0)
-  );
-}
-
-function cleanLabelText(raw: string): string {
-  return raw
-    .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
-    .replace(/[~〜]+/g, ' ')
-    .replace(/^[\s\-・:：、。/／()（）\[\]【】]+|[\s\-・:：、。/／()（）\[\]【】]+$/g, '')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-}
-
 function extractTimestampsFromText(text: string, author: string) {
   const lines = text.split('\n');
   const results: { time: string; seconds: number; label: string; source: string; author: string }[] = [];
-  const timeMatchRegex = /\b(\d{1,2}:\d{2}(?::\d{2})?)\b/g;
+  const timeRegex = /\b(\d{1,2}:\d{2}(?::\d{2})?)\b/;
 
   for (const line of lines) {
-    const matches = Array.from(line.matchAll(timeMatchRegex));
-    if (matches.length === 0) continue;
-
-    // 1行にタイムスタンプが1つだけの場合
-    if (matches.length === 1) {
-      const timeStr = matches[0][1];
-      const label =
-        line
-          .replace(timeStr, '')
-          .replace(/^[\s\-・:：]+/, '')
-          .trim() || '（見どころ）';
-
+    const match = line.match(timeRegex);
+    if (match) {
+      const timeStr = match[1];
+      const label = line.replace(timeStr, '').replace(/^[\s\-・:：]+/, '').trim() || '（見どころ）';
       results.push({
         time: timeStr,
         seconds: timeToSeconds(timeStr),
@@ -65,65 +42,8 @@ function extractTimestampsFromText(text: string, author: string) {
         source: 'コメント',
         author,
       });
-      continue;
-    }
-
-    // 1行に複数タイムスタンプがある場合
-    // 末尾または行全体にある共通ワード（例: "12:52 21:12 ... 24:19~ すき" -> "すき"）を優先して拾う
-    const afterLastTimeText = cleanLabelText(
-      line.slice((matches[matches.length - 1].index ?? 0) + matches[matches.length - 1][1].length)
-    );
-    const lineCleanedLabel = cleanLabelText(line);
-    const sharedWord = afterLastTimeText || lineCleanedLabel || '（見どころ）';
-
-    const rawItemsForLine = matches.map((m, i) => {
-      const timeStr = m[1];
-      const startIdx = (m.index ?? 0) + timeStr.length;
-      const endIdx = i + 1 < matches.length ? (matches[i + 1].index ?? line.length) : line.length;
-      const segmentText = cleanLabelText(line.slice(startIdx, endIdx));
-
-      return {
-        time: timeStr,
-        seconds: timeToSeconds(timeStr),
-        baseLabel: segmentText || sharedWord,
-        source: 'コメント',
-        author,
-      };
-    });
-
-    // 時間順に並べて、同じラベル（ワード）が複数あるときは語尾に（１）（２）…を付ける
-    rawItemsForLine.sort((a, b) => a.seconds - b.seconds);
-
-    const labelCounts = new Map<string, number>();
-    for (const item of rawItemsForLine) {
-      labelCounts.set(item.baseLabel, (labelCounts.get(item.baseLabel) ?? 0) + 1);
-    }
-
-    const labelSeenIndex = new Map<string, number>();
-    for (const item of rawItemsForLine) {
-      const totalSame = labelCounts.get(item.baseLabel) ?? 1;
-      if (totalSame > 1) {
-        const nextIdx = (labelSeenIndex.get(item.baseLabel) ?? 0) + 1;
-        labelSeenIndex.set(item.baseLabel, nextIdx);
-        results.push({
-          time: item.time,
-          seconds: item.seconds,
-          label: `${item.baseLabel}（${toFullwidthNumber(nextIdx)}）`,
-          source: item.source,
-          author: item.author,
-        });
-      } else {
-        results.push({
-          time: item.time,
-          seconds: item.seconds,
-          label: item.baseLabel,
-          source: item.source,
-          author: item.author,
-        });
-      }
     }
   }
-
   return results;
 }
 
@@ -151,15 +71,15 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const url = body.url;
-    const force = Boolean(body.force);
     const videoId = extractVideoId(url);
 
     if (!videoId) {
       return NextResponse.json({ error: '有効なYouTube URLではありません' }, { status: 400 });
     }
 
+    // 🛡️ 【ガード強化】すでに public/data/ に正常なデータが存在する場合は、再取得せずにそれを返す（上書き事故を防ぐ）
     const dataFilePath = path.join(process.cwd(), 'public', 'data', `${videoId}.json`);
-    if (!force && fs.existsSync(dataFilePath)) {
+    if (fs.existsSync(dataFilePath)) {
       try {
         const fileContent = fs.readFileSync(dataFilePath, 'utf-8');
         const jsonData = JSON.parse(fileContent);
@@ -191,7 +111,7 @@ export async function POST(req: NextRequest) {
     title = title || 'タイトル不明';
 
     const duration = info.basic_info.duration || 0;
-
+    
     const rawDate = info.basic_info.start_timestamp || info.basic_info.upload_date;
     const publishedAt = rawDate ? new Date(rawDate).toISOString() : null;
 
@@ -200,7 +120,7 @@ export async function POST(req: NextRequest) {
     try {
       const commentsSection: any = await youtube.getComments(videoId);
       const contents = commentsSection?.contents || commentsSection;
-
+      
       if (contents && Array.isArray(contents)) {
         for (const thread of contents) {
           const comment = thread.comment;
@@ -229,28 +149,30 @@ export async function POST(req: NextRequest) {
       console.warn('コメント取得スキップ:', e);
     }
 
-    // 同じラベル（（１）（２）付き）や別の秒数は別々の項目として保持し、
-    // 本当に同一秒数（±2秒）かつ同一ラベルのものだけ重複カウントする
-    const mergedMap = new Map<string, { time: string; seconds: number; label: string; source: string; authors: string[]; count: number }>();
+    const mergedMap = new Map<number, { time: string; seconds: number; label: string; source: string; authors: string[]; count: number }>();
 
     for (const item of rawTimestamps) {
-      let foundKey: string | null = null;
-      for (const [key, existing] of mergedMap.entries()) {
-        if (existing.label === item.label && Math.abs(existing.seconds - item.seconds) <= 2) {
+      let foundKey = -1;
+      for (const key of mergedMap.keys()) {
+        if (Math.abs(key - item.seconds) <= 15) {
           foundKey = key;
           break;
         }
       }
 
-      if (foundKey !== null) {
+      if (foundKey !== -1) {
         const group = mergedMap.get(foundKey)!;
         group.count += 1;
         if (!group.authors.includes(item.author)) {
           group.authors.push(item.author);
         }
+        if (group.label === '（見どころ）' && item.label !== '（見どころ）') {
+          group.label = item.label;
+          group.time = item.time;
+          group.seconds = item.seconds;
+        }
       } else {
-        const uniqueKey = `${item.seconds}_${item.label}_${mergedMap.size}`;
-        mergedMap.set(uniqueKey, {
+        mergedMap.set(item.seconds, {
           time: item.time,
           seconds: item.seconds,
           label: item.label,
@@ -298,7 +220,7 @@ export async function POST(req: NextRequest) {
     for (let m = 0; m < totalMinutes; m++) {
       const count = minuteMap[m] || 0;
       if (count > maxCount) maxCount = count;
-
+      
       const hours = Math.floor(m / 60);
       const mins = m % 60;
       const timeLabel = hours > 0 ? `${hours}h${mins}m` : `${mins}m`;
