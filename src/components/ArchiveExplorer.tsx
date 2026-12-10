@@ -242,23 +242,31 @@ const renderHighlightedLabel = (label: string, rawQuery: string) => {
 };
 
 const matchCategoryFromText = (text: string): string | null => {
-  if (text.includes('歌枠') || text.includes('歌ってみた') || text.includes('カラオケ')) {
-    return '🎤 歌枠';
+  if (
+    text.includes('ポケモン赤緑') ||
+    text.includes('赤緑') ||
+    text.includes('ポケットモンスター 赤') ||
+    text.includes('ポケットモンスター 緑') ||
+    text.includes('ポケットモンスターファイアレッド') ||
+    text.includes('ファイアレッド') ||
+    text.includes('リーフグリーン') ||
+    text.includes('ポケモン赤') ||
+    text.includes('ポケモン緑')
+  ) {
+    return '🔴 ポケモン赤緑';
   }
-  if (text.includes('耐久')) {
-    return '⏳ 耐久配信';
+  if (
+    text.includes('ポケモンBW') ||
+    text.includes('BW') ||
+    text.includes('ポケモンホワイト') ||
+    text.includes('ポケモンブラック') ||
+    text.includes('ポケモン') ||
+    text.includes('ポケットモンスター')
+  ) {
+    return '⚡ ポケモンBW';
   }
-  if (text.includes('記念') || text.includes('万人') || text.includes('周年') || text.includes('初配信')) {
-    return '🎉 記念配信';
-  }
-  if (text.includes('ASMR')) {
-    return '🎧 ASMR';
-  }
-  if (text.includes('コラボ') || text.includes('ゲスト') || text.includes('対談') || text.includes('Phasmophobia')) {
-    return '🤝 コラボ';
-  }
-  if (text.includes('雑談') || text.includes('振り返り')) {
-    return '☕ 雑談';
+  if (text.includes('フューリーワールド')) {
+    return '🐈 スーパーマリオ フューリーワールド';
   }
   if (text.includes('3Dワールド') || text.includes('３Ｄワールド')) {
     return '💫 スーパーマリオ 3Dワールド';
@@ -303,21 +311,29 @@ const matchCategoryFromText = (text: string): string | null => {
   if (text.includes('時のオカリナ') || text.includes('時オカ')) {
     return '🛡️ 時のオカリナ';
   }
-  if (
-    text.includes('ポケモン赤緑') ||
-    text.includes('赤緑') ||
-    text.includes('ポケットモンスター 赤') ||
-    text.includes('ポケットモンスター 緑') ||
-    text.includes('ポケモン赤') ||
-    text.includes('ポケモン緑')
-  ) {
-    return '🔴 ポケモン赤緑';
-  }
-  if (text.includes('ポケモン') || text.includes('BW') || text.includes('ホワイト') || text.includes('ポケットモンスター')) {
-    return '⚡ ポケモンBW';
-  }
   if (text.includes('漢字でGO')) {
     return '✏️ 漢字でGO！';
+  }
+  if (text.includes('同時視聴') || text.includes('ウォッチパーティ')) {
+    return '🎬 同時視聴';
+  }
+  if (text.includes('歌枠') || text.includes('歌ってみた') || text.includes('カラオケ')) {
+    return '🎤 歌枠';
+  }
+  if (text.includes('耐久')) {
+    return '⏳ 耐久配信';
+  }
+  if (text.includes('記念') || text.includes('万人') || text.includes('周年') || text.includes('初配信')) {
+    return '🎉 記念配信';
+  }
+  if (text.includes('ASMR')) {
+    return '🎧 ASMR';
+  }
+  if (text.includes('コラボ') || text.includes('ゲスト') || text.includes('対談') || text.includes('Phasmophobia')) {
+    return '🤝 コラボ';
+  }
+  if (text.includes('雑談') || text.includes('振り返り')) {
+    return '☕ 雑談';
   }
 
   return null;
@@ -330,19 +346,22 @@ const CATEGORIES = [
   '🎧 ASMR',
   '🤝 コラボ',
   '☕ 雑談',
+  '🎬 同時視聴',
   '🍄 スーパーマリオ64',
   '☀️ スーパーマリオサンシャイン',
   '✨ スーパーマリオギャラクシー２',
   '🌟 マリオギャラクシー',
   '⭐ スーパーマリオRPG',
   '📜 ペーパーマリオRPG',
+  '💫 スーパーマリオ 3Dワールド',
+  '🐈 スーパーマリオ フューリーワールド',
   '🥁 リズム天国 ミラクルスターズ',
   '🗡️ ブレスオブザワイルド',
   '🏹 ティアーズ オブ ザ キングダム',
   '🛡️ 時のオカリナ',
   '⚡ ポケモンBW',
+  '🔴 ポケモン赤緑',
   '✏️ 漢字でGO！',
-  '💫 スーパーマリオ 3Dワールド',
 ];
 
 const SERIES_GROUPS: { title: string; categories: string[] }[] = [
@@ -356,6 +375,7 @@ const SERIES_GROUPS: { title: string; categories: string[] }[] = [
       '⭐ スーパーマリオRPG',
       '📜 ペーパーマリオRPG',
       '💫 スーパーマリオ 3Dワールド',
+      '🐈 スーパーマリオ フューリーワールド',
     ],
   },
   {
@@ -382,6 +402,7 @@ const SERIES_GROUPS: { title: string; categories: string[] }[] = [
       '🎧 ASMR',
       '🤝 コラボ',
       '☕ 雑談',
+      '🎬 同時視聴',
       '🥁 リズム天国 ミラクルスターズ',
       '✏️ 漢字でGO！',
     ],
@@ -443,7 +464,6 @@ export default function ArchiveExplorer({
   const [categories, setCategories] = useState<string[]>(CATEGORIES);
   const [seriesMap, setSeriesMap] = useState<Record<string, string>>({});
   const [manualAssignments, setManualAssignments] = useState<Record<string, string>>({});
-  const [categoryKeywords, setCategoryKeywords] = useState<Record<string, string[]>>({});
   const [loadingArchives, setLoadingArchives] = useState(initialArchives.length === 0);
   const [timestampQuery, setTimestampQuery] = useState('');
   const deferredQuery = useDeferredValue(timestampQuery);
@@ -579,22 +599,6 @@ export default function ArchiveExplorer({
 
       const title = item.title.trim();
 
-      // 設定されたカスタムキーワードを最優先で照合
-      for (const [rawCat, rawKws] of Object.entries(categoryKeywords)) {
-        const cat = normalizeLegacyCategoryName(rawCat);
-        const kws = Array.isArray(rawKws) ? rawKws : [];
-        for (const kw of kws) {
-          const cleanKw = (kw || '').trim();
-          if (!cleanKw) continue;
-          if (
-            title.includes(cleanKw) ||
-            title.toLowerCase().includes(cleanKw.toLowerCase())
-          ) {
-            return cat;
-          }
-        }
-      }
-
       const bracketMatches = title.match(/【([^】]+)】/g);
       if (bracketMatches) {
         const bracketText = bracketMatches
@@ -617,7 +621,7 @@ export default function ArchiveExplorer({
 
       return '☕ 雑談';
     },
-    [manualAssignments, categoryKeywords]
+    [manualAssignments]
   );
 
   const groupedCategorySections = useMemo(() => {
@@ -772,7 +776,6 @@ export default function ArchiveExplorer({
     let baseCategories = [...CATEGORIES];
     let baseSeriesMap: Record<string, string> = {};
     let baseAssignments: Record<string, string> = {};
-    let baseKeywords: Record<string, string[]> = {};
 
     if (typeof window !== 'undefined') {
       if (window.innerWidth < 640) {
@@ -826,24 +829,11 @@ export default function ArchiveExplorer({
           console.error('手動割り当ての読み込みに失敗しました:', e);
         }
       }
-
-      const savedKeywords = localStorage.getItem('category_keywords');
-      if (savedKeywords) {
-        try {
-          const parsedKw = JSON.parse(savedKeywords);
-          if (parsedKw && typeof parsedKw === 'object') {
-            baseKeywords = parsedKw;
-          }
-        } catch (e) {
-          console.error('自動判定キーワードの読み込みに失敗しました:', e);
-        }
-      }
     }
 
     setCategories(baseCategories);
     setSeriesMap(baseSeriesMap);
     setManualAssignments(baseAssignments);
-    setCategoryKeywords(baseKeywords);
 
     const fetchInitialData = async () => {
       try {
@@ -858,7 +848,7 @@ export default function ArchiveExplorer({
             const normalizedServerCats = serverCfg.categories.map((c: string) =>
               normalizeLegacyCategoryName(c)
             );
-            setCategories(normalizedServerCats);
+            setCategories(Array.from(new Set([...CATEGORIES, ...normalizedServerCats])));
           }
           if (serverCfg.seriesMap && typeof serverCfg.seriesMap === 'object') {
             setSeriesMap((prev) => ({ ...prev, ...serverCfg.seriesMap }));
@@ -871,9 +861,6 @@ export default function ArchiveExplorer({
               }
             });
             setManualAssignments((prev) => ({ ...prev, ...normalizedServerAssign }));
-          }
-          if (serverCfg.categoryKeywords && typeof serverCfg.categoryKeywords === 'object') {
-            setCategoryKeywords((prev) => ({ ...prev, ...serverCfg.categoryKeywords }));
           }
         }
 
@@ -1199,7 +1186,6 @@ export default function ArchiveExplorer({
       chatByMinute.set(m, (chatByMinute.get(m) ?? 0) + Math.max(0, hm.count || 0));
     });
 
-    // 1) ホライゾンブルー線：ライブチャットは「1分（60秒）」単位を基本に細かく刻む（最大300点）
     const totalMinutes = Math.max(1, Math.ceil(totalSec / 60));
     const minuteStep = anyChat
       ? Math.max(1, Math.ceil(totalMinutes / 300))
@@ -1266,7 +1252,6 @@ export default function ArchiveExplorer({
       };
     });
 
-    // 2) 赤棒：全タイムスタンプを1対1でマッピング
     const sortedItems = [...timestamps].sort((a, b) => a.seconds - b.seconds);
     const maxCount = Math.max(1, ...sortedItems.map((t) => Math.max(1, t.count || 1)));
     const multiItems = sortedItems.filter((t) => (t.count || 1) >= 2);
@@ -1366,7 +1351,6 @@ export default function ArchiveExplorer({
 
   const interactiveBars = allTsBars.length > 0 ? allTsBars : fallbackHitZones;
 
-  // 密集時に重なりが一目でわかるよう、棒の本数に応じて太さを調整
   const barWidth =
     allTsBars.length > 180 ? 2.6 : allTsBars.length > 80 ? 3.4 : 4.6;
 
@@ -1524,7 +1508,6 @@ export default function ArchiveExplorer({
       </header>
 
       <div className="max-w-5xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 space-y-6 sm:space-y-8">
-        {/* 🔍 見どころ解析パネル（解析結果・エラー・ローディング時のみ表示） */}
         {(data || analyzing || error) && (
           <section className="bg-white border rounded-xl p-4 sm:p-5 shadow-sm">
             {error && (
@@ -1688,7 +1671,6 @@ export default function ArchiveExplorer({
                           preserveAspectRatio="none"
                           className="w-full h-full block pointer-events-none"
                         >
-                          {/* 明るいホライゾンブルー：毎分のライブチャット量（棒グラフの裏に引く波形・一番薄め） */}
                           {showChatLine && wavePoints.length > 0 && (
                             <>
                               <path
@@ -1720,7 +1702,6 @@ export default function ArchiveExplorer({
                             </>
                           )}
 
-                          {/* 特に盛り上がった区間の淡い背景ハイライト（棒の幅に合わせて描画） */}
                           {allTsBars.map((bar) => {
                             if (!bar.isHighlight) return null;
                             const centerX = (bar.xCenterPercent / 100) * 1000;
@@ -1746,7 +1727,6 @@ export default function ArchiveExplorer({
                             );
                           })}
 
-                          {/* 赤棒：全タイムスタンプ（1件設定はやや薄め・2件以上重複は濃く高く・青線よりは常に濃い） */}
                           {showTsLine &&
                             allTsBars.map((bar) => {
                               const barHeight = Math.max(6, bar.tsNormalized * 78);
@@ -1789,7 +1769,6 @@ export default function ArchiveExplorer({
                             })}
                         </svg>
 
-                        {/* クリック＆ホバー判定領域（背景色はつけず、赤棒の帯に合わせて表示） */}
                         <div className="absolute inset-0">
                           {interactiveBars.map((bar) => {
                             const widthPct = Math.max(0.25, bar.hitEndPercent - bar.hitStartPercent);
@@ -1923,7 +1902,6 @@ export default function ArchiveExplorer({
           </section>
         )}
 
-        {/* 📚 保存済みアーカイブ一覧セクション */}
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
             <h2 className="text-base font-extrabold text-gray-800 flex items-center gap-2">
@@ -2038,7 +2016,7 @@ export default function ArchiveExplorer({
             </div>
           )}
 
-          {/* 🎯 カテゴリ目次（0件の新規追加項目も表示） */}
+          {/* 🎯 カテゴリ目次 */}
           <div className="bg-white border rounded-xl p-3.5 sm:p-4 shadow-sm space-y-3">
             <div className="text-xs font-bold text-gray-500 flex items-center justify-between gap-2">
               <button
@@ -2297,10 +2275,8 @@ export default function ArchiveExplorer({
         </section>
       </div>
 
-      {/* 🔐 ログイン＆同期モーダル */}
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
 
-      {/* 🎬 ポップアップ小窓レイヤー */}
       {activeItem && data && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-3 sm:p-4">
           <div className="bg-white rounded-lg shadow-2xl w-full max-w-xl overflow-hidden animate-fadeIn">
@@ -2335,7 +2311,6 @@ export default function ArchiveExplorer({
               />
             </div>
 
-            {/* ⏮ 初めに巻き戻し & -5秒 / +5秒 コントロールバー */}
             <div className="bg-gray-900 text-white px-3 sm:px-4 py-2.5 border-t border-gray-800 flex items-center justify-between gap-2 text-xs">
               <button
                 type="button"
