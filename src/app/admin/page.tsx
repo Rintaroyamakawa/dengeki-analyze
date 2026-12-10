@@ -95,6 +95,17 @@ function normalizeCategoryName(name: string): string {
   return name;
 }
 
+function parseKeywordsInput(raw: string): string[] {
+  return Array.from(
+    new Set(
+      raw
+        .split(/[、,，]/)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0)
+    )
+  );
+}
+
 function normalizeYoutubeUrl(input: string): string {
   const trimmed = input.trim();
   if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
@@ -121,11 +132,16 @@ export default function AdminPage() {
   const [archives, setArchives] = useState<ArchiveItem[]>([]);
   const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
   const [seriesMap, setSeriesMap] = useState<Record<string, string>>(DEFAULT_SERIES_MAP);
+  const [categoryKeywords, setCategoryKeywords] = useState<Record<string, string[]>>({});
   const [newCategoryName, setNewCategoryName] = useState('');
   const [newCategorySeries, setNewCategorySeries] = useState<SeriesOption>('その他');
+  const [newCategoryKeywords, setNewCategoryKeywords] = useState('');
   // ✏️ 項目名変更用のステート
   const [editingCategory, setEditingCategory] = useState<string | null>(null);
   const [editingCategoryName, setEditingCategoryName] = useState('');
+  // 🔑 キーワード編集用のステート
+  const [editingKeywordsCategory, setEditingKeywordsCategory] = useState<string | null>(null);
+  const [editingKeywordsText, setEditingKeywordsText] = useState('');
   const [loading, setLoading] = useState(true);
 
   // 📂 登録済み項目一覧・ローカル保存済みデータ一覧のワンボタン開閉ステート
@@ -179,11 +195,13 @@ export default function AdminPage() {
     async (
       nextCategories: string[],
       nextSeriesMap: Record<string, string>,
-      nextManualAssignments: Record<string, string>
+      nextManualAssignments: Record<string, string>,
+      nextKeywords: Record<string, string[]>
     ) => {
       localStorage.setItem('custom_categories', JSON.stringify(nextCategories));
       localStorage.setItem('category_series_map', JSON.stringify(nextSeriesMap));
       localStorage.setItem('manual_assignments', JSON.stringify(nextManualAssignments));
+      localStorage.setItem('category_keywords', JSON.stringify(nextKeywords));
 
       try {
         await fetch('/api/category-config', {
@@ -193,6 +211,7 @@ export default function AdminPage() {
             categories: nextCategories,
             seriesMap: nextSeriesMap,
             manualAssignments: nextManualAssignments,
+            categoryKeywords: nextKeywords,
           }),
         });
       } catch (e) {
@@ -240,6 +259,7 @@ export default function AdminPage() {
       let baseCategories = [...DEFAULT_CATEGORIES];
       let baseSeriesMap: Record<string, string> = { ...DEFAULT_SERIES_MAP };
       let baseAssignments: Record<string, string> = {};
+      let baseKeywords: Record<string, string[]> = {};
 
       const savedCategories = localStorage.getItem('custom_categories');
       if (savedCategories) {
@@ -271,6 +291,18 @@ export default function AdminPage() {
         }
       }
 
+      const savedKeywords = localStorage.getItem('category_keywords');
+      if (savedKeywords) {
+        try {
+          const parsedKw = JSON.parse(savedKeywords);
+          if (parsedKw && typeof parsedKw === 'object') {
+            baseKeywords = parsedKw;
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
       try {
         const cfgRes = await fetch('/api/category-config');
         if (cfgRes.ok) {
@@ -285,6 +317,9 @@ export default function AdminPage() {
             baseAssignments = { ...baseAssignments, ...serverCfg.manualAssignments };
             localStorage.setItem('manual_assignments', JSON.stringify(baseAssignments));
           }
+          if (serverCfg.categoryKeywords && typeof serverCfg.categoryKeywords === 'object') {
+            baseKeywords = { ...baseKeywords, ...serverCfg.categoryKeywords };
+          }
         }
       } catch (e) {
         console.error(e);
@@ -298,6 +333,7 @@ export default function AdminPage() {
 
       setCategories(baseCategories);
       setSeriesMap(baseSeriesMap);
+      setCategoryKeywords(baseKeywords);
 
       const savedChannel = localStorage.getItem('sync_channel_input');
       if (savedChannel && (savedChannel.startsWith('UC') || savedChannel.startsWith('@'))) {
@@ -519,7 +555,7 @@ export default function AdminPage() {
     showNotice(`${successCount}件の個別データを収集・保存しました！`);
   };
 
-  // 新しいカテゴリの追加（シリーズ別分類も同時に保存）
+  // 新しいカテゴリの追加（中身0件でも即反映・キーワードも同時保存）
   const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = normalizeCategoryName(newCategoryName.trim());
@@ -529,18 +565,35 @@ export default function AdminPage() {
       return;
     }
 
+    const parsedKw = parseKeywordsInput(newCategoryKeywords);
+    const fallbackKw =
+      parsedKw.length > 0
+        ? parsedKw
+        : [trimmed.replace(/^[^\p{L}\p{N}]+/u, '').trim()].filter(Boolean);
+
     const updatedCategories = [...categories, trimmed];
     const updatedSeriesMap = {
       ...seriesMap,
       [trimmed]: newCategorySeries,
     };
+    const updatedKeywords = {
+      ...categoryKeywords,
+      [trimmed]: fallbackKw,
+    };
 
     setCategories(updatedCategories);
     setSeriesMap(updatedSeriesMap);
-    await persistConfig(updatedCategories, updatedSeriesMap, buildManualAssignments(archives));
+    setCategoryKeywords(updatedKeywords);
+    await persistConfig(
+      updatedCategories,
+      updatedSeriesMap,
+      buildManualAssignments(archives),
+      updatedKeywords
+    );
 
     setNewCategoryName('');
-    showNotice(`「${trimmed}」を${newCategorySeries}に追加しました！`);
+    setNewCategoryKeywords('');
+    showNotice(`「${trimmed}」を追加しました（0件でも公開版に表示・自動判定対応）！`);
   };
 
   // シリーズ別分類の変更
@@ -550,12 +603,44 @@ export default function AdminPage() {
       [cat]: nextSeries,
     };
     setSeriesMap(updatedSeriesMap);
-    await persistConfig(categories, updatedSeriesMap, buildManualAssignments(archives));
+    await persistConfig(
+      categories,
+      updatedSeriesMap,
+      buildManualAssignments(archives),
+      categoryKeywords
+    );
     showNotice(`「${cat}」の分類を「${nextSeries}」に変更しました！`);
+  };
+
+  // 🔑 キーワード編集の開始
+  const startEditKeywords = (cat: string) => {
+    setEditingCategory(null);
+    setEditingKeywordsCategory(cat);
+    setEditingKeywordsText((categoryKeywords[cat] || []).join(', '));
+  };
+
+  // 🔑 キーワード編集の保存
+  const handleSaveKeywords = async (cat: string) => {
+    const nextList = parseKeywordsInput(editingKeywordsText);
+    const updatedKeywords = {
+      ...categoryKeywords,
+      [cat]: nextList,
+    };
+    setCategoryKeywords(updatedKeywords);
+    await persistConfig(
+      categories,
+      seriesMap,
+      buildManualAssignments(archives),
+      updatedKeywords
+    );
+    setEditingKeywordsCategory(null);
+    setEditingKeywordsText('');
+    showNotice(`「${cat}」の自動判定キーワードを更新しました！`);
   };
 
   // ✏️ 項目名変更の開始
   const startRenameCategory = (cat: string) => {
+    setEditingKeywordsCategory(null);
     setEditingCategory(cat);
     setEditingCategoryName(cat);
   };
@@ -581,14 +666,26 @@ export default function AdminPage() {
     const updatedSeriesMap: Record<string, string> = { ...seriesMap, [trimmed]: currentSeries };
     delete updatedSeriesMap[oldName];
 
+    const updatedKeywords: Record<string, string[]> = { ...categoryKeywords };
+    if (updatedKeywords[oldName]) {
+      updatedKeywords[trimmed] = updatedKeywords[oldName];
+      delete updatedKeywords[oldName];
+    }
+
     const updatedArchives = archives.map((item) =>
       item.category === oldName ? { ...item, category: trimmed } : item
     );
 
     setCategories(updatedCategories);
     setSeriesMap(updatedSeriesMap);
+    setCategoryKeywords(updatedKeywords);
     setArchives(updatedArchives);
-    await persistConfig(updatedCategories, updatedSeriesMap, buildManualAssignments(updatedArchives));
+    await persistConfig(
+      updatedCategories,
+      updatedSeriesMap,
+      buildManualAssignments(updatedArchives),
+      updatedKeywords
+    );
 
     setEditingCategory(null);
     setEditingCategoryName('');
@@ -605,9 +702,16 @@ export default function AdminPage() {
     const updatedSeriesMap: Record<string, string> = { ...seriesMap };
     delete updatedSeriesMap[targetCat];
 
+    const updatedKeywords: Record<string, string[]> = { ...categoryKeywords };
+    delete updatedKeywords[targetCat];
+
     if (editingCategory === targetCat) {
       setEditingCategory(null);
       setEditingCategoryName('');
+    }
+    if (editingKeywordsCategory === targetCat) {
+      setEditingKeywordsCategory(null);
+      setEditingKeywordsText('');
     }
 
     const updatedArchives = archives.map((item) =>
@@ -616,8 +720,14 @@ export default function AdminPage() {
 
     setCategories(updatedCategories);
     setSeriesMap(updatedSeriesMap);
+    setCategoryKeywords(updatedKeywords);
     setArchives(updatedArchives);
-    await persistConfig(updatedCategories, updatedSeriesMap, buildManualAssignments(updatedArchives));
+    await persistConfig(
+      updatedCategories,
+      updatedSeriesMap,
+      buildManualAssignments(updatedArchives),
+      updatedKeywords
+    );
 
     showNotice(`項目「${targetCat}」を削除しました！`);
   };
@@ -628,7 +738,12 @@ export default function AdminPage() {
       item.videoId === videoId ? { ...item, category: newCat } : item
     );
     setArchives(updated);
-    await persistConfig(categories, seriesMap, buildManualAssignments(updated));
+    await persistConfig(
+      categories,
+      seriesMap,
+      buildManualAssignments(updated),
+      categoryKeywords
+    );
     showNotice('項目設定を保存しました！');
   };
 
@@ -664,108 +779,6 @@ export default function AdminPage() {
             ✨ {noticeMessage}
           </div>
         )}
-
-        {/* ⏰ 5時巡回の実行履歴（コンパクト＆スクロール対応） */}
-        <section className="bg-amber-50/60 border border-amber-200 rounded-xl p-4 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-extrabold text-amber-950 flex items-center gap-1.5">
-                <span>⏰</span>
-                <span>
-                  {isFiveAmFiltered ? '5時巡回の実行履歴' : '自動巡回ワークフローの直近履歴'}
-                </span>
-              </h2>
-              <p className="text-[11px] text-amber-800">
-                開始時刻（JST）・完遂状況・不足情報やエラーの有無（枠内スクロール可）
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={fetchFiveAmRuns}
-                disabled={loadingFiveAm}
-                className="text-[11px] font-bold bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-              >
-                {loadingFiveAm ? '更新中...' : '🔄 更新'}
-              </button>
-              <a
-                href={fiveAmActionsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[11px] font-bold text-amber-900 underline px-1.5 py-1"
-              >
-                GitHubログ ↗
-              </a>
-            </div>
-          </div>
-
-          {fiveAmError ? (
-            <div className="bg-white border border-red-200 text-red-700 rounded-lg p-2.5 text-xs space-y-0.5">
-              <p className="font-bold">⚠️ {fiveAmError}</p>
-              <p className="text-[11px] text-gray-500">
-                プライベートリポジトリの場合は環境変数 <code className="font-mono">GITHUB_TOKEN</code> を設定するか、右上の「GitHubログ」から直接確認してください。
-              </p>
-            </div>
-          ) : loadingFiveAm && fiveAmRuns.length === 0 ? (
-            <div className="bg-white border border-amber-200 rounded-lg p-3 text-xs text-gray-500">
-              履歴を読み込み中...
-            </div>
-          ) : fiveAmRuns.length === 0 ? (
-            <div className="bg-white border border-amber-200 rounded-lg p-3 text-xs text-gray-500">
-              表示できる実行履歴が見つかりませんでした。
-            </div>
-          ) : (
-            <div className="bg-white border border-amber-200 rounded-lg max-h-56 overflow-y-auto divide-y divide-amber-100">
-              {fiveAmRuns.map((run) => (
-                <div
-                  key={run.id}
-                  className="px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs"
-                >
-                  <div className="space-y-1 min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono font-bold text-gray-900 text-[11px]">
-                        開始: {formatDateTimeJp(run.startedAt)}
-                      </span>
-                      <span className="font-mono text-[10px] text-gray-400">
-                        #{run.runNumber} ({run.event})
-                      </span>
-                      {run.completedNormally ? (
-                        <span className="bg-emerald-100 text-emerald-800 font-bold text-[10px] px-2 py-0.5 rounded-full">
-                          ✅ 完遂（不足情報なし）
-                        </span>
-                      ) : run.status !== 'completed' ? (
-                        <span className="bg-blue-100 text-blue-800 font-bold text-[10px] px-2 py-0.5 rounded-full">
-                          ⏳ 進行中・未完遂
-                        </span>
-                      ) : (
-                        <span className="bg-red-100 text-red-700 font-bold text-[10px] px-2 py-0.5 rounded-full">
-                          ⚠️ 未完遂・要確認
-                        </span>
-                      )}
-                    </div>
-
-                    {run.missingInfoNotes.length > 0 && (
-                      <ul className="text-[10px] text-red-700 bg-red-50/80 border border-red-100 rounded px-2 py-1 space-y-0.5">
-                        {run.missingInfoNotes.map((note, idx) => (
-                          <li key={idx}>・{note}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  <a
-                    href={run.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[11px] font-bold text-blue-600 hover:underline shrink-0 self-end sm:self-center"
-                  >
-                    詳細ログ ↗
-                  </a>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
 
         {/* 1. YouTubeチャンネル自動同期センター */}
         <section className="bg-blue-50/70 border border-blue-200 rounded-xl p-5 space-y-3">
@@ -896,49 +909,59 @@ export default function AdminPage() {
           </div>
         </section>
 
-        {/* 3. 項目の追加・シリーズ別分類・名前変更・削除 */}
+        {/* 3. 項目の追加・シリーズ別分類・自動判定キーワード・名前変更・削除 */}
         <section className="bg-gray-50 border border-gray-200 rounded-xl p-5 space-y-4">
           <div className="space-y-1">
             <h2 className="text-sm font-extrabold text-gray-800 flex items-center gap-1.5">
               <span>➕</span>
-              <span>項目（カテゴリ・シリーズ）の管理</span>
+              <span>項目（カテゴリ・シリーズ・自動判定キーワード）の管理</span>
             </h2>
             <p className="text-xs text-gray-500">
-              追加・変更した項目とシリーズ分類は設定ファイルに保存されます。「🐙 GitHub更新」を押すと公開版にも反映されます。
+              追加した項目は0件でも公開版に表示され、設定したキーワードでタイトルから自動判定されます。「🐙 GitHub更新」で公開版にも反映されます。
             </p>
           </div>
 
-          <form onSubmit={handleAddCategory} className="flex flex-col sm:flex-row gap-2">
+          <form onSubmit={handleAddCategory} className="space-y-2">
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                placeholder="項目名（例: 🔴 ポケモン赤緑、🎨 お絵描き配信）"
+                className="border border-gray-300 bg-white px-3 py-2 flex-1 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <select
+                value={newCategorySeries}
+                onChange={(e) => setNewCategorySeries(e.target.value as SeriesOption)}
+                className="border border-gray-300 bg-white px-3 py-2 rounded-lg text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 shrink-0"
+              >
+                {SERIES_OPTIONS.map((series) => (
+                  <option key={series} value={series}>
+                    {series}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="submit"
+                className="bg-blue-600 text-white font-bold text-xs px-5 py-2.5 rounded-lg hover:bg-blue-700 transition-colors shrink-0 cursor-pointer"
+              >
+                項目を追加
+              </button>
+            </div>
+
             <input
               type="text"
-              value={newCategoryName}
-              onChange={(e) => setNewCategoryName(e.target.value)}
-              placeholder="例: 🎨 お絵描き配信、💡 新企画 など..."
-              className="border border-gray-300 bg-white px-3 py-2 flex-1 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              value={newCategoryKeywords}
+              onChange={(e) => setNewCategoryKeywords(e.target.value)}
+              placeholder="自動判定キーワード（カンマ区切り・任意 例: 赤緑, ポケモン赤, ポケットモンスター 緑）"
+              className="w-full border border-gray-300 bg-white px-3 py-1.5 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
-            <select
-              value={newCategorySeries}
-              onChange={(e) => setNewCategorySeries(e.target.value as SeriesOption)}
-              className="border border-gray-300 bg-white px-3 py-2 rounded-lg text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 shrink-0"
-            >
-              {SERIES_OPTIONS.map((series) => (
-                <option key={series} value={series}>
-                  {series}
-                </option>
-              ))}
-            </select>
-            <button
-              type="submit"
-              className="bg-blue-600 text-white font-bold text-xs px-5 py-2.5 rounded-lg hover:bg-blue-700 transition-colors shrink-0 cursor-pointer"
-            >
-              項目を追加
-            </button>
           </form>
 
           <div className="space-y-2 pt-1">
             <div className="flex items-center justify-between gap-2">
               <div className="text-xs font-bold text-gray-500">
-                登録済み項目一覧（{categories.length}件）— シリーズ変更・名前変更・削除が可能
+                登録済み項目一覧（{categories.length}件）— キーワード・シリーズ・名前変更・削除が可能
               </div>
               <button
                 type="button"
@@ -953,11 +976,14 @@ export default function AdminPage() {
               <div className="grid grid-cols-1 gap-2">
                 {categories.map((cat) => {
                   const isEditing = editingCategory === cat;
+                  const isEditingKw = editingKeywordsCategory === cat;
                   const currentSeries = seriesMap[cat] || 'その他';
+                  const currentKeywords = categoryKeywords[cat] || [];
+
                   return (
                     <div
                       key={cat}
-                      className="bg-white border border-gray-200 rounded-lg px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                      className="bg-white border border-gray-200 rounded-lg px-3 py-2 flex flex-col gap-2"
                     >
                       {isEditing ? (
                         <div className="flex items-center gap-2 flex-1 min-w-0">
@@ -992,8 +1018,16 @@ export default function AdminPage() {
                           </button>
                         </div>
                       ) : (
-                        <>
-                          <span className="text-xs font-bold text-gray-800 truncate">{cat}</span>
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="text-xs font-bold text-gray-800 truncate">{cat}</div>
+                            <div className="text-[10px] text-gray-500 truncate">
+                              判定ワード:{' '}
+                              {currentKeywords.length > 0
+                                ? currentKeywords.join(' / ')
+                                : '未設定（項目名で判定）'}
+                            </div>
+                          </div>
                           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                             <select
                               aria-label={`${cat} のシリーズ別分類`}
@@ -1009,6 +1043,13 @@ export default function AdminPage() {
                             </select>
                             <button
                               type="button"
+                              onClick={() => startEditKeywords(cat)}
+                              className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold px-2 py-1 rounded transition-colors cursor-pointer"
+                            >
+                              🔑 キーワード
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => startRenameCategory(cat)}
                               className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold px-2 py-1 rounded transition-colors cursor-pointer"
                             >
@@ -1022,7 +1063,44 @@ export default function AdminPage() {
                               🗑️ 削除
                             </button>
                           </div>
-                        </>
+                        </div>
+                      )}
+
+                      {isEditingKw && (
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1 border-t border-gray-100">
+                          <input
+                            type="text"
+                            value={editingKeywordsText}
+                            onChange={(e) => setEditingKeywordsText(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleSaveKeywords(cat);
+                              } else if (e.key === 'Escape') {
+                                setEditingKeywordsCategory(null);
+                              }
+                            }}
+                            autoFocus
+                            placeholder="例: 赤緑, ポケモン赤, ポケットモンスター 緑"
+                            className="border border-emerald-400 rounded px-2.5 py-1 text-xs flex-1 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          />
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleSaveKeywords(cat)}
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1 rounded cursor-pointer"
+                            >
+                              保存
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingKeywordsCategory(null)}
+                              className="bg-gray-100 hover:bg-gray-200 text-gray-600 text-[11px] font-bold px-2 py-1 rounded cursor-pointer"
+                            >
+                              取消
+                            </button>
+                          </div>
+                        </div>
                       )}
                     </div>
                   );
@@ -1102,6 +1180,108 @@ export default function AdminPage() {
                 </div>
               )}
             </>
+          )}
+        </section>
+
+        {/* 5. 自動巡回ワークフローの直近履歴（最下部へ配置） */}
+        <section className="bg-amber-50/60 border border-amber-200 rounded-xl p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-extrabold text-amber-950 flex items-center gap-1.5">
+                <span>⏰</span>
+                <span>
+                  {isFiveAmFiltered ? '5時巡回の実行履歴' : '自動巡回ワークフローの直近履歴'}
+                </span>
+              </h2>
+              <p className="text-[11px] text-amber-800">
+                開始時刻（JST）・完遂状況・不足情報やエラーの有無（枠内スクロール可）
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={fetchFiveAmRuns}
+                disabled={loadingFiveAm}
+                className="text-[11px] font-bold bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+              >
+                {loadingFiveAm ? '更新中...' : '🔄 更新'}
+              </button>
+              <a
+                href={fiveAmActionsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[11px] font-bold text-amber-900 underline px-1.5 py-1"
+              >
+                GitHubログ ↗
+              </a>
+            </div>
+          </div>
+
+          {fiveAmError ? (
+            <div className="bg-white border border-red-200 text-red-700 rounded-lg p-2.5 text-xs space-y-0.5">
+              <p className="font-bold">⚠️ {fiveAmError}</p>
+              <p className="text-[11px] text-gray-500">
+                プライベートリポジトリの場合は環境変数 <code className="font-mono">GITHUB_TOKEN</code> を設定するか、右上の「GitHubログ」から直接確認してください。
+              </p>
+            </div>
+          ) : loadingFiveAm && fiveAmRuns.length === 0 ? (
+            <div className="bg-white border border-amber-200 rounded-lg p-3 text-xs text-gray-500">
+              履歴を読み込み中...
+            </div>
+          ) : fiveAmRuns.length === 0 ? (
+            <div className="bg-white border border-amber-200 rounded-lg p-3 text-xs text-gray-500">
+              表示できる実行履歴が見つかりませんでした。
+            </div>
+          ) : (
+            <div className="bg-white border border-amber-200 rounded-lg max-h-56 overflow-y-auto divide-y divide-amber-100">
+              {fiveAmRuns.map((run) => (
+                <div
+                  key={run.id}
+                  className="px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs"
+                >
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono font-bold text-gray-900 text-[11px]">
+                        開始: {formatDateTimeJp(run.startedAt)}
+                      </span>
+                      <span className="font-mono text-[10px] text-gray-400">
+                        #{run.runNumber} ({run.event})
+                      </span>
+                      {run.completedNormally ? (
+                        <span className="bg-emerald-100 text-emerald-800 font-bold text-[10px] px-2 py-0.5 rounded-full">
+                          ✅ 完遂（不足情報なし）
+                        </span>
+                      ) : run.status !== 'completed' ? (
+                        <span className="bg-blue-100 text-blue-800 font-bold text-[10px] px-2 py-0.5 rounded-full">
+                          ⏳ 進行中・未完遂
+                        </span>
+                      ) : (
+                        <span className="bg-red-100 text-red-700 font-bold text-[10px] px-2 py-0.5 rounded-full">
+                          ⚠️ 未完遂・要確認
+                        </span>
+                      )}
+                    </div>
+
+                    {run.missingInfoNotes.length > 0 && (
+                      <ul className="text-[10px] text-red-700 bg-red-50/80 border border-red-100 rounded px-2 py-1 space-y-0.5">
+                        {run.missingInfoNotes.map((note, idx) => (
+                          <li key={idx}>・{note}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  <a
+                    href={run.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] font-bold text-blue-600 hover:underline shrink-0 self-end sm:self-center"
+                  >
+                    詳細ログ ↗
+                  </a>
+                </div>
+              ))}
+            </div>
           )}
         </section>
       </div>

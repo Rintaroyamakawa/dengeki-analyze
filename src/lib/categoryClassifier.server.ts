@@ -2,7 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import type { CategoryConfigData } from '@/app/api/category-config/route';
 
-export function loadServerCategoryConfigSafe(): Partial<CategoryConfigData> {
+export function loadServerCategoryConfigSafe(): Partial<
+  CategoryConfigData & { categoryKeywords?: Record<string, string[]> }
+> {
   try {
     const cfgPath = path.join(process.cwd(), 'src', 'config', 'category-config.json');
     if (fs.existsSync(cfgPath)) {
@@ -16,6 +18,10 @@ export function loadServerCategoryConfigSafe(): Partial<CategoryConfigData> {
         manualAssignments:
           parsed.manualAssignments && typeof parsed.manualAssignments === 'object'
             ? parsed.manualAssignments
+            : undefined,
+        categoryKeywords:
+          parsed.categoryKeywords && typeof parsed.categoryKeywords === 'object'
+            ? parsed.categoryKeywords
             : undefined,
       };
     }

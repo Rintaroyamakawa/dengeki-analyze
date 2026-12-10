@@ -303,6 +303,16 @@ const matchCategoryFromText = (text: string): string | null => {
   if (text.includes('時のオカリナ') || text.includes('時オカ')) {
     return '🛡️ 時のオカリナ';
   }
+  if (
+    text.includes('ポケモン赤緑') ||
+    text.includes('赤緑') ||
+    text.includes('ポケットモンスター 赤') ||
+    text.includes('ポケットモンスター 緑') ||
+    text.includes('ポケモン赤') ||
+    text.includes('ポケモン緑')
+  ) {
+    return '🔴 ポケモン赤緑';
+  }
   if (text.includes('ポケモン') || text.includes('BW') || text.includes('ホワイト') || text.includes('ポケットモンスター')) {
     return '⚡ ポケモンBW';
   }
@@ -360,6 +370,7 @@ const SERIES_GROUPS: { title: string; categories: string[] }[] = [
     title: 'ポケモンシリーズ',
     categories: [
       '⚡ ポケモンBW',
+      '🔴 ポケモン赤緑',
     ],
   },
   {
@@ -432,6 +443,7 @@ export default function ArchiveExplorer({
   const [categories, setCategories] = useState<string[]>(CATEGORIES);
   const [seriesMap, setSeriesMap] = useState<Record<string, string>>({});
   const [manualAssignments, setManualAssignments] = useState<Record<string, string>>({});
+  const [categoryKeywords, setCategoryKeywords] = useState<Record<string, string[]>>({});
   const [loadingArchives, setLoadingArchives] = useState(initialArchives.length === 0);
   const [timestampQuery, setTimestampQuery] = useState('');
   const deferredQuery = useDeferredValue(timestampQuery);
@@ -567,6 +579,22 @@ export default function ArchiveExplorer({
 
       const title = item.title.trim();
 
+      // 設定されたカスタムキーワードを最優先で照合
+      for (const [rawCat, rawKws] of Object.entries(categoryKeywords)) {
+        const cat = normalizeLegacyCategoryName(rawCat);
+        const kws = Array.isArray(rawKws) ? rawKws : [];
+        for (const kw of kws) {
+          const cleanKw = (kw || '').trim();
+          if (!cleanKw) continue;
+          if (
+            title.includes(cleanKw) ||
+            title.toLowerCase().includes(cleanKw.toLowerCase())
+          ) {
+            return cat;
+          }
+        }
+      }
+
       const bracketMatches = title.match(/【([^】]+)】/g);
       if (bracketMatches) {
         const bracketText = bracketMatches
@@ -589,7 +617,7 @@ export default function ArchiveExplorer({
 
       return '☕ 雑談';
     },
-    [manualAssignments]
+    [manualAssignments, categoryKeywords]
   );
 
   const groupedCategorySections = useMemo(() => {
@@ -744,6 +772,7 @@ export default function ArchiveExplorer({
     let baseCategories = [...CATEGORIES];
     let baseSeriesMap: Record<string, string> = {};
     let baseAssignments: Record<string, string> = {};
+    let baseKeywords: Record<string, string[]> = {};
 
     if (typeof window !== 'undefined') {
       if (window.innerWidth < 640) {
@@ -797,11 +826,24 @@ export default function ArchiveExplorer({
           console.error('手動割り当ての読み込みに失敗しました:', e);
         }
       }
+
+      const savedKeywords = localStorage.getItem('category_keywords');
+      if (savedKeywords) {
+        try {
+          const parsedKw = JSON.parse(savedKeywords);
+          if (parsedKw && typeof parsedKw === 'object') {
+            baseKeywords = parsedKw;
+          }
+        } catch (e) {
+          console.error('自動判定キーワードの読み込みに失敗しました:', e);
+        }
+      }
     }
 
     setCategories(baseCategories);
     setSeriesMap(baseSeriesMap);
     setManualAssignments(baseAssignments);
+    setCategoryKeywords(baseKeywords);
 
     const fetchInitialData = async () => {
       try {
@@ -829,6 +871,9 @@ export default function ArchiveExplorer({
               }
             });
             setManualAssignments((prev) => ({ ...prev, ...normalizedServerAssign }));
+          }
+          if (serverCfg.categoryKeywords && typeof serverCfg.categoryKeywords === 'object') {
+            setCategoryKeywords((prev) => ({ ...prev, ...serverCfg.categoryKeywords }));
           }
         }
 
@@ -1993,7 +2038,7 @@ export default function ArchiveExplorer({
             </div>
           )}
 
-          {/* 🎯 カテゴリ目次 */}
+          {/* 🎯 カテゴリ目次（0件の新規追加項目も表示） */}
           <div className="bg-white border rounded-xl p-3.5 sm:p-4 shadow-sm space-y-3">
             <div className="text-xs font-bold text-gray-500 flex items-center justify-between gap-2">
               <button
@@ -2077,10 +2122,7 @@ export default function ArchiveExplorer({
             {isCategoryMenuOpen && (
               <div className="space-y-3.5 pt-2 border-t border-gray-100">
                 {groupedCategorySections.map((group) => {
-                  const visibleCats = group.categories.filter(
-                    (cat) => archives.filter((item) => getCategory(item) === cat).length > 0
-                  );
-                  if (visibleCats.length === 0) return null;
+                  if (group.categories.length === 0) return null;
 
                   return (
                     <div key={group.title} className="space-y-1.5">
@@ -2089,7 +2131,7 @@ export default function ArchiveExplorer({
                         <span className="h-[1px] flex-1 bg-gray-200" />
                       </div>
                       <div className="flex flex-wrap gap-1.5">
-                        {visibleCats.map((cat) => {
+                        {group.categories.map((cat) => {
                           const count = archives.filter((item) => getCategory(item) === cat).length;
                           return (
                             <button
