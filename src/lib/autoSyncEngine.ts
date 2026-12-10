@@ -47,6 +47,13 @@ export type AutoSyncResult = {
   errors: Array<{ videoId: string; message: string }>;
 };
 
+export type AutoSyncCycleOptions = {
+  channelInput?: string;
+  maxResults?: number;
+  trigger?: string;
+  forceDailySweep?: boolean;
+};
+
 const DATA_DIR = path.join(process.cwd(), 'src', 'data');
 const INDEX_FILE = path.join(DATA_DIR, 'archives.json');
 
@@ -361,16 +368,16 @@ export async function analyzeVideoHighlights(
   };
 }
 
-export async function runAutoSyncEngine(options?: {
-  channelInput?: string;
-  maxResults?: number;
-}): Promise<AutoSyncResult> {
+export async function runAutoSyncEngine(
+  options?: AutoSyncCycleOptions
+): Promise<AutoSyncResult> {
   const channelInput =
     options?.channelInput ||
     process.env.YOUTUBE_CHANNEL_HANDLE ||
     process.env.YOUTUBE_CHANNEL_ID ||
     '@DengekiNico';
-  const maxResults = options?.maxResults ?? 20;
+  const maxResults =
+    options?.maxResults ?? (options?.forceDailySweep ? 50 : 20);
 
   const existing = loadExistingArchives();
   const existingIds = new Set(existing.map((item) => item.videoId));
@@ -408,6 +415,12 @@ export async function runAutoSyncEngine(options?: {
     collectedVideoIds,
     errors,
   };
+}
+
+export async function runAutoSyncCycle(
+  options?: AutoSyncCycleOptions
+): Promise<AutoSyncResult> {
+  return runAutoSyncEngine(options);
 }
 
 export default runAutoSyncEngine;
