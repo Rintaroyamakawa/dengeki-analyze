@@ -144,10 +144,11 @@ const DEFAULT_CATEGORY_KEYWORDS: Record<string, string[]> = {
 };
 
 function normalizeCategoryName(name: string): string {
-  if (name === '🐈 スーパーマリオ 3Dワールド') {
+  const trimmed = name.trim().replace(/\u3000+/g, ' ');
+  if (trimmed === '🐈 スーパーマリオ 3Dワールド') {
     return '💫 スーパーマリオ 3Dワールド';
   }
-  return name;
+  return trimmed;
 }
 
 function parseKeywordsInput(raw: string): string[] {
@@ -262,7 +263,8 @@ export default function AdminPage() {
       nextManualAssignments: Record<string, string>,
       nextKeywords: Record<string, string[]>
     ) => {
-      localStorage.setItem('custom_categories', JSON.stringify(nextCategories));
+      const uniqueCats = Array.from(new Set(nextCategories.map(normalizeCategoryName)));
+      localStorage.setItem('custom_categories', JSON.stringify(uniqueCats));
       localStorage.setItem('category_series_map', JSON.stringify(nextSeriesMap));
       localStorage.setItem('manual_assignments', JSON.stringify(nextManualAssignments));
       localStorage.setItem('category_keywords', JSON.stringify(nextKeywords));
@@ -272,7 +274,7 @@ export default function AdminPage() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            categories: nextCategories,
+            categories: uniqueCats,
             seriesMap: nextSeriesMap,
             manualAssignments: nextManualAssignments,
             categoryKeywords: nextKeywords,
@@ -295,7 +297,6 @@ export default function AdminPage() {
     return manualMap;
   }, []);
 
-  // ローカル保存済みデータの取得
   const fetchArchives = useCallback(async (overrideManualMap?: Record<string, string>) => {
     try {
       const res = await fetch('/api/data');
@@ -329,8 +330,15 @@ export default function AdminPage() {
       if (savedCategories) {
         try {
           const parsed = JSON.parse(savedCategories);
-          if (Array.isArray(parsed)) {
-            baseCategories = parsed.map((c: string) => normalizeCategoryName(c));
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            baseCategories = Array.from(
+              new Set([
+                ...DEFAULT_CATEGORIES,
+                ...parsed
+                  .filter((c): c is string => typeof c === 'string')
+                  .map(normalizeCategoryName),
+              ])
+            );
           }
         } catch (e) {
           console.error(e);
@@ -372,7 +380,14 @@ export default function AdminPage() {
         if (cfgRes.ok) {
           const serverCfg = await cfgRes.json();
           if (Array.isArray(serverCfg.categories) && serverCfg.categories.length > 0) {
-            baseCategories = serverCfg.categories.map((c: string) => normalizeCategoryName(c));
+            baseCategories = Array.from(
+              new Set([
+                ...DEFAULT_CATEGORIES,
+                ...serverCfg.categories
+                  .filter((c: unknown): c is string => typeof c === 'string')
+                  .map(normalizeCategoryName),
+              ])
+            );
           }
           if (serverCfg.seriesMap && typeof serverCfg.seriesMap === 'object') {
             baseSeriesMap = { ...baseSeriesMap, ...serverCfg.seriesMap };
@@ -391,7 +406,10 @@ export default function AdminPage() {
 
       baseCategories.forEach((cat) => {
         if (!baseSeriesMap[cat]) {
-          baseSeriesMap[cat] = 'その他';
+          baseSeriesMap[cat] = DEFAULT_SERIES_MAP[cat] || 'その他';
+        }
+        if (!baseKeywords[cat] && DEFAULT_CATEGORY_KEYWORDS[cat]) {
+          baseKeywords[cat] = DEFAULT_CATEGORY_KEYWORDS[cat];
         }
       });
 
@@ -414,32 +432,17 @@ export default function AdminPage() {
     setTimeout(() => setNoticeMessage(''), 3000);
   };
 
-  // 🔀 最新のキーワード・項目設定を保存してからGitHubへプッシュ
   const handleGitPush = async () => {
     setIsPushing(true);
     setStatusText('キーワード設定を保存中...');
     try {
       const currentManualAssignments = buildManualAssignments(archives);
-
-      localStorage.setItem('custom_categories', JSON.stringify(categories));
-      localStorage.setItem('category_series_map', JSON.stringify(seriesMap));
-      localStorage.setItem('manual_assignments', JSON.stringify(currentManualAssignments));
-      localStorage.setItem('category_keywords', JSON.stringify(categoryKeywords));
-
-      const saveCfgRes = await fetch('/api/category-config', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          categories,
-          seriesMap,
-          manualAssignments: currentManualAssignments,
-          categoryKeywords,
-        }),
-      });
-      if (!saveCfgRes.ok) {
-        const cfgErr = await saveCfgRes.json().catch(() => ({}));
-        throw new Error(cfgErr.error || 'キーワード設定の保存に失敗しました');
-      }
+      await persistConfig(
+        categories,
+        seriesMap,
+        currentManualAssignments,
+        categoryKeywords
+      );
 
       setStatusText('GitHubへ変更をプッシュ中...');
       const res = await fetch('/api/git-push', {
@@ -467,7 +470,6 @@ export default function AdminPage() {
     }
   };
 
-  // チャンネル同期
   const handleSyncChannel = async () => {
     if (!channelInput.trim()) return;
     setIsSyncing(true);
@@ -504,7 +506,6 @@ export default function AdminPage() {
     }
   };
 
-  // 単一動画の解析 ＆ 保存
   const analyzeAndSaveVideo = async (videoInput: string, fallbackPublishedAt?: string) => {
     const fullUrl = normalizeYoutubeUrl(videoInput);
 
@@ -535,7 +536,6 @@ export default function AdminPage() {
     return payloadToSave;
   };
 
-  // 🚀 未収集の配信をすべて一括で自動収集する ＋ 完了後に自動Gitプッシュ
   const handleAutoCollectAll = async () => {
     let targetUncollected = uncollectedVideos;
     if (targetUncollected.length === 0) {
@@ -613,7 +613,6 @@ export default function AdminPage() {
     setStatusText(`完了！（${successCount}/${total}件の保存とGitHub同期が完了）`);
   };
 
-  // 個別URL収集
   const handleCollectBulkUrls = async () => {
     const lines = bulkUrls
       .split('\n')
@@ -651,10 +650,9 @@ export default function AdminPage() {
     showNotice(`${successCount}件の個別データを収集・保存しました！`);
   };
 
-  // 新しいカテゴリの追加
   const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = normalizeCategoryName(newCategoryName.trim());
+    const trimmed = normalizeCategoryName(newCategoryName);
     if (!trimmed) return;
     if (categories.includes(trimmed)) {
       alert('すでに存在する項目です');
@@ -692,7 +690,6 @@ export default function AdminPage() {
     showNotice(`「${trimmed}」を追加しました！`);
   };
 
-  // シリーズ別分類の変更
   const handleSeriesChange = async (cat: string, nextSeries: string) => {
     const updatedSeriesMap = {
       ...seriesMap,
@@ -708,7 +705,6 @@ export default function AdminPage() {
     showNotice(`「${cat}」の分類を「${nextSeries}」に変更しました！`);
   };
 
-  // 🔑 キーワード管理パネルの開閉
   const toggleKeywordsPanel = (cat: string) => {
     setEditingCategory(null);
     setRenamingKeyword(null);
@@ -716,7 +712,6 @@ export default function AdminPage() {
     setOpenKeywordsCategory((prev) => (prev === cat ? null : cat));
   };
 
-  // 🔑 キーワード追加
   const handleAddKeywordToCategory = async (cat: string) => {
     const additions = parseKeywordsInput(addKeywordText);
     if (additions.length === 0) return;
@@ -739,7 +734,6 @@ export default function AdminPage() {
     showNotice(`「${cat}」にキーワードを追加しました！（GitHub更新で反映）`);
   };
 
-  // 🔑 キーワードの名称変更を確定
   const handleConfirmRenameKeyword = async () => {
     if (!renamingKeyword) return;
     const { category, index, value } = renamingKeyword;
@@ -769,7 +763,6 @@ export default function AdminPage() {
     showNotice(`「${category}」のキーワードを更新しました！（GitHub更新で反映）`);
   };
 
-  // 🔑 キーワードの削除
   const handleDeleteKeywordFromCategory = async (cat: string, targetIndex: number) => {
     const current = categoryKeywords[cat] || [];
     const nextList = current.filter((_, idx) => idx !== targetIndex);
@@ -792,7 +785,6 @@ export default function AdminPage() {
     showNotice(`「${cat}」からキーワードを削除しました！（GitHub更新で反映）`);
   };
 
-  // ✏️ 項目名変更の開始
   const startRenameCategory = (cat: string) => {
     setOpenKeywordsCategory(null);
     setRenamingKeyword(null);
@@ -800,9 +792,8 @@ export default function AdminPage() {
     setEditingCategoryName(cat);
   };
 
-  // ✏️ 項目名の確定
   const handleConfirmRenameCategory = async (oldName: string) => {
-    const trimmed = normalizeCategoryName(editingCategoryName.trim());
+    const trimmed = normalizeCategoryName(editingCategoryName);
     if (!trimmed) {
       alert('項目名を入力してください');
       return;
@@ -847,7 +838,6 @@ export default function AdminPage() {
     showNotice(`「${oldName}」を「${trimmed}」に変更しました！`);
   };
 
-  // 🗑️ 項目の削除
   const handleDeleteCategory = async (targetCat: string) => {
     if (!confirm(`項目「${targetCat}」を削除しますか？（この項目が手動設定されていた配信は未設定に戻ります）`)) {
       return;
@@ -886,10 +876,10 @@ export default function AdminPage() {
     showNotice(`項目「${targetCat}」を削除しました！`);
   };
 
-  // カテゴリ変更
   const handleCategoryChange = async (videoId: string, newCat: string) => {
+    const normalizedCat = newCat ? normalizeCategoryName(newCat) : '';
     const updated = archives.map((item) =>
-      item.videoId === videoId ? { ...item, category: newCat } : item
+      item.videoId === videoId ? { ...item, category: normalizedCat } : item
     );
     setArchives(updated);
     await persistConfig(
@@ -934,7 +924,6 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* 1. YouTubeチャンネル自動同期センター */}
         <section className="bg-blue-50/70 border border-blue-200 rounded-xl p-5 space-y-3">
           <div className="space-y-1">
             <h2 className="text-sm font-extrabold text-blue-950">
@@ -973,7 +962,6 @@ export default function AdminPage() {
             🚀 未収集の配信 ({uncollectedVideos.length}件) をすべて一括で自動収集する
           </button>
 
-          {/* 未収集リストのアコーディオン */}
           {uncollectedVideos.length > 0 && (
             <div className="pt-1">
               <button
@@ -1035,7 +1023,6 @@ export default function AdminPage() {
           )}
         </section>
 
-        {/* 2. 個別URL収集 */}
         <section className="space-y-2.5">
           <label className="block text-xs font-extrabold text-gray-800">
             個別収集したい配信のURL（1行に1つ）
@@ -1063,7 +1050,6 @@ export default function AdminPage() {
           </div>
         </section>
 
-        {/* 3. 項目の追加・シリーズ別分類・自動判定キーワード管理（コンパクト＆スクロール可） */}
         <section className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
           <div className="space-y-0.5">
             <h2 className="text-sm font-extrabold text-gray-800 flex items-center gap-1.5">
@@ -1338,7 +1324,6 @@ export default function AdminPage() {
           </div>
         </section>
 
-        {/* 4. ローカル保存済みデータ一覧（ワンボタン開閉対応） */}
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div>
@@ -1411,7 +1396,6 @@ export default function AdminPage() {
           )}
         </section>
 
-        {/* 5. 自動巡回ワークフローの直近履歴（最下部へ配置） */}
         <section className="bg-amber-50/60 border border-amber-200 rounded-xl p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
