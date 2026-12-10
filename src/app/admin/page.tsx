@@ -51,6 +51,7 @@ const DEFAULT_CATEGORIES = [
   '🎧 ASMR',
   '🤝 コラボ',
   '☕ 雑談',
+  '🎬 同時視聴',
   '🍄 スーパーマリオ64',
   '☀️ スーパーマリオサンシャイン',
   '✨ スーパーマリオギャラクシー２',
@@ -58,10 +59,12 @@ const DEFAULT_CATEGORIES = [
   '⭐ スーパーマリオRPG',
   '📜 ペーパーマリオRPG',
   '💫 スーパーマリオ 3Dワールド',
+  '🐈 スーパーマリオ フューリーワールド',
   '🗡️ ブレスオブザワイルド',
   '🏹 ティアーズ オブ ザ キングダム',
   '🛡️ 時のオカリナ',
   '⚡ ポケモンBW',
+  '🔴 ポケモン赤緑',
   '🥁 リズム天国 ミラクルスターズ',
   '✏️ 漢字でGO！',
 ];
@@ -74,18 +77,70 @@ const DEFAULT_SERIES_MAP: Record<string, SeriesOption> = {
   '⭐ スーパーマリオRPG': 'マリオシリーズ',
   '📜 ペーパーマリオRPG': 'マリオシリーズ',
   '💫 スーパーマリオ 3Dワールド': 'マリオシリーズ',
+  '🐈 スーパーマリオ フューリーワールド': 'マリオシリーズ',
   '🗡️ ブレスオブザワイルド': 'ゼルダの伝説シリーズ',
   '🏹 ティアーズ オブ ザ キングダム': 'ゼルダの伝説シリーズ',
   '🛡️ 時のオカリナ': 'ゼルダの伝説シリーズ',
   '⚡ ポケモンBW': 'ポケモンシリーズ',
+  '🔴 ポケモン赤緑': 'ポケモンシリーズ',
   '🎤 歌枠': 'その他',
   '⏳ 耐久配信': 'その他',
   '🎉 記念配信': 'その他',
   '🎧 ASMR': 'その他',
   '🤝 コラボ': 'その他',
   '☕ 雑談': 'その他',
+  '🎬 同時視聴': 'その他',
   '🥁 リズム天国 ミラクルスターズ': 'その他',
   '✏️ 漢字でGO！': 'その他',
+};
+
+const DEFAULT_CATEGORY_KEYWORDS: Record<string, string[]> = {
+  '🔴 ポケモン赤緑': [
+    'ポケモン赤緑',
+    '赤緑',
+    'ポケットモンスター 赤',
+    'ポケットモンスター 緑',
+    'ポケモン赤',
+    'ポケモン緑',
+  ],
+  '⚡ ポケモンBW': [
+    'ポケモンBW',
+    'BW',
+    'ホワイト',
+    'ブラック',
+    'ポケモン',
+    'ポケットモンスター',
+  ],
+  '🐈 スーパーマリオ フューリーワールド': ['フューリーワールド'],
+  '💫 スーパーマリオ 3Dワールド': ['3Dワールド', '３Ｄワールド'],
+  '🍄 スーパーマリオ64': ['マリオ64', 'スーパーマリオ64'],
+  '☀️ スーパーマリオサンシャイン': ['サンシャイン'],
+  '✨ スーパーマリオギャラクシー２': ['ギャラクシー２', 'ギャラクシー2'],
+  '🌟 マリオギャラクシー': ['ギャラクシー'],
+  '📜 ペーパーマリオRPG': ['ペーパーマリオ'],
+  '⭐ スーパーマリオRPG': ['マリオRPG'],
+  '🥁 リズム天国 ミラクルスターズ': ['リズム天国', 'ミラクルスターズ'],
+  '🏹 ティアーズ オブ ザ キングダム': [
+    'ティアキン',
+    'TotK',
+    'ティアーズ オブ ザ キングダム',
+    'ティアーズオブザキングダム',
+  ],
+  '🗡️ ブレスオブザワイルド': [
+    'ブレワイ',
+    'BotW',
+    'ブレス オブ ザ ワイルド',
+    'ブレスオブザワイルド',
+  ],
+  '🛡️ 時のオカリナ': ['時のオカリナ', '時オカ'],
+  '✏️ 漢字でGO！': ['漢字でGO'],
+  '🎬 同時視聴': ['同時視聴', 'ウォッチパーティ'],
+  '🎤 歌枠': ['歌枠', '歌ってみた', 'カラオケ'],
+  '⏳ 耐久配信': ['耐久'],
+  '🎉 記念配信': ['記念', '万人', '周年', '初配信'],
+  '🎧 ASMR': ['ASMR'],
+  '🤝 コラボ': ['コラボ', 'ゲスト', '対談', 'Phasmophobia'],
+  '☕ 雑談': ['雑談', '振り返り'],
 };
 
 function normalizeCategoryName(name: string): string {
@@ -132,19 +187,28 @@ export default function AdminPage() {
   const [archives, setArchives] = useState<ArchiveItem[]>([]);
   const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
   const [seriesMap, setSeriesMap] = useState<Record<string, string>>(DEFAULT_SERIES_MAP);
-  const [categoryKeywords, setCategoryKeywords] = useState<Record<string, string[]>>({});
+  const [categoryKeywords, setCategoryKeywords] =
+    useState<Record<string, string[]>>(DEFAULT_CATEGORY_KEYWORDS);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [newCategorySeries, setNewCategorySeries] = useState<SeriesOption>('その他');
   const [newCategoryKeywords, setNewCategoryKeywords] = useState('');
+
   // ✏️ 項目名変更用のステート
   const [editingCategory, setEditingCategory] = useState<string | null>(null);
   const [editingCategoryName, setEditingCategoryName] = useState('');
-  // 🔑 キーワード編集用のステート
-  const [editingKeywordsCategory, setEditingKeywordsCategory] = useState<string | null>(null);
-  const [editingKeywordsText, setEditingKeywordsText] = useState('');
+
+  // 🔑 キーワード編集パネル＆個別キーワード名称変更ステート
+  const [openKeywordsCategory, setOpenKeywordsCategory] = useState<string | null>(null);
+  const [addKeywordText, setAddKeywordText] = useState('');
+  const [renamingKeyword, setRenamingKeyword] = useState<{
+    category: string;
+    index: number;
+    value: string;
+  } | null>(null);
+
   const [loading, setLoading] = useState(true);
 
-  // 📂 登録済み項目一覧・ローカル保存済みデータ一覧のワンボタン開閉ステート
+  // 📂 開閉ステート
   const [isCategoryListOpen, setIsCategoryListOpen] = useState(true);
   const [isSavedListOpen, setIsSavedListOpen] = useState(true);
 
@@ -259,7 +323,7 @@ export default function AdminPage() {
       let baseCategories = [...DEFAULT_CATEGORIES];
       let baseSeriesMap: Record<string, string> = { ...DEFAULT_SERIES_MAP };
       let baseAssignments: Record<string, string> = {};
-      let baseKeywords: Record<string, string[]> = {};
+      let baseKeywords: Record<string, string[]> = { ...DEFAULT_CATEGORY_KEYWORDS };
 
       const savedCategories = localStorage.getItem('custom_categories');
       if (savedCategories) {
@@ -296,7 +360,7 @@ export default function AdminPage() {
         try {
           const parsedKw = JSON.parse(savedKeywords);
           if (parsedKw && typeof parsedKw === 'object') {
-            baseKeywords = parsedKw;
+            baseKeywords = { ...baseKeywords, ...parsedKw };
           }
         } catch (e) {
           console.error(e);
@@ -555,7 +619,7 @@ export default function AdminPage() {
     showNotice(`${successCount}件の個別データを収集・保存しました！`);
   };
 
-  // 新しいカテゴリの追加（中身0件でも即反映・キーワードも同時保存）
+  // 新しいカテゴリの追加
   const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = normalizeCategoryName(newCategoryName.trim());
@@ -593,7 +657,7 @@ export default function AdminPage() {
 
     setNewCategoryName('');
     setNewCategoryKeywords('');
-    showNotice(`「${trimmed}」を追加しました（0件でも公開版に表示・自動判定対応）！`);
+    showNotice(`「${trimmed}」を追加しました！`);
   };
 
   // シリーズ別分類の変更
@@ -612,20 +676,80 @@ export default function AdminPage() {
     showNotice(`「${cat}」の分類を「${nextSeries}」に変更しました！`);
   };
 
-  // 🔑 キーワード編集の開始
-  const startEditKeywords = (cat: string) => {
+  // 🔑 キーワード管理パネルの開閉
+  const toggleKeywordsPanel = (cat: string) => {
     setEditingCategory(null);
-    setEditingKeywordsCategory(cat);
-    setEditingKeywordsText((categoryKeywords[cat] || []).join(', '));
+    setRenamingKeyword(null);
+    setAddKeywordText('');
+    setOpenKeywordsCategory((prev) => (prev === cat ? null : cat));
   };
 
-  // 🔑 キーワード編集の保存
-  const handleSaveKeywords = async (cat: string) => {
-    const nextList = parseKeywordsInput(editingKeywordsText);
+  // 🔑 キーワード追加
+  const handleAddKeywordToCategory = async (cat: string) => {
+    const additions = parseKeywordsInput(addKeywordText);
+    if (additions.length === 0) return;
+
+    const current = categoryKeywords[cat] || [];
+    const nextList = Array.from(new Set([...current, ...additions]));
     const updatedKeywords = {
       ...categoryKeywords,
       [cat]: nextList,
     };
+
+    setCategoryKeywords(updatedKeywords);
+    setAddKeywordText('');
+    await persistConfig(
+      categories,
+      seriesMap,
+      buildManualAssignments(archives),
+      updatedKeywords
+    );
+    showNotice(`「${cat}」にキーワードを追加しました！`);
+  };
+
+  // 🔑 キーワードの名称変更を確定
+  const handleConfirmRenameKeyword = async () => {
+    if (!renamingKeyword) return;
+    const { category, index, value } = renamingKeyword;
+    const trimmed = value.trim();
+    const current = [...(categoryKeywords[category] || [])];
+
+    if (!trimmed) {
+      current.splice(index, 1);
+    } else {
+      current[index] = trimmed;
+    }
+
+    const nextList = Array.from(new Set(current));
+    const updatedKeywords = {
+      ...categoryKeywords,
+      [category]: nextList,
+    };
+
+    setCategoryKeywords(updatedKeywords);
+    setRenamingKeyword(null);
+    await persistConfig(
+      categories,
+      seriesMap,
+      buildManualAssignments(archives),
+      updatedKeywords
+    );
+    showNotice(`「${category}」のキーワードを更新しました！`);
+  };
+
+  // 🔑 キーワードの削除
+  const handleDeleteKeywordFromCategory = async (cat: string, targetIndex: number) => {
+    const current = categoryKeywords[cat] || [];
+    const nextList = current.filter((_, idx) => idx !== targetIndex);
+    const updatedKeywords = {
+      ...categoryKeywords,
+      [cat]: nextList,
+    };
+
+    if (renamingKeyword?.category === cat && renamingKeyword.index === targetIndex) {
+      setRenamingKeyword(null);
+    }
+
     setCategoryKeywords(updatedKeywords);
     await persistConfig(
       categories,
@@ -633,19 +757,18 @@ export default function AdminPage() {
       buildManualAssignments(archives),
       updatedKeywords
     );
-    setEditingKeywordsCategory(null);
-    setEditingKeywordsText('');
-    showNotice(`「${cat}」の自動判定キーワードを更新しました！`);
+    showNotice(`「${cat}」からキーワードを削除しました！`);
   };
 
   // ✏️ 項目名変更の開始
   const startRenameCategory = (cat: string) => {
-    setEditingKeywordsCategory(null);
+    setOpenKeywordsCategory(null);
+    setRenamingKeyword(null);
     setEditingCategory(cat);
     setEditingCategoryName(cat);
   };
 
-  // ✏️ 項目名の確定（ワンボタンで反映）
+  // ✏️ 項目名の確定
   const handleConfirmRenameCategory = async (oldName: string) => {
     const trimmed = normalizeCategoryName(editingCategoryName.trim());
     if (!trimmed) {
@@ -709,9 +832,8 @@ export default function AdminPage() {
       setEditingCategory(null);
       setEditingCategoryName('');
     }
-    if (editingKeywordsCategory === targetCat) {
-      setEditingKeywordsCategory(null);
-      setEditingKeywordsText('');
+    if (openKeywordsCategory === targetCat) {
+      setOpenKeywordsCategory(null);
     }
 
     const updatedArchives = archives.map((item) =>
@@ -909,31 +1031,31 @@ export default function AdminPage() {
           </div>
         </section>
 
-        {/* 3. 項目の追加・シリーズ別分類・自動判定キーワード・名前変更・削除 */}
-        <section className="bg-gray-50 border border-gray-200 rounded-xl p-5 space-y-4">
-          <div className="space-y-1">
+        {/* 3. 項目の追加・シリーズ別分類・自動判定キーワード管理（コンパクト＆スクロール可） */}
+        <section className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
+          <div className="space-y-0.5">
             <h2 className="text-sm font-extrabold text-gray-800 flex items-center gap-1.5">
               <span>➕</span>
-              <span>項目（カテゴリ・シリーズ・自動判定キーワード）の管理</span>
+              <span>項目・自動判定キーワードの管理</span>
             </h2>
-            <p className="text-xs text-gray-500">
-              追加した項目は0件でも公開版に表示され、設定したキーワードでタイトルから自動判定されます。「🐙 GitHub更新」で公開版にも反映されます。
+            <p className="text-[11px] text-gray-500">
+              0件でも公開版に表示されます。各キーワードの名称変更・削除・追加が可能です。
             </p>
           </div>
 
-          <form onSubmit={handleAddCategory} className="space-y-2">
-            <div className="flex flex-col sm:flex-row gap-2">
+          <form onSubmit={handleAddCategory} className="space-y-1.5">
+            <div className="flex flex-col sm:flex-row gap-1.5">
               <input
                 type="text"
                 value={newCategoryName}
                 onChange={(e) => setNewCategoryName(e.target.value)}
-                placeholder="項目名（例: 🔴 ポケモン赤緑、🎨 お絵描き配信）"
-                className="border border-gray-300 bg-white px-3 py-2 flex-1 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="項目名（例: 🔴 ポケモン赤緑）"
+                className="border border-gray-300 bg-white px-2.5 py-1.5 flex-1 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
               <select
                 value={newCategorySeries}
                 onChange={(e) => setNewCategorySeries(e.target.value as SeriesOption)}
-                className="border border-gray-300 bg-white px-3 py-2 rounded-lg text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 shrink-0"
+                className="border border-gray-300 bg-white px-2.5 py-1.5 rounded-lg text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 shrink-0"
               >
                 {SERIES_OPTIONS.map((series) => (
                   <option key={series} value={series}>
@@ -943,7 +1065,7 @@ export default function AdminPage() {
               </select>
               <button
                 type="submit"
-                className="bg-blue-600 text-white font-bold text-xs px-5 py-2.5 rounded-lg hover:bg-blue-700 transition-colors shrink-0 cursor-pointer"
+                className="bg-blue-600 text-white font-bold text-xs px-4 py-1.5 rounded-lg hover:bg-blue-700 transition-colors shrink-0 cursor-pointer"
               >
                 項目を追加
               </button>
@@ -954,39 +1076,36 @@ export default function AdminPage() {
               value={newCategoryKeywords}
               onChange={(e) => setNewCategoryKeywords(e.target.value)}
               placeholder="自動判定キーワード（カンマ区切り・任意 例: 赤緑, ポケモン赤, ポケットモンスター 緑）"
-              className="w-full border border-gray-300 bg-white px-3 py-1.5 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-gray-300 bg-white px-2.5 py-1 rounded-lg text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </form>
 
-          <div className="space-y-2 pt-1">
+          <div className="space-y-1.5 pt-0.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-xs font-bold text-gray-500">
-                登録済み項目一覧（{categories.length}件）— キーワード・シリーズ・名前変更・削除が可能
+              <div className="text-[11px] font-bold text-gray-600">
+                登録済み項目一覧（{categories.length}件・枠内スクロール可）
               </div>
               <button
                 type="button"
                 onClick={() => setIsCategoryListOpen((prev) => !prev)}
-                className="bg-white hover:bg-gray-100 text-gray-700 font-bold text-[11px] px-3 py-1 rounded-lg border border-gray-300 transition-colors shrink-0 cursor-pointer"
+                className="bg-white hover:bg-gray-100 text-gray-700 font-bold text-[11px] px-2.5 py-1 rounded-lg border border-gray-300 transition-colors shrink-0 cursor-pointer"
               >
                 {isCategoryListOpen ? '▲ 一覧を閉じる' : '▼ 一覧を開く'}
               </button>
             </div>
 
             {isCategoryListOpen && (
-              <div className="grid grid-cols-1 gap-2">
+              <div className="bg-white border border-gray-200 rounded-lg max-h-72 overflow-y-auto divide-y divide-gray-100">
                 {categories.map((cat) => {
                   const isEditing = editingCategory === cat;
-                  const isEditingKw = editingKeywordsCategory === cat;
+                  const isKwPanelOpen = openKeywordsCategory === cat;
                   const currentSeries = seriesMap[cat] || 'その他';
                   const currentKeywords = categoryKeywords[cat] || [];
 
                   return (
-                    <div
-                      key={cat}
-                      className="bg-white border border-gray-200 rounded-lg px-3 py-2 flex flex-col gap-2"
-                    >
+                    <div key={cat} className="px-2.5 py-1.5 flex flex-col gap-1.5">
                       {isEditing ? (
-                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5">
                           <input
                             type="text"
                             value={editingCategoryName}
@@ -1000,40 +1119,39 @@ export default function AdminPage() {
                               }
                             }}
                             autoFocus
-                            className="border border-blue-400 rounded px-2 py-1 text-xs font-bold flex-1 min-w-0 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className="border border-blue-400 rounded px-2 py-0.5 text-xs font-bold flex-1 min-w-0 focus:outline-none focus:ring-2 focus:ring-blue-500"
                           />
                           <button
                             type="button"
                             onClick={() => handleConfirmRenameCategory(cat)}
-                            className="bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold px-2.5 py-1 rounded shrink-0 cursor-pointer"
+                            className="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold px-2 py-0.5 rounded shrink-0 cursor-pointer"
                           >
                             確定
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingCategory(null)}
-                            className="bg-gray-100 hover:bg-gray-200 text-gray-600 text-[11px] font-bold px-2 py-1 rounded shrink-0 cursor-pointer"
+                            className="bg-gray-100 hover:bg-gray-200 text-gray-600 text-[10px] font-bold px-2 py-0.5 rounded shrink-0 cursor-pointer"
                           >
                             取消
                           </button>
                         </div>
                       ) : (
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                          <div className="min-w-0 flex-1 space-y-0.5">
-                            <div className="text-xs font-bold text-gray-800 truncate">{cat}</div>
-                            <div className="text-[10px] text-gray-500 truncate">
-                              判定ワード:{' '}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                          <div className="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <span className="text-xs font-bold text-gray-800 truncate">{cat}</span>
+                            <span className="text-[10px] text-gray-400 truncate">
                               {currentKeywords.length > 0
-                                ? currentKeywords.join(' / ')
-                                : '未設定（項目名で判定）'}
-                            </div>
+                                ? `[${currentKeywords.join(', ')}]`
+                                : '[キーワードなし]'}
+                            </span>
                           </div>
-                          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          <div className="flex flex-wrap items-center gap-1 shrink-0">
                             <select
                               aria-label={`${cat} のシリーズ別分類`}
                               value={currentSeries}
                               onChange={(e) => handleSeriesChange(cat, e.target.value)}
-                              className="border border-gray-300 bg-gray-50 hover:bg-white px-2 py-1 rounded text-[11px] font-bold text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                              className="border border-gray-300 bg-gray-50 hover:bg-white px-1.5 py-0.5 rounded text-[10px] font-bold text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
                             >
                               {SERIES_OPTIONS.map((series) => (
                                 <option key={series} value={series}>
@@ -1043,22 +1161,26 @@ export default function AdminPage() {
                             </select>
                             <button
                               type="button"
-                              onClick={() => startEditKeywords(cat)}
-                              className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold px-2 py-1 rounded transition-colors cursor-pointer"
+                              onClick={() => toggleKeywordsPanel(cat)}
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded border transition-colors cursor-pointer ${
+                                isKwPanelOpen
+                                  ? 'bg-emerald-600 text-white border-emerald-600'
+                                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+                              }`}
                             >
-                              🔑 キーワード
+                              🔑 キーワード ({currentKeywords.length})
                             </button>
                             <button
                               type="button"
                               onClick={() => startRenameCategory(cat)}
-                              className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold px-2 py-1 rounded transition-colors cursor-pointer"
+                              className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold px-2 py-0.5 rounded transition-colors cursor-pointer"
                             >
                               ✏️ 名前変更
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDeleteCategory(cat)}
-                              className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[11px] font-bold px-2 py-1 rounded transition-colors cursor-pointer"
+                              className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[10px] font-bold px-2 py-0.5 rounded transition-colors cursor-pointer"
                             >
                               🗑️ 削除
                             </button>
@@ -1066,38 +1188,112 @@ export default function AdminPage() {
                         </div>
                       )}
 
-                      {isEditingKw && (
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1 border-t border-gray-100">
-                          <input
-                            type="text"
-                            value={editingKeywordsText}
-                            onChange={(e) => setEditingKeywordsText(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                handleSaveKeywords(cat);
-                              } else if (e.key === 'Escape') {
-                                setEditingKeywordsCategory(null);
-                              }
-                            }}
-                            autoFocus
-                            placeholder="例: 赤緑, ポケモン赤, ポケットモンスター 緑"
-                            className="border border-emerald-400 rounded px-2.5 py-1 text-xs flex-1 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                          />
-                          <div className="flex items-center gap-1.5 shrink-0">
+                      {isKwPanelOpen && (
+                        <div className="bg-emerald-50/50 border border-emerald-200 rounded-md p-2 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-1">
+                            {currentKeywords.length === 0 ? (
+                              <span className="text-[10px] text-gray-400">
+                                登録キーワードはありません
+                              </span>
+                            ) : (
+                              currentKeywords.map((kw, idx) => {
+                                const isRenamingThis =
+                                  renamingKeyword?.category === cat &&
+                                  renamingKeyword?.index === idx;
+                                return isRenamingThis ? (
+                                  <span
+                                    key={`${cat}_kw_edit_${idx}`}
+                                    className="inline-flex items-center gap-1 bg-white border border-emerald-400 rounded px-1.5 py-0.5"
+                                  >
+                                    <input
+                                      type="text"
+                                      value={renamingKeyword.value}
+                                      onChange={(e) =>
+                                        setRenamingKeyword({
+                                          ...renamingKeyword,
+                                          value: e.target.value,
+                                        })
+                                      }
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                          e.preventDefault();
+                                          handleConfirmRenameKeyword();
+                                        } else if (e.key === 'Escape') {
+                                          setRenamingKeyword(null);
+                                        }
+                                      }}
+                                      autoFocus
+                                      className="text-[10px] font-bold w-24 focus:outline-none"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={handleConfirmRenameKeyword}
+                                      className="text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                                    >
+                                      確定
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setRenamingKeyword(null)}
+                                      className="text-[10px] text-gray-400 hover:underline cursor-pointer"
+                                    >
+                                      取消
+                                    </button>
+                                  </span>
+                                ) : (
+                                  <span
+                                    key={`${cat}_kw_${idx}`}
+                                    className="inline-flex items-center gap-1 bg-white border border-emerald-200 text-gray-800 text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                  >
+                                    <span>{kw}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setRenamingKeyword({
+                                          category: cat,
+                                          index: idx,
+                                          value: kw,
+                                        })
+                                      }
+                                      title="キーワードの名称変更"
+                                      className="text-amber-700 hover:text-amber-900 cursor-pointer"
+                                    >
+                                      ✏️
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteKeywordFromCategory(cat, idx)}
+                                      title="キーワードを削除"
+                                      className="text-red-500 hover:text-red-700 font-bold cursor-pointer"
+                                    >
+                                      ✕
+                                    </button>
+                                  </span>
+                                );
+                              })
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              value={addKeywordText}
+                              onChange={(e) => setAddKeywordText(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  handleAddKeywordToCategory(cat);
+                                }
+                              }}
+                              placeholder="キーワードを追加（複数可: ワード1, ワード2）"
+                              className="border border-emerald-300 bg-white rounded px-2 py-0.5 text-[11px] flex-1 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            />
                             <button
                               type="button"
-                              onClick={() => handleSaveKeywords(cat)}
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1 rounded cursor-pointer"
+                              onClick={() => handleAddKeywordToCategory(cat)}
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold px-2.5 py-1 rounded shrink-0 cursor-pointer"
                             >
-                              保存
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditingKeywordsCategory(null)}
-                              className="bg-gray-100 hover:bg-gray-200 text-gray-600 text-[11px] font-bold px-2 py-1 rounded cursor-pointer"
-                            >
-                              取消
+                              追加
                             </button>
                           </div>
                         </div>
