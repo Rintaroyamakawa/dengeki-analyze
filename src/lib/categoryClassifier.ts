@@ -54,16 +54,17 @@ export const DEFAULT_CATEGORY_KEYWORDS: Record<string, string[]> = {
     '赤緑',
     'ポケットモンスター 赤',
     'ポケットモンスター 緑',
+    'ポケットモンスターファイアレッド',
+    'ファイアレッド',
+    'リーフグリーン',
     'ポケモン赤',
     'ポケモン緑',
   ],
   '⚡ ポケモンBW': [
     'ポケモンBW',
     'BW',
-    'ホワイト',
-    'ブラック',
-    'ポケモン',
-    'ポケットモンスター',
+    'ポケモンホワイト',
+    'ポケモンブラック',
   ],
   '🐈 スーパーマリオ フューリーワールド': ['フューリーワールド'],
   '💫 スーパーマリオ 3Dワールド': ['3Dワールド', '３Ｄワールド'],
@@ -104,24 +105,30 @@ export function normalizeLegacyCategoryName(cat: string): string {
   return cat.trim();
 }
 
+// 登録されているキーワード文字列（または大文字小文字同一）がタイトル内に含まれるかを照合
 export function matchCustomCategoryKeywords(
   text: string,
   categoryKeywords?: Record<string, string[]>,
   allowedCategories?: Set<string>
 ): string | null {
-  if (!text || !categoryKeywords) return null;
+  if (!text) return null;
+  const targetMap =
+    categoryKeywords && Object.keys(categoryKeywords).length > 0
+      ? categoryKeywords
+      : DEFAULT_CATEGORY_KEYWORDS;
+
   const lowerText = text.toLowerCase();
 
-  for (const [rawCat, rawKeywords] of Object.entries(categoryKeywords)) {
+  for (const [rawCat, rawKeywords] of Object.entries(targetMap)) {
     const cat = normalizeLegacyCategoryName(rawCat);
     if (allowedCategories && allowedCategories.size > 0 && !allowedCategories.has(cat)) {
       continue;
     }
     const keywords = Array.isArray(rawKeywords) ? rawKeywords : [];
     for (const kw of keywords) {
-      const cleanKw = (kw || '').trim();
-      if (!cleanKw) continue;
-      if (text.includes(cleanKw) || lowerText.includes(cleanKw.toLowerCase())) {
+      const exactKw = (kw || '').trim();
+      if (!exactKw) continue;
+      if (text.includes(exactKw) || lowerText.includes(exactKw.toLowerCase())) {
         return cat;
       }
     }
@@ -134,138 +141,7 @@ export function matchCategoryFromText(
   categoryKeywords?: Record<string, string[]>,
   allowedCategories?: Set<string>
 ): string | null {
-  if (!text) return null;
-
-  // 0. 管理画面で設定されたカスタムキーワードを最優先で照合
-  const customMatched = matchCustomCategoryKeywords(text, categoryKeywords, allowedCategories);
-  if (customMatched) {
-    return customMatched;
-  }
-
-  // 先に特定シリーズ・特定作品を判定（一般的な「ポケモン」より優先）
-  if (
-    text.includes('ポケモン赤緑') ||
-    text.includes('赤緑') ||
-    text.includes('ポケットモンスター 赤') ||
-    text.includes('ポケットモンスター 緑') ||
-    text.includes('ポケモン赤') ||
-    text.includes('ポケモン緑')
-  ) {
-    return '🔴 ポケモン赤緑';
-  }
-
-  if (
-    text.includes('ポケモンBW') ||
-    text.includes('BW') ||
-    text.includes('ホワイト') ||
-    text.includes('ブラック') ||
-    text.includes('ポケモン') ||
-    text.includes('ポケットモンスター')
-  ) {
-    return '⚡ ポケモンBW';
-  }
-
-  if (text.includes('フューリーワールド')) {
-    return '🐈 スーパーマリオ フューリーワールド';
-  }
-
-  if (text.includes('3Dワールド') || text.includes('３Ｄワールド')) {
-    return '💫 スーパーマリオ 3Dワールド';
-  }
-
-  if (text.includes('マリオ64') || text.includes('スーパーマリオ64')) {
-    return '🍄 スーパーマリオ64';
-  }
-
-  if (text.includes('サンシャイン')) {
-    return '☀️ スーパーマリオサンシャイン';
-  }
-
-  if (text.includes('ギャラクシー２') || text.includes('ギャラクシー2')) {
-    return '✨ スーパーマリオギャラクシー２';
-  }
-
-  if (text.includes('ギャラクシー')) {
-    return '🌟 マリオギャラクシー';
-  }
-
-  if (text.includes('ペーパーマリオ')) {
-    return '📜 ペーパーマリオRPG';
-  }
-
-  if (text.includes('マリオRPG')) {
-    return '⭐ スーパーマリオRPG';
-  }
-
-  if (text.includes('リズム天国') || text.includes('ミラクルスターズ')) {
-    return '🥁 リズム天国 ミラクルスターズ';
-  }
-
-  if (
-    text.includes('ティアキン') ||
-    text.includes('TotK') ||
-    text.includes('ティアーズ オブ ザ キングダム') ||
-    text.includes('ティアーズオブザキングダム')
-  ) {
-    return '🏹 ティアーズ オブ ザ キングダム';
-  }
-
-  if (
-    text.includes('ブレワイ') ||
-    text.includes('BotW') ||
-    text.includes('ブレス オブ ザ ワイルド') ||
-    text.includes('ブレスオブザワイルド')
-  ) {
-    return '🗡️ ブレスオブザワイルド';
-  }
-
-  if (text.includes('時のオカリナ') || text.includes('時オカ')) {
-    return '🛡️ 時のオカリナ';
-  }
-
-  if (text.includes('漢字でGO')) {
-    return '✏️ 漢字でGO！';
-  }
-
-  if (text.includes('同時視聴') || text.includes('ウォッチパーティ')) {
-    return '🎬 同時視聴';
-  }
-
-  if (text.includes('歌枠') || text.includes('歌ってみた') || text.includes('カラオケ')) {
-    return '🎤 歌枠';
-  }
-
-  if (text.includes('耐久')) {
-    return '⏳ 耐久配信';
-  }
-
-  if (
-    text.includes('記念') ||
-    text.includes('万人') ||
-    text.includes('周年') ||
-    text.includes('初配信')
-  ) {
-    return '🎉 記念配信';
-  }
-
-  if (text.includes('ASMR')) {
-    return '🎧 ASMR';
-  }
-
-  if (
-    text.includes('コラボ') ||
-    text.includes('ゲスト') ||
-    text.includes('対談') ||
-    text.includes('Phasmophobia')
-  ) {
-    return '🤝 コラボ';
-  }
-
-  if (text.includes('雑談') || text.includes('振り返り')) {
-    return '☕ 雑談';
-  }
-
-  return null;
+  return matchCustomCategoryKeywords(text, categoryKeywords, allowedCategories);
 }
 
 export function inferCategoryFromTitle(
@@ -276,37 +152,8 @@ export function inferCategoryFromTitle(
   const trimmed = (title || '').trim();
   if (!trimmed) return '☕ 雑談';
 
-  const bracketMatches = trimmed.match(/【([^】]+)】/g);
-  if (bracketMatches) {
-    const bracketText = bracketMatches
-      .map((m) => m.slice(1, -1))
-      .filter((inner) => !inner.includes('電撃ニコ'))
-      .join(' ');
-
-    if (bracketText) {
-      const catFromBracket = matchCategoryFromText(
-        bracketText,
-        categoryKeywords,
-        allowedCategories
-      );
-      if (catFromBracket) return catFromBracket;
-    }
-  }
-
-  // カスタムキーワードに一致するものは「雑談」判定より前に拾う
-  const customFirst = matchCustomCategoryKeywords(trimmed, categoryKeywords, allowedCategories);
-  if (customFirst) return customFirst;
-
-  if (
-    trimmed.startsWith('雑談') ||
-    trimmed.includes('歌枠のお礼') ||
-    trimmed.includes('振り返り')
-  ) {
-    return '☕ 雑談';
-  }
-
-  const catFromTitle = matchCategoryFromText(trimmed, categoryKeywords, allowedCategories);
-  if (catFromTitle) return catFromTitle;
+  const matched = matchCustomCategoryKeywords(trimmed, categoryKeywords, allowedCategories);
+  if (matched) return matched;
 
   return '☕ 雑談';
 }
@@ -336,15 +183,7 @@ export function resolveCategoryForVideo(options: {
     }
   }
 
-  // 2. すでにJSON等に保存されているカテゴリが有効なら尊重
-  if (options.existingCategory) {
-    const normalizedExisting = normalizeLegacyCategoryName(options.existingCategory);
-    if (availableCats.size === 0 || availableCats.has(normalizedExisting)) {
-      return normalizedExisting;
-    }
-  }
-
-  // 3. タイトルとキーワードから自動分類
+  // 2. タイトルと登録キーワードから照合
   const inferred = inferCategoryFromTitle(
     options.title,
     options.categoryKeywords,
