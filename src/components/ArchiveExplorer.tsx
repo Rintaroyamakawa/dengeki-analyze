@@ -410,10 +410,11 @@ const SERIES_GROUPS: { title: string; categories: string[] }[] = [
 ];
 
 const normalizeLegacyCategoryName = (cat: string): string => {
-  if (cat === '🐈 スーパーマリオ 3Dワールド') {
+  const trimmed = cat.trim();
+  if (trimmed === '🐈 スーパーマリオ 3Dワールド') {
     return '💫 スーパーマリオ 3Dワールド';
   }
-  return cat;
+  return trimmed;
 };
 
 const parseArchiveTimestamp = (item: ArchiveItem): number | null => {
@@ -632,7 +633,9 @@ export default function ArchiveExplorer({
       'その他',
     ];
 
-    const allKnownCats = Array.from(new Set([...CATEGORIES, ...categories]));
+    const allKnownCats = Array.from<string>(
+      new Set<string>(categories.map(normalizeLegacyCategoryName))
+    );
 
     const oldestTimeByCategory = new Map<string, number>();
     archives.forEach((item) => {
@@ -661,7 +664,7 @@ export default function ArchiveExplorer({
         return fallbackGroup ? fallbackGroup.categories.includes(cat) : false;
       });
 
-      const uniqueCats = Array.from(new Set(matchedCats));
+      const uniqueCats = Array.from<string>(new Set<string>(matchedCats));
 
       uniqueCats.sort((a, b) => {
         const timeA = oldestTimeByCategory.get(a);
@@ -773,7 +776,9 @@ export default function ArchiveExplorer({
   }, []);
 
   useEffect(() => {
-    let baseCategories = [...CATEGORIES];
+    let baseCategories: string[] = Array.from<string>(
+      new Set<string>(CATEGORIES.map(normalizeLegacyCategoryName))
+    );
     let baseSeriesMap: Record<string, string> = {};
     let baseAssignments: Record<string, string> = {};
 
@@ -800,9 +805,14 @@ export default function ArchiveExplorer({
       if (savedCategories) {
         try {
           const parsed = JSON.parse(savedCategories);
-          if (Array.isArray(parsed)) {
-            const normalizedParsed = parsed.map((c: string) => normalizeLegacyCategoryName(c));
-            baseCategories = Array.from(new Set([...CATEGORIES, ...normalizedParsed]));
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            baseCategories = Array.from<string>(
+              new Set<string>(
+                parsed
+                  .filter((c): c is string => typeof c === 'string')
+                  .map((c) => normalizeLegacyCategoryName(c))
+              )
+            );
           }
         } catch (e) {
           console.error('カテゴリの読み込みに失敗しました:', e);
@@ -845,10 +855,14 @@ export default function ArchiveExplorer({
         if (cfgRes.ok) {
           const serverCfg = await cfgRes.json();
           if (Array.isArray(serverCfg.categories) && serverCfg.categories.length > 0) {
-            const normalizedServerCats = serverCfg.categories.map((c: string) =>
-              normalizeLegacyCategoryName(c)
+            const normalizedServerCats: string[] = Array.from<string>(
+              new Set<string>(
+                serverCfg.categories
+                  .filter((c: unknown): c is string => typeof c === 'string')
+                  .map((c: string) => normalizeLegacyCategoryName(c))
+              )
             );
-            setCategories(Array.from(new Set([...CATEGORIES, ...normalizedServerCats])));
+            setCategories(normalizedServerCats);
           }
           if (serverCfg.seriesMap && typeof serverCfg.seriesMap === 'object') {
             setSeriesMap((prev) => ({ ...prev, ...serverCfg.seriesMap }));
@@ -1382,8 +1396,8 @@ export default function ArchiveExplorer({
       const analyzeJson = await analyzeRes.json();
       if (!analyzeRes.ok) throw new Error(analyzeJson.error || 'エラーが発生しました');
       setData(analyzeJson);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'エラーが発生しました');
     } finally {
       setAnalyzing(false);
     }
