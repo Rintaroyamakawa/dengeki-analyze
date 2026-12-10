@@ -18,6 +18,21 @@ type SyncedVideo = {
   publishedAt: string;
 };
 
+type FiveAmRunItem = {
+  id: number;
+  runNumber: number;
+  title: string;
+  event: string;
+  startedAt: string;
+  updatedAt: string;
+  status: string;
+  conclusion: string | null;
+  completedNormally: boolean;
+  hasMissingInfo: boolean;
+  missingInfoNotes: string[];
+  url: string;
+};
+
 const SERIES_OPTIONS = [
   'マリオシリーズ',
   'ゼルダの伝説シリーズ',
@@ -88,6 +103,20 @@ function normalizeYoutubeUrl(input: string): string {
   return trimmed;
 }
 
+function formatDateTimeJp(iso?: string | null): string {
+  if (!iso) return '不明';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '不明';
+  return d.toLocaleString('ja-JP', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+}
+
 export default function AdminPage() {
   const [archives, setArchives] = useState<ArchiveItem[]>([]);
   const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
@@ -98,6 +127,18 @@ export default function AdminPage() {
   const [editingCategory, setEditingCategory] = useState<string | null>(null);
   const [editingCategoryName, setEditingCategoryName] = useState('');
   const [loading, setLoading] = useState(true);
+
+  // 📂 ローカル保存済みデータ一覧のワンボタン開閉ステート
+  const [isSavedListOpen, setIsSavedListOpen] = useState(true);
+
+  // ⏰ 5時巡回履歴ステート
+  const [fiveAmRuns, setFiveAmRuns] = useState<FiveAmRunItem[]>([]);
+  const [isFiveAmFiltered, setIsFiveAmFiltered] = useState(true);
+  const [fiveAmActionsUrl, setFiveAmActionsUrl] = useState(
+    'https://github.com/Rintaroyamakawa/dengeki-analyze/actions/workflows/auto-sync-dengekiniko.yml'
+  );
+  const [fiveAmError, setFiveAmError] = useState('');
+  const [loadingFiveAm, setLoadingFiveAm] = useState(false);
 
   // 同期・収集用ステート
   const [channelInput, setChannelInput] = useState(DEFAULT_CHANNEL_ID);
@@ -110,6 +151,28 @@ export default function AdminPage() {
   const [bulkUrls, setBulkUrls] = useState('');
   const [statusText, setStatusText] = useState('準備完了');
   const [noticeMessage, setNoticeMessage] = useState('');
+
+  const fetchFiveAmRuns = useCallback(async () => {
+    setLoadingFiveAm(true);
+    setFiveAmError('');
+    try {
+      const res = await fetch('/api/five-am-runs', { cache: 'no-store' });
+      const json = await res.json().catch(() => ({}));
+      if (json.actionsUrl) {
+        setFiveAmActionsUrl(json.actionsUrl);
+      }
+      if (!res.ok) {
+        throw new Error(json.error || '5時巡回履歴の取得に失敗しました');
+      }
+      setFiveAmRuns(Array.isArray(json.runs) ? json.runs : []);
+      setIsFiveAmFiltered(Boolean(json.isFiveAmFiltered));
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : '5時巡回履歴の取得に失敗しました';
+      setFiveAmError(msg);
+    } finally {
+      setLoadingFiveAm(false);
+    }
+  }, []);
 
   const persistConfig = useCallback(
     async (
@@ -240,9 +303,10 @@ export default function AdminPage() {
         setChannelInput(savedChannel);
       }
       await fetchArchives(baseAssignments);
+      await fetchFiveAmRuns();
     };
     init();
-  }, [fetchArchives]);
+  }, [fetchArchives, fetchFiveAmRuns]);
 
   const showNotice = (msg: string) => {
     setNoticeMessage(msg);
@@ -600,6 +664,108 @@ export default function AdminPage() {
           </div>
         )}
 
+        {/* ⏰ 5時巡回の実行履歴 */}
+        <section className="bg-amber-50/60 border border-amber-200 rounded-xl p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <h2 className="text-sm font-extrabold text-amber-950 flex items-center gap-1.5">
+                <span>⏰</span>
+                <span>
+                  {isFiveAmFiltered ? '5時巡回の実行履歴' : '自動巡回ワークフローの直近履歴'}
+                </span>
+              </h2>
+              <p className="text-xs text-amber-800">
+                開始時刻（JST）と、処理が最後まで完遂できたか・不足情報やエラーがなかったかを確認できます。
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={fetchFiveAmRuns}
+                disabled={loadingFiveAm}
+                className="text-xs font-bold bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+              >
+                {loadingFiveAm ? '更新中...' : '🔄 履歴を更新'}
+              </button>
+              <a
+                href={fiveAmActionsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-bold text-amber-900 underline px-2 py-1"
+              >
+                GitHubログ ↗
+              </a>
+            </div>
+          </div>
+
+          {fiveAmError ? (
+            <div className="bg-white border border-red-200 text-red-700 rounded-lg p-3 text-xs space-y-1">
+              <p className="font-bold">⚠️ {fiveAmError}</p>
+              <p className="text-gray-500">
+                プライベートリポジトリの場合は環境変数 <code className="font-mono">GITHUB_TOKEN</code> を設定するか、右上の「GitHubログ」から直接確認してください。
+              </p>
+            </div>
+          ) : loadingFiveAm && fiveAmRuns.length === 0 ? (
+            <div className="bg-white border border-amber-200 rounded-lg p-4 text-xs text-gray-500">
+              5時巡回の履歴を読み込み中...
+            </div>
+          ) : fiveAmRuns.length === 0 ? (
+            <div className="bg-white border border-amber-200 rounded-lg p-4 text-xs text-gray-500">
+              表示できる実行履歴が見つかりませんでした。
+            </div>
+          ) : (
+            <div className="bg-white border border-amber-200 rounded-lg divide-y divide-amber-100 overflow-hidden">
+              {fiveAmRuns.map((run) => (
+                <div
+                  key={run.id}
+                  className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+                >
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono font-bold text-gray-900">
+                        開始: {formatDateTimeJp(run.startedAt)}
+                      </span>
+                      <span className="font-mono text-[11px] text-gray-400">
+                        #{run.runNumber} ({run.event})
+                      </span>
+                      {run.completedNormally ? (
+                        <span className="bg-emerald-100 text-emerald-800 font-bold text-[11px] px-2 py-0.5 rounded-full">
+                          ✅ 完遂（不足情報なし）
+                        </span>
+                      ) : run.status !== 'completed' ? (
+                        <span className="bg-blue-100 text-blue-800 font-bold text-[11px] px-2 py-0.5 rounded-full">
+                          ⏳ 進行中・未完遂
+                        </span>
+                      ) : (
+                        <span className="bg-red-100 text-red-700 font-bold text-[11px] px-2 py-0.5 rounded-full">
+                          ⚠️ 未完遂・要確認
+                        </span>
+                      )}
+                    </div>
+
+                    {run.missingInfoNotes.length > 0 && (
+                      <ul className="text-[11px] text-red-700 bg-red-50/80 border border-red-100 rounded px-2.5 py-1.5 space-y-0.5">
+                        {run.missingInfoNotes.map((note, idx) => (
+                          <li key={idx}>・{note}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  <a
+                    href={run.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-bold text-blue-600 hover:underline shrink-0 self-end sm:self-center"
+                  >
+                    詳細ログ ↗
+                  </a>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
         {/* 1. YouTubeチャンネル自動同期センター */}
         <section className="bg-blue-50/70 border border-blue-200 rounded-xl p-5 space-y-3">
           <div className="space-y-1">
@@ -853,63 +1019,76 @@ export default function AdminPage() {
           </div>
         </section>
 
-        {/* 4. ローカル保存済みデータ一覧 */}
+        {/* 4. ローカル保存済みデータ一覧（ワンボタン開閉対応） */}
         <section className="space-y-3">
-          <div>
-            <h2 className="text-base font-extrabold text-gray-900">
-              ローカル保存済みデータ一覧（{archives.length}件）
-            </h2>
-            <p className="text-xs text-gray-500">
-              dataフォルダに実ファイルとして保存されているデータです。プルダウンから表示項目（カテゴリ）を個別に変更できます。
-            </p>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-extrabold text-gray-900">
+                ローカル保存済みデータ一覧（{archives.length}件）
+              </h2>
+              <p className="text-xs text-gray-500">
+                dataフォルダに実ファイルとして保存されているデータです。プルダウンから表示項目（カテゴリ）を個別に変更できます。
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsSavedListOpen((prev) => !prev)}
+              className="bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs px-3.5 py-2 rounded-lg border border-gray-300 transition-colors shrink-0 cursor-pointer"
+            >
+              {isSavedListOpen ? '▲ 一覧を閉じる' : '▼ 一覧を開く'}
+            </button>
           </div>
 
-          {loading ? (
-            <div className="text-center py-8 text-gray-400 text-sm">読み込み中...</div>
-          ) : (
-            <div className="border border-gray-200 rounded-xl overflow-hidden divide-y">
-              {archives.map((item) => (
-                <div
-                  key={item.videoId}
-                  className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white hover:bg-gray-50 transition-colors"
-                >
-                  <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <img
-                      src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`}
-                      alt={item.title}
-                      className="w-24 aspect-video object-cover rounded shrink-0 bg-gray-900"
-                    />
-                    <div className="space-y-1 min-w-0">
-                      <h3 className="text-xs font-bold text-gray-800 line-clamp-2">
-                        {item.title}
-                      </h3>
-                      <div className="flex items-center gap-3 text-[10px] text-gray-400 font-mono">
-                        <span>ID: {item.videoId}</span>
-                        {item.updatedAt && (
-                          <span>更新: {new Date(item.updatedAt).toLocaleString('ja-JP')}</span>
-                        )}
+          {isSavedListOpen && (
+            <>
+              {loading ? (
+                <div className="text-center py-8 text-gray-400 text-sm">読み込み中...</div>
+              ) : (
+                <div className="border border-gray-200 rounded-xl overflow-hidden divide-y">
+                  {archives.map((item) => (
+                    <div
+                      key={item.videoId}
+                      className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white hover:bg-gray-50 transition-colors"
+                    >
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <img
+                          src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`}
+                          alt={item.title}
+                          className="w-24 aspect-video object-cover rounded shrink-0 bg-gray-900"
+                        />
+                        <div className="space-y-1 min-w-0">
+                          <h3 className="text-xs font-bold text-gray-800 line-clamp-2">
+                            {item.title}
+                          </h3>
+                          <div className="flex items-center gap-3 text-[10px] text-gray-400 font-mono">
+                            <span>ID: {item.videoId}</span>
+                            {item.updatedAt && (
+                              <span>更新: {new Date(item.updatedAt).toLocaleString('ja-JP')}</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-xs text-gray-500 font-bold">項目:</span>
+                        <select
+                          value={item.category || ''}
+                          onChange={(e) => handleCategoryChange(item.videoId, e.target.value)}
+                          className="border border-gray-300 bg-white px-3 py-1.5 rounded-lg text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                          <option value="">（自動判定に任せる）</option>
+                          {categories.map((cat) => (
+                            <option key={cat} value={cat}>
+                              {cat}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs text-gray-500 font-bold">項目:</span>
-                    <select
-                      value={item.category || ''}
-                      onChange={(e) => handleCategoryChange(item.videoId, e.target.value)}
-                      className="border border-gray-300 bg-white px-3 py-1.5 rounded-lg text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="">（自動判定に任せる）</option>
-                      {categories.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           )}
         </section>
       </div>
