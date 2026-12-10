@@ -128,7 +128,8 @@ export default function AdminPage() {
   const [editingCategoryName, setEditingCategoryName] = useState('');
   const [loading, setLoading] = useState(true);
 
-  // 📂 ローカル保存済みデータ一覧のワンボタン開閉ステート
+  // 📂 登録済み項目一覧・ローカル保存済みデータ一覧のワンボタン開閉ステート
+  const [isCategoryListOpen, setIsCategoryListOpen] = useState(true);
   const [isSavedListOpen, setIsSavedListOpen] = useState(true);
 
   // ⏰ 5時巡回履歴ステート
@@ -664,18 +665,18 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* ⏰ 5時巡回の実行履歴 */}
-        <section className="bg-amber-50/60 border border-amber-200 rounded-xl p-5 space-y-3">
+        {/* ⏰ 5時巡回の実行履歴（コンパクト＆スクロール対応） */}
+        <section className="bg-amber-50/60 border border-amber-200 rounded-xl p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="space-y-0.5">
+            <div>
               <h2 className="text-sm font-extrabold text-amber-950 flex items-center gap-1.5">
                 <span>⏰</span>
                 <span>
                   {isFiveAmFiltered ? '5時巡回の実行履歴' : '自動巡回ワークフローの直近履歴'}
                 </span>
               </h2>
-              <p className="text-xs text-amber-800">
-                開始時刻（JST）と、処理が最後まで完遂できたか・不足情報やエラーがなかったかを確認できます。
+              <p className="text-[11px] text-amber-800">
+                開始時刻（JST）・完遂状況・不足情報やエラーの有無（枠内スクロール可）
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -683,15 +684,15 @@ export default function AdminPage() {
                 type="button"
                 onClick={fetchFiveAmRuns}
                 disabled={loadingFiveAm}
-                className="text-xs font-bold bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                className="text-[11px] font-bold bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
               >
-                {loadingFiveAm ? '更新中...' : '🔄 履歴を更新'}
+                {loadingFiveAm ? '更新中...' : '🔄 更新'}
               </button>
               <a
                 href={fiveAmActionsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs font-bold text-amber-900 underline px-2 py-1"
+                className="text-[11px] font-bold text-amber-900 underline px-1.5 py-1"
               >
                 GitHubログ ↗
               </a>
@@ -699,52 +700,52 @@ export default function AdminPage() {
           </div>
 
           {fiveAmError ? (
-            <div className="bg-white border border-red-200 text-red-700 rounded-lg p-3 text-xs space-y-1">
+            <div className="bg-white border border-red-200 text-red-700 rounded-lg p-2.5 text-xs space-y-0.5">
               <p className="font-bold">⚠️ {fiveAmError}</p>
-              <p className="text-gray-500">
+              <p className="text-[11px] text-gray-500">
                 プライベートリポジトリの場合は環境変数 <code className="font-mono">GITHUB_TOKEN</code> を設定するか、右上の「GitHubログ」から直接確認してください。
               </p>
             </div>
           ) : loadingFiveAm && fiveAmRuns.length === 0 ? (
-            <div className="bg-white border border-amber-200 rounded-lg p-4 text-xs text-gray-500">
-              5時巡回の履歴を読み込み中...
+            <div className="bg-white border border-amber-200 rounded-lg p-3 text-xs text-gray-500">
+              履歴を読み込み中...
             </div>
           ) : fiveAmRuns.length === 0 ? (
-            <div className="bg-white border border-amber-200 rounded-lg p-4 text-xs text-gray-500">
+            <div className="bg-white border border-amber-200 rounded-lg p-3 text-xs text-gray-500">
               表示できる実行履歴が見つかりませんでした。
             </div>
           ) : (
-            <div className="bg-white border border-amber-200 rounded-lg divide-y divide-amber-100 overflow-hidden">
+            <div className="bg-white border border-amber-200 rounded-lg max-h-56 overflow-y-auto divide-y divide-amber-100">
               {fiveAmRuns.map((run) => (
                 <div
                   key={run.id}
-                  className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+                  className="px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs"
                 >
                   <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono font-bold text-gray-900">
+                      <span className="font-mono font-bold text-gray-900 text-[11px]">
                         開始: {formatDateTimeJp(run.startedAt)}
                       </span>
-                      <span className="font-mono text-[11px] text-gray-400">
+                      <span className="font-mono text-[10px] text-gray-400">
                         #{run.runNumber} ({run.event})
                       </span>
                       {run.completedNormally ? (
-                        <span className="bg-emerald-100 text-emerald-800 font-bold text-[11px] px-2 py-0.5 rounded-full">
+                        <span className="bg-emerald-100 text-emerald-800 font-bold text-[10px] px-2 py-0.5 rounded-full">
                           ✅ 完遂（不足情報なし）
                         </span>
                       ) : run.status !== 'completed' ? (
-                        <span className="bg-blue-100 text-blue-800 font-bold text-[11px] px-2 py-0.5 rounded-full">
+                        <span className="bg-blue-100 text-blue-800 font-bold text-[10px] px-2 py-0.5 rounded-full">
                           ⏳ 進行中・未完遂
                         </span>
                       ) : (
-                        <span className="bg-red-100 text-red-700 font-bold text-[11px] px-2 py-0.5 rounded-full">
+                        <span className="bg-red-100 text-red-700 font-bold text-[10px] px-2 py-0.5 rounded-full">
                           ⚠️ 未完遂・要確認
                         </span>
                       )}
                     </div>
 
                     {run.missingInfoNotes.length > 0 && (
-                      <ul className="text-[11px] text-red-700 bg-red-50/80 border border-red-100 rounded px-2.5 py-1.5 space-y-0.5">
+                      <ul className="text-[10px] text-red-700 bg-red-50/80 border border-red-100 rounded px-2 py-1 space-y-0.5">
                         {run.missingInfoNotes.map((note, idx) => (
                           <li key={idx}>・{note}</li>
                         ))}
@@ -756,7 +757,7 @@ export default function AdminPage() {
                     href={run.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs font-bold text-blue-600 hover:underline shrink-0 self-end sm:self-center"
+                    className="text-[11px] font-bold text-blue-600 hover:underline shrink-0 self-end sm:self-center"
                   >
                     詳細ログ ↗
                   </a>
@@ -935,87 +936,99 @@ export default function AdminPage() {
           </form>
 
           <div className="space-y-2 pt-1">
-            <div className="text-xs font-bold text-gray-500">
-              登録済み項目一覧（{categories.length}件）— シリーズ変更・名前変更・削除が可能
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-bold text-gray-500">
+                登録済み項目一覧（{categories.length}件）— シリーズ変更・名前変更・削除が可能
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCategoryListOpen((prev) => !prev)}
+                className="bg-white hover:bg-gray-100 text-gray-700 font-bold text-[11px] px-3 py-1 rounded-lg border border-gray-300 transition-colors shrink-0 cursor-pointer"
+              >
+                {isCategoryListOpen ? '▲ 一覧を閉じる' : '▼ 一覧を開く'}
+              </button>
             </div>
-            <div className="grid grid-cols-1 gap-2">
-              {categories.map((cat) => {
-                const isEditing = editingCategory === cat;
-                const currentSeries = seriesMap[cat] || 'その他';
-                return (
-                  <div
-                    key={cat}
-                    className="bg-white border border-gray-200 rounded-lg px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                  >
-                    {isEditing ? (
-                      <div className="flex items-center gap-2 flex-1 min-w-0">
-                        <input
-                          type="text"
-                          value={editingCategoryName}
-                          onChange={(e) => setEditingCategoryName(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              handleConfirmRenameCategory(cat);
-                            } else if (e.key === 'Escape') {
-                              setEditingCategory(null);
-                            }
-                          }}
-                          autoFocus
-                          className="border border-blue-400 rounded px-2 py-1 text-xs font-bold flex-1 min-w-0 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleConfirmRenameCategory(cat)}
-                          className="bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold px-2.5 py-1 rounded shrink-0 cursor-pointer"
-                        >
-                          確定
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingCategory(null)}
-                          className="bg-gray-100 hover:bg-gray-200 text-gray-600 text-[11px] font-bold px-2 py-1 rounded shrink-0 cursor-pointer"
-                        >
-                          取消
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        <span className="text-xs font-bold text-gray-800 truncate">{cat}</span>
-                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                          <select
-                            aria-label={`${cat} のシリーズ別分類`}
-                            value={currentSeries}
-                            onChange={(e) => handleSeriesChange(cat, e.target.value)}
-                            className="border border-gray-300 bg-gray-50 hover:bg-white px-2 py-1 rounded text-[11px] font-bold text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                          >
-                            {SERIES_OPTIONS.map((series) => (
-                              <option key={series} value={series}>
-                                {series}
-                              </option>
-                            ))}
-                          </select>
+
+            {isCategoryListOpen && (
+              <div className="grid grid-cols-1 gap-2">
+                {categories.map((cat) => {
+                  const isEditing = editingCategory === cat;
+                  const currentSeries = seriesMap[cat] || 'その他';
+                  return (
+                    <div
+                      key={cat}
+                      className="bg-white border border-gray-200 rounded-lg px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    >
+                      {isEditing ? (
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          <input
+                            type="text"
+                            value={editingCategoryName}
+                            onChange={(e) => setEditingCategoryName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleConfirmRenameCategory(cat);
+                              } else if (e.key === 'Escape') {
+                                setEditingCategory(null);
+                              }
+                            }}
+                            autoFocus
+                            className="border border-blue-400 rounded px-2 py-1 text-xs font-bold flex-1 min-w-0 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
                           <button
                             type="button"
-                            onClick={() => startRenameCategory(cat)}
-                            className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold px-2 py-1 rounded transition-colors cursor-pointer"
+                            onClick={() => handleConfirmRenameCategory(cat)}
+                            className="bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold px-2.5 py-1 rounded shrink-0 cursor-pointer"
                           >
-                            ✏️ 名前変更
+                            確定
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDeleteCategory(cat)}
-                            className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[11px] font-bold px-2 py-1 rounded transition-colors cursor-pointer"
+                            onClick={() => setEditingCategory(null)}
+                            className="bg-gray-100 hover:bg-gray-200 text-gray-600 text-[11px] font-bold px-2 py-1 rounded shrink-0 cursor-pointer"
                           >
-                            🗑️ 削除
+                            取消
                           </button>
                         </div>
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                      ) : (
+                        <>
+                          <span className="text-xs font-bold text-gray-800 truncate">{cat}</span>
+                          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                            <select
+                              aria-label={`${cat} のシリーズ別分類`}
+                              value={currentSeries}
+                              onChange={(e) => handleSeriesChange(cat, e.target.value)}
+                              className="border border-gray-300 bg-gray-50 hover:bg-white px-2 py-1 rounded text-[11px] font-bold text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                            >
+                              {SERIES_OPTIONS.map((series) => (
+                                <option key={series} value={series}>
+                                  {series}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => startRenameCategory(cat)}
+                              className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold px-2 py-1 rounded transition-colors cursor-pointer"
+                            >
+                              ✏️ 名前変更
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCategory(cat)}
+                              className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[11px] font-bold px-2 py-1 rounded transition-colors cursor-pointer"
+                            >
+                              🗑️ 削除
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </section>
 
