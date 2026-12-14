@@ -10,11 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Trigger Ichiniko Push Cron Endpoint
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          BASE_URL="${{ vars.APP_URL || 'https://dengeki-analyze-bn51.vercel.app' }}"
-          if [ -n "${{ secrets.CRON_SECRET }}" ]; then
-            curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-              "${BASE_URL}/api/cron/ichiniko-push"
+          TARGET_URL="${APP_URL:-https://dengeki-analyze-bn51.vercel.app}"
+          if [ -n "$CRON_SECRET" ]; then
+            curl -fsS -H "Authorization: Bearer $CRON_SECRET" \
+              "${TARGET_URL}/api/cron/ichiniko-push"
           else
-            curl -fsS "${BASE_URL}/api/cron/ichiniko-push"
+            curl -fsS "${TARGET_URL}/api/cron/ichiniko-push"
           fi

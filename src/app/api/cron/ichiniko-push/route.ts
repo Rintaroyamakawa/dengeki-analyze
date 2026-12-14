@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import webpush from 'web-push';
 import { collection, getDocs, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-
-export const dynamic = 'force-dynamic';
 
 type SubscriptionDoc = {
   endpoint?: string;
@@ -22,6 +19,17 @@ type IchinikoItem = {
   time?: string;
   seconds?: number;
   label?: string;
+};
+
+type WebPushModule = {
+  setVapidDetails: (subject: string, publicKey: string, privateKey: string) => void;
+  sendNotification: (
+    subscription: {
+      endpoint: string;
+      keys: { p256dh: string; auth: string };
+    },
+    payload?: string | Buffer | null
+  ) => Promise<unknown>;
 };
 
 const getJstHour = (date = new Date()): number => {
@@ -75,6 +83,9 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    const imported = await import('web-push');
+    const webpush = ((imported as unknown as { default?: WebPushModule }).default ??
+      imported) as unknown as WebPushModule;
     webpush.setVapidDetails(subject, publicKey, privateKey);
 
     const forceHourParam = req.nextUrl.searchParams.get('hour');
