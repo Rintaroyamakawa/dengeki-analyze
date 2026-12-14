@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import BookmarkButton from '@/components/BookmarkButton';
 
 export type IchinikoItem = {
@@ -57,6 +57,7 @@ export default function IchinikoCard({
   const [pickup, setPickup] = useState<IchinikoItem | null>(null);
   const [dateLabel, setDateLabel] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
+  const handledPushActionRef = useRef<boolean>(false);
 
   useEffect(() => {
     let active = true;
@@ -94,9 +95,43 @@ export default function IchinikoCard({
     };
   }, []);
 
+  useEffect(() => {
+    if (!pickup || !pickup.videoId || typeof window === 'undefined') return;
+    if (handledPushActionRef.current) return;
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('ichiniko') !== '1') return;
+
+    handledPushActionRef.current = true;
+
+    const el = document.getElementById('ichiniko-card-section');
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    if (params.get('play') === '1') {
+      const seconds = Math.max(0, Math.floor(pickup.seconds ?? 0));
+      const formattedTime = pickup.time || formatSeconds(seconds);
+      const videoTitle = pickup.videoTitle || pickup.title || 'アーカイブ配信';
+
+      if (onPlayTimestamp) {
+        onPlayTimestamp({
+          videoId: pickup.videoId,
+          videoTitle,
+          seconds,
+          time: formattedTime,
+          label: pickup.label,
+        });
+      } else {
+        onOpenArchive?.(pickup.videoId, videoTitle);
+      }
+    }
+  }, [pickup, onPlayTimestamp, onOpenArchive]);
+
   if (loading) {
     return (
-      <section className="bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 border border-amber-200/80 rounded-xl p-4 shadow-sm">
+      <section
+        id="ichiniko-card-section"
+        className="bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 border border-amber-200/80 rounded-xl p-4 shadow-sm"
+      >
         <div className="h-5 w-40 bg-amber-100 rounded animate-pulse mb-2" />
         <div className="h-4 w-3/4 bg-amber-100/80 rounded animate-pulse" />
       </section>
@@ -130,7 +165,10 @@ export default function IchinikoCard({
   };
 
   return (
-    <section className="bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 border border-amber-200 rounded-xl p-3.5 sm:p-4 shadow-sm">
+    <section
+      id="ichiniko-card-section"
+      className="bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 border border-amber-200 rounded-xl p-3.5 sm:p-4 shadow-sm"
+    >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
         <div
           onClick={handlePlayClick}

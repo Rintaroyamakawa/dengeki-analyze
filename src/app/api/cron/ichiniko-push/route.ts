@@ -1,0 +1,185 @@
+import { NextRequest, NextResponse } from 'next/server';
+import webpush from 'web-push';
+import { collection, getDocs, deleteDoc, doc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+
+export const dynamic = 'force-dynamic';
+
+type SubscriptionDoc = {
+  endpoint?: string;
+  keys?: {
+    p256dh?: string;
+    auth?: string;
+  };
+  notifyHours?: number[];
+  enabled?: boolean;
+};
+
+type IchinikoItem = {
+  videoId?: string;
+  title?: string;
+  videoTitle?: string;
+  time?: string;
+  seconds?: number;
+  label?: string;
+};
+
+const getJstHour = (date = new Date()): number => {
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Tokyo',
+    hour: '2-digit',
+    hour12: false,
+  });
+  const hourStr = formatter.format(date);
+  const parsed = Number.parseInt(hourStr, 10);
+  return Number.isFinite(parsed) ? parsed % 24 : 0;
+};
+
+const formatSeconds = (totalSeconds: number): string => {
+  const safe = Math.max(0, Math.floor(Number.isFinite(totalSeconds) ? totalSeconds : 0));
+  const h = Math.floor(safe / 3600);
+  const m = Math.floor((safe % 3600) / 60);
+  const s = safe % 60;
+  if (h > 0) {
+    return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  }
+  return `${m}:${s.toString().padStart(2, '0')}`;
+};
+
+export async function GET(req: NextRequest) {
+  try {
+    const cronSecret = process.env.CRON_SECRET;
+    if (cronSecret) {
+      const authHeader = req.headers.get('authorization');
+      const querySecret = req.nextUrl.searchParams.get('secret');
+      if (authHeader !== `Bearer ${cronSecret}` && querySecret !== cronSecret) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+    }
+
+    const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+    const privateKey = process.env.VAPID_PRIVATE_KEY;
+    const subject = process.env.VAPID_SUBJECT || 'mailto:admin@example.com';
+
+    if (!publicKey || !privateKey) {
+      return NextResponse.json(
+        { error: 'VAPID keys are not configured' },
+        { status: 500 }
+      );
+    }
+
+    if (!db) {
+      return NextResponse.json(
+        { error: 'Firestore is not initialized' },
+        { status: 500 }
+      );
+    }
+
+    webpush.setVapidDetails(subject, publicKey, privateKey);
+
+    const forceHourParam = req.nextUrl.searchParams.get('hour');
+    const targetHour =
+      forceHourParam !== null && Number.isFinite(Number(forceHourParam))
+        ? Number(forceHourParam)
+        : getJstHour();
+
+    const origin = req.nextUrl.origin;
+    const ichinikoRes = await fetch(`${origin}/api/ichiniko`, { cache: 'no-store' });
+    if (!ichinikoRes.ok) {
+      throw new Error(`Failed to fetch /api/ichiniko: HTTP ${ichinikoRes.status}`);
+    }
+
+    const ichinikoJson = await ichinikoRes.json();
+    const pickup: IchinikoItem | null =
+      ichinikoJson?.item ??
+      (Array.isArray(ichinikoJson?.items) && ichinikoJson.items.length > 0
+        ? ichinikoJson.items[0]
+        : null);
+
+    if (!pickup?.videoId) {
+      return NextResponse.json({
+        ok: true,
+        hourJst: targetHour,
+        sent: 0,
+        message: 'No ichiniko item found today',
+      });
+    }
+
+    const seconds = Math.max(0, Math.floor(pickup.seconds ?? 0));
+    const timeLabel = pickup.time || formatSeconds(seconds);
+    const sceneLabel = pickup.label || '今日のピックアップシーン';
+    const videoTitle = pickup.videoTitle || pickup.title || 'アーカイブ配信';
+
+    const notificationPayload = JSON.stringify({
+      title: `✨ 今日のいちニコ（${timeLabel}）`,
+      body: `${sceneLabel} — ${videoTitle}`,
+      url: `/?ichiniko=1&play=1`,
+      icon: '/icon.png',
+      badge: '/icon.png',
+    });
+
+    const snap = await getDocs(collection(db, 'push_subscriptions'));
+    let sent = 0;
+    let skipped = 0;
+    let removed = 0;
+    let failed = 0;
+
+    for (const docSnap of snap.docs) {
+      const data = docSnap.data() as SubscriptionDoc;
+      const hours = Array.isArray(data.notifyHours) ? data.notifyHours : [];
+
+      if (!data.enabled || !hours.includes(targetHour)) {
+        skipped += 1;
+        continue;
+      }
+
+      if (!data.endpoint || !data.keys?.p256dh || !data.keys?.auth) {
+        skipped += 1;
+        continue;
+      }
+
+      try {
+        await webpush.sendNotification(
+          {
+            endpoint: data.endpoint,
+            keys: {
+              p256dh: data.keys.p256dh,
+              auth: data.keys.auth,
+            },
+          },
+          notificationPayload
+        );
+        sent += 1;
+      } catch (err: unknown) {
+        const statusCode =
+          typeof err === 'object' && err !== null && 'statusCode' in err
+            ? Number((err as { statusCode?: number }).statusCode)
+            : 0;
+
+        if (statusCode === 410 || statusCode === 404) {
+          await deleteDoc(doc(db, 'push_subscriptions', docSnap.id)).catch(console.error);
+          removed += 1;
+        } else {
+          console.error('Push send error:', err);
+          failed += 1;
+        }
+      }
+    }
+
+    return NextResponse.json({
+      ok: true,
+      hourJst: targetHour,
+      date: ichinikoJson?.date ?? null,
+      sent,
+      skipped,
+      removed,
+      failed,
+    });
+  } catch (err: unknown) {
+    console.error('Cron ichiniko push error:', err);
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Internal Server Error' },
+      { status: 500 }
+    );
+  }
+}

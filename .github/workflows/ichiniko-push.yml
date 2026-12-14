@@ -1,0 +1,20 @@
+name: Ichiniko Hourly Push Notification
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+jobs:
+  send-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Ichiniko Push Cron Endpoint
+        run: |
+          BASE_URL="${{ vars.APP_URL || 'https://dengeki-analyze-bn51.vercel.app' }}"
+          if [ -n "${{ secrets.CRON_SECRET }}" ]; then
+            curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+              "${BASE_URL}/api/cron/ichiniko-push"
+          else
+            curl -fsS "${BASE_URL}/api/cron/ichiniko-push"
+          fi

@@ -9,11 +9,13 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@types/web-push": "^3.6.4",
     "firebase": "^13.4.0",
     "lottie-react": "^3.1.2",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "web-push": "^4.0.0",
     "youtubei.js": "^18.3.0"
   },
   "devDependencies": {
