@@ -18,6 +18,49 @@ type RawArchiveDetail = {
   timestamps?: RawTimestamp[];
 };
 
+type IchinikoCandidate = {
+  videoId: string;
+  videoTitle: string;
+  time: string;
+  seconds: number;
+  label: string;
+  source: string;
+  authors: string[];
+  count: number;
+};
+
+const EXCLUDED_PATTERNS: RegExp[] = [
+  /ゲーム開始/,
+  /配信開始/,
+  /枠開始/,
+  /本編開始/,
+  /スタート/,
+  /^op$/i,
+  /オープニング/,
+  /待機(?:枠|所|中)?/,
+  /おはニコ/,
+  /こんニコ/,
+  /いらっしゃい/,
+  /おつニコ/,
+  /お疲れ(?:様|さまでした|さまです)?/,
+  /おつかれ(?:さま|さまでした)?/,
+  /配信終了/,
+  /枠終了/,
+  /本編終了/,
+  /(?:^|[\s【（(])終了(?:$|[\s】）)])/,
+  /^ed$/i,
+  /エンディング/,
+  /おやすみ/,
+  /バイバイ/,
+  /またね/,
+];
+
+const isExcludedBoundaryLabel = (label: string): boolean => {
+  const normalized = label.normalize('NFKC').trim();
+  if (!normalized) return true;
+  return EXCLUDED_PATTERNS.some((pattern) => pattern.test(normalized));
+};
+
 const getJstDateKey = (now = new Date()): string => {
   const formatter = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Tokyo',
@@ -70,16 +113,8 @@ export async function GET() {
       return NextResponse.json({ date: dateKey, item: null });
     }
 
-    const candidates: Array<{
-      videoId: string;
-      videoTitle: string;
-      time: string;
-      seconds: number;
-      label: string;
-      source: string;
-      authors: string[];
-      count: number;
-    }> = [];
+    const allCandidates: IchinikoCandidate[] = [];
+    const filteredCandidates: IchinikoCandidate[] = [];
 
     for (const file of fileNames) {
       const videoIdFromFile = file.replace(/\.json$/i, '');
@@ -96,7 +131,7 @@ export async function GET() {
           typeof ts.seconds === 'number' && Number.isFinite(ts.seconds)
             ? Math.max(0, Math.floor(ts.seconds))
             : 0;
-        candidates.push({
+        const candidate: IchinikoCandidate = {
           videoId,
           videoTitle,
           time: ts.time || formatSecondsToTimestamp(seconds),
@@ -105,15 +140,21 @@ export async function GET() {
           source: ts.source || 'タイムスタンプ',
           authors: Array.isArray(ts.authors) ? ts.authors : [],
           count: typeof ts.count === 'number' && ts.count > 0 ? ts.count : 1,
-        });
+        };
+
+        allCandidates.push(candidate);
+        if (!isExcludedBoundaryLabel(ts.label)) {
+          filteredCandidates.push(candidate);
+        }
       }
     }
 
-    if (candidates.length === 0) {
+    const pool = filteredCandidates.length > 0 ? filteredCandidates : allCandidates;
+    if (pool.length === 0) {
       return NextResponse.json({ date: dateKey, item: null });
     }
 
-    const picked = candidates[hashDateString(dateKey) % candidates.length];
+    const picked = pool[hashDateString(dateKey) % pool.length];
 
     return NextResponse.json({
       date: dateKey,

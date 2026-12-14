@@ -14,7 +14,7 @@ import {
 } from 'firebase/firestore';
 import BookmarkButton from '@/components/BookmarkButton';
 import AuthModal from '@/components/AuthModal';
-import IchinikoCard from '@/components/IchinikoCard';
+import IchinikoCard, { type IchinikoPlayPayload } from '@/components/IchinikoCard';
 import { auth, db } from '@/lib/firebase';
 
 export type ArchiveItem = {
@@ -536,8 +536,13 @@ export default function ArchiveExplorer({
     maxCount: number;
   } | null>(null);
   const [error, setError] = useState('');
+
+  // 🎬 動画モーダル用ステート（解析グラフを開かずに単独再生できるよう videoId / videoTitle を分離）
   const [activeItem, setActiveItem] = useState<TimestampItem | null>(null);
+  const [modalVideoId, setModalVideoId] = useState<string>('');
+  const [modalVideoTitle, setModalVideoTitle] = useState<string>('');
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
+
   const [hoverPreview, setHoverPreview] = useState<HoverPreview | null>(null);
   const [showTsLine, setShowTsLine] = useState(true);
   const [showChatLine, setShowChatLine] = useState(true);
@@ -1104,32 +1109,54 @@ export default function ArchiveExplorer({
 
     setData(baseData);
     setActiveArchiveTitle(hit.videoTitle);
+    setModalVideoId(hit.videoId);
+    setModalVideoTitle(hit.videoTitle);
     setError('');
     setIsVideoLoaded(false);
     setActiveItem(hit.item);
   };
 
-  const toggleBookmark = async (item: TimestampItem) => {
-    if (!data) return;
-    const clipId = `${data.videoId}_${item.seconds}`;
+  // ✨ 「今日のいちニコ」からグラフを開かずに動画モーダルだけを開く
+  const handlePlayIchinikoClip = (payload: IchinikoPlayPayload) => {
+    setError('');
+    setIsVideoLoaded(false);
+    setModalVideoId(payload.videoId);
+    setModalVideoTitle(payload.videoTitle);
+    setActiveItem({
+      time: payload.time,
+      seconds: payload.seconds,
+      label: payload.label,
+      source: '今日のいちニコ',
+      authors: ['いちニコ'],
+      count: 1,
+    });
+  };
+
+  // ⭐ 任意の動画・秒数で切り抜きポイントを保存／解除する共通関数
+  const toggleBookmarkForTarget = async (
+    targetVideoId: string,
+    targetVideoTitle: string,
+    item: { time: string; seconds: number; label: string }
+  ) => {
+    if (!targetVideoId) return;
+    const clipId = `${targetVideoId}_${item.seconds}`;
     const exists = myBookmarks.some((b) => b.id === clipId);
 
     if (exists) {
       const updated = myBookmarks.filter((b) => b.id !== clipId);
       setMyBookmarks(updated);
-      setSelectedBookmarkIds(selectedBookmarkIds.filter((id) => id !== clipId));
+      setSelectedBookmarkIds((prev) => prev.filter((id) => id !== clipId));
       localStorage.setItem('my_clip_bookmarks', JSON.stringify(updated));
 
       if (currentUser && db) {
         await deleteDoc(doc(db, 'users', currentUser.uid, 'bookmarks', clipId)).catch(console.error);
       }
     } else {
-      const currentTitle = data.title || activeArchiveTitle || '無題の配信';
       const nowMs = Date.now();
       const newBookmark: MyBookmark = {
         id: clipId,
-        videoId: data.videoId,
-        videoTitle: currentTitle,
+        videoId: targetVideoId,
+        videoTitle: targetVideoTitle || '無題の配信',
         time: item.time,
         seconds: item.seconds,
         label: item.label,
@@ -1146,6 +1173,12 @@ export default function ArchiveExplorer({
         );
       }
     }
+  };
+
+  const toggleBookmark = async (item: TimestampItem) => {
+    const targetVideoId = data?.videoId || modalVideoId;
+    const targetVideoTitle = data?.title || modalVideoTitle || activeArchiveTitle || '無題の配信';
+    await toggleBookmarkForTarget(targetVideoId, targetVideoTitle, item);
   };
 
   const removeBookmark = (id: string, e: React.MouseEvent) => {
@@ -1458,8 +1491,10 @@ export default function ArchiveExplorer({
     setData(null);
     setActiveItem(null);
     setHoverPreview(null);
+    setModalVideoId(videoId);
     if (title) {
       setActiveArchiveTitle(title);
+      setModalVideoTitle(title);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
@@ -1468,6 +1503,7 @@ export default function ArchiveExplorer({
       if (res.ok) {
         const json = await res.json();
         setData(json);
+        if (json.title) setModalVideoTitle(json.title);
         setAnalyzing(false);
         return;
       }
@@ -1480,6 +1516,7 @@ export default function ArchiveExplorer({
       const analyzeJson = await analyzeRes.json();
       if (!analyzeRes.ok) throw new Error(analyzeJson.error || 'エラーが発生しました');
       setData(analyzeJson);
+      if (analyzeJson.title) setModalVideoTitle(analyzeJson.title);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'エラーが発生しました');
     } finally {
@@ -1489,6 +1526,10 @@ export default function ArchiveExplorer({
 
   const handleOpenModal = (item: TimestampItem) => {
     setIsVideoLoaded(false);
+    if (data?.videoId) {
+      setModalVideoId(data.videoId);
+      setModalVideoTitle(data.title || activeArchiveTitle);
+    }
     setActiveItem(item);
   };
 
@@ -1544,6 +1585,13 @@ export default function ArchiveExplorer({
       </div>
     );
   };
+
+  const currentModalVideoId = modalVideoId || data?.videoId || '';
+  const currentModalVideoTitle =
+    modalVideoTitle || data?.title || activeArchiveTitle || '無題の配信';
+  const isCurrentModalBookmarked =
+    Boolean(activeItem && currentModalVideoId) &&
+    myBookmarks.some((b) => b.id === `${currentModalVideoId}_${activeItem!.seconds}`);
 
   return (
     <main className="min-h-screen bg-gray-50 text-gray-900 font-sans pb-16">
@@ -1607,8 +1655,17 @@ export default function ArchiveExplorer({
 
       <div className="max-w-5xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 space-y-6 sm:space-y-8">
         <IchinikoCard
+          onPlayTimestamp={handlePlayIchinikoClip}
           onOpenArchive={(videoId: string, title?: string) =>
             handleSelectArchive(videoId, title)
+          }
+          bookmarkedClipIds={myBookmarks.map((b) => b.id)}
+          onToggleBookmark={(payload) =>
+            toggleBookmarkForTarget(payload.videoId, payload.videoTitle, {
+              time: payload.time,
+              seconds: payload.seconds,
+              label: payload.label,
+            })
           }
         />
 
@@ -1932,6 +1989,8 @@ export default function ArchiveExplorer({
                                   )
                                 }
                                 onClick={() => {
+                                  setModalVideoId(data.videoId);
+                                  setModalVideoTitle(data.title || activeArchiveTitle);
                                   setActiveItem({
                                     time: bar.displayTime,
                                     seconds: bar.targetSeconds,
@@ -2346,17 +2405,13 @@ export default function ArchiveExplorer({
                           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                             <span
                               onClick={() => {
-                                handleSelectArchive(clip.videoId, clip.videoTitle);
-                                setTimeout(() => {
-                                  setActiveItem({
-                                    time: clip.time,
-                                    seconds: clip.seconds,
-                                    label: clip.label,
-                                    source: 'マイ切り抜きポイント',
-                                    authors: ['自分'],
-                                    count: 1,
-                                  });
-                                }, 600);
+                                handlePlayIchinikoClip({
+                                  videoId: clip.videoId,
+                                  videoTitle: clip.videoTitle,
+                                  time: clip.time,
+                                  seconds: clip.seconds,
+                                  label: clip.label,
+                                });
                               }}
                               className="font-mono font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded cursor-pointer hover:underline text-xs"
                             >
@@ -2411,22 +2466,35 @@ export default function ArchiveExplorer({
 
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
 
-      {activeItem && data && (
+      {activeItem && currentModalVideoId && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-3 sm:p-4">
           <div className="bg-white rounded-lg shadow-2xl w-full max-w-xl overflow-hidden animate-fadeIn">
-            <div className="flex justify-between items-center bg-gray-900 text-white px-3.5 sm:px-4 py-2.5 sm:py-3">
-              <div className="flex items-center gap-2 truncate">
-                <span className="font-mono text-blue-400 font-bold text-xs sm:text-sm">
+            <div className="flex justify-between items-center bg-gray-900 text-white px-3.5 sm:px-4 py-2.5 sm:py-3 gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-mono text-blue-400 font-bold text-xs sm:text-sm shrink-0">
                   {activeItem.time}
                 </span>
                 <span className="text-xs sm:text-sm truncate">{activeItem.label}</span>
               </div>
-              <button
-                onClick={() => setActiveItem(null)}
-                className="text-gray-400 hover:text-white text-lg sm:text-xl font-bold px-2 py-0.5 rounded hover:bg-gray-800 transition-colors cursor-pointer"
-              >
-                ✕
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <BookmarkButton
+                  key={`${currentModalVideoId}_${activeItem.seconds}`}
+                  initialBookmarked={isCurrentModalBookmarked}
+                  onToggle={() =>
+                    toggleBookmarkForTarget(currentModalVideoId, currentModalVideoTitle, {
+                      time: activeItem.time,
+                      seconds: activeItem.seconds,
+                      label: activeItem.label,
+                    })
+                  }
+                />
+                <button
+                  onClick={() => setActiveItem(null)}
+                  className="text-gray-400 hover:text-white text-lg sm:text-xl font-bold px-2 py-0.5 rounded hover:bg-gray-800 transition-colors cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
 
             <div className="aspect-video bg-black relative">
@@ -2440,7 +2508,7 @@ export default function ArchiveExplorer({
               )}
               <iframe
                 ref={youtubeIframeRef}
-                src={`https://www.youtube.com/embed/${data.videoId}?start=${activeItem.seconds}&autoplay=1&enablejsapi=1`}
+                src={`https://www.youtube.com/embed/${currentModalVideoId}?start=${activeItem.seconds}&autoplay=1&enablejsapi=1`}
                 title={activeItem.label}
                 className="w-full h-full"
                 onLoad={handleYouTubeIframeLoad}

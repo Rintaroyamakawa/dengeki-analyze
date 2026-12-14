@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import BookmarkButton from '@/components/BookmarkButton';
 
 export type IchinikoItem = {
   id?: string;
@@ -21,15 +22,19 @@ type IchinikoApiResponse = {
   items?: IchinikoItem[];
 };
 
+export type IchinikoPlayPayload = {
+  videoId: string;
+  videoTitle: string;
+  seconds: number;
+  time: string;
+  label: string;
+};
+
 type Props = {
   onOpenArchive?: (videoId: string, title?: string) => void;
-  onPlayTimestamp?: (payload: {
-    videoId: string;
-    videoTitle: string;
-    seconds: number;
-    time: string;
-    label: string;
-  }) => void;
+  onPlayTimestamp?: (payload: IchinikoPlayPayload) => void;
+  bookmarkedClipIds?: string[];
+  onToggleBookmark?: (payload: IchinikoPlayPayload) => void;
 };
 
 const formatSeconds = (totalSeconds: number): string => {
@@ -43,7 +48,12 @@ const formatSeconds = (totalSeconds: number): string => {
   return `${m}:${s.toString().padStart(2, '0')}`;
 };
 
-export default function IchinikoCard({ onOpenArchive, onPlayTimestamp }: Props) {
+export default function IchinikoCard({
+  onOpenArchive,
+  onPlayTimestamp,
+  bookmarkedClipIds = [],
+  onToggleBookmark,
+}: Props) {
   const [pickup, setPickup] = useState<IchinikoItem | null>(null);
   const [dateLabel, setDateLabel] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
@@ -100,16 +110,20 @@ export default function IchinikoCard({ onOpenArchive, onPlayTimestamp }: Props) 
   const seconds = Math.max(0, Math.floor(pickup.seconds ?? 0));
   const formattedTime = pickup.time || formatSeconds(seconds);
   const videoTitle = pickup.videoTitle || pickup.title || 'アーカイブ配信';
+  const clipId = `${pickup.videoId}_${seconds}`;
+  const isBookmarked = bookmarkedClipIds.includes(clipId);
+
+  const payload: IchinikoPlayPayload = {
+    videoId: pickup.videoId,
+    videoTitle,
+    seconds,
+    time: formattedTime,
+    label: pickup.label,
+  };
 
   const handlePlayClick = () => {
     if (onPlayTimestamp) {
-      onPlayTimestamp({
-        videoId: pickup.videoId,
-        videoTitle,
-        seconds,
-        time: formattedTime,
-        label: pickup.label,
-      });
+      onPlayTimestamp(payload);
       return;
     }
     onOpenArchive?.(pickup.videoId, videoTitle);
@@ -161,6 +175,12 @@ export default function IchinikoCard({ onOpenArchive, onPlayTimestamp }: Props) 
         </div>
 
         <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+          {onToggleBookmark && (
+            <BookmarkButton
+              initialBookmarked={isBookmarked}
+              onToggle={() => onToggleBookmark(payload)}
+            />
+          )}
           <button
             type="button"
             onClick={handlePlayClick}
