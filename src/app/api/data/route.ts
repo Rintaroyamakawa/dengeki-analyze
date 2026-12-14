@@ -1,116 +1,129 @@
 import { NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 
-// 🛠️ 保存先を必ず public/data に固定
-const dataDir = path.join(process.cwd(), 'public', 'data');
+type RawTimestamp = {
+  time?: string;
+  seconds?: number;
+  label?: string;
+  source?: string;
+  authors?: string[];
+  count?: number;
+};
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const videoId = searchParams.get('videoId');
+type RawArchiveDetail = {
+  videoId?: string;
+  title?: string;
+  publishedAt?: string | null;
+  timestamps?: RawTimestamp[];
+};
 
-  if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
-  }
-
-  if (videoId) {
-    const filePath = path.join(dataDir, `${videoId}.json`);
-    if (fs.existsSync(filePath)) {
-      const fileData = fs.readFileSync(filePath, 'utf-8');
-      return NextResponse.json(JSON.parse(fileData));
-    }
-    return NextResponse.json({ error: 'Data not found' }, { status: 404 });
-  }
-
-  const files = fs.readdirSync(dataDir).filter(file => file.endsWith('.json'));
-  const list = files.map(file => {
-    const filePath = path.join(dataDir, file);
-    const stat = fs.statSync(filePath);
-    const videoId = file.replace('.json', '');
-
-    let title = videoId;
-    let publishedAt = null;
-    let collectedAt = null;
-    let timestampCount = 0;
-
-    try {
-      const content = fs.readFileSync(filePath, 'utf-8');
-      const json = JSON.parse(content);
-      if (json.title) title = json.title;
-      if (json.publishedAt) publishedAt = json.publishedAt;
-      if (json.collectedAt) collectedAt = json.collectedAt;
-      if (Array.isArray(json.timestamps)) {
-        timestampCount = json.timestamps.length;
-      }
-    } catch (e) {}
-
-    return {
-      videoId,
-      title,
-      publishedAt,
-      updatedAt: stat.mtime,
-      collectedAt: collectedAt || stat.mtime.toISOString(),
-      timestampCount,
-    };
+const getJstDateKey = (now = new Date()): string => {
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tokyo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
   });
+  return formatter.format(now);
+};
 
-  // デフォルトで新しい順にソートして返す
-  list.sort((a, b) => {
-    const timeA = new Date(a.publishedAt || a.collectedAt || 0).getTime();
-    const timeB = new Date(b.publishedAt || b.collectedAt || 0).getTime();
-    return timeB - timeA;
-  });
+const hashDateString = (dateStr: string): number => {
+  let hash = 2166136261;
+  for (let i = 0; i < dateStr.length; i++) {
+    hash ^= dateStr.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+};
 
-  return NextResponse.json(list);
+const formatSecondsToTimestamp = (totalSeconds: number): string => {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(safe / 3600);
+  const m = Math.floor((safe % 3600) / 60);
+  const s = safe % 60;
+  if (h > 0) {
+    return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  }
+  return `${m}:${s.toString().padStart(2, '0')}`;
+};
+
+async function readJsonSafe<T>(filePath: string): Promise<T | null> {
+  try {
+    const raw = await fs.readFile(filePath, 'utf-8');
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
 }
 
-export async function POST(request: Request) {
+export async function GET() {
+  const dateKey = getJstDateKey();
+  const dataDir = path.join(process.cwd(), 'public', 'data');
+
   try {
-    const body = await request.json();
-    const videoId = body.videoId;
-
-    if (!videoId) {
-      return NextResponse.json({ error: 'Missing videoId' }, { status: 400 });
-    }
-
-    // 🛠️ 解析側（analyze）で取得した正確な publishedAt と title を最優先で使う
-    let title = body.title || `配信アーカイブ #${videoId}`;
-    let publishedAt = body.publishedAt !== undefined ? body.publishedAt : null;
-
-    // タイトルが不明な場合のみoEmbedで補完
+    let fileNames: string[] = [];
     try {
-      if (!body.title || body.title === 'タイトル不明') {
-        const oembedRes = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`);
-        if (oembedRes.ok) {
-          const oembedData = await oembedRes.json();
-          if (oembedData.title) {
-            title = oembedData.title;
-          }
-        }
+      const entries = await fs.readdir(dataDir);
+      fileNames = entries.filter((f) => f.endsWith('.json'));
+    } catch {
+      return NextResponse.json({ date: dateKey, item: null });
+    }
+
+    const candidates: Array<{
+      videoId: string;
+      videoTitle: string;
+      time: string;
+      seconds: number;
+      label: string;
+      source: string;
+      authors: string[];
+      count: number;
+    }> = [];
+
+    for (const file of fileNames) {
+      const videoIdFromFile = file.replace(/\.json$/i, '');
+      const detail = await readJsonSafe<RawArchiveDetail>(path.join(dataDir, file));
+      if (!detail?.timestamps || !Array.isArray(detail.timestamps)) continue;
+
+      const videoId = (detail.videoId || videoIdFromFile).trim();
+      if (!videoId) continue;
+      const videoTitle = detail.title || `配信アーカイブ #${videoId}`;
+
+      for (const ts of detail.timestamps) {
+        if (!ts?.label || typeof ts.label !== 'string') continue;
+        const seconds =
+          typeof ts.seconds === 'number' && Number.isFinite(ts.seconds)
+            ? Math.max(0, Math.floor(ts.seconds))
+            : 0;
+        candidates.push({
+          videoId,
+          videoTitle,
+          time: ts.time || formatSecondsToTimestamp(seconds),
+          seconds,
+          label: ts.label,
+          source: ts.source || 'タイムスタンプ',
+          authors: Array.isArray(ts.authors) ? ts.authors : [],
+          count: typeof ts.count === 'number' && ts.count > 0 ? ts.count : 1,
+        });
       }
-    } catch (e) {
-      console.error('Failed to fetch YouTube oEmbed title:', e);
     }
 
-    // 🛠️ 送られてきたデータを崩さず、正確な publishedAt を保持したまま保存
-    const savedData = {
-      ...body,
-      videoId,
-      title,
-      publishedAt,
-      collectedAt: new Date().toISOString(),
-    };
-
-    if (!fs.existsSync(dataDir)) {
-      fs.mkdirSync(dataDir, { recursive: true });
+    if (candidates.length === 0) {
+      return NextResponse.json({ date: dateKey, item: null });
     }
 
-    const filePath = path.join(dataDir, `${videoId}.json`);
-    fs.writeFileSync(filePath, JSON.stringify(savedData, null, 2), 'utf-8');
+    const picked = candidates[hashDateString(dateKey) % candidates.length];
 
-    return NextResponse.json({ success: true, videoId, title, publishedAt });
-  } catch (error) {
-    console.error(error);
-    return NextResponse.json({ error: 'Failed to save data' }, { status: 500 });
+    return NextResponse.json({
+      date: dateKey,
+      item: {
+        id: `${dateKey}_${picked.videoId}_${picked.seconds}`,
+        ...picked,
+      },
+    });
+  } catch (err) {
+    console.error('/api/ichiniko error:', err);
+    return NextResponse.json({ date: dateKey, item: null }, { status: 200 });
   }
 }

@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import BookmarkButton from '@/components/BookmarkButton';
 import AuthModal from '@/components/AuthModal';
+import IchinikoCard from '@/components/IchinikoCard';
 import { auth, db } from '@/lib/firebase';
 
 export type ArchiveItem = {
@@ -494,12 +495,13 @@ export default function ArchiveExplorer({
 }: {
   initialArchives?: ArchiveItem[];
 }) {
-  const [archives, setArchives] = useState<ArchiveItem[]>(initialArchives);
+  const safeInitialArchives = Array.isArray(initialArchives) ? initialArchives : [];
+  const [archives, setArchives] = useState<ArchiveItem[]>(safeInitialArchives);
   const [categories, setCategories] = useState<string[]>(CATEGORIES);
   const [seriesMap, setSeriesMap] = useState<Record<string, string>>({});
   const [manualAssignments, setManualAssignments] = useState<Record<string, string>>({});
   const [categoryKeywords, setCategoryKeywords] = useState<Record<string, string[]>>({});
-  const [loadingArchives, setLoadingArchives] = useState(initialArchives.length === 0);
+  const [loadingArchives, setLoadingArchives] = useState(safeInitialArchives.length === 0);
   const [timestampQuery, setTimestampQuery] = useState('');
   const deferredQuery = useDeferredValue(timestampQuery);
   const [detailCache, setDetailCache] = useState<Record<string, ArchiveDetailCache>>({});
@@ -509,7 +511,7 @@ export default function ArchiveExplorer({
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'timestamps'>('newest');
   const [isLocal, setIsLocal] = useState(false);
   const [lastUpdatedTime, setLastUpdatedTime] = useState<string>(
-    initialArchives.length > 0 ? '初期データ反映済' : '読込中...'
+    safeInitialArchives.length > 0 ? '初期データ反映済' : '読込中...'
   );
 
   // 🔐 ログイン＆クラウド同期ステート
@@ -638,7 +640,6 @@ export default function ArchiveExplorer({
 
       const title = item.title.trim();
 
-      // 1. 管理画面（category-config.json）の登録キーワードから照合
       const normalizedKeywordsMap: Record<string, string[]> = {};
       for (const [rawCat, kws] of Object.entries(categoryKeywords)) {
         const normCat = normalizeLegacyCategoryName(rawCat);
@@ -657,7 +658,6 @@ export default function ArchiveExplorer({
         return normalizeLegacyCategoryName(catFromCustomKeywords);
       }
 
-      // 2. 【...】内の文字列から既存ロジックで照合
       const bracketMatches = title.match(/【([^】]+)】/g);
       if (bracketMatches) {
         const bracketText = bracketMatches
@@ -675,7 +675,6 @@ export default function ArchiveExplorer({
         return '☕ 雑談';
       }
 
-      // 3. タイトル全体から既存ロジックで照合
       const catFromTitle = matchCategoryFromText(title);
       if (catFromTitle) return normalizeLegacyCategoryName(catFromTitle);
 
@@ -697,15 +696,17 @@ export default function ArchiveExplorer({
     );
 
     const oldestTimeByCategory = new Map<string, number>();
-    archives.forEach((item) => {
-      const cat = getCategory(item);
-      const ms = parseArchiveTimestamp(item);
-      if (ms === null) return;
-      const prev = oldestTimeByCategory.get(cat);
-      if (prev === undefined || ms < prev) {
-        oldestTimeByCategory.set(cat, ms);
-      }
-    });
+    if (Array.isArray(archives)) {
+      archives.forEach((item) => {
+        const cat = getCategory(item);
+        const ms = parseArchiveTimestamp(item);
+        if (ms === null) return;
+        const prev = oldestTimeByCategory.get(cat);
+        if (prev === undefined || ms < prev) {
+          oldestTimeByCategory.set(cat, ms);
+        }
+      });
+    }
 
     return orderedGroups.map((groupTitle) => {
       const matchedCats = allKnownCats.filter((cat) => {
@@ -956,7 +957,13 @@ export default function ArchiveExplorer({
 
         if (dataRes.ok) {
           const list = await dataRes.json();
-          setArchives(list);
+          if (Array.isArray(list)) {
+            setArchives(list);
+          } else if (Array.isArray(list?.archives)) {
+            setArchives(list.archives);
+          } else {
+            setArchives([]);
+          }
           setLastUpdatedTime(
             new Date().toLocaleTimeString('ja-JP', {
               hour: '2-digit',
@@ -975,7 +982,7 @@ export default function ArchiveExplorer({
   }, []);
 
   useEffect(() => {
-    if (archives.length === 0) return;
+    if (!Array.isArray(archives) || archives.length === 0) return;
     let cancelled = false;
 
     const prefetchDetails = async () => {
@@ -1026,7 +1033,7 @@ export default function ArchiveExplorer({
 
   const { hits: crossTimestampHits, totalHits: crossTimestampTotal } = useMemo(() => {
     const rawQuery = deferredQuery.trim();
-    if (!rawQuery) {
+    if (!rawQuery || !Array.isArray(archives)) {
       return { hits: [] as CrossTimestampHit[], totalHits: 0 };
     }
 
@@ -1215,7 +1222,7 @@ export default function ArchiveExplorer({
   };
 
   const filteredArchives = useMemo(() => {
-    let result = [...archives];
+    let result = Array.isArray(archives) ? [...archives] : [];
 
     if (selectedCategory !== 'all' && selectedCategory !== 'bookmarks') {
       const normalizedSelected = normalizeLegacyCategoryName(selectedCategory);
@@ -1241,7 +1248,6 @@ export default function ArchiveExplorer({
     return result;
   }, [archives, selectedCategory, sortOrder, getCategory]);
 
-  // 📈 赤棒：全タイムスタンプ（1件設定はやや薄め・2件以上重複は濃く高く）／ ホライゾンブルー：毎分（60秒ごと）のライブチャット量（背景で控えめに表示）
   const {
     wavePoints,
     allTsBars,
@@ -1600,6 +1606,12 @@ export default function ArchiveExplorer({
       </header>
 
       <div className="max-w-5xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 space-y-6 sm:space-y-8">
+        <IchinikoCard
+          onOpenArchive={(videoId: string, title?: string) =>
+            handleSelectArchive(videoId, title)
+          }
+        />
+
         {(data || analyzing || error) && (
           <section className="bg-white border rounded-xl p-4 sm:p-5 shadow-sm">
             {error && (
@@ -2133,7 +2145,6 @@ export default function ArchiveExplorer({
             </div>
           )}
 
-          {/* 🎯 カテゴリ目次 */}
           <div className="bg-white border rounded-xl p-3.5 sm:p-4 shadow-sm space-y-3">
             <div className="text-xs font-bold text-gray-500 flex items-center justify-between gap-2">
               <button
