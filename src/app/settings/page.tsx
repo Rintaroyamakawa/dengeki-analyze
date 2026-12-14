@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { registerServiceWorker, syncPushSubscription } from '@/lib/pushSubscription';
 
 type SiteSettings = {
   defaultSortOrder: 'newest' | 'oldest' | 'timestamps';
@@ -50,6 +51,7 @@ function SettingsPageContent() {
   const [permissionState, setPermissionState] = useState<
     NotificationPermission | 'unsupported'
   >('default');
+  const [syncingPush, setSyncingPush] = useState(false);
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');
@@ -60,6 +62,10 @@ function SettingsPageContent() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+
+    registerServiceWorker().catch((err) =>
+      console.error('Service Worker 登録に失敗しました:', err)
+    );
 
     if ('Notification' in window) {
       setPermissionState(Notification.permission);
@@ -87,31 +93,62 @@ function SettingsPageContent() {
     setSavedNotice(text);
     window.setTimeout(() => {
       setSavedNotice((prev) => (prev === text ? '' : prev));
-    }, 2200);
+    }, 2600);
   };
 
-  const updateSettings = useCallback((patch: Partial<SiteSettings>) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch };
-      if (typeof window !== 'undefined') {
-        try {
-          localStorage.setItem(SITE_SETTINGS_STORAGE_KEY, JSON.stringify(next));
-        } catch (err) {
-          console.error('サイト設定の保存に失敗しました:', err);
-        }
-      }
-      return next;
-    });
-    showSavedFeedback('設定を保存しました');
+  const persistLocalSettings = useCallback((next: SiteSettings) => {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.setItem(SITE_SETTINGS_STORAGE_KEY, JSON.stringify(next));
+    } catch (err) {
+      console.error('サイト設定の保存に失敗しました:', err);
+    }
   }, []);
+
+  const updateSettings = useCallback(
+    (patch: Partial<SiteSettings>, noticeText = '設定を保存しました') => {
+      setSettings((prev) => {
+        const next = { ...prev, ...patch };
+        persistLocalSettings(next);
+        return next;
+      });
+      showSavedFeedback(noticeText);
+    },
+    [persistLocalSettings]
+  );
+
+  const runSubscriptionSync = async (enabled: boolean, hours: number[]) => {
+    setSyncingPush(true);
+    try {
+      const res = await syncPushSubscription({ enabled, notifyHours: hours });
+      if (!res.ok && res.reason === 'missing_vapid_public_key') {
+        showSavedFeedback(
+          'ローカル設定は保存しました（VAPID公開鍵未設定のためサーバー登録はStep 3で有効化）'
+        );
+      } else if (!res.ok) {
+        showSavedFeedback('ローカル設定は保存しました（端末のPush購読は未完了です）');
+      } else {
+        showSavedFeedback(
+          enabled ? '通知設定と端末購読を保存しました' : '通知をオフにしました'
+        );
+      }
+    } catch (err) {
+      console.error('Push購読同期エラー:', err);
+      showSavedFeedback('ローカル設定は保存しました（購読通信でエラー）');
+    } finally {
+      setSyncingPush(false);
+    }
+  };
 
   const toggleNotifyEnabled = async (nextEnabled: boolean) => {
     if (typeof window === 'undefined') return;
 
     if (nextEnabled) {
       if (!('Notification' in window)) {
-        showSavedFeedback('このブラウザは通知に非対応です（設定のみ保存しました）');
-        updateSettings({ ichinikoNotifyEnabled: true });
+        updateSettings(
+          { ichinikoNotifyEnabled: true },
+          'このブラウザは通知に非対応です（設定のみ保存しました）'
+        );
         return;
       }
 
@@ -131,16 +168,38 @@ function SettingsPageContent() {
       }
     }
 
-    updateSettings({ ichinikoNotifyEnabled: nextEnabled });
+    const nextSettings: SiteSettings = {
+      ...settings,
+      ichinikoNotifyEnabled: nextEnabled,
+    };
+    setSettings(nextSettings);
+    persistLocalSettings(nextSettings);
+
+    if (!nextEnabled || Notification.permission === 'granted') {
+      await runSubscriptionSync(nextEnabled, nextSettings.ichinikoNotifyHours);
+    } else {
+      showSavedFeedback('設定を保存しました');
+    }
   };
 
-  const toggleNotifyHour = (hour: number) => {
+  const toggleNotifyHour = async (hour: number) => {
     const exists = settings.ichinikoNotifyHours.includes(hour);
     const nextHours = exists
       ? settings.ichinikoNotifyHours.filter((h) => h !== hour)
       : [...settings.ichinikoNotifyHours, hour].sort((a, b) => a - b);
 
-    updateSettings({ ichinikoNotifyHours: nextHours });
+    const nextSettings: SiteSettings = {
+      ...settings,
+      ichinikoNotifyHours: nextHours,
+    };
+    setSettings(nextSettings);
+    persistLocalSettings(nextSettings);
+
+    if (settings.ichinikoNotifyEnabled) {
+      await runSubscriptionSync(true, nextHours);
+    } else {
+      showSavedFeedback('通知時間帯を保存しました');
+    }
   };
 
   const handleSendTestNotification = async () => {
@@ -161,14 +220,23 @@ function SettingsPageContent() {
       return;
     }
 
-    new Notification('✨ 今日のいちニコ（テスト通知）', {
-      body: 'タップするとニコすこ！の「今日のいちニコ」を開きます',
-      icon: '/icon.png',
-    });
+    const reg = await registerServiceWorker();
+    if (reg) {
+      await reg.showNotification('✨ 今日のいちニコ（テスト通知）', {
+        body: 'タップするとニコすこ！の「今日のいちニコ」を開きます',
+        icon: '/icon.png',
+        data: { url: '/?ichiniko=1' },
+      });
+    } else {
+      new Notification('✨ 今日のいちニコ（テスト通知）', {
+        body: 'タップするとニコすこ！の「今日のいちニコ」を開きます',
+        icon: '/icon.png',
+      });
+    }
     showSavedFeedback('テスト通知を送信しました');
   };
 
-  const resetSettings = useCallback(() => {
+  const resetSettings = useCallback(async () => {
     if (!window.confirm('サイト設定を初期値に戻しますか？')) return;
     setSettings(DEFAULT_SITE_SETTINGS);
     if (typeof window !== 'undefined') {
@@ -178,6 +246,7 @@ function SettingsPageContent() {
         console.error('サイト設定のリセットに失敗しました:', err);
       }
     }
+    await runSubscriptionSync(false, DEFAULT_SITE_SETTINGS.ichinikoNotifyHours);
     showSavedFeedback('初期値に戻しました');
   }, []);
 
@@ -207,7 +276,6 @@ function SettingsPageContent() {
       </header>
 
       <div className="max-w-3xl mx-auto px-4 pt-5 sm:pt-6 space-y-5">
-        {/* ページ内の分岐タブ */}
         <div className="grid grid-cols-2 gap-1.5 bg-slate-200/80 p-1.5 rounded-xl">
           <button
             type="button"
@@ -233,9 +301,9 @@ function SettingsPageContent() {
           </button>
         </div>
 
-        {savedNotice && (
+        {(savedNotice || syncingPush) && (
           <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl">
-            ✅ {savedNotice}
+            {syncingPush ? '🔄 端末の通知購読を同期中...' : `✅ ${savedNotice}`}
           </div>
         )}
 
@@ -349,7 +417,6 @@ function SettingsPageContent() {
               />
             </label>
 
-            {/* 🔔 プッシュ通知設定 */}
             <div className="space-y-4 pt-3 border-t border-slate-100">
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -358,7 +425,7 @@ function SettingsPageContent() {
                     <span>「今日のいちニコ」通知</span>
                   </div>
                   <div className="text-xs text-slate-500 mt-0.5">
-                    指定した時間帯にふいに通知が届くようにします（バックグラウンド送信は次ステップで連携）
+                    指定した時間帯にふいに通知が届くようにします
                   </div>
                 </div>
 
