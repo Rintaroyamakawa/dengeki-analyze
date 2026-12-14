@@ -9,6 +9,8 @@ type SiteSettings = {
   defaultShowTsLine: boolean;
   defaultShowChatLine: boolean;
   showIchinikoCard: boolean;
+  ichinikoNotifyEnabled: boolean;
+  ichinikoNotifyHours: number[];
 };
 
 const DEFAULT_SITE_SETTINGS: SiteSettings = {
@@ -16,9 +18,26 @@ const DEFAULT_SITE_SETTINGS: SiteSettings = {
   defaultShowTsLine: true,
   defaultShowChatLine: true,
   showIchinikoCard: true,
+  ichinikoNotifyEnabled: false,
+  ichinikoNotifyHours: [20],
 };
 
 const SITE_SETTINGS_STORAGE_KEY = 'nicosuko_site_settings_v1';
+
+const TIME_SLOTS: Array<{ hour: number; label: string; sub: string }> = [
+  { hour: 0, label: '0時台', sub: '0:00〜' },
+  { hour: 7, label: '7時台', sub: '朝' },
+  { hour: 8, label: '8時台', sub: '朝' },
+  { hour: 9, label: '9時台', sub: '朝' },
+  { hour: 12, label: '12時台', sub: '昼' },
+  { hour: 15, label: '15時台', sub: '午後' },
+  { hour: 18, label: '18時台', sub: '夕方' },
+  { hour: 19, label: '19時台', sub: '夜' },
+  { hour: 20, label: '20時台', sub: '夜' },
+  { hour: 21, label: '21時台', sub: '夜' },
+  { hour: 22, label: '22時台', sub: '夜' },
+  { hour: 23, label: '23時台', sub: '深夜' },
+];
 
 function SettingsPageContent() {
   const searchParams = useSearchParams();
@@ -28,6 +47,9 @@ function SettingsPageContent() {
   const [activeTab, setActiveTab] = useState<'archive' | 'ichiniko'>(initialTab);
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [savedNotice, setSavedNotice] = useState<string>('');
+  const [permissionState, setPermissionState] = useState<
+    NotificationPermission | 'unsupported'
+  >('default');
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');
@@ -38,6 +60,13 @@ function SettingsPageContent() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+
+    if ('Notification' in window) {
+      setPermissionState(Notification.permission);
+    } else {
+      setPermissionState('unsupported');
+    }
+
     const raw = localStorage.getItem(SITE_SETTINGS_STORAGE_KEY);
     if (!raw) return;
     try {
@@ -45,6 +74,9 @@ function SettingsPageContent() {
       setSettings({
         ...DEFAULT_SITE_SETTINGS,
         ...parsed,
+        ichinikoNotifyHours: Array.isArray(parsed.ichinikoNotifyHours)
+          ? parsed.ichinikoNotifyHours
+          : DEFAULT_SITE_SETTINGS.ichinikoNotifyHours,
       });
     } catch (e) {
       console.error('サイト設定の読み込みに失敗しました:', e);
@@ -55,7 +87,7 @@ function SettingsPageContent() {
     setSavedNotice(text);
     window.setTimeout(() => {
       setSavedNotice((prev) => (prev === text ? '' : prev));
-    }, 2000);
+    }, 2200);
   };
 
   const updateSettings = useCallback((patch: Partial<SiteSettings>) => {
@@ -72,6 +104,69 @@ function SettingsPageContent() {
     });
     showSavedFeedback('設定を保存しました');
   }, []);
+
+  const toggleNotifyEnabled = async (nextEnabled: boolean) => {
+    if (typeof window === 'undefined') return;
+
+    if (nextEnabled) {
+      if (!('Notification' in window)) {
+        showSavedFeedback('このブラウザは通知に非対応です（設定のみ保存しました）');
+        updateSettings({ ichinikoNotifyEnabled: true });
+        return;
+      }
+
+      if (Notification.permission === 'default') {
+        try {
+          const result = await Notification.requestPermission();
+          setPermissionState(result);
+          if (result !== 'granted') {
+            showSavedFeedback('通知が許可されませんでした（ブラウザ設定を確認してください）');
+            return;
+          }
+        } catch (err) {
+          console.error('通知許可リクエストに失敗:', err);
+        }
+      } else {
+        setPermissionState(Notification.permission);
+      }
+    }
+
+    updateSettings({ ichinikoNotifyEnabled: nextEnabled });
+  };
+
+  const toggleNotifyHour = (hour: number) => {
+    const exists = settings.ichinikoNotifyHours.includes(hour);
+    const nextHours = exists
+      ? settings.ichinikoNotifyHours.filter((h) => h !== hour)
+      : [...settings.ichinikoNotifyHours, hour].sort((a, b) => a - b);
+
+    updateSettings({ ichinikoNotifyHours: nextHours });
+  };
+
+  const handleSendTestNotification = async () => {
+    if (typeof window === 'undefined') return;
+    if (!('Notification' in window)) {
+      showSavedFeedback('このブラウザは通知に非対応です');
+      return;
+    }
+
+    let perm = Notification.permission;
+    if (perm === 'default') {
+      perm = await Notification.requestPermission();
+      setPermissionState(perm);
+    }
+
+    if (perm !== 'granted') {
+      showSavedFeedback('通知がブロックまたは未許可になっています');
+      return;
+    }
+
+    new Notification('✨ 今日のいちニコ（テスト通知）', {
+      body: 'タップするとニコすこ！の「今日のいちニコ」を開きます',
+      icon: '/icon.png',
+    });
+    showSavedFeedback('テスト通知を送信しました');
+  };
 
   const resetSettings = useCallback(() => {
     if (!window.confirm('サイト設定を初期値に戻しますか？')) return;
@@ -231,7 +326,7 @@ function SettingsPageContent() {
                 <span>今日のいちニコの設定</span>
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                トップ画面上部に表示される日替わりピックアップの表示設定です。
+                トップ画面の表示設定と、スマホ等への通知スケジュールを設定します。
               </p>
             </div>
 
@@ -254,12 +349,108 @@ function SettingsPageContent() {
               />
             </label>
 
+            {/* 🔔 プッシュ通知設定 */}
+            <div className="space-y-4 pt-3 border-t border-slate-100">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                    <span>🔔</span>
+                    <span>「今日のいちニコ」通知</span>
+                  </div>
+                  <div className="text-xs text-slate-500 mt-0.5">
+                    指定した時間帯にふいに通知が届くようにします（バックグラウンド送信は次ステップで連携）
+                  </div>
+                </div>
+
+                <input
+                  type="checkbox"
+                  checked={settings.ichinikoNotifyEnabled}
+                  onChange={(e) => toggleNotifyEnabled(e.target.checked)}
+                  aria-label="今日のいちニコ通知をオンにする"
+                  className="w-5 h-5 text-amber-500 rounded border-slate-300 cursor-pointer shrink-0"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                <span className="text-slate-600 font-bold">
+                  ブラウザ通知の許可状態:{' '}
+                  <span
+                    className={
+                      permissionState === 'granted'
+                        ? 'text-emerald-700'
+                        : permissionState === 'denied'
+                        ? 'text-red-600'
+                        : 'text-amber-700'
+                    }
+                  >
+                    {permissionState === 'granted'
+                      ? '許可済み'
+                      : permissionState === 'denied'
+                      ? 'ブロック中'
+                      : permissionState === 'unsupported'
+                      ? '非対応'
+                      : '未設定'}
+                  </span>
+                </span>
+
+                <button
+                  type="button"
+                  onClick={handleSendTestNotification}
+                  className="font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-3 py-1 rounded-lg transition-colors cursor-pointer"
+                >
+                  📲 テスト通知を送る
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-extrabold text-slate-800">
+                    通知する時間帯（複数選択可・JST）
+                  </span>
+                  <span className="text-[11px] text-slate-500 font-mono">
+                    {settings.ichinikoNotifyHours.length > 0
+                      ? settings.ichinikoNotifyHours.map((h) => `${h}時台`).join(' / ')
+                      : '未選択'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {TIME_SLOTS.map((slot) => {
+                    const selected = settings.ichinikoNotifyHours.includes(slot.hour);
+                    return (
+                      <button
+                        key={slot.hour}
+                        type="button"
+                        disabled={!settings.ichinikoNotifyEnabled}
+                        onClick={() => toggleNotifyHour(slot.hour)}
+                        className={`py-2 px-2.5 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                          selected
+                            ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+                            : 'bg-white hover:bg-amber-50 text-slate-700 border-slate-200'
+                        }`}
+                      >
+                        <div className="text-xs font-extrabold">{slot.label}</div>
+                        <div
+                          className={`text-[10px] ${
+                            selected ? 'text-amber-100' : 'text-slate-400'
+                          }`}
+                        >
+                          {slot.sub}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
             <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-4 text-xs text-amber-950 space-y-1.5">
               <div className="font-extrabold">💡 「今日のいちニコ」の仕様</div>
               <ul className="list-disc pl-4 space-y-1 text-amber-900 leading-relaxed">
                 <li>日本時間（JST）の毎日 0:00 に全ユーザー共通で1シーンが選ばれます。</li>
                 <li>「配信開始」「おつニコ」などの始まり・終わりの挨拶は自動で除外されます。</li>
                 <li>「▶ 再生する」を押すと解析グラフを開かず該当の秒数から直接再生します。</li>
+                <li>iPhone（iOS）でプッシュ通知を受け取るには、ブラウザから「ホーム画面に追加」してから通知を許可するのが確実です。</li>
               </ul>
             </div>
           </section>
