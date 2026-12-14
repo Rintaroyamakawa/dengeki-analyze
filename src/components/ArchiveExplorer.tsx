@@ -530,10 +530,9 @@ export default function ArchiveExplorer({
     safeInitialArchives.length > 0 ? '初期データ反映済' : '読込中...'
   );
 
-  // ⚙️ サイト設定メニュー（アーカイブ集計所 / 今日のいちニコ 分岐）
+  // ⚙️ サイト設定メニュー（各設定ページへ分岐）
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
-  const [activeSettingsTab, setActiveSettingsTab] = useState<'archive' | 'ichiniko'>('archive');
   const settingsMenuRef = useRef<HTMLDivElement | null>(null);
 
   // 🔐 ログイン＆クラウド同期ステート
@@ -568,43 +567,6 @@ export default function ArchiveExplorer({
   const [hoverPreview, setHoverPreview] = useState<HoverPreview | null>(null);
   const [showTsLine, setShowTsLine] = useState(true);
   const [showChatLine, setShowChatLine] = useState(true);
-
-  const updateSiteSettings = useCallback((patch: Partial<SiteSettings>) => {
-    setSiteSettings((prev) => {
-      const next = { ...prev, ...patch };
-      if (typeof window !== 'undefined') {
-        try {
-          localStorage.setItem(SITE_SETTINGS_STORAGE_KEY, JSON.stringify(next));
-        } catch (err) {
-          console.error('サイト設定の保存に失敗しました:', err);
-        }
-      }
-      if (patch.defaultSortOrder !== undefined) {
-        setSortOrder(patch.defaultSortOrder);
-      }
-      if (patch.defaultShowTsLine !== undefined) {
-        setShowTsLine(patch.defaultShowTsLine);
-      }
-      if (patch.defaultShowChatLine !== undefined) {
-        setShowChatLine(patch.defaultShowChatLine);
-      }
-      return next;
-    });
-  }, []);
-
-  const resetSiteSettings = useCallback(() => {
-    setSiteSettings(DEFAULT_SITE_SETTINGS);
-    setSortOrder(DEFAULT_SITE_SETTINGS.defaultSortOrder);
-    setShowTsLine(DEFAULT_SITE_SETTINGS.defaultShowTsLine);
-    setShowChatLine(DEFAULT_SITE_SETTINGS.defaultShowChatLine);
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.removeItem(SITE_SETTINGS_STORAGE_KEY);
-      } catch (err) {
-        console.error('サイト設定のリセットに失敗しました:', err);
-      }
-    }
-  }, []);
 
   useEffect(() => {
     if (!isSettingsOpen) return;
@@ -1704,7 +1666,7 @@ export default function ArchiveExplorer({
               最終反映: {lastUpdatedTime}
             </span>
 
-            {/* ⚙️ サイト設定メニュー（アーカイブ集計所 / 今日のいちニコ 分岐） */}
+            {/* ⚙️ サイト設定メニュー（各設定ページへ分岐） */}
             <div ref={settingsMenuRef} className="relative shrink-0">
               <button
                 type="button"
@@ -1722,138 +1684,32 @@ export default function ArchiveExplorer({
               </button>
 
               {isSettingsOpen && (
-                <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-14 sm:top-full mt-0 sm:mt-2 sm:w-80 bg-white border border-slate-200 rounded-xl shadow-xl z-40 p-3.5 space-y-3 text-xs">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <span className="font-extrabold text-slate-800">サイト設定メニュー</span>
-                    <button
-                      type="button"
-                      onClick={() => setIsSettingsOpen(false)}
-                      className="text-slate-400 hover:text-slate-600 font-bold px-1 cursor-pointer"
-                      aria-label="設定メニューを閉じる"
-                    >
-                      ✕
-                    </button>
+                <div className="absolute right-0 top-full mt-2 w-60 bg-white border border-slate-200 rounded-xl shadow-xl z-40 py-1.5 overflow-hidden">
+                  <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 border-b border-slate-100">
+                    設定する項目を選択
                   </div>
-
-                  {/* 分岐タブ：アーカイブ集計所 / 今日のいちニコ */}
-                  <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-lg">
-                    <button
-                      type="button"
-                      onClick={() => setActiveSettingsTab('archive')}
-                      className={`py-1.5 px-2 rounded-md font-bold transition-colors cursor-pointer ${
-                        activeSettingsTab === 'archive'
-                          ? 'bg-white text-blue-700 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      📊 アーカイブ集計所
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveSettingsTab('ichiniko')}
-                      className={`py-1.5 px-2 rounded-md font-bold transition-colors cursor-pointer ${
-                        activeSettingsTab === 'ichiniko'
-                          ? 'bg-white text-amber-700 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      ✨ 今日のいちニコ
-                    </button>
-                  </div>
-
-                  {activeSettingsTab === 'archive' ? (
-                    <div className="space-y-3">
-                      <div className="space-y-1">
-                        <label
-                          htmlFor="site-setting-sort"
-                          className="block font-bold text-slate-700"
-                        >
-                          アーカイブの並び順
-                        </label>
-                        <select
-                          id="site-setting-sort"
-                          value={siteSettings.defaultSortOrder}
-                          onChange={(e) =>
-                            updateSiteSettings({
-                              defaultSortOrder: e.target.value as SiteSettings['defaultSortOrder'],
-                            })
-                          }
-                          className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-slate-800 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        >
-                          <option value="newest">新しい順</option>
-                          <option value="oldest">古い順</option>
-                          <option value="timestamps">タイムスタンプが多い順</option>
-                        </select>
-                      </div>
-
-                      <div className="space-y-2 pt-1 border-t border-slate-100">
-                        <div className="font-bold text-slate-700">
-                          盛り上がりグラフの表示項目
-                        </div>
-                        <label className="flex items-center justify-between cursor-pointer select-none py-0.5">
-                          <span className="text-slate-700">赤棒：全タイムスタンプ</span>
-                          <input
-                            type="checkbox"
-                            checked={siteSettings.defaultShowTsLine}
-                            onChange={(e) =>
-                              updateSiteSettings({ defaultShowTsLine: e.target.checked })
-                            }
-                            className="w-4 h-4 text-blue-600 rounded border-slate-300 cursor-pointer"
-                          />
-                        </label>
-                        <label className="flex items-center justify-between cursor-pointer select-none py-0.5">
-                          <span className="text-slate-700">青線：ライブチャット量</span>
-                          <input
-                            type="checkbox"
-                            checked={siteSettings.defaultShowChatLine}
-                            onChange={(e) =>
-                              updateSiteSettings({ defaultShowChatLine: e.target.checked })
-                            }
-                            className="w-4 h-4 text-blue-600 rounded border-slate-300 cursor-pointer"
-                          />
-                        </label>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <label className="flex items-center justify-between cursor-pointer select-none py-1">
-                        <div>
-                          <div className="font-bold text-slate-800">
-                            「今日のいちニコ」カードを表示
-                          </div>
-                          <div className="text-[11px] text-slate-500">
-                            トップ上部に日替わりピックアップを表示します
-                          </div>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={siteSettings.showIchinikoCard}
-                          onChange={(e) =>
-                            updateSiteSettings({ showIchinikoCard: e.target.checked })
-                          }
-                          className="w-4 h-4 text-amber-500 rounded border-slate-300 cursor-pointer shrink-0"
-                        />
-                      </label>
-
-                      <div className="bg-amber-50/80 border border-amber-200/80 rounded-lg p-2.5 text-[11px] text-amber-900 space-y-1">
-                        <div className="font-bold">💡 再生と切り替えについて</div>
-                        <p className="leading-relaxed">
-                          カードや「▶ 再生する」を押すとグラフを開かず該当秒数から直接再生され、毎日 0:00（JST）に更新されます。
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                    <button
-                      type="button"
-                      onClick={resetSiteSettings}
-                      className="text-[11px] text-slate-500 hover:text-red-600 font-bold cursor-pointer"
-                    >
-                      初期値に戻す
-                    </button>
-                    <span className="text-[10px] text-slate-400">ブラウザに自動保存</span>
-                  </div>
+                  <Link
+                    href="/settings?tab=archive"
+                    onClick={() => setIsSettingsOpen(false)}
+                    className="flex items-center justify-between px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:bg-blue-50 hover:text-blue-700 transition-colors"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span>📊</span>
+                      <span>アーカイブ集計所</span>
+                    </span>
+                    <span className="text-slate-400">→</span>
+                  </Link>
+                  <Link
+                    href="/settings?tab=ichiniko"
+                    onClick={() => setIsSettingsOpen(false)}
+                    className="flex items-center justify-between px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:bg-amber-50 hover:text-amber-700 transition-colors border-t border-slate-100"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span>✨</span>
+                      <span>今日のいちニコ</span>
+                    </span>
+                    <span className="text-slate-400">→</span>
+                  </Link>
                 </div>
               )}
             </div>
