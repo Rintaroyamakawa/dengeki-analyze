@@ -14,13 +14,8 @@ type RawTimestamp = {
 type RawArchiveDetail = {
   videoId?: string;
   title?: string;
+  publishedAt?: string | null;
   timestamps?: RawTimestamp[];
-};
-
-type RawArchiveSummary = {
-  videoId?: string;
-  title?: string;
-  timestampCount?: number;
 };
 
 const getJstDateKey = (now = new Date()): string => {
@@ -64,11 +59,16 @@ async function readJsonSafe<T>(filePath: string): Promise<T | null> {
 
 export async function GET() {
   const dateKey = getJstDateKey();
-  const dataDir = path.join(process.cwd(), 'data');
+  const dataDir = path.join(process.cwd(), 'public', 'data');
 
   try {
-    const indexList =
-      (await readJsonSafe<RawArchiveSummary[]>(path.join(dataDir, 'archives.json'))) ?? [];
+    let fileNames: string[] = [];
+    try {
+      const entries = await fs.readdir(dataDir);
+      fileNames = entries.filter((f) => f.endsWith('.json'));
+    } catch {
+      return NextResponse.json({ date: dateKey, item: null });
+    }
 
     const candidates: Array<{
       videoId: string;
@@ -81,18 +81,15 @@ export async function GET() {
       count: number;
     }> = [];
 
-    const targetArchives = indexList
-      .filter((a) => typeof a.videoId === 'string' && a.videoId.trim().length > 0)
-      .slice(0, 80);
-
-    for (const arch of targetArchives) {
-      const videoId = arch.videoId!.trim();
-      const detail = await readJsonSafe<RawArchiveDetail>(
-        path.join(dataDir, `${videoId}.json`)
-      );
+    for (const file of fileNames) {
+      const videoIdFromFile = file.replace(/\.json$/i, '');
+      const detail = await readJsonSafe<RawArchiveDetail>(path.join(dataDir, file));
       if (!detail?.timestamps || !Array.isArray(detail.timestamps)) continue;
 
-      const videoTitle = detail.title || arch.title || 'アーカイブ配信';
+      const videoId = (detail.videoId || videoIdFromFile).trim();
+      if (!videoId) continue;
+      const videoTitle = detail.title || `配信アーカイブ #${videoId}`;
+
       for (const ts of detail.timestamps) {
         if (!ts?.label || typeof ts.label !== 'string') continue;
         const seconds =
