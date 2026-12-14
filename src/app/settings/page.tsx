@@ -40,6 +40,16 @@ const TIME_SLOTS: Array<{ hour: number; label: string; sub: string }> = [
   { hour: 23, label: '23時台', sub: '深夜' },
 ];
 
+const getCurrentJstHour = (): number => {
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Tokyo',
+    hour: '2-digit',
+    hour12: false,
+  });
+  const parsed = Number.parseInt(formatter.format(new Date()), 10);
+  return Number.isFinite(parsed) ? parsed % 24 : 0;
+};
+
 function SettingsPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -52,6 +62,11 @@ function SettingsPageContent() {
     NotificationPermission | 'unsupported'
   >('default');
   const [syncingPush, setSyncingPush] = useState(false);
+
+  const [manualHour, setManualHour] = useState<number>(0);
+  const [cronSecretInput, setCronSecretInput] = useState<string>('');
+  const [triggeringCron, setTriggeringCron] = useState(false);
+  const [cronResult, setCronResult] = useState<string>('');
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');
@@ -74,16 +89,21 @@ function SettingsPageContent() {
     }
 
     const raw = localStorage.getItem(SITE_SETTINGS_STORAGE_KEY);
-    if (!raw) return;
+    if (!raw) {
+      setManualHour(DEFAULT_SITE_SETTINGS.ichinikoNotifyHours[0] ?? getCurrentJstHour());
+      return;
+    }
     try {
       const parsed = JSON.parse(raw) as Partial<SiteSettings>;
+      const hours = Array.isArray(parsed.ichinikoNotifyHours)
+        ? parsed.ichinikoNotifyHours
+        : DEFAULT_SITE_SETTINGS.ichinikoNotifyHours;
       setSettings({
         ...DEFAULT_SITE_SETTINGS,
         ...parsed,
-        ichinikoNotifyHours: Array.isArray(parsed.ichinikoNotifyHours)
-          ? parsed.ichinikoNotifyHours
-          : DEFAULT_SITE_SETTINGS.ichinikoNotifyHours,
+        ichinikoNotifyHours: hours,
       });
+      setManualHour(hours.length > 0 ? hours[0] : getCurrentJstHour());
     } catch (e) {
       console.error('サイト設定の読み込みに失敗しました:', e);
     }
@@ -195,6 +215,10 @@ function SettingsPageContent() {
     setSettings(nextSettings);
     persistLocalSettings(nextSettings);
 
+    if (!exists) {
+      setManualHour(hour);
+    }
+
     if (settings.ichinikoNotifyEnabled) {
       await runSubscriptionSync(true, nextHours);
     } else {
@@ -233,7 +257,41 @@ function SettingsPageContent() {
         icon: '/icon.png',
       });
     }
-    showSavedFeedback('テスト通知を送信しました');
+    showSavedFeedback('ローカルテスト通知を送信しました');
+  };
+
+  const handleManualCronPush = async (targetHour: number) => {
+    setTriggeringCron(true);
+    setCronResult('');
+    try {
+      const headers: Record<string, string> = {};
+      if (cronSecretInput.trim()) {
+        headers['Authorization'] = `Bearer ${cronSecretInput.trim()}`;
+      }
+      const res = await fetch(`/api/cron/ichiniko-push?hour=${targetHour}`, {
+        method: 'GET',
+        headers,
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      setCronResult(JSON.stringify(data, null, 2));
+      if (res.ok && data?.ok) {
+        showSavedFeedback(`${targetHour}時台として本番Web Push送信を実行しました`);
+      } else {
+        showSavedFeedback(`送信APIがエラーを返しました (HTTP ${res.status})`);
+      }
+    } catch (err) {
+      console.error('手動Cron実行エラー:', err);
+      setCronResult(
+        JSON.stringify(
+          { error: err instanceof Error ? err.message : '通信エラー' },
+          null,
+          2
+        )
+      );
+    } finally {
+      setTriggeringCron(false);
+    }
   };
 
   const resetSettings = useCallback(async () => {
@@ -465,7 +523,7 @@ function SettingsPageContent() {
                   onClick={handleSendTestNotification}
                   className="font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-3 py-1 rounded-lg transition-colors cursor-pointer"
                 >
-                  📲 テスト通知を送る
+                  📲 ローカルテスト通知
                 </button>
               </div>
 
@@ -508,6 +566,73 @@ function SettingsPageContent() {
                     );
                   })}
                 </div>
+              </div>
+
+              {/* 手動で本番Web Push送信APIを今すぐ叩く動作確認欄 */}
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-extrabold text-slate-800">
+                      🚀 本番Web Push 手動トリガー（即時テスト）
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      指定した時間帯（JST）としてサーバーから通知を今すぐ送信します
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="手動送信する時間帯"
+                    value={manualHour}
+                    onChange={(e) => setManualHour(Number(e.target.value))}
+                    className="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs font-bold text-slate-800"
+                  >
+                    {Array.from({ length: 24 }, (_, h) => (
+                      <option key={h} value={h}>
+                        {h}時台として送信
+                      </option>
+                    ))}
+                  </select>
+
+                  <button
+                    type="button"
+                    disabled={triggeringCron}
+                    onClick={() => handleManualCronPush(manualHour)}
+                    className="text-xs font-extrabold bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+                  >
+                    {triggeringCron ? '送信中...' : '▶ 今すぐ本番Pushを送信'}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={triggeringCron}
+                    onClick={() => {
+                      const nowH = getCurrentJstHour();
+                      setManualHour(nowH);
+                      handleManualCronPush(nowH);
+                    }}
+                    className="text-xs font-bold bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                  >
+                    現在時刻（{getCurrentJstHour()}時台）で送信
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="password"
+                    value={cronSecretInput}
+                    onChange={(e) => setCronSecretInput(e.target.value)}
+                    placeholder="CRON_SECRET（Vercel側にも設定している場合のみ入力）"
+                    className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs text-slate-700 placeholder:text-slate-400"
+                  />
+                </div>
+
+                {cronResult && (
+                  <pre className="bg-slate-900 text-emerald-300 text-[11px] font-mono p-2.5 rounded-lg overflow-x-auto leading-relaxed">
+                    {cronResult}
+                  </pre>
+                )}
               </div>
             </div>
 
