@@ -115,6 +115,22 @@ type MyBookmark = {
   createdAtMs?: number;
 };
 
+type SiteSettings = {
+  defaultSortOrder: 'newest' | 'oldest' | 'timestamps';
+  defaultShowTsLine: boolean;
+  defaultShowChatLine: boolean;
+  showIchinikoCard: boolean;
+};
+
+const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  defaultSortOrder: 'newest',
+  defaultShowTsLine: true,
+  defaultShowChatLine: true,
+  showIchinikoCard: true,
+};
+
+const SITE_SETTINGS_STORAGE_KEY = 'nicosuko_site_settings_v1';
+
 const MANUAL_CATEGORY: { [videoId: string]: string } = {
   'Y6zCtzveayA': '☕ 雑談',
   '3P5GTXoTH_Q': '☕ 雑談',
@@ -514,6 +530,12 @@ export default function ArchiveExplorer({
     safeInitialArchives.length > 0 ? '初期データ反映済' : '読込中...'
   );
 
+  // ⚙️ サイト設定メニュー（アーカイブ集計所 / 今日のいちニコ 分岐）
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
+  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
+  const [activeSettingsTab, setActiveSettingsTab] = useState<'archive' | 'ichiniko'>('archive');
+  const settingsMenuRef = useRef<HTMLDivElement | null>(null);
+
   // 🔐 ログイン＆クラウド同期ステート
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
@@ -546,6 +568,57 @@ export default function ArchiveExplorer({
   const [hoverPreview, setHoverPreview] = useState<HoverPreview | null>(null);
   const [showTsLine, setShowTsLine] = useState(true);
   const [showChatLine, setShowChatLine] = useState(true);
+
+  const updateSiteSettings = useCallback((patch: Partial<SiteSettings>) => {
+    setSiteSettings((prev) => {
+      const next = { ...prev, ...patch };
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(SITE_SETTINGS_STORAGE_KEY, JSON.stringify(next));
+        } catch (err) {
+          console.error('サイト設定の保存に失敗しました:', err);
+        }
+      }
+      if (patch.defaultSortOrder !== undefined) {
+        setSortOrder(patch.defaultSortOrder);
+      }
+      if (patch.defaultShowTsLine !== undefined) {
+        setShowTsLine(patch.defaultShowTsLine);
+      }
+      if (patch.defaultShowChatLine !== undefined) {
+        setShowChatLine(patch.defaultShowChatLine);
+      }
+      return next;
+    });
+  }, []);
+
+  const resetSiteSettings = useCallback(() => {
+    setSiteSettings(DEFAULT_SITE_SETTINGS);
+    setSortOrder(DEFAULT_SITE_SETTINGS.defaultSortOrder);
+    setShowTsLine(DEFAULT_SITE_SETTINGS.defaultShowTsLine);
+    setShowChatLine(DEFAULT_SITE_SETTINGS.defaultShowChatLine);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem(SITE_SETTINGS_STORAGE_KEY);
+      } catch (err) {
+        console.error('サイト設定のリセットに失敗しました:', err);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isSettingsOpen) return;
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        settingsMenuRef.current &&
+        !settingsMenuRef.current.contains(event.target as Node)
+      ) {
+        setIsSettingsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [isSettingsOpen]);
 
   // 🎬 YouTubeプレイヤー制御用 ref & 現在再生秒数
   const youtubeIframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -856,6 +929,23 @@ export default function ArchiveExplorer({
       const hostname = window.location.hostname;
       if (hostname === 'localhost' || hostname === '127.0.0.1') {
         setIsLocal(true);
+      }
+
+      const savedSettings = localStorage.getItem(SITE_SETTINGS_STORAGE_KEY);
+      if (savedSettings) {
+        try {
+          const parsedSettings = JSON.parse(savedSettings) as Partial<SiteSettings>;
+          const mergedSettings: SiteSettings = {
+            ...DEFAULT_SITE_SETTINGS,
+            ...parsedSettings,
+          };
+          setSiteSettings(mergedSettings);
+          setSortOrder(mergedSettings.defaultSortOrder);
+          setShowTsLine(mergedSettings.defaultShowTsLine);
+          setShowChatLine(mergedSettings.defaultShowChatLine);
+        } catch (e) {
+          console.error('サイト設定の読み込みに失敗しました:', e);
+        }
       }
 
       const savedBookmarks = localStorage.getItem('my_clip_bookmarks');
@@ -1597,7 +1687,7 @@ export default function ArchiveExplorer({
     <main className="min-h-screen bg-gray-50 text-gray-900 font-sans pb-16">
       <header className="bg-white border-b sticky top-0 z-30 shadow-sm">
         <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
-          <div className="flex items-center justify-between sm:justify-start gap-2">
+          <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0">
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               <span className="text-xl sm:text-2xl shrink-0">⚡</span>
               <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-gray-900 truncate">
@@ -1609,10 +1699,164 @@ export default function ArchiveExplorer({
             </span>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3">
+          <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-2.5">
             <span className="text-[10px] sm:text-[11px] font-mono text-gray-400 hidden md:inline">
               最終反映: {lastUpdatedTime}
             </span>
+
+            {/* ⚙️ サイト設定メニュー（アーカイブ集計所 / 今日のいちニコ 分岐） */}
+            <div ref={settingsMenuRef} className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsSettingsOpen((prev) => !prev)}
+                aria-expanded={isSettingsOpen}
+                className={`text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full border transition-colors cursor-pointer flex items-center gap-1 ${
+                  isSettingsOpen
+                    ? 'bg-slate-800 text-white border-slate-800'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+                }`}
+              >
+                <span>⚙️</span>
+                <span>サイト設定</span>
+                <span className="text-[10px]">{isSettingsOpen ? '▲' : '▼'}</span>
+              </button>
+
+              {isSettingsOpen && (
+                <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-14 sm:top-full mt-0 sm:mt-2 sm:w-80 bg-white border border-slate-200 rounded-xl shadow-xl z-40 p-3.5 space-y-3 text-xs">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="font-extrabold text-slate-800">サイト設定メニュー</span>
+                    <button
+                      type="button"
+                      onClick={() => setIsSettingsOpen(false)}
+                      className="text-slate-400 hover:text-slate-600 font-bold px-1 cursor-pointer"
+                      aria-label="設定メニューを閉じる"
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  {/* 分岐タブ：アーカイブ集計所 / 今日のいちニコ */}
+                  <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-lg">
+                    <button
+                      type="button"
+                      onClick={() => setActiveSettingsTab('archive')}
+                      className={`py-1.5 px-2 rounded-md font-bold transition-colors cursor-pointer ${
+                        activeSettingsTab === 'archive'
+                          ? 'bg-white text-blue-700 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      📊 アーカイブ集計所
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSettingsTab('ichiniko')}
+                      className={`py-1.5 px-2 rounded-md font-bold transition-colors cursor-pointer ${
+                        activeSettingsTab === 'ichiniko'
+                          ? 'bg-white text-amber-700 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      ✨ 今日のいちニコ
+                    </button>
+                  </div>
+
+                  {activeSettingsTab === 'archive' ? (
+                    <div className="space-y-3">
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="site-setting-sort"
+                          className="block font-bold text-slate-700"
+                        >
+                          アーカイブの並び順
+                        </label>
+                        <select
+                          id="site-setting-sort"
+                          value={siteSettings.defaultSortOrder}
+                          onChange={(e) =>
+                            updateSiteSettings({
+                              defaultSortOrder: e.target.value as SiteSettings['defaultSortOrder'],
+                            })
+                          }
+                          className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-slate-800 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                          <option value="newest">新しい順</option>
+                          <option value="oldest">古い順</option>
+                          <option value="timestamps">タイムスタンプが多い順</option>
+                        </select>
+                      </div>
+
+                      <div className="space-y-2 pt-1 border-t border-slate-100">
+                        <div className="font-bold text-slate-700">
+                          盛り上がりグラフの表示項目
+                        </div>
+                        <label className="flex items-center justify-between cursor-pointer select-none py-0.5">
+                          <span className="text-slate-700">赤棒：全タイムスタンプ</span>
+                          <input
+                            type="checkbox"
+                            checked={siteSettings.defaultShowTsLine}
+                            onChange={(e) =>
+                              updateSiteSettings({ defaultShowTsLine: e.target.checked })
+                            }
+                            className="w-4 h-4 text-blue-600 rounded border-slate-300 cursor-pointer"
+                          />
+                        </label>
+                        <label className="flex items-center justify-between cursor-pointer select-none py-0.5">
+                          <span className="text-slate-700">青線：ライブチャット量</span>
+                          <input
+                            type="checkbox"
+                            checked={siteSettings.defaultShowChatLine}
+                            onChange={(e) =>
+                              updateSiteSettings({ defaultShowChatLine: e.target.checked })
+                            }
+                            className="w-4 h-4 text-blue-600 rounded border-slate-300 cursor-pointer"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <label className="flex items-center justify-between cursor-pointer select-none py-1">
+                        <div>
+                          <div className="font-bold text-slate-800">
+                            「今日のいちニコ」カードを表示
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            トップ上部に日替わりピックアップを表示します
+                          </div>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={siteSettings.showIchinikoCard}
+                          onChange={(e) =>
+                            updateSiteSettings({ showIchinikoCard: e.target.checked })
+                          }
+                          className="w-4 h-4 text-amber-500 rounded border-slate-300 cursor-pointer shrink-0"
+                        />
+                      </label>
+
+                      <div className="bg-amber-50/80 border border-amber-200/80 rounded-lg p-2.5 text-[11px] text-amber-900 space-y-1">
+                        <div className="font-bold">💡 再生と切り替えについて</div>
+                        <p className="leading-relaxed">
+                          カードや「▶ 再生する」を押すとグラフを開かず該当秒数から直接再生され、毎日 0:00（JST）に更新されます。
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={resetSiteSettings}
+                      className="text-[11px] text-slate-500 hover:text-red-600 font-bold cursor-pointer"
+                    >
+                      初期値に戻す
+                    </button>
+                    <span className="text-[10px] text-slate-400">ブラウザに自動保存</span>
+                  </div>
+                </div>
+              )}
+            </div>
 
             {!isAuthReady ? (
               <div className="h-6 w-28 bg-gray-100 rounded-full animate-pulse shrink-0" />
@@ -1654,20 +1898,22 @@ export default function ArchiveExplorer({
       </header>
 
       <div className="max-w-5xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 space-y-6 sm:space-y-8">
-        <IchinikoCard
-          onPlayTimestamp={handlePlayIchinikoClip}
-          onOpenArchive={(videoId: string, title?: string) =>
-            handleSelectArchive(videoId, title)
-          }
-          bookmarkedClipIds={myBookmarks.map((b) => b.id)}
-          onToggleBookmark={(payload) =>
-            toggleBookmarkForTarget(payload.videoId, payload.videoTitle, {
-              time: payload.time,
-              seconds: payload.seconds,
-              label: payload.label,
-            })
-          }
-        />
+        {siteSettings.showIchinikoCard && (
+          <IchinikoCard
+            onPlayTimestamp={handlePlayIchinikoClip}
+            onOpenArchive={(videoId: string, title?: string) =>
+              handleSelectArchive(videoId, title)
+            }
+            bookmarkedClipIds={myBookmarks.map((b) => b.id)}
+            onToggleBookmark={(payload) =>
+              toggleBookmarkForTarget(payload.videoId, payload.videoTitle, {
+                time: payload.time,
+                seconds: payload.seconds,
+                label: payload.label,
+              })
+            }
+          />
+        )}
 
         {(data || analyzing || error) && (
           <section className="bg-white border rounded-xl p-4 sm:p-5 shadow-sm">
