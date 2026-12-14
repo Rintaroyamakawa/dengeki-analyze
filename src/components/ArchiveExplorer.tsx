@@ -530,10 +530,8 @@ export default function ArchiveExplorer({
     safeInitialArchives.length > 0 ? '初期データ反映済' : '読込中...'
   );
 
-  // ⚙️ サイト設定メニュー（各設定ページへ分岐）
+  // ⚙️ サイト設定（クリックで /settings ページへ直接遷移）
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
-  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
-  const settingsMenuRef = useRef<HTMLDivElement | null>(null);
 
   // 🔐 ログイン＆クラウド同期ステート
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -567,20 +565,6 @@ export default function ArchiveExplorer({
   const [hoverPreview, setHoverPreview] = useState<HoverPreview | null>(null);
   const [showTsLine, setShowTsLine] = useState(true);
   const [showChatLine, setShowChatLine] = useState(true);
-
-  useEffect(() => {
-    if (!isSettingsOpen) return;
-    const handleOutsideClick = (event: MouseEvent) => {
-      if (
-        settingsMenuRef.current &&
-        !settingsMenuRef.current.contains(event.target as Node)
-      ) {
-        setIsSettingsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, [isSettingsOpen]);
 
   // 🎬 YouTubeプレイヤー制御用 ref & 現在再生秒数
   const youtubeIframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -1666,53 +1650,14 @@ export default function ArchiveExplorer({
               最終反映: {lastUpdatedTime}
             </span>
 
-            {/* ⚙️ サイト設定メニュー（各設定ページへ分岐） */}
-            <div ref={settingsMenuRef} className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setIsSettingsOpen((prev) => !prev)}
-                aria-expanded={isSettingsOpen}
-                className={`text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full border transition-colors cursor-pointer flex items-center gap-1 ${
-                  isSettingsOpen
-                    ? 'bg-slate-800 text-white border-slate-800'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
-                }`}
-              >
-                <span>⚙️</span>
-                <span>サイト設定</span>
-                <span className="text-[10px]">{isSettingsOpen ? '▲' : '▼'}</span>
-              </button>
-
-              {isSettingsOpen && (
-                <div className="absolute right-0 top-full mt-2 w-60 bg-white border border-slate-200 rounded-xl shadow-xl z-40 py-1.5 overflow-hidden">
-                  <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 border-b border-slate-100">
-                    設定する項目を選択
-                  </div>
-                  <Link
-                    href="/settings?tab=archive"
-                    onClick={() => setIsSettingsOpen(false)}
-                    className="flex items-center justify-between px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:bg-blue-50 hover:text-blue-700 transition-colors"
-                  >
-                    <span className="flex items-center gap-2">
-                      <span>📊</span>
-                      <span>アーカイブ集計所</span>
-                    </span>
-                    <span className="text-slate-400">→</span>
-                  </Link>
-                  <Link
-                    href="/settings?tab=ichiniko"
-                    onClick={() => setIsSettingsOpen(false)}
-                    className="flex items-center justify-between px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:bg-amber-50 hover:text-amber-700 transition-colors border-t border-slate-100"
-                  >
-                    <span className="flex items-center gap-2">
-                      <span>✨</span>
-                      <span>今日のいちニコ</span>
-                    </span>
-                    <span className="text-slate-400">→</span>
-                  </Link>
-                </div>
-              )}
-            </div>
+            {/* ⚙️ サイト設定（クリックで専用ページへ直接遷移） */}
+            <Link
+              href="/settings"
+              className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full border transition-colors flex items-center gap-1 shrink-0 bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200"
+            >
+              <span>⚙️</span>
+              <span>サイト設定</span>
+            </Link>
 
             {!isAuthReady ? (
               <div className="h-6 w-28 bg-gray-100 rounded-full animate-pulse shrink-0" />
