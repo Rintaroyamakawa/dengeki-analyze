@@ -139,7 +139,7 @@
     {
       "minute": 22,
       "timeLabel": "22m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 23,
@@ -259,7 +259,7 @@
     {
       "minute": 46,
       "timeLabel": "46m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 47,
@@ -3487,5 +3487,5 @@
       "count": 0
     }
   ],
-  "maxCount": 10
+  "maxCount": 1
 }

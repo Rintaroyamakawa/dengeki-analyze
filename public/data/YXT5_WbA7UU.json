@@ -359,12 +359,12 @@
     {
       "minute": 42,
       "timeLabel": "42m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 43,
       "timeLabel": "43m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 44,
@@ -469,7 +469,7 @@
     {
       "minute": 64,
       "timeLabel": "1h4m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 65,
@@ -604,7 +604,7 @@
     {
       "minute": 91,
       "timeLabel": "1h31m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 92,
@@ -759,7 +759,7 @@
     {
       "minute": 122,
       "timeLabel": "2h2m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 123,
@@ -1044,7 +1044,7 @@
     {
       "minute": 179,
       "timeLabel": "2h59m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 180,
@@ -1059,7 +1059,7 @@
     {
       "minute": 182,
       "timeLabel": "3h2m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 183,
@@ -1119,7 +1119,7 @@
     {
       "minute": 194,
       "timeLabel": "3h14m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 195,
@@ -1219,7 +1219,7 @@
     {
       "minute": 214,
       "timeLabel": "3h34m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 215,
@@ -1264,7 +1264,7 @@
     {
       "minute": 223,
       "timeLabel": "3h43m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 224,
@@ -1544,7 +1544,7 @@
     {
       "minute": 279,
       "timeLabel": "4h39m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 280,
@@ -1709,7 +1709,7 @@
     {
       "minute": 312,
       "timeLabel": "5h12m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 313,
@@ -1769,7 +1769,7 @@
     {
       "minute": 324,
       "timeLabel": "5h24m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 325,
@@ -2179,7 +2179,7 @@
     {
       "minute": 406,
       "timeLabel": "6h46m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 407,
@@ -2542,5 +2542,5 @@
       "count": 0
     }
   ],
-  "maxCount": 10
+  "maxCount": 1
 }

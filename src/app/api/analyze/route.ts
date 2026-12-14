@@ -47,6 +47,75 @@ function extractTimestampsFromText(text: string, author: string) {
   return results;
 }
 
+function extractOffsetMsFromAction(action: any): number {
+  if (!action || typeof action !== 'object') return 0;
+
+  const candidates = [
+    action.video_offset_time_msec,
+    action.videoOffsetTimeMsec,
+    action.item?.video_offset_time_msec,
+    action.item?.videoOffsetTimeMsec,
+    action.addChatItemAction?.item?.liveChatTextMessageRenderer?.videoOffsetTimeMsec,
+    action.addChatItemAction?.item?.liveChatPaidMessageRenderer?.videoOffsetTimeMsec,
+    action.addChatItemAction?.item?.liveChatMembershipItemRenderer?.videoOffsetTimeMsec,
+    action.addChatItemAction?.item?.liveChatViewerEngagementMessageRenderer?.videoOffsetTimeMsec,
+  ];
+
+  for (const val of candidates) {
+    const num = Number(val);
+    if (Number.isFinite(num) && num > 0) {
+      return num;
+    }
+  }
+  return 0;
+}
+
+async function collectLiveChatMinuteMap(info: any): Promise<{
+  minuteMap: Record<number, number>;
+  chatFetchedCount: number;
+}> {
+  const minuteMap: Record<number, number> = {};
+  let chatFetchedCount = 0;
+
+  const recordActions = (actions: any[] | undefined) => {
+    if (!Array.isArray(actions)) return;
+    for (const action of actions) {
+      const offsetMs = extractOffsetMsFromAction(action);
+      if (offsetMs > 0) {
+        const seconds = Math.floor(offsetMs / 1000);
+        const minuteKey = Math.floor(seconds / 60);
+        minuteMap[minuteKey] = (minuteMap[minuteKey] || 0) + 1;
+        chatFetchedCount++;
+      }
+    }
+  };
+
+  try {
+    let currentFeed: any = await info.getLiveChat();
+    const maxPages = 25;
+    let pages = 0;
+
+    while (currentFeed && pages < maxPages) {
+      recordActions(currentFeed.actions);
+      pages++;
+
+      if (typeof currentFeed.getContinuation === 'function') {
+        try {
+          currentFeed = await currentFeed.getContinuation();
+        } catch {
+          break;
+        }
+      } else {
+        break;
+      }
+    }
+  } catch (e) {
+    console.warn('ライブチャットリプレイの取得に失敗しました:', e);
+  }
+
+  return { minuteMap, chatFetchedCount };
+}
+
 export async function GET() {
   try {
     const publicDataDir = path.join(process.cwd(), 'public', 'data');
@@ -55,8 +124,8 @@ export async function GET() {
     }
     const files = fs.readdirSync(publicDataDir);
     const videos = files
-      .filter(file => file.endsWith('.json'))
-      .map(file => {
+      .filter((file) => file.endsWith('.json'))
+      .map((file) => {
         const videoId = file.replace('.json', '');
         return { videoId };
       });
@@ -71,19 +140,22 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const url = body.url;
+    const forceReanalyze = Boolean(body.force);
     const videoId = extractVideoId(url);
 
     if (!videoId) {
       return NextResponse.json({ error: '有効なYouTube URLではありません' }, { status: 400 });
     }
 
-    // 🛡️ 【ガード強化】すでに public/data/ に正常なデータが存在する場合は、再取得せずにそれを返す（上書き事故を防ぐ）
     const dataFilePath = path.join(process.cwd(), 'public', 'data', `${videoId}.json`);
-    if (fs.existsSync(dataFilePath)) {
+    if (!forceReanalyze && fs.existsSync(dataFilePath)) {
       try {
         const fileContent = fs.readFileSync(dataFilePath, 'utf-8');
         const jsonData = JSON.parse(fileContent);
-        if ((jsonData.timestamps && jsonData.timestamps.length > 0) || (jsonData.maxCount && jsonData.maxCount > 1)) {
+        if (
+          (jsonData.timestamps && jsonData.timestamps.length > 0) ||
+          (jsonData.maxCount && jsonData.maxCount > 1)
+        ) {
           return NextResponse.json(jsonData);
         }
       } catch (e) {
@@ -97,7 +169,9 @@ export async function POST(req: NextRequest) {
     let title = info.basic_info?.title;
     if (!title || title === 'タイトル不明') {
       try {
-        const oembedRes = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`);
+        const oembedRes = await fetch(
+          `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`
+        );
         if (oembedRes.ok) {
           const oembedData = await oembedRes.json();
           if (oembedData.title) {
@@ -111,7 +185,6 @@ export async function POST(req: NextRequest) {
     title = title || 'タイトル不明';
 
     const duration = info.basic_info.duration || 0;
-    
     const rawDate = info.basic_info.start_timestamp || info.basic_info.upload_date;
     const publishedAt = rawDate ? new Date(rawDate).toISOString() : null;
 
@@ -120,7 +193,7 @@ export async function POST(req: NextRequest) {
     try {
       const commentsSection: any = await youtube.getComments(videoId);
       const contents = commentsSection?.contents || commentsSection;
-      
+
       if (contents && Array.isArray(contents)) {
         for (const thread of contents) {
           const comment = thread.comment;
@@ -149,7 +222,10 @@ export async function POST(req: NextRequest) {
       console.warn('コメント取得スキップ:', e);
     }
 
-    const mergedMap = new Map<number, { time: string; seconds: number; label: string; source: string; authors: string[]; count: number }>();
+    const mergedMap = new Map<
+      number,
+      { time: string; seconds: number; label: string; source: string; authors: string[]; count: number }
+    >();
 
     for (const item of rawTimestamps) {
       let foundKey = -1;
@@ -186,32 +262,8 @@ export async function POST(req: NextRequest) {
     const allTimestamps = Array.from(mergedMap.values());
     allTimestamps.sort((a, b) => a.seconds - b.seconds);
 
-    const minuteMap: { [key: number]: number } = {};
-    let chatFetchedCount = 0;
-
-    try {
-      const livechat: any = await info.getLiveChat();
-      if (livechat && livechat.actions) {
-        for (const action of livechat.actions) {
-          const offsetMs = action.video_offset_time_msec || action.item?.video_offset_time_msec || 0;
-          if (offsetMs > 0) {
-            const seconds = Math.floor(Number(offsetMs) / 1000);
-            const minuteKey = Math.floor(seconds / 60);
-            minuteMap[minuteKey] = (minuteMap[minuteKey] || 0) + 1;
-            chatFetchedCount++;
-          }
-        }
-      }
-    } catch (e) {
-      console.warn('ライブチャットリプレイの取得に失敗しました:', e);
-    }
-
-    if (chatFetchedCount < 5) {
-      allTimestamps.forEach(item => {
-        const minuteKey = Math.floor(item.seconds / 60);
-        minuteMap[minuteKey] = (minuteMap[minuteKey] || 0) + (item.count * 10);
-      });
-    }
+    // タイムスタンプの秒数に頼らず、実際のライブチャット（リプレイ）の経過秒数のみを集計する
+    const { minuteMap } = await collectLiveChatMinuteMap(info);
 
     const totalMinutes = Math.ceil(duration / 60);
     const heatmapData = [];
@@ -220,7 +272,7 @@ export async function POST(req: NextRequest) {
     for (let m = 0; m < totalMinutes; m++) {
       const count = minuteMap[m] || 0;
       if (count > maxCount) maxCount = count;
-      
+
       const hours = Math.floor(m / 60);
       const mins = m % 60;
       const timeLabel = hours > 0 ? `${hours}h${mins}m` : `${mins}m`;
@@ -256,6 +308,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(responseData);
   } catch (error: any) {
     console.error('API Error:', error);
-    return NextResponse.json({ error: `エラー: ${error.message || '動画情報の取得に失敗しました'}` }, { status: 500 });
+    return NextResponse.json(
+      { error: `エラー: ${error.message || '動画情報の取得に失敗しました'}` },
+      { status: 500 }
+    );
   }
 }

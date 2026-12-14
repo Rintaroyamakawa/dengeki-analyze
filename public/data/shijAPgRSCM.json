@@ -1519,7 +1519,7 @@
     {
       "minute": 6,
       "timeLabel": "6m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 7,
@@ -1584,7 +1584,7 @@
     {
       "minute": 19,
       "timeLabel": "19m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 20,
@@ -1594,12 +1594,12 @@
     {
       "minute": 21,
       "timeLabel": "21m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 22,
       "timeLabel": "22m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 23,
@@ -1614,12 +1614,12 @@
     {
       "minute": 25,
       "timeLabel": "25m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 26,
       "timeLabel": "26m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 27,
@@ -1639,7 +1639,7 @@
     {
       "minute": 30,
       "timeLabel": "30m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 31,
@@ -1649,7 +1649,7 @@
     {
       "minute": 32,
       "timeLabel": "32m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 33,
@@ -1659,7 +1659,7 @@
     {
       "minute": 34,
       "timeLabel": "34m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 35,
@@ -1669,12 +1669,12 @@
     {
       "minute": 36,
       "timeLabel": "36m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 37,
       "timeLabel": "37m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 38,
@@ -1689,7 +1689,7 @@
     {
       "minute": 40,
       "timeLabel": "40m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 41,
@@ -1699,7 +1699,7 @@
     {
       "minute": 42,
       "timeLabel": "42m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 43,
@@ -1719,12 +1719,12 @@
     {
       "minute": 46,
       "timeLabel": "46m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 47,
       "timeLabel": "47m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 48,
@@ -1734,7 +1734,7 @@
     {
       "minute": 49,
       "timeLabel": "49m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 50,
@@ -1759,7 +1759,7 @@
     {
       "minute": 54,
       "timeLabel": "54m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 55,
@@ -1774,7 +1774,7 @@
     {
       "minute": 57,
       "timeLabel": "57m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 58,
@@ -1794,7 +1794,7 @@
     {
       "minute": 61,
       "timeLabel": "1h1m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 62,
@@ -1804,7 +1804,7 @@
     {
       "minute": 63,
       "timeLabel": "1h3m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 64,
@@ -1814,12 +1814,12 @@
     {
       "minute": 65,
       "timeLabel": "1h5m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 66,
       "timeLabel": "1h6m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 67,
@@ -1829,7 +1829,7 @@
     {
       "minute": 68,
       "timeLabel": "1h8m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 69,
@@ -1854,7 +1854,7 @@
     {
       "minute": 73,
       "timeLabel": "1h13m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 74,
@@ -1864,7 +1864,7 @@
     {
       "minute": 75,
       "timeLabel": "1h15m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 76,
@@ -1874,7 +1874,7 @@
     {
       "minute": 77,
       "timeLabel": "1h17m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 78,
@@ -1894,7 +1894,7 @@
     {
       "minute": 81,
       "timeLabel": "1h21m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 82,
@@ -1914,7 +1914,7 @@
     {
       "minute": 85,
       "timeLabel": "1h25m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 86,
@@ -1939,7 +1939,7 @@
     {
       "minute": 90,
       "timeLabel": "1h30m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 91,
@@ -1959,7 +1959,7 @@
     {
       "minute": 94,
       "timeLabel": "1h34m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 95,
@@ -1969,7 +1969,7 @@
     {
       "minute": 96,
       "timeLabel": "1h36m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 97,
@@ -1979,7 +1979,7 @@
     {
       "minute": 98,
       "timeLabel": "1h38m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 99,
@@ -2004,12 +2004,12 @@
     {
       "minute": 103,
       "timeLabel": "1h43m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 104,
       "timeLabel": "1h44m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 105,
@@ -2024,7 +2024,7 @@
     {
       "minute": 107,
       "timeLabel": "1h47m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 108,
@@ -2034,7 +2034,7 @@
     {
       "minute": 109,
       "timeLabel": "1h49m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 110,
@@ -2094,7 +2094,7 @@
     {
       "minute": 121,
       "timeLabel": "2h1m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 122,
@@ -2149,7 +2149,7 @@
     {
       "minute": 132,
       "timeLabel": "2h12m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 133,
@@ -2164,12 +2164,12 @@
     {
       "minute": 135,
       "timeLabel": "2h15m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 136,
       "timeLabel": "2h16m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 137,
@@ -2184,7 +2184,7 @@
     {
       "minute": 139,
       "timeLabel": "2h19m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 140,
@@ -2199,7 +2199,7 @@
     {
       "minute": 142,
       "timeLabel": "2h22m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 143,
@@ -2229,7 +2229,7 @@
     {
       "minute": 148,
       "timeLabel": "2h28m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 149,
@@ -2244,7 +2244,7 @@
     {
       "minute": 151,
       "timeLabel": "2h31m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 152,
@@ -2254,12 +2254,12 @@
     {
       "minute": 153,
       "timeLabel": "2h33m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 154,
       "timeLabel": "2h34m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 155,
@@ -2274,7 +2274,7 @@
     {
       "minute": 157,
       "timeLabel": "2h37m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 158,
@@ -2289,7 +2289,7 @@
     {
       "minute": 160,
       "timeLabel": "2h40m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 161,
@@ -2304,12 +2304,12 @@
     {
       "minute": 163,
       "timeLabel": "2h43m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 164,
       "timeLabel": "2h44m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 165,
@@ -2319,7 +2319,7 @@
     {
       "minute": 166,
       "timeLabel": "2h46m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 167,
@@ -2329,22 +2329,22 @@
     {
       "minute": 168,
       "timeLabel": "2h48m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 169,
       "timeLabel": "2h49m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 170,
       "timeLabel": "2h50m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 171,
       "timeLabel": "2h51m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 172,
@@ -2359,17 +2359,17 @@
     {
       "minute": 174,
       "timeLabel": "2h54m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 175,
       "timeLabel": "2h55m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 176,
       "timeLabel": "2h56m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 177,
@@ -2389,7 +2389,7 @@
     {
       "minute": 180,
       "timeLabel": "3h0m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 181,
@@ -2409,7 +2409,7 @@
     {
       "minute": 184,
       "timeLabel": "3h4m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 185,
@@ -2424,12 +2424,12 @@
     {
       "minute": 187,
       "timeLabel": "3h7m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 188,
       "timeLabel": "3h8m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 189,
@@ -2439,17 +2439,17 @@
     {
       "minute": 190,
       "timeLabel": "3h10m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 191,
       "timeLabel": "3h11m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 192,
       "timeLabel": "3h12m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 193,
@@ -2479,7 +2479,7 @@
     {
       "minute": 198,
       "timeLabel": "3h18m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 199,
@@ -2494,12 +2494,12 @@
     {
       "minute": 201,
       "timeLabel": "3h21m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 202,
       "timeLabel": "3h22m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 203,
@@ -2604,7 +2604,7 @@
     {
       "minute": 223,
       "timeLabel": "3h43m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 224,
@@ -2619,7 +2619,7 @@
     {
       "minute": 226,
       "timeLabel": "3h46m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 227,
@@ -2629,7 +2629,7 @@
     {
       "minute": 228,
       "timeLabel": "3h48m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 229,
@@ -2639,7 +2639,7 @@
     {
       "minute": 230,
       "timeLabel": "3h50m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 231,
@@ -2649,7 +2649,7 @@
     {
       "minute": 232,
       "timeLabel": "3h52m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 233,
@@ -2664,7 +2664,7 @@
     {
       "minute": 235,
       "timeLabel": "3h55m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 236,
@@ -2679,7 +2679,7 @@
     {
       "minute": 238,
       "timeLabel": "3h58m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 239,
@@ -2694,7 +2694,7 @@
     {
       "minute": 241,
       "timeLabel": "4h1m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 242,
@@ -2709,7 +2709,7 @@
     {
       "minute": 244,
       "timeLabel": "4h4m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 245,
@@ -2719,7 +2719,7 @@
     {
       "minute": 246,
       "timeLabel": "4h6m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 247,
@@ -2734,7 +2734,7 @@
     {
       "minute": 249,
       "timeLabel": "4h9m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 250,
@@ -2759,17 +2759,17 @@
     {
       "minute": 254,
       "timeLabel": "4h14m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 255,
       "timeLabel": "4h15m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 256,
       "timeLabel": "4h16m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 257,
@@ -2779,7 +2779,7 @@
     {
       "minute": 258,
       "timeLabel": "4h18m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 259,
@@ -2789,7 +2789,7 @@
     {
       "minute": 260,
       "timeLabel": "4h20m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 261,
@@ -2799,22 +2799,22 @@
     {
       "minute": 262,
       "timeLabel": "4h22m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 263,
       "timeLabel": "4h23m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 264,
       "timeLabel": "4h24m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 265,
       "timeLabel": "4h25m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 266,
@@ -2829,7 +2829,7 @@
     {
       "minute": 268,
       "timeLabel": "4h28m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 269,
@@ -2859,7 +2859,7 @@
     {
       "minute": 274,
       "timeLabel": "4h34m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 275,
@@ -2884,7 +2884,7 @@
     {
       "minute": 279,
       "timeLabel": "4h39m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 280,
@@ -2989,7 +2989,7 @@
     {
       "minute": 300,
       "timeLabel": "5h0m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 301,
@@ -3004,7 +3004,7 @@
     {
       "minute": 303,
       "timeLabel": "5h3m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 304,
@@ -3039,7 +3039,7 @@
     {
       "minute": 310,
       "timeLabel": "5h10m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 311,
@@ -3089,7 +3089,7 @@
     {
       "minute": 320,
       "timeLabel": "5h20m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 321,
@@ -3104,7 +3104,7 @@
     {
       "minute": 323,
       "timeLabel": "5h23m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 324,
@@ -3114,7 +3114,7 @@
     {
       "minute": 325,
       "timeLabel": "5h25m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 326,
@@ -3124,7 +3124,7 @@
     {
       "minute": 327,
       "timeLabel": "5h27m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 328,
@@ -3139,7 +3139,7 @@
     {
       "minute": 330,
       "timeLabel": "5h30m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 331,
@@ -3159,7 +3159,7 @@
     {
       "minute": 334,
       "timeLabel": "5h34m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 335,
@@ -3179,7 +3179,7 @@
     {
       "minute": 338,
       "timeLabel": "5h38m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 339,
@@ -3224,12 +3224,12 @@
     {
       "minute": 347,
       "timeLabel": "5h47m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 348,
       "timeLabel": "5h48m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 349,
@@ -3244,7 +3244,7 @@
     {
       "minute": 351,
       "timeLabel": "5h51m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 352,
@@ -3279,7 +3279,7 @@
     {
       "minute": 358,
       "timeLabel": "5h58m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 359,
@@ -3299,7 +3299,7 @@
     {
       "minute": 362,
       "timeLabel": "6h2m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 363,
@@ -3309,7 +3309,7 @@
     {
       "minute": 364,
       "timeLabel": "6h4m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 365,
@@ -3319,7 +3319,7 @@
     {
       "minute": 366,
       "timeLabel": "6h6m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 367,
@@ -3344,7 +3344,7 @@
     {
       "minute": 371,
       "timeLabel": "6h11m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 372,
@@ -3359,12 +3359,12 @@
     {
       "minute": 374,
       "timeLabel": "6h14m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 375,
       "timeLabel": "6h15m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 376,
@@ -3374,7 +3374,7 @@
     {
       "minute": 377,
       "timeLabel": "6h17m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 378,
@@ -3389,7 +3389,7 @@
     {
       "minute": 380,
       "timeLabel": "6h20m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 381,
@@ -3404,12 +3404,12 @@
     {
       "minute": 383,
       "timeLabel": "6h23m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 384,
       "timeLabel": "6h24m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 385,
@@ -3429,7 +3429,7 @@
     {
       "minute": 388,
       "timeLabel": "6h28m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 389,
@@ -3449,12 +3449,12 @@
     {
       "minute": 392,
       "timeLabel": "6h32m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 393,
       "timeLabel": "6h33m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 394,
@@ -3464,7 +3464,7 @@
     {
       "minute": 395,
       "timeLabel": "6h35m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 396,
@@ -3484,12 +3484,12 @@
     {
       "minute": 399,
       "timeLabel": "6h39m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 400,
       "timeLabel": "6h40m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 401,
@@ -3524,7 +3524,7 @@
     {
       "minute": 407,
       "timeLabel": "6h47m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 408,
@@ -3534,7 +3534,7 @@
     {
       "minute": 409,
       "timeLabel": "6h49m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 410,
@@ -3569,7 +3569,7 @@
     {
       "minute": 416,
       "timeLabel": "6h56m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 417,
@@ -3589,7 +3589,7 @@
     {
       "minute": 420,
       "timeLabel": "7h0m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 421,
@@ -3609,7 +3609,7 @@
     {
       "minute": 424,
       "timeLabel": "7h4m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 425,
@@ -3619,7 +3619,7 @@
     {
       "minute": 426,
       "timeLabel": "7h6m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 427,
@@ -3669,7 +3669,7 @@
     {
       "minute": 436,
       "timeLabel": "7h16m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 437,
@@ -3689,7 +3689,7 @@
     {
       "minute": 440,
       "timeLabel": "7h20m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 441,
@@ -3724,7 +3724,7 @@
     {
       "minute": 447,
       "timeLabel": "7h27m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 448,
@@ -3754,12 +3754,12 @@
     {
       "minute": 453,
       "timeLabel": "7h33m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 454,
       "timeLabel": "7h34m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 455,
@@ -3769,7 +3769,7 @@
     {
       "minute": 456,
       "timeLabel": "7h36m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 457,
@@ -3789,7 +3789,7 @@
     {
       "minute": 460,
       "timeLabel": "7h40m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 461,
@@ -3807,5 +3807,5 @@
       "count": 0
     }
   ],
-  "maxCount": 20
+  "maxCount": 1
 }

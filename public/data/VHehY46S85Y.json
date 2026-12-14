@@ -1,13 +1,23 @@
 {
   "videoId": "VHehY46S85Y",
   "title": "【同時視聴】シビル・ウォー／キャプテン・アメリカ同時視聴！【電撃ニコ / ぽけぶい】",
-  "duration": 15208,
+  "duration": 15186,
   "publishedAt": "2026-12-09T11:57:18.000Z",
   "timestamps": [
     {
       "time": "4:56",
       "seconds": 296,
       "label": "配信開始",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "10:04",
+      "seconds": 604,
+      "label": "膝ぶつけた音",
       "source": "コメント",
       "authors": [
         "@凪ちゃん-nagi"
@@ -28,6 +38,96 @@
       "time": "2:56:07",
       "seconds": 10567,
       "label": "視聴後トーク",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "2:58:17",
+      "seconds": 10697,
+      "label": "可愛いポインター登場",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:00:23",
+      "seconds": 10823,
+      "label": "見てほしい映画の話",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:28:06",
+      "seconds": 12486,
+      "label": "キャプテンアメリカは見てほしい",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:35:04",
+      "seconds": 12904,
+      "label": "アンキパンが欲しい",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:36:23",
+      "seconds": 12983,
+      "label": "ニコちの推しキャラを発表",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "3:58:02",
+      "seconds": 14282,
+      "label": "来週からロキを1日3本見るかも",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "4:09:16",
+      "seconds": 14956,
+      "label": "結論　キャプテンアメリカを見よう",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "4:10:30",
+      "seconds": 15030,
+      "label": "暫くマーベル漬けになる予定",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
+      "time": "4:11:41",
+      "seconds": 15101,
+      "label": "おつニコ〜！",
       "source": "コメント",
       "authors": [
         "@凪ちゃん-nagi"
@@ -59,7 +159,7 @@
     {
       "minute": 4,
       "timeLabel": "4m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 5,
@@ -149,7 +249,7 @@
     {
       "minute": 22,
       "timeLabel": "22m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 23,
@@ -919,7 +1019,7 @@
     {
       "minute": 176,
       "timeLabel": "2h56m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 177,
@@ -1307,6 +1407,5 @@
       "count": 0
     }
   ],
-  "maxCount": 10,
-  "collectedAt": "2026-12-09T16:34:57.461Z"
+  "maxCount": 1
 }

@@ -309,7 +309,7 @@
     {
       "minute": 52,
       "timeLabel": "52m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 53,
@@ -554,7 +554,7 @@
     {
       "minute": 101,
       "timeLabel": "1h41m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 102,
@@ -714,7 +714,7 @@
     {
       "minute": 133,
       "timeLabel": "2h13m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 134,
@@ -749,7 +749,7 @@
     {
       "minute": 140,
       "timeLabel": "2h20m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 141,
@@ -3272,5 +3272,5 @@
       "count": 0
     }
   ],
-  "maxCount": 10
+  "maxCount": 1
 }

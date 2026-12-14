@@ -269,7 +269,7 @@
     {
       "minute": 8,
       "timeLabel": "8m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 9,
@@ -304,7 +304,7 @@
     {
       "minute": 15,
       "timeLabel": "15m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 16,
@@ -344,7 +344,7 @@
     {
       "minute": 23,
       "timeLabel": "23m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 24,
@@ -399,7 +399,7 @@
     {
       "minute": 34,
       "timeLabel": "34m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 35,
@@ -484,7 +484,7 @@
     {
       "minute": 51,
       "timeLabel": "51m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 52,
@@ -494,7 +494,7 @@
     {
       "minute": 53,
       "timeLabel": "53m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 54,
@@ -504,7 +504,7 @@
     {
       "minute": 55,
       "timeLabel": "55m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 56,
@@ -514,7 +514,7 @@
     {
       "minute": 57,
       "timeLabel": "57m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 58,
@@ -524,12 +524,12 @@
     {
       "minute": 59,
       "timeLabel": "59m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 60,
       "timeLabel": "1h0m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 61,
@@ -549,7 +549,7 @@
     {
       "minute": 64,
       "timeLabel": "1h4m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 65,
@@ -579,7 +579,7 @@
     {
       "minute": 70,
       "timeLabel": "1h10m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 71,
@@ -589,12 +589,12 @@
     {
       "minute": 72,
       "timeLabel": "1h12m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 73,
       "timeLabel": "1h13m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 74,
@@ -604,7 +604,7 @@
     {
       "minute": 75,
       "timeLabel": "1h15m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 76,
@@ -619,7 +619,7 @@
     {
       "minute": 78,
       "timeLabel": "1h18m",
-      "count": 20
+      "count": 0
     },
     {
       "minute": 79,
@@ -669,12 +669,12 @@
     {
       "minute": 88,
       "timeLabel": "1h28m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 89,
       "timeLabel": "1h29m",
-      "count": 10
+      "count": 0
     },
     {
       "minute": 90,
@@ -722,5 +722,5 @@
       "count": 0
     }
   ],
-  "maxCount": 20
+  "maxCount": 1
 }
