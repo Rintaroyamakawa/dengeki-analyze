@@ -212,6 +212,13 @@ export async function GET(req: NextRequest) {
       ...(sendErrors.length > 0 ? { errors: sendErrors } : {}),
     });
   } catch (err: unknown) {
+    const digest =
+      typeof err === 'object' && err !== null && 'digest' in err
+        ? (err as { digest?: unknown }).digest
+        : undefined;
+    if (digest === 'NEXT_PRERENDER_INTERRUPTED') {
+      throw err;
+    }
     console.error('Cron ichiniko push error:', err);
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Internal Server Error' },

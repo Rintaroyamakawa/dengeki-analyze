@@ -1,57 +1,108 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { collection, getDocs, deleteDoc, doc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { NextResponse } from 'next/server';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 
-type SubscriptionDoc = {
-  endpoint?: string;
-  keys?: {
-    p256dh?: string;
-    auth?: string;
-  };
-  notifyHours?: number[];
-  enabled?: boolean;
-};
-
-type IchinikoItem = {
-  videoId?: string;
-  title?: string;
-  videoTitle?: string;
+type RawTimestamp = {
   time?: string;
   seconds?: number;
   label?: string;
+  source?: string;
+  authors?: string[];
+  count?: number;
 };
 
-type WebPushModule = {
-  setVapidDetails: (subject: string, publicKey: string, privateKey: string) => void;
-  sendNotification: (
-    subscription: {
-      endpoint: string;
-      keys: { p256dh: string; auth: string };
-    },
-    payload?: string | Buffer | null
-  ) => Promise<unknown>;
+type RawHeatmapPoint = {
+  minute?: number;
+  count?: number;
 };
 
-type PushSendErrorDetail = {
-  docId: string;
-  statusCode: number | null;
-  message: string;
-  body?: string;
+type RawArchiveDetail = {
+  videoId?: string;
+  title?: string;
+  publishedAt?: string | null;
+  timestamps?: RawTimestamp[];
+  heatmapData?: RawHeatmapPoint[];
 };
 
-const getJstHour = (date = new Date()): number => {
-  const formatter = new Intl.DateTimeFormat('en-US', {
+type IchinikoCandidate = {
+  videoId: string;
+  videoTitle: string;
+  time: string;
+  seconds: number;
+  label: string;
+  source: string;
+  authors: string[];
+  count: number;
+  chatPeakCount: number;
+  chatNearSum: number;
+};
+
+type EligibleArchive = {
+  videoId: string;
+  videoTitle: string;
+  totalChatCount: number;
+  candidates: IchinikoCandidate[];
+};
+
+// 「今日のいちニコ」として選ばれるアーカイブの最低条件
+const MIN_ARCHIVE_CANDIDATES = 3;
+const MIN_ARCHIVE_CHAT_COUNT = 20;
+// タイムスタンプ周辺（±90秒）のチャット盛り上がり集計幅
+const CHAT_WINDOW_SECONDS = 90;
+
+const EXCLUDED_PATTERNS: RegExp[] = [
+  /ゲーム開始/,
+  /配信開始/,
+  /枠開始/,
+  /本編開始/,
+  /スタート/,
+  /^op$/i,
+  /オープニング/,
+  /待機(?:枠|所|中)?/,
+  /おはニコ/,
+  /こんニコ/,
+  /いらっしゃい/,
+  /おつニコ/,
+  /お疲れ(?:様|さまでした|さまです)?/,
+  /おつかれ(?:さま|さまでした)?/,
+  /配信終了/,
+  /枠終了/,
+  /本編終了/,
+  /(?:^|[\s【（(])終了(?:$|[\s】）)])/,
+  /^ed$/i,
+  /エンディング/,
+  /おやすみ/,
+  /バイバイ/,
+  /またね/,
+];
+
+const isExcludedBoundaryLabel = (label: string): boolean => {
+  const normalized = label.normalize('NFKC').trim();
+  if (!normalized) return true;
+  return EXCLUDED_PATTERNS.some((pattern) => pattern.test(normalized));
+};
+
+const getJstDateKey = (now = new Date()): string => {
+  const formatter = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Tokyo',
-    hour: '2-digit',
-    hour12: false,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
   });
-  const hourStr = formatter.format(date);
-  const parsed = Number.parseInt(hourStr, 10);
-  return Number.isFinite(parsed) ? parsed % 24 : 0;
+  return formatter.format(now);
 };
 
-const formatSeconds = (totalSeconds: number): string => {
-  const safe = Math.max(0, Math.floor(Number.isFinite(totalSeconds) ? totalSeconds : 0));
+const hashDateString = (dateStr: string): number => {
+  let hash = 2166136261;
+  for (let i = 0; i < dateStr.length; i++) {
+    hash ^= dateStr.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+};
+
+const formatSecondsToTimestamp = (totalSeconds: number): string => {
+  const safe = Math.max(0, Math.floor(totalSeconds));
   const h = Math.floor(safe / 3600);
   const m = Math.floor((safe % 3600) / 60);
   const s = safe % 60;
@@ -61,168 +112,193 @@ const formatSeconds = (totalSeconds: number): string => {
   return `${m}:${s.toString().padStart(2, '0')}`;
 };
 
-export async function GET(req: NextRequest) {
+async function readJsonSafe<T>(filePath: string): Promise<T | null> {
   try {
-    const cronSecret = process.env.CRON_SECRET;
-    if (cronSecret) {
-      const authHeader = req.headers.get('authorization');
-      const querySecret = req.nextUrl.searchParams.get('secret');
-      if (authHeader !== `Bearer ${cronSecret}` && querySecret !== cronSecret) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const raw = await fs.readFile(filePath, 'utf-8');
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+function measureChatAroundSeconds(
+  heatmapPoints: Array<{ minute: number; count: number }>,
+  targetSeconds: number
+): { chatPeakCount: number; chatNearSum: number } {
+  if (heatmapPoints.length === 0) {
+    return { chatPeakCount: 0, chatNearSum: 0 };
+  }
+
+  const startMin = Math.floor(Math.max(0, targetSeconds - CHAT_WINDOW_SECONDS) / 60);
+  const endMin = Math.floor((targetSeconds + CHAT_WINDOW_SECONDS) / 60);
+
+  let chatPeakCount = 0;
+  let chatNearSum = 0;
+
+  for (const pt of heatmapPoints) {
+    if (pt.minute >= startMin && pt.minute <= endMin) {
+      chatNearSum += pt.count;
+      if (pt.count > chatPeakCount) {
+        chatPeakCount = pt.count;
       }
     }
+  }
 
-    const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-    const privateKey = process.env.VAPID_PRIVATE_KEY;
-    const subject = process.env.VAPID_SUBJECT || 'mailto:admin@example.com';
+  return { chatPeakCount, chatNearSum };
+}
 
-    if (!publicKey || !privateKey) {
-      return NextResponse.json(
-        { error: 'VAPID keys are not configured' },
-        { status: 500 }
-      );
+function pickBestCandidateInArchive(archive: EligibleArchive): IchinikoCandidate | null {
+  if (archive.candidates.length === 0) return null;
+
+  const sorted = [...archive.candidates].sort((a, b) => {
+    // 1. 周辺区間の最大チャット盛り上がり（1分あたりのコメント数）
+    if (b.chatPeakCount !== a.chatPeakCount) {
+      return b.chatPeakCount - a.chatPeakCount;
+    }
+    // 2. 周辺区間の累計チャット数
+    if (b.chatNearSum !== a.chatNearSum) {
+      return b.chatNearSum - a.chatNearSum;
+    }
+    // 3. タイムスタンプの重複設定数（🔥 何人設定）
+    if (b.count !== a.count) {
+      return b.count - a.count;
+    }
+    // 4. 同じなら早い秒数優先
+    return a.seconds - b.seconds;
+  });
+
+  return sorted[0];
+}
+
+export async function GET() {
+  const dateKey = getJstDateKey();
+  const dataDir = path.join(process.cwd(), 'public', 'data');
+
+  try {
+    let fileNames: string[] = [];
+    try {
+      const entries = await fs.readdir(dataDir);
+      fileNames = entries.filter((f) => f.endsWith('.json')).sort();
+    } catch {
+      return NextResponse.json({ date: dateKey, item: null });
     }
 
-    if (!db) {
-      return NextResponse.json(
-        { error: 'Firestore is not initialized' },
-        { status: 500 }
-      );
-    }
+    const qualifiedArchives: EligibleArchive[] = [];
+    const fallbackArchives: EligibleArchive[] = [];
 
-    const imported = await import('web-push');
-    const webpush = ((imported as unknown as { default?: WebPushModule }).default ??
-      imported) as unknown as WebPushModule;
-    webpush.setVapidDetails(subject, publicKey, privateKey);
+    for (const file of fileNames) {
+      const videoIdFromFile = file.replace(/\.json$/i, '');
+      const detail = await readJsonSafe<RawArchiveDetail>(path.join(dataDir, file));
+      if (!detail?.timestamps || !Array.isArray(detail.timestamps)) continue;
 
-    const forceHourParam = req.nextUrl.searchParams.get('hour');
-    const targetHour =
-      forceHourParam !== null && Number.isFinite(Number(forceHourParam))
-        ? Number(forceHourParam)
-        : getJstHour();
+      const videoId = (detail.videoId || videoIdFromFile).trim();
+      if (!videoId) continue;
+      const videoTitle = detail.title || `配信アーカイブ #${videoId}`;
 
-    const origin = req.nextUrl.origin;
-    const ichinikoRes = await fetch(`${origin}/api/ichiniko`, { cache: 'no-store' });
-    if (!ichinikoRes.ok) {
-      throw new Error(`Failed to fetch /api/ichiniko: HTTP ${ichinikoRes.status}`);
-    }
+      const normalizedHeatmap: Array<{ minute: number; count: number }> = Array.isArray(
+        detail.heatmapData
+      )
+        ? detail.heatmapData
+            .filter(
+              (h): h is { minute: number; count: number } =>
+                typeof h?.minute === 'number' &&
+                Number.isFinite(h.minute) &&
+                typeof h?.count === 'number' &&
+                Number.isFinite(h.count)
+            )
+            .map((h) => ({
+              minute: Math.max(0, Math.floor(h.minute)),
+              count: Math.max(0, h.count),
+            }))
+        : [];
 
-    const ichinikoJson = await ichinikoRes.json();
-    const pickup: IchinikoItem | null =
-      ichinikoJson?.item ??
-      (Array.isArray(ichinikoJson?.items) && ichinikoJson.items.length > 0
-        ? ichinikoJson.items[0]
-        : null);
+      const totalChatCount = normalizedHeatmap.reduce((acc, h) => acc + h.count, 0);
 
-    if (!pickup?.videoId) {
-      return NextResponse.json({
-        ok: true,
-        hourJst: targetHour,
-        sent: 0,
-        message: 'No ichiniko item found today',
-      });
-    }
+      const filteredCandidates: IchinikoCandidate[] = [];
+      const allCandidates: IchinikoCandidate[] = [];
 
-    const seconds = Math.max(0, Math.floor(pickup.seconds ?? 0));
-    const timeLabel = pickup.time || formatSeconds(seconds);
-    const sceneLabel = pickup.label || '今日のピックアップシーン';
-    const videoTitle = pickup.videoTitle || pickup.title || 'アーカイブ配信';
-
-    const notificationPayload = JSON.stringify({
-      title: `✨ 今日のいちニコ（${timeLabel}）`,
-      body: `${sceneLabel} — ${videoTitle}`,
-      url: `/?ichiniko=1&play=1`,
-      icon: '/icon.png',
-      badge: '/icon.png',
-    });
-
-    const snap = await getDocs(collection(db, 'push_subscriptions'));
-    let sent = 0;
-    let skipped = 0;
-    let removed = 0;
-    let failed = 0;
-    const sendErrors: PushSendErrorDetail[] = [];
-
-    for (const docSnap of snap.docs) {
-      const data = docSnap.data() as SubscriptionDoc;
-      const hours = Array.isArray(data.notifyHours) ? data.notifyHours : [];
-
-      if (!data.enabled || !hours.includes(targetHour)) {
-        skipped += 1;
-        continue;
-      }
-
-      if (!data.endpoint || !data.keys?.p256dh || !data.keys?.auth) {
-        skipped += 1;
-        continue;
-      }
-
-      try {
-        await webpush.sendNotification(
-          {
-            endpoint: data.endpoint,
-            keys: {
-              p256dh: data.keys.p256dh,
-              auth: data.keys.auth,
-            },
-          },
-          notificationPayload
+      for (const ts of detail.timestamps) {
+        if (!ts?.label || typeof ts.label !== 'string') continue;
+        const seconds =
+          typeof ts.seconds === 'number' && Number.isFinite(ts.seconds)
+            ? Math.max(0, Math.floor(ts.seconds))
+            : 0;
+        const { chatPeakCount, chatNearSum } = measureChatAroundSeconds(
+          normalizedHeatmap,
+          seconds
         );
-        sent += 1;
-      } catch (err: unknown) {
-        const errObj =
-          typeof err === 'object' && err !== null
-            ? (err as { statusCode?: number; message?: string; body?: unknown })
-            : {};
-        const statusCode =
-          typeof errObj.statusCode === 'number' ? errObj.statusCode : null;
-        const message =
-          typeof errObj.message === 'string' && errObj.message
-            ? errObj.message
-            : err instanceof Error
-            ? err.message
-            : String(err);
-        const body =
-          typeof errObj.body === 'string' && errObj.body ? errObj.body : undefined;
 
-        if (statusCode === 410 || statusCode === 404) {
-          await deleteDoc(doc(db, 'push_subscriptions', docSnap.id)).catch(console.error);
-          removed += 1;
-        } else {
-          console.error('Push send error:', { docId: docSnap.id, statusCode, message, body });
-          failed += 1;
-          sendErrors.push({
-            docId: docSnap.id,
-            statusCode,
-            message,
-            ...(body ? { body } : {}),
-          });
+        const candidate: IchinikoCandidate = {
+          videoId,
+          videoTitle,
+          time: ts.time || formatSecondsToTimestamp(seconds),
+          seconds,
+          label: ts.label,
+          source: ts.source || 'タイムスタンプ',
+          authors: Array.isArray(ts.authors) ? ts.authors : [],
+          count: typeof ts.count === 'number' && ts.count > 0 ? ts.count : 1,
+          chatPeakCount,
+          chatNearSum,
+        };
+
+        allCandidates.push(candidate);
+        if (!isExcludedBoundaryLabel(ts.label)) {
+          filteredCandidates.push(candidate);
         }
       }
+
+      const activeCandidates =
+        filteredCandidates.length > 0 ? filteredCandidates : allCandidates;
+      if (activeCandidates.length === 0) continue;
+
+      const entry: EligibleArchive = {
+        videoId,
+        videoTitle,
+        totalChatCount,
+        candidates: activeCandidates,
+      };
+
+      fallbackArchives.push(entry);
+
+      const hasEnoughChat =
+        totalChatCount >= MIN_ARCHIVE_CHAT_COUNT ||
+        activeCandidates.some((c) => c.chatPeakCount > 0);
+
+      if (activeCandidates.length >= MIN_ARCHIVE_CANDIDATES && hasEnoughChat) {
+        qualifiedArchives.push(entry);
+      }
+    }
+
+    const archivePool =
+      qualifiedArchives.length > 0 ? qualifiedArchives : fallbackArchives;
+    if (archivePool.length === 0) {
+      return NextResponse.json({ date: dateKey, item: null });
+    }
+
+    const selectedArchive =
+      archivePool[hashDateString(dateKey) % archivePool.length];
+    const picked = pickBestCandidateInArchive(selectedArchive);
+
+    if (!picked) {
+      return NextResponse.json({ date: dateKey, item: null });
     }
 
     return NextResponse.json({
-      ok: true,
-      hourJst: targetHour,
-      date: ichinikoJson?.date ?? null,
-      sent,
-      skipped,
-      removed,
-      failed,
-      ...(sendErrors.length > 0 ? { errors: sendErrors } : {}),
+      date: dateKey,
+      item: {
+        id: `${dateKey}_${picked.videoId}_${picked.seconds}`,
+        videoId: picked.videoId,
+        videoTitle: picked.videoTitle,
+        time: picked.time,
+        seconds: picked.seconds,
+        label: picked.label,
+        source: picked.source,
+        authors: picked.authors,
+        count: picked.count,
+      },
     });
-  } catch (err: unknown) {
-    const digest =
-      typeof err === 'object' && err !== null && 'digest' in err
-        ? (err as { digest?: unknown }).digest
-        : undefined;
-    if (digest === 'NEXT_PRERENDER_INTERRUPTED') {
-      throw err;
-    }
-    console.error('Cron ichiniko push error:', err);
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Internal Server Error' },
-      { status: 500 }
-    );
+  } catch (err) {
+    console.error('/api/ichiniko error:', err);
+    return NextResponse.json({ date: dateKey, item: null }, { status: 200 });
   }
 }
