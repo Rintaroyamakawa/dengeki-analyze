@@ -29,15 +29,17 @@ const THEME_INIT_SCRIPT = `
       if (parsed && (parsed.themeMode === "light" || parsed.themeMode === "dark" || parsed.themeMode === "system")) {
         mode = parsed.themeMode;
       }
-      if (parsed && (parsed.colorVision === "standard" || parsed.colorVision === "cud")) {
+      if (parsed && (parsed.colorVision === "standard" || parsed.colorVision === "mild" || parsed.colorVision === "strong")) {
         vision = parsed.colorVision;
+      } else if (parsed && parsed.colorVision === "cud") {
+        vision = "strong";
       }
     }
     const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
     const isDark = mode === "dark" || (mode === "system" && prefersDark);
     const root = document.documentElement;
     root.classList.toggle("dark", isDark);
-    root.classList.toggle("cud-mode", vision === "cud");
+    root.classList.toggle("cud-mode", vision !== "standard");
     root.dataset.theme = isDark ? "dark" : "light";
     root.dataset.themeMode = mode;
     root.dataset.colorVision = vision;

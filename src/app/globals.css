@@ -60,6 +60,52 @@ html[data-theme="dark"] .bg-gray-100 {
   background-color: #1e293b !important;
 }
 
+/* 今日のいちニコ等の淡い琥珀・黄色系カード背景をダークモードに馴染ませる */
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/80,
+html.dark .bg-amber-50\/90,
+html.dark .bg-yellow-50,
+html[data-theme="dark"] .bg-amber-50,
+html[data-theme="dark"] .bg-amber-50\/80,
+html[data-theme="dark"] .bg-amber-50\/90,
+html[data-theme="dark"] .bg-yellow-50 {
+  background-color: #17171c !important;
+  background-image: none !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark [class*="from-amber-50"],
+html.dark [class*="from-yellow-50"],
+html[data-theme="dark"] [class*="from-amber-50"],
+html[data-theme="dark"] [class*="from-yellow-50"] {
+  background-color: #17171c !important;
+  background-image: none !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .border-amber-200,
+html.dark .border-amber-300,
+html.dark .border-yellow-200,
+html[data-theme="dark"] .border-amber-200,
+html[data-theme="dark"] .border-amber-300,
+html[data-theme="dark"] .border-yellow-200 {
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+html.dark .text-amber-950,
+html.dark .text-amber-900,
+html[data-theme="dark"] .text-amber-950,
+html[data-theme="dark"] .text-amber-900 {
+  color: #fef3c7 !important;
+}
+
+html.dark .text-amber-800,
+html.dark .text-amber-700,
+html[data-theme="dark"] .text-amber-800,
+html[data-theme="dark"] .text-amber-700 {
+  color: #fcd34d !important;
+}
+
 html.dark .text-gray-900,
 html.dark .text-slate-900,
 html[data-theme="dark"] .text-gray-900,
@@ -118,34 +164,88 @@ html[data-theme="dark"] textarea {
 }
 
 /* =========================================================
-   カラーユニバーサル（色弱サポート・強め）モード
-   色の差を際立たせ、枠線・下線などの色以外の手がかりも付与
+   色覚サポート①：しっかり補正（strong）
+   色の差を強く出し、枠線・下線などの手がかりも付与
    ========================================================= */
-html[data-color-vision="cud"] {
+html[data-color-vision="strong"] {
   filter: hue-rotate(175deg) saturate(1.55) contrast(1.22);
 }
 
-/* サムネイル画像・動画プレイヤーは元の色味を維持 */
-html[data-color-vision="cud"] img,
-html[data-color-vision="cud"] video,
-html[data-color-vision="cud"] iframe {
+html[data-color-vision="strong"] img,
+html[data-color-vision="strong"] video,
+html[data-color-vision="strong"] iframe {
   filter: hue-rotate(-175deg) saturate(0.8);
 }
 
-/* ボタン・リンク・入力欄の境界をくっきりさせて判別しやすくする */
-html[data-color-vision="cud"] button,
-html[data-color-vision="cud"] [role="button"] {
+html[data-color-vision="strong"] button,
+html[data-color-vision="strong"] [role="button"] {
   border-width: 2px !important;
   box-shadow: 0 0 0 1px currentColor;
 }
 
-html[data-color-vision="cud"] a {
+html[data-color-vision="strong"] a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-html[data-color-vision="cud"] input:not([type="checkbox"]):not([type="radio"]),
-html[data-color-vision="cud"] select,
-html[data-color-vision="cud"] textarea {
+html[data-color-vision="strong"] input:not([type="checkbox"]):not([type="radio"]),
+html[data-color-vision="strong"] select,
+html[data-color-vision="strong"] textarea {
   border-width: 2px !important;
+}
+
+/* =========================================================
+   色覚サポート②：控えめ補正（mild）
+   画面全体の色相回転や太枠は抑え、赤・緑・青の判別と可読性だけ穏やかに調整
+   ========================================================= */
+html[data-color-vision="mild"] {
+  filter: contrast(1.06) saturate(1.12);
+}
+
+html[data-color-vision="mild"] .bg-emerald-50,
+html[data-color-vision="mild"] .bg-green-50 {
+  background-color: #ccfbf1 !important;
+}
+
+html[data-color-vision="mild"] .border-emerald-200,
+html[data-color-vision="mild"] .border-green-200 {
+  border-color: #14b8a6 !important;
+}
+
+html[data-color-vision="mild"] .text-emerald-800,
+html[data-color-vision="mild"] .text-emerald-700,
+html[data-color-vision="mild"] .text-green-800,
+html[data-color-vision="mild"] .text-green-700 {
+  color: #0f766e !important;
+}
+
+html.dark[data-color-vision="mild"] .bg-emerald-950\/70,
+html.dark[data-color-vision="mild"] .bg-emerald-50,
+html.dark[data-color-vision="mild"] .bg-green-50 {
+  background-color: #042f2e !important;
+}
+
+html.dark[data-color-vision="mild"] .text-emerald-400,
+html.dark[data-color-vision="mild"] .text-emerald-300,
+html.dark[data-color-vision="mild"] .text-green-400 {
+  color: #5eead4 !important;
+}
+
+html[data-color-vision="mild"] .bg-red-500,
+html[data-color-vision="mild"] .bg-red-600,
+html[data-color-vision="mild"] .bg-rose-500,
+html[data-color-vision="mild"] .bg-rose-600 {
+  background-color: #ea580c !important;
+}
+
+html[data-color-vision="mild"] .text-red-600,
+html[data-color-vision="mild"] .text-red-500,
+html[data-color-vision="mild"] .text-rose-600 {
+  color: #c2410c !important;
+}
+
+html.dark[data-color-vision="mild"] .text-red-400,
+html.dark[data-color-vision="mild"] .text-red-600,
+html.dark[data-color-vision="mild"] .text-rose-400 {
+  color: #fdba74 !important;
 }

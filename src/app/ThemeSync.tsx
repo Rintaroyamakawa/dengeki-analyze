@@ -8,7 +8,7 @@ function applyGlobalTheme() {
   if (typeof window === "undefined" || typeof document === "undefined") return;
 
   let mode: "system" | "light" | "dark" = "system";
-  let vision: "standard" | "cud" = "standard";
+  let vision: "standard" | "mild" | "strong" = "standard";
 
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -24,8 +24,14 @@ function applyGlobalTheme() {
       ) {
         mode = parsed.themeMode;
       }
-      if (parsed.colorVision === "standard" || parsed.colorVision === "cud") {
+      if (
+        parsed.colorVision === "standard" ||
+        parsed.colorVision === "mild" ||
+        parsed.colorVision === "strong"
+      ) {
         vision = parsed.colorVision;
+      } else if (parsed.colorVision === "cud") {
+        vision = "strong";
       }
     }
   } catch {
@@ -38,7 +44,7 @@ function applyGlobalTheme() {
 
   const root = document.documentElement;
   root.classList.toggle("dark", isDark);
-  root.classList.toggle("cud-mode", vision === "cud");
+  root.classList.toggle("cud-mode", vision !== "standard");
   root.dataset.theme = isDark ? "dark" : "light";
   root.dataset.themeMode = mode;
   root.dataset.colorVision = vision;

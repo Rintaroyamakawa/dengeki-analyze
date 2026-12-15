@@ -17,7 +17,7 @@ import AuthModal from '@/components/AuthModal';
 
 type SettingsTab = 'general' | 'archive' | 'ichiniko';
 type ThemeMode = 'system' | 'light' | 'dark';
-type ColorVisionMode = 'standard' | 'cud';
+type ColorVisionMode = 'standard' | 'mild' | 'strong';
 
 type SiteSettings = {
   themeMode: ThemeMode;
@@ -96,10 +96,16 @@ const COLOR_VISION_OPTIONS: Array<{
     desc: '通常のカラーパレットで表示します',
   },
   {
-    mode: 'cud',
+    mode: 'mild',
+    icon: '🌿',
+    label: '控えめ補正',
+    desc: '画面全体の極端な色変化や太枠は抑え、赤・緑などの判別とコントラストだけを穏やかに整えます',
+  },
+  {
+    mode: 'strong',
     icon: '👁️',
-    label: 'カラーユニバーサル（色弱サポート）',
-    desc: '赤と緑の区別がつきやすいよう、朱色・青緑・高コントラスト配色へ自動で調整します',
+    label: 'しっかり補正',
+    desc: '色の違いをはっきり出し、ボタンや入力欄の枠線・下線などの手がかりも強めに表示します',
   },
 ];
 
@@ -133,8 +139,11 @@ const normalizeThemeMode = (value: unknown): ThemeMode => {
 };
 
 const normalizeColorVision = (value: unknown): ColorVisionMode => {
-  if (value === 'standard' || value === 'cud') {
+  if (value === 'standard' || value === 'mild' || value === 'strong') {
     return value;
+  }
+  if (value === 'cud') {
+    return 'strong';
   }
   return 'standard';
 };
@@ -156,7 +165,7 @@ const applyAppearanceToDocument = (
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
     root.classList.toggle('dark', isDark);
-    root.classList.toggle('cud-mode', vision === 'cud');
+    root.classList.toggle('cud-mode', vision !== 'standard');
     root.dataset.theme = isDark ? 'dark' : 'light';
     root.dataset.themeMode = mode;
     root.dataset.colorVision = vision;
@@ -537,7 +546,7 @@ function SettingsPageContent() {
       return next;
     });
     setIsDarkActive(applyAppearanceToDocument(settings.themeMode, vision));
-    showSavedFeedback(`配色を「${label}」に変更しました`);
+    showSavedFeedback(`色覚サポートを「${label}」に変更しました`);
   };
 
   const toggleNotifyEnabled = async (nextEnabled: boolean) => {
@@ -780,6 +789,13 @@ function SettingsPageContent() {
     settings.ichinikoNotifyMinute
   );
 
+  const visionStatusLabel =
+    settings.colorVision === 'strong'
+      ? 'しっかり補正'
+      : settings.colorVision === 'mild'
+      ? '控えめ補正'
+      : '標準配色';
+
   return (
     <main
       className={`min-h-screen font-sans pb-16 transition-colors ${
@@ -982,7 +998,7 @@ function SettingsPageContent() {
               </div>
             </div>
 
-            {/* 色覚サポート（カラーユニバーサル配色） */}
+            {/* 色覚サポート */}
             <div
               className={`space-y-2.5 pt-5 border-t ${
                 isDarkActive ? 'border-slate-800' : 'border-slate-100'
@@ -1003,11 +1019,11 @@ function SettingsPageContent() {
                       : 'bg-slate-100 text-slate-600'
                   }`}
                 >
-                  {settings.colorVision === 'cud' ? '色弱サポート有効' : '標準配色'}
+                  現在: {visionStatusLabel}
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 {COLOR_VISION_OPTIONS.map((opt) => {
                   const selected = settings.colorVision === opt.mode;
                   return (
@@ -1075,16 +1091,16 @@ function SettingsPageContent() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="px-2.5 py-1 rounded-md font-bold bg-emerald-50 border border-emerald-200 text-emerald-700">
-                    ● 正常・許可（緑→青緑）
+                    ● 正常・許可
                   </span>
                   <span className="px-2.5 py-1 rounded-md font-bold bg-red-600 text-white">
-                    ● 強調・警告（赤→朱色）
+                    ● 強調・警告
                   </span>
                   <span className="px-2.5 py-1 rounded-md font-bold bg-blue-600 text-white">
-                    ● リンク・選択（青）
+                    ● リンク・選択
                   </span>
                   <span className="px-2.5 py-1 rounded-md font-bold bg-amber-500 text-white">
-                    ● ピックアップ（琥珀）
+                    ● ピックアップ
                   </span>
                 </div>
               </div>
