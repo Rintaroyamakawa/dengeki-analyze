@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { collection, getDocs, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
+export const dynamic = 'force-dynamic';
+
 type SubscriptionDoc = {
   endpoint?: string;
   keys?: {
@@ -30,6 +32,13 @@ type WebPushModule = {
     },
     payload?: string | Buffer | null
   ) => Promise<unknown>;
+};
+
+type PushSendErrorDetail = {
+  docId: string;
+  statusCode: number | null;
+  message: string;
+  body?: string;
 };
 
 const getJstHour = (date = new Date()): number => {
@@ -134,6 +143,7 @@ export async function GET(req: NextRequest) {
     let skipped = 0;
     let removed = 0;
     let failed = 0;
+    const sendErrors: PushSendErrorDetail[] = [];
 
     for (const docSnap of snap.docs) {
       const data = docSnap.data() as SubscriptionDoc;
@@ -162,17 +172,33 @@ export async function GET(req: NextRequest) {
         );
         sent += 1;
       } catch (err: unknown) {
+        const errObj =
+          typeof err === 'object' && err !== null
+            ? (err as { statusCode?: number; message?: string; body?: unknown })
+            : {};
         const statusCode =
-          typeof err === 'object' && err !== null && 'statusCode' in err
-            ? Number((err as { statusCode?: number }).statusCode)
-            : 0;
+          typeof errObj.statusCode === 'number' ? errObj.statusCode : null;
+        const message =
+          typeof errObj.message === 'string' && errObj.message
+            ? errObj.message
+            : err instanceof Error
+            ? err.message
+            : String(err);
+        const body =
+          typeof errObj.body === 'string' && errObj.body ? errObj.body : undefined;
 
         if (statusCode === 410 || statusCode === 404) {
           await deleteDoc(doc(db, 'push_subscriptions', docSnap.id)).catch(console.error);
           removed += 1;
         } else {
-          console.error('Push send error:', err);
+          console.error('Push send error:', { docId: docSnap.id, statusCode, message, body });
           failed += 1;
+          sendErrors.push({
+            docId: docSnap.id,
+            statusCode,
+            message,
+            ...(body ? { body } : {}),
+          });
         }
       }
     }
@@ -185,6 +211,7 @@ export async function GET(req: NextRequest) {
       skipped,
       removed,
       failed,
+      ...(sendErrors.length > 0 ? { errors: sendErrors } : {}),
     });
   } catch (err: unknown) {
     console.error('Cron ichiniko push error:', err);
