@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { collection, getDocs, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
-export const dynamic = 'force-dynamic';
-
 type SubscriptionDoc = {
   endpoint?: string;
   keys?: {
