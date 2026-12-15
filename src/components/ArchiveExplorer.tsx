@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import BookmarkButton from '@/components/BookmarkButton';
 import AuthModal from '@/components/AuthModal';
+import ContactModal from '@/components/ContactModal';
 import IchinikoCard, { type IchinikoPlayPayload } from '@/components/IchinikoCard';
 import { auth, db } from '@/lib/firebase';
 
@@ -532,6 +533,9 @@ export default function ArchiveExplorer({
 
   // ⚙️ サイト設定（クリックで /settings ページへ直接遷移）
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
+
+  // ✉️ お問い合わせモーダル
+  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
 
   // 🔐 ログイン＆クラウド同期ステート
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -1645,7 +1649,7 @@ export default function ArchiveExplorer({
             </span>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-2.5">
+          <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2">
             <span className="text-[10px] sm:text-[11px] font-mono text-gray-400 hidden md:inline">
               最終反映: {lastUpdatedTime}
             </span>
@@ -1658,6 +1662,16 @@ export default function ArchiveExplorer({
               <span>⚙️</span>
               <span>サイト設定</span>
             </Link>
+
+            {/* ✉️ お問い合わせ */}
+            <button
+              type="button"
+              onClick={() => setIsContactModalOpen(true)}
+              className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full border transition-colors flex items-center gap-1 shrink-0 bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200 cursor-pointer"
+            >
+              <span>✉️</span>
+              <span>お問い合わせ</span>
+            </button>
 
             {!isAuthReady ? (
               <div className="h-6 w-28 bg-gray-100 rounded-full animate-pulse shrink-0" />
@@ -2512,6 +2526,11 @@ export default function ArchiveExplorer({
       </div>
 
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
+
+      <ContactModal
+        isOpen={isContactModalOpen}
+        onClose={() => setIsContactModalOpen(false)}
+      />
 
       {activeItem && currentModalVideoId && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-3 sm:p-4">
