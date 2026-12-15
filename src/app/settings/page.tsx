@@ -17,9 +17,11 @@ import AuthModal from '@/components/AuthModal';
 
 type SettingsTab = 'general' | 'archive' | 'ichiniko';
 type ThemeMode = 'system' | 'light' | 'dark';
+type ColorVisionMode = 'standard' | 'cud';
 
 type SiteSettings = {
   themeMode: ThemeMode;
+  colorVision: ColorVisionMode;
   defaultShowTsLine: boolean;
   defaultShowChatLine: boolean;
   showIchinikoCard: boolean;
@@ -43,6 +45,7 @@ const DEFAULT_NOTIFY_MINUTE = 0;
 
 const DEFAULT_SITE_SETTINGS: SiteSettings = {
   themeMode: 'system',
+  colorVision: 'standard',
   defaultShowTsLine: true,
   defaultShowChatLine: true,
   showIchinikoCard: true,
@@ -80,6 +83,26 @@ const THEME_OPTIONS: Array<{
   },
 ];
 
+const COLOR_VISION_OPTIONS: Array<{
+  mode: ColorVisionMode;
+  icon: string;
+  label: string;
+  desc: string;
+}> = [
+  {
+    mode: 'standard',
+    icon: '🎨',
+    label: '標準配色',
+    desc: '通常のカラーパレットで表示します',
+  },
+  {
+    mode: 'cud',
+    icon: '👁️',
+    label: 'カラーユニバーサル（色弱サポート）',
+    desc: '赤と緑の区別がつきやすいよう、朱色・青緑・高コントラスト配色へ自動で調整します',
+  },
+];
+
 const TIME_SLOTS: Array<{ hour: number; label: string; sub: string }> = [
   { hour: 0, label: '0時台', sub: '0:00〜' },
   { hour: 7, label: '7時台', sub: '朝' },
@@ -109,6 +132,13 @@ const normalizeThemeMode = (value: unknown): ThemeMode => {
   return 'system';
 };
 
+const normalizeColorVision = (value: unknown): ColorVisionMode => {
+  if (value === 'standard' || value === 'cud') {
+    return value;
+  }
+  return 'standard';
+};
+
 const resolveIsDark = (mode: ThemeMode): boolean => {
   if (mode === 'dark') return true;
   if (mode === 'light') return false;
@@ -118,13 +148,18 @@ const resolveIsDark = (mode: ThemeMode): boolean => {
   return false;
 };
 
-const applyThemeToDocument = (mode: ThemeMode): boolean => {
+const applyAppearanceToDocument = (
+  mode: ThemeMode,
+  vision: ColorVisionMode
+): boolean => {
   const isDark = resolveIsDark(mode);
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
     root.classList.toggle('dark', isDark);
+    root.classList.toggle('cud-mode', vision === 'cud');
     root.dataset.theme = isDark ? 'dark' : 'light';
     root.dataset.themeMode = mode;
+    root.dataset.colorVision = vision;
     root.style.colorScheme = isDark ? 'dark' : 'light';
   }
   if (typeof window !== 'undefined') {
@@ -238,10 +273,12 @@ function SettingsPageContent() {
           ? parsed.ichinikoNotifyHours[0]
           : undefined;
         const nextTheme = normalizeThemeMode(parsed.themeMode);
+        const nextVision = normalizeColorVision(parsed.colorVision);
         setSettings({
           ...DEFAULT_SITE_SETTINGS,
           ...parsed,
           themeMode: nextTheme,
+          colorVision: nextVision,
           ichinikoNotifyHour: clampHour(
             parsed.ichinikoNotifyHour ?? legacyHour ?? DEFAULT_NOTIFY_HOUR
           ),
@@ -250,28 +287,40 @@ function SettingsPageContent() {
           ),
           ichinikoCustomTimeEnabled: Boolean(parsed.ichinikoCustomTimeEnabled),
         });
-        setIsDarkActive(applyThemeToDocument(nextTheme));
+        setIsDarkActive(applyAppearanceToDocument(nextTheme, nextVision));
       } catch (e) {
         console.error('サイト設定の読み込みに失敗しました:', e);
-        setIsDarkActive(applyThemeToDocument(DEFAULT_SITE_SETTINGS.themeMode));
+        setIsDarkActive(
+          applyAppearanceToDocument(
+            DEFAULT_SITE_SETTINGS.themeMode,
+            DEFAULT_SITE_SETTINGS.colorVision
+          )
+        );
       }
     } else {
-      setIsDarkActive(applyThemeToDocument(DEFAULT_SITE_SETTINGS.themeMode));
+      setIsDarkActive(
+        applyAppearanceToDocument(
+          DEFAULT_SITE_SETTINGS.themeMode,
+          DEFAULT_SITE_SETTINGS.colorVision
+        )
+      );
     }
   }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    setIsDarkActive(applyThemeToDocument(settings.themeMode));
+    setIsDarkActive(
+      applyAppearanceToDocument(settings.themeMode, settings.colorVision)
+    );
 
     if (settings.themeMode !== 'system' || !window.matchMedia) return;
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     const handleChange = () => {
-      setIsDarkActive(applyThemeToDocument('system'));
+      setIsDarkActive(applyAppearanceToDocument('system', settings.colorVision));
     };
     mediaQuery.addEventListener('change', handleChange);
     return () => mediaQuery.removeEventListener('change', handleChange);
-  }, [settings.themeMode]);
+  }, [settings.themeMode, settings.colorVision]);
 
   const showSavedFeedback = useCallback((text = '設定を保存しました') => {
     setSavedNotice(text);
@@ -475,8 +524,20 @@ function SettingsPageContent() {
       persistLocalSettings(next);
       return next;
     });
-    setIsDarkActive(applyThemeToDocument(mode));
+    setIsDarkActive(applyAppearanceToDocument(mode, settings.colorVision));
     showSavedFeedback(`外観を「${label}」に変更しました`);
+  };
+
+  const selectColorVision = (vision: ColorVisionMode) => {
+    const label =
+      COLOR_VISION_OPTIONS.find((opt) => opt.mode === vision)?.label ?? '配色モード';
+    setSettings((prev) => {
+      const next = { ...prev, colorVision: vision };
+      persistLocalSettings(next);
+      return next;
+    });
+    setIsDarkActive(applyAppearanceToDocument(settings.themeMode, vision));
+    showSavedFeedback(`配色を「${label}」に変更しました`);
   };
 
   const toggleNotifyEnabled = async (nextEnabled: boolean) => {
@@ -680,7 +741,12 @@ function SettingsPageContent() {
   const resetSettings = useCallback(async () => {
     if (!window.confirm('サイト設定を初期値に戻しますか？')) return;
     setSettings(DEFAULT_SITE_SETTINGS);
-    setIsDarkActive(applyThemeToDocument(DEFAULT_SITE_SETTINGS.themeMode));
+    setIsDarkActive(
+      applyAppearanceToDocument(
+        DEFAULT_SITE_SETTINGS.themeMode,
+        DEFAULT_SITE_SETTINGS.colorVision
+      )
+    );
     if (typeof window !== 'undefined') {
       try {
         localStorage.removeItem(SITE_SETTINGS_STORAGE_KEY);
@@ -815,7 +881,7 @@ function SettingsPageContent() {
 
         {activeTab === 'general' ? (
           <section
-            className={`border rounded-2xl p-4 sm:p-6 shadow-sm space-y-5 transition-colors ${
+            className={`border rounded-2xl p-4 sm:p-6 shadow-sm space-y-6 transition-colors ${
               isDarkActive
                 ? 'bg-slate-900 border-slate-800'
                 : 'bg-white border-slate-200'
@@ -839,10 +905,11 @@ function SettingsPageContent() {
                   isDarkActive ? 'text-slate-400' : 'text-slate-500'
                 }`}
               >
-                サイト全体に適用される表示テーマなどの共通設定を管理します。
+                サイト全体に適用される表示テーマや色覚サポートの設定を管理します。
               </p>
             </div>
 
+            {/* 外観テーマ */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span
@@ -912,6 +979,114 @@ function SettingsPageContent() {
                     </button>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* 色覚サポート（カラーユニバーサル配色） */}
+            <div
+              className={`space-y-2.5 pt-5 border-t ${
+                isDarkActive ? 'border-slate-800' : 'border-slate-100'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={`text-sm font-bold ${
+                    isDarkActive ? 'text-slate-200' : 'text-slate-800'
+                  }`}
+                >
+                  色覚サポート（カラーユニバーサル表示）
+                </span>
+                <span
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                    isDarkActive
+                      ? 'bg-slate-800 text-slate-300'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {settings.colorVision === 'cud' ? '色弱サポート有効' : '標準配色'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {COLOR_VISION_OPTIONS.map((opt) => {
+                  const selected = settings.colorVision === opt.mode;
+                  return (
+                    <button
+                      key={opt.mode}
+                      type="button"
+                      onClick={() => selectColorVision(opt.mode)}
+                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        selected
+                          ? isDarkActive
+                            ? 'bg-indigo-950/70 border-indigo-500 text-indigo-200 shadow-sm'
+                            : 'bg-indigo-50 border-indigo-600 text-indigo-950 shadow-sm'
+                          : isDarkActive
+                          ? 'bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800'
+                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-base">{opt.icon}</span>
+                        {selected && (
+                          <span
+                            className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
+                              isDarkActive
+                                ? 'bg-indigo-500 text-white'
+                                : 'bg-indigo-600 text-white'
+                            }`}
+                          >
+                            選択中
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs font-extrabold mt-2">{opt.label}</div>
+                      <div
+                        className={`text-[11px] mt-0.5 leading-snug ${
+                          selected
+                            ? isDarkActive
+                              ? 'text-indigo-300/90'
+                              : 'text-indigo-800'
+                            : isDarkActive
+                            ? 'text-slate-400'
+                            : 'text-slate-500'
+                        }`}
+                      >
+                        {opt.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* 配色プレビュー */}
+              <div
+                className={`p-3 rounded-xl border text-xs space-y-2 ${
+                  isDarkActive
+                    ? 'bg-slate-800/50 border-slate-700'
+                    : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <div
+                  className={`font-bold ${
+                    isDarkActive ? 'text-slate-300' : 'text-slate-600'
+                  }`}
+                >
+                  配色プレビュー（ステータス・アクセント色の見え方）
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2.5 py-1 rounded-md font-bold bg-emerald-50 border border-emerald-200 text-emerald-700">
+                    ● 正常・許可（緑→青緑）
+                  </span>
+                  <span className="px-2.5 py-1 rounded-md font-bold bg-red-600 text-white">
+                    ● 強調・警告（赤→朱色）
+                  </span>
+                  <span className="px-2.5 py-1 rounded-md font-bold bg-blue-600 text-white">
+                    ● リンク・選択（青）
+                  </span>
+                  <span className="px-2.5 py-1 rounded-md font-bold bg-amber-500 text-white">
+                    ● ピックアップ（琥珀）
+                  </span>
+                </div>
               </div>
             </div>
           </section>
