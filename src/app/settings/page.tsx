@@ -15,6 +15,7 @@ import { auth, db } from '@/lib/firebase';
 import { registerServiceWorker, syncPushSubscription } from '@/lib/pushSubscription';
 import AuthModal from '@/components/AuthModal';
 
+type SettingsTab = 'general' | 'archive' | 'ichiniko';
 type ThemeMode = 'system' | 'light' | 'dark';
 
 type SiteSettings = {
@@ -94,6 +95,13 @@ const TIME_SLOTS: Array<{ hour: number; label: string; sub: string }> = [
   { hour: 23, label: '23時台', sub: '深夜' },
 ];
 
+const parseTabParam = (tab: string | null): SettingsTab => {
+  if (tab === 'ichiniko' || tab === 'archive' || tab === 'general') {
+    return tab;
+  }
+  return 'general';
+};
+
 const normalizeThemeMode = (value: unknown): ThemeMode => {
   if (value === 'light' || value === 'dark' || value === 'system') {
     return value;
@@ -118,6 +126,9 @@ const applyThemeToDocument = (mode: ThemeMode): boolean => {
     root.dataset.theme = isDark ? 'dark' : 'light';
     root.dataset.themeMode = mode;
     root.style.colorScheme = isDark ? 'dark' : 'light';
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('nicosuko-theme-change'));
   }
   return isDark;
 };
@@ -183,9 +194,9 @@ function mergeIchinikoDocIntoSettings(
 function SettingsPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const initialTab = searchParams.get('tab') === 'ichiniko' ? 'ichiniko' : 'archive';
+  const initialTab = parseTabParam(searchParams.get('tab'));
 
-  const [activeTab, setActiveTab] = useState<'archive' | 'ichiniko'>(initialTab);
+  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [isDarkActive, setIsDarkActive] = useState<boolean>(false);
   const [savedNotice, setSavedNotice] = useState<string>('');
@@ -201,10 +212,7 @@ function SettingsPageContent() {
   const isWritingRemoteRef = useRef(false);
 
   useEffect(() => {
-    const tabParam = searchParams.get('tab');
-    if (tabParam === 'ichiniko' || tabParam === 'archive') {
-      setActiveTab(tabParam);
-    }
+    setActiveTab(parseTabParam(searchParams.get('tab')));
   }, [searchParams]);
 
   useEffect(() => {
@@ -252,7 +260,6 @@ function SettingsPageContent() {
     }
   }, []);
 
-  // テーマ反映と「使用デバイスの設定に合わせる」選択中のOS変更監視
   useEffect(() => {
     if (typeof window === 'undefined') return;
     setIsDarkActive(applyThemeToDocument(settings.themeMode));
@@ -697,7 +704,7 @@ function SettingsPageContent() {
     showSavedFeedback('初期値に戻しました');
   }, [persistUserIchinikoSettings, runSubscriptionSync, showSavedFeedback, user]);
 
-  const handleTabSwitch = (tab: 'archive' | 'ichiniko') => {
+  const handleTabSwitch = (tab: SettingsTab) => {
     setActiveTab(tab);
     router.replace(`/settings?tab=${tab}`);
   };
@@ -743,14 +750,29 @@ function SettingsPageContent() {
 
       <div className="max-w-3xl mx-auto px-4 pt-5 sm:pt-6 space-y-5">
         <div
-          className={`grid grid-cols-2 gap-1.5 p-1.5 rounded-xl transition-colors ${
+          className={`grid grid-cols-3 gap-1.5 p-1.5 rounded-xl transition-colors ${
             isDarkActive ? 'bg-slate-800' : 'bg-slate-200/80'
           }`}
         >
           <button
             type="button"
+            onClick={() => handleTabSwitch('general')}
+            className={`py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+              activeTab === 'general'
+                ? isDarkActive
+                  ? 'bg-slate-900 text-indigo-400 shadow-sm'
+                  : 'bg-white text-indigo-700 shadow-sm'
+                : isDarkActive
+                ? 'text-slate-400 hover:text-slate-200'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            🌐 全体の設定
+          </button>
+          <button
+            type="button"
             onClick={() => handleTabSwitch('archive')}
-            className={`py-2.5 px-3 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+            className={`py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
               activeTab === 'archive'
                 ? isDarkActive
                   ? 'bg-slate-900 text-blue-400 shadow-sm'
@@ -765,7 +787,7 @@ function SettingsPageContent() {
           <button
             type="button"
             onClick={() => handleTabSwitch('ichiniko')}
-            className={`py-2.5 px-3 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+            className={`py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
               activeTab === 'ichiniko'
                 ? isDarkActive
                   ? 'bg-slate-900 text-amber-400 shadow-sm'
@@ -791,7 +813,109 @@ function SettingsPageContent() {
           </div>
         )}
 
-        {activeTab === 'archive' ? (
+        {activeTab === 'general' ? (
+          <section
+            className={`border rounded-2xl p-4 sm:p-6 shadow-sm space-y-5 transition-colors ${
+              isDarkActive
+                ? 'bg-slate-900 border-slate-800'
+                : 'bg-white border-slate-200'
+            }`}
+          >
+            <div
+              className={`border-b pb-3 ${
+                isDarkActive ? 'border-slate-800' : 'border-slate-100'
+              }`}
+            >
+              <h2
+                className={`text-base font-extrabold flex items-center gap-2 ${
+                  isDarkActive ? 'text-slate-100' : 'text-slate-900'
+                }`}
+              >
+                <span>🌐</span>
+                <span>全体の設定</span>
+              </h2>
+              <p
+                className={`text-xs mt-1 ${
+                  isDarkActive ? 'text-slate-400' : 'text-slate-500'
+                }`}
+              >
+                サイト全体に適用される表示テーマなどの共通設定を管理します。
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={`text-sm font-bold ${
+                    isDarkActive ? 'text-slate-200' : 'text-slate-800'
+                  }`}
+                >
+                  外観テーマ（ライト・ダーク・デバイス設定）
+                </span>
+                <span
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                    isDarkActive
+                      ? 'bg-slate-800 text-slate-300'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  現在: {isDarkActive ? 'ダーク表示中' : 'ライト表示中'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {THEME_OPTIONS.map((opt) => {
+                  const selected = settings.themeMode === opt.mode;
+                  return (
+                    <button
+                      key={opt.mode}
+                      type="button"
+                      onClick={() => selectThemeMode(opt.mode)}
+                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        selected
+                          ? isDarkActive
+                            ? 'bg-indigo-950/70 border-indigo-500 text-indigo-200 shadow-sm'
+                            : 'bg-indigo-50 border-indigo-600 text-indigo-950 shadow-sm'
+                          : isDarkActive
+                          ? 'bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800'
+                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-base">{opt.icon}</span>
+                        {selected && (
+                          <span
+                            className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
+                              isDarkActive
+                                ? 'bg-indigo-500 text-white'
+                                : 'bg-indigo-600 text-white'
+                            }`}
+                          >
+                            選択中
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs font-extrabold mt-2">{opt.label}</div>
+                      <div
+                        className={`text-[11px] mt-0.5 leading-snug ${
+                          selected
+                            ? isDarkActive
+                              ? 'text-indigo-300/90'
+                              : 'text-indigo-800'
+                            : isDarkActive
+                            ? 'text-slate-400'
+                            : 'text-slate-500'
+                        }`}
+                      >
+                        {opt.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        ) : activeTab === 'archive' ? (
           <section
             className={`border rounded-2xl p-4 sm:p-6 shadow-sm space-y-5 transition-colors ${
               isDarkActive
@@ -817,88 +941,11 @@ function SettingsPageContent() {
                   isDarkActive ? 'text-slate-400' : 'text-slate-500'
                 }`}
               >
-                画面の外観テーマや、配信解析グラフの初期表示を設定します。
+                配信解析グラフの初期表示を設定します。
               </p>
             </div>
 
-            {/* 外観テーマ設定（ライト / ダーク / デバイス設定に合わせる） */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className={`text-sm font-bold ${
-                    isDarkActive ? 'text-slate-200' : 'text-slate-800'
-                  }`}
-                >
-                  外観テーマ（表示モード）
-                </span>
-                <span
-                  className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
-                    isDarkActive
-                      ? 'bg-slate-800 text-slate-300'
-                      : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  現在: {isDarkActive ? 'ダーク表示中' : 'ライト表示中'}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {THEME_OPTIONS.map((opt) => {
-                  const selected = settings.themeMode === opt.mode;
-                  return (
-                    <button
-                      key={opt.mode}
-                      type="button"
-                      onClick={() => selectThemeMode(opt.mode)}
-                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-                        selected
-                          ? isDarkActive
-                            ? 'bg-blue-950/70 border-blue-500 text-blue-200 shadow-sm'
-                            : 'bg-blue-50 border-blue-600 text-blue-900 shadow-sm'
-                          : isDarkActive
-                          ? 'bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800'
-                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="text-base">{opt.icon}</span>
-                        {selected && (
-                          <span
-                            className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
-                              isDarkActive
-                                ? 'bg-blue-500 text-white'
-                                : 'bg-blue-600 text-white'
-                            }`}
-                          >
-                            選択中
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-xs font-extrabold mt-2">{opt.label}</div>
-                      <div
-                        className={`text-[11px] mt-0.5 leading-snug ${
-                          selected
-                            ? isDarkActive
-                              ? 'text-blue-300/90'
-                              : 'text-blue-700'
-                            : isDarkActive
-                            ? 'text-slate-400'
-                            : 'text-slate-500'
-                        }`}
-                      >
-                        {opt.desc}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div
-              className={`space-y-3 pt-4 border-t ${
-                isDarkActive ? 'border-slate-800' : 'border-slate-100'
-              }`}
-            >
+            <div className="space-y-3">
               <div
                 className={`text-sm font-bold ${
                   isDarkActive ? 'text-slate-200' : 'text-slate-800'
