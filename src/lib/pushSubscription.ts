@@ -3,7 +3,7 @@
 import { doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
-const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '';
+const VAPID_PUBLIC_KEY = (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '').trim();
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -14,6 +14,14 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
     outputArray[i] = rawData.charCodeAt(i);
   }
   return outputArray;
+}
+
+function uint8ArraysEqual(a: Uint8Array | null, b: Uint8Array): boolean {
+  if (!a || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
 }
 
 function subscriptionToDocId(endpoint: string): string {
@@ -36,6 +44,7 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
 export async function syncPushSubscription(params: {
   enabled: boolean;
   notifyHours: number[];
+  forceResubscribe?: boolean;
 }): Promise<{ ok: boolean; reason?: string }> {
   if (typeof window === 'undefined') {
     return { ok: false, reason: 'window unavailable' };
@@ -54,9 +63,12 @@ export async function syncPushSubscription(params: {
   const existingSub = await registration.pushManager.getSubscription();
 
   if (!params.enabled) {
-    if (existingSub && db) {
-      const docId = subscriptionToDocId(existingSub.endpoint);
-      await deleteDoc(doc(db, 'push_subscriptions', docId)).catch(console.error);
+    if (existingSub) {
+      if (db) {
+        const docId = subscriptionToDocId(existingSub.endpoint);
+        await deleteDoc(doc(db, 'push_subscriptions', docId)).catch(console.error);
+      }
+      await existingSub.unsubscribe().catch(console.error);
     }
     return { ok: true };
   }
@@ -65,12 +77,31 @@ export async function syncPushSubscription(params: {
     return { ok: false, reason: 'missing_vapid_public_key' };
   }
 
+  const targetAppServerKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
   let subscription = existingSub;
+
+  const existingKeyBytes = subscription?.options?.applicationServerKey
+    ? new Uint8Array(subscription.options.applicationServerKey)
+    : null;
+
+  const keyMismatch =
+    subscription !== null &&
+    existingKeyBytes !== null &&
+    !uint8ArraysEqual(existingKeyBytes, targetAppServerKey);
+
+  if (subscription && (params.forceResubscribe || keyMismatch)) {
+    if (db) {
+      const oldDocId = subscriptionToDocId(subscription.endpoint);
+      await deleteDoc(doc(db, 'push_subscriptions', oldDocId)).catch(console.error);
+    }
+    await subscription.unsubscribe().catch(console.error);
+    subscription = null;
+  }
+
   if (!subscription) {
-    const applicationServerKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
     subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: applicationServerKey as unknown as ArrayBuffer,
+      applicationServerKey: targetAppServerKey.buffer as ArrayBuffer,
     });
   }
 
