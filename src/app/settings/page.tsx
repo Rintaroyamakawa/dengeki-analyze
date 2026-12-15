@@ -15,8 +15,10 @@ import { auth, db } from '@/lib/firebase';
 import { registerServiceWorker, syncPushSubscription } from '@/lib/pushSubscription';
 import AuthModal from '@/components/AuthModal';
 
+type ThemeMode = 'system' | 'light' | 'dark';
+
 type SiteSettings = {
-  defaultSortOrder: 'newest' | 'oldest' | 'timestamps';
+  themeMode: ThemeMode;
   defaultShowTsLine: boolean;
   defaultShowChatLine: boolean;
   showIchinikoCard: boolean;
@@ -39,7 +41,7 @@ const DEFAULT_NOTIFY_HOUR = 21;
 const DEFAULT_NOTIFY_MINUTE = 0;
 
 const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  defaultSortOrder: 'newest',
+  themeMode: 'system',
   defaultShowTsLine: true,
   defaultShowChatLine: true,
   showIchinikoCard: true,
@@ -50,6 +52,32 @@ const DEFAULT_SITE_SETTINGS: SiteSettings = {
 };
 
 const SITE_SETTINGS_STORAGE_KEY = 'nicosuko_site_settings_v1';
+
+const THEME_OPTIONS: Array<{
+  mode: ThemeMode;
+  icon: string;
+  label: string;
+  desc: string;
+}> = [
+  {
+    mode: 'light',
+    icon: '☀️',
+    label: 'ライトモード',
+    desc: '常に明るい背景で表示します',
+  },
+  {
+    mode: 'dark',
+    icon: '🌙',
+    label: 'ダークモード',
+    desc: '常に暗い背景で表示します',
+  },
+  {
+    mode: 'system',
+    icon: '💻',
+    label: '使用デバイスの設定に合わせる',
+    desc: 'PC・スマホのOS外観設定に自動で合わせます',
+  },
+];
 
 const TIME_SLOTS: Array<{ hour: number; label: string; sub: string }> = [
   { hour: 0, label: '0時台', sub: '0:00〜' },
@@ -65,6 +93,34 @@ const TIME_SLOTS: Array<{ hour: number; label: string; sub: string }> = [
   { hour: 22, label: '22時台', sub: '夜' },
   { hour: 23, label: '23時台', sub: '深夜' },
 ];
+
+const normalizeThemeMode = (value: unknown): ThemeMode => {
+  if (value === 'light' || value === 'dark' || value === 'system') {
+    return value;
+  }
+  return 'system';
+};
+
+const resolveIsDark = (mode: ThemeMode): boolean => {
+  if (mode === 'dark') return true;
+  if (mode === 'light') return false;
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  return false;
+};
+
+const applyThemeToDocument = (mode: ThemeMode): boolean => {
+  const isDark = resolveIsDark(mode);
+  if (typeof document !== 'undefined') {
+    const root = document.documentElement;
+    root.classList.toggle('dark', isDark);
+    root.dataset.theme = isDark ? 'dark' : 'light';
+    root.dataset.themeMode = mode;
+    root.style.colorScheme = isDark ? 'dark' : 'light';
+  }
+  return isDark;
+};
 
 const clampHour = (h: unknown): number => {
   const n = typeof h === 'number' ? h : Number.parseInt(String(h ?? ''), 10);
@@ -131,6 +187,7 @@ function SettingsPageContent() {
 
   const [activeTab, setActiveTab] = useState<'archive' | 'ichiniko'>(initialTab);
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
+  const [isDarkActive, setIsDarkActive] = useState<boolean>(false);
   const [savedNotice, setSavedNotice] = useState<string>('');
   const [permissionState, setPermissionState] = useState<
     NotificationPermission | 'unsupported'
@@ -172,9 +229,11 @@ function SettingsPageContent() {
         const legacyHour = Array.isArray(parsed.ichinikoNotifyHours)
           ? parsed.ichinikoNotifyHours[0]
           : undefined;
+        const nextTheme = normalizeThemeMode(parsed.themeMode);
         setSettings({
           ...DEFAULT_SITE_SETTINGS,
           ...parsed,
+          themeMode: nextTheme,
           ichinikoNotifyHour: clampHour(
             parsed.ichinikoNotifyHour ?? legacyHour ?? DEFAULT_NOTIFY_HOUR
           ),
@@ -183,11 +242,29 @@ function SettingsPageContent() {
           ),
           ichinikoCustomTimeEnabled: Boolean(parsed.ichinikoCustomTimeEnabled),
         });
+        setIsDarkActive(applyThemeToDocument(nextTheme));
       } catch (e) {
         console.error('サイト設定の読み込みに失敗しました:', e);
+        setIsDarkActive(applyThemeToDocument(DEFAULT_SITE_SETTINGS.themeMode));
       }
+    } else {
+      setIsDarkActive(applyThemeToDocument(DEFAULT_SITE_SETTINGS.themeMode));
     }
   }, []);
+
+  // テーマ反映と「使用デバイスの設定に合わせる」選択中のOS変更監視
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    setIsDarkActive(applyThemeToDocument(settings.themeMode));
+
+    if (settings.themeMode !== 'system' || !window.matchMedia) return;
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = () => {
+      setIsDarkActive(applyThemeToDocument('system'));
+    };
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, [settings.themeMode]);
 
   const showSavedFeedback = useCallback((text = '設定を保存しました') => {
     setSavedNotice(text);
@@ -276,7 +353,6 @@ function SettingsPageContent() {
     []
   );
 
-  // 認証状態の監視
   useEffect(() => {
     if (!auth) {
       setAuthLoading(false);
@@ -302,7 +378,6 @@ function SettingsPageContent() {
     return () => unsubscribe();
   }, [persistLocalSettings]);
 
-  // ログイン中ユーザーの Firestore 設定をリアルタイム監視して他端末と同期
   useEffect(() => {
     if (!user || !db) return;
 
@@ -329,7 +404,6 @@ function SettingsPageContent() {
           return nextMerged;
         });
 
-        // 他端末で変更された内容を自端末のPush購読にも反映
         if (!isInitialSnapshot) {
           if (
             !nextMerged.ichinikoNotifyEnabled ||
@@ -358,7 +432,6 @@ function SettingsPageContent() {
       }
     );
 
-    // 念のため初回取得も保証
     getDoc(settingsDocRef).catch((err) =>
       console.error('ユーザー通知設定の初期読み込みエラー:', err)
     );
@@ -386,6 +459,18 @@ function SettingsPageContent() {
     },
     [persistLocalSettings, persistUserIchinikoSettings, showSavedFeedback, user]
   );
+
+  const selectThemeMode = (mode: ThemeMode) => {
+    const label =
+      THEME_OPTIONS.find((opt) => opt.mode === mode)?.label ?? '表示テーマ';
+    setSettings((prev) => {
+      const next = { ...prev, themeMode: mode };
+      persistLocalSettings(next);
+      return next;
+    });
+    setIsDarkActive(applyThemeToDocument(mode));
+    showSavedFeedback(`外観を「${label}」に変更しました`);
+  };
 
   const toggleNotifyEnabled = async (nextEnabled: boolean) => {
     if (typeof window === 'undefined') return;
@@ -443,7 +528,6 @@ function SettingsPageContent() {
     }
   };
 
-  // 単一選択（プリセット時間帯）
   const selectPresetHour = async (hour: number) => {
     if (!user) {
       setAuthModalOpen(true);
@@ -472,7 +556,6 @@ function SettingsPageContent() {
     }
   };
 
-  // 「その他」の切替・何時何分の変更
   const toggleCustomTime = async (enabled: boolean) => {
     if (!user) {
       setAuthModalOpen(true);
@@ -590,6 +673,7 @@ function SettingsPageContent() {
   const resetSettings = useCallback(async () => {
     if (!window.confirm('サイト設定を初期値に戻しますか？')) return;
     setSettings(DEFAULT_SITE_SETTINGS);
+    setIsDarkActive(applyThemeToDocument(DEFAULT_SITE_SETTINGS.themeMode));
     if (typeof window !== 'undefined') {
       try {
         localStorage.removeItem(SITE_SETTINGS_STORAGE_KEY);
@@ -624,12 +708,26 @@ function SettingsPageContent() {
   );
 
   return (
-    <main className="min-h-screen bg-gray-50 text-gray-900 font-sans pb-16">
-      <header className="bg-white border-b sticky top-0 z-30 shadow-sm">
+    <main
+      className={`min-h-screen font-sans pb-16 transition-colors ${
+        isDarkActive ? 'bg-slate-950 text-slate-100' : 'bg-gray-50 text-gray-900'
+      }`}
+    >
+      <header
+        className={`border-b sticky top-0 z-30 shadow-sm transition-colors ${
+          isDarkActive
+            ? 'bg-slate-900 border-slate-800'
+            : 'bg-white border-slate-200'
+        }`}
+      >
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-xl shrink-0">⚙️</span>
-            <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-gray-900 truncate">
+            <h1
+              className={`text-base sm:text-lg font-extrabold tracking-tight truncate ${
+                isDarkActive ? 'text-slate-100' : 'text-gray-900'
+              }`}
+            >
               ニコすこ！ サイト設定
             </h1>
           </div>
@@ -644,13 +742,21 @@ function SettingsPageContent() {
       </header>
 
       <div className="max-w-3xl mx-auto px-4 pt-5 sm:pt-6 space-y-5">
-        <div className="grid grid-cols-2 gap-1.5 bg-slate-200/80 p-1.5 rounded-xl">
+        <div
+          className={`grid grid-cols-2 gap-1.5 p-1.5 rounded-xl transition-colors ${
+            isDarkActive ? 'bg-slate-800' : 'bg-slate-200/80'
+          }`}
+        >
           <button
             type="button"
             onClick={() => handleTabSwitch('archive')}
             className={`py-2.5 px-3 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
               activeTab === 'archive'
-                ? 'bg-white text-blue-700 shadow-sm'
+                ? isDarkActive
+                  ? 'bg-slate-900 text-blue-400 shadow-sm'
+                  : 'bg-white text-blue-700 shadow-sm'
+                : isDarkActive
+                ? 'text-slate-400 hover:text-slate-200'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -661,7 +767,11 @@ function SettingsPageContent() {
             onClick={() => handleTabSwitch('ichiniko')}
             className={`py-2.5 px-3 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
               activeTab === 'ichiniko'
-                ? 'bg-white text-amber-700 shadow-sm'
+                ? isDarkActive
+                  ? 'bg-slate-900 text-amber-400 shadow-sm'
+                  : 'bg-white text-amber-700 shadow-sm'
+                : isDarkActive
+                ? 'text-slate-400 hover:text-slate-200'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -670,57 +780,153 @@ function SettingsPageContent() {
         </div>
 
         {(savedNotice || syncingPush) && (
-          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl">
+          <div
+            className={`border text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl ${
+              isDarkActive
+                ? 'bg-emerald-950/70 border-emerald-800 text-emerald-300'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+            }`}
+          >
             {syncingPush ? '🔄 端末の通知購読を同期中...' : `✅ ${savedNotice}`}
           </div>
         )}
 
         {activeTab === 'archive' ? (
-          <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
-            <div className="border-b border-slate-100 pb-3">
-              <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <section
+            className={`border rounded-2xl p-4 sm:p-6 shadow-sm space-y-5 transition-colors ${
+              isDarkActive
+                ? 'bg-slate-900 border-slate-800'
+                : 'bg-white border-slate-200'
+            }`}
+          >
+            <div
+              className={`border-b pb-3 ${
+                isDarkActive ? 'border-slate-800' : 'border-slate-100'
+              }`}
+            >
+              <h2
+                className={`text-base font-extrabold flex items-center gap-2 ${
+                  isDarkActive ? 'text-slate-100' : 'text-slate-900'
+                }`}
+              >
                 <span>📊</span>
                 <span>アーカイブ集計所の設定</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-1">
-                アーカイブ一覧の並び順や、配信解析グラフの初期表示を設定します。
+              <p
+                className={`text-xs mt-1 ${
+                  isDarkActive ? 'text-slate-400' : 'text-slate-500'
+                }`}
+              >
+                画面の外観テーマや、配信解析グラフの初期表示を設定します。
               </p>
             </div>
 
-            <div className="space-y-2">
-              <label
-                htmlFor="page-setting-sort"
-                className="block text-sm font-bold text-slate-800"
-              >
-                アーカイブ一覧のデフォルト並び順
-              </label>
-              <select
-                id="page-setting-sort"
-                value={settings.defaultSortOrder}
-                onChange={(e) =>
-                  updateSettings({
-                    defaultSortOrder: e.target.value as SiteSettings['defaultSortOrder'],
-                  })
-                }
-                className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 bg-white text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="newest">新しい順（配信日が新しい順）</option>
-                <option value="oldest">古い順（配信日が古い順）</option>
-                <option value="timestamps">タイムスタンプが多い順</option>
-              </select>
+            {/* 外観テーマ設定（ライト / ダーク / デバイス設定に合わせる） */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={`text-sm font-bold ${
+                    isDarkActive ? 'text-slate-200' : 'text-slate-800'
+                  }`}
+                >
+                  外観テーマ（表示モード）
+                </span>
+                <span
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                    isDarkActive
+                      ? 'bg-slate-800 text-slate-300'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  現在: {isDarkActive ? 'ダーク表示中' : 'ライト表示中'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {THEME_OPTIONS.map((opt) => {
+                  const selected = settings.themeMode === opt.mode;
+                  return (
+                    <button
+                      key={opt.mode}
+                      type="button"
+                      onClick={() => selectThemeMode(opt.mode)}
+                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        selected
+                          ? isDarkActive
+                            ? 'bg-blue-950/70 border-blue-500 text-blue-200 shadow-sm'
+                            : 'bg-blue-50 border-blue-600 text-blue-900 shadow-sm'
+                          : isDarkActive
+                          ? 'bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800'
+                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-base">{opt.icon}</span>
+                        {selected && (
+                          <span
+                            className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
+                              isDarkActive
+                                ? 'bg-blue-500 text-white'
+                                : 'bg-blue-600 text-white'
+                            }`}
+                          >
+                            選択中
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs font-extrabold mt-2">{opt.label}</div>
+                      <div
+                        className={`text-[11px] mt-0.5 leading-snug ${
+                          selected
+                            ? isDarkActive
+                              ? 'text-blue-300/90'
+                              : 'text-blue-700'
+                            : isDarkActive
+                            ? 'text-slate-400'
+                            : 'text-slate-500'
+                        }`}
+                      >
+                        {opt.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="space-y-3 pt-2 border-t border-slate-100">
-              <div className="text-sm font-bold text-slate-800">
+            <div
+              className={`space-y-3 pt-4 border-t ${
+                isDarkActive ? 'border-slate-800' : 'border-slate-100'
+              }`}
+            >
+              <div
+                className={`text-sm font-bold ${
+                  isDarkActive ? 'text-slate-200' : 'text-slate-800'
+                }`}
+              >
                 配信盛り上がりグラフの初期表示
               </div>
 
-              <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer select-none">
+              <label
+                className={`flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer select-none transition-colors ${
+                  isDarkActive
+                    ? 'border-slate-800 hover:bg-slate-800/60'
+                    : 'border-slate-200 hover:bg-slate-50'
+                }`}
+              >
                 <div>
-                  <div className="text-sm font-bold text-slate-800">
+                  <div
+                    className={`text-sm font-bold ${
+                      isDarkActive ? 'text-slate-100' : 'text-slate-800'
+                    }`}
+                  >
                     赤棒：全タイムスタンプ
                   </div>
-                  <div className="text-xs text-slate-500">
+                  <div
+                    className={`text-xs ${
+                      isDarkActive ? 'text-slate-400' : 'text-slate-500'
+                    }`}
+                  >
                     視聴者が付けたタイムスタンプ位置を棒グラフで表示します
                   </div>
                 </div>
@@ -734,12 +940,26 @@ function SettingsPageContent() {
                 />
               </label>
 
-              <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer select-none">
+              <label
+                className={`flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer select-none transition-colors ${
+                  isDarkActive
+                    ? 'border-slate-800 hover:bg-slate-800/60'
+                    : 'border-slate-200 hover:bg-slate-50'
+                }`}
+              >
                 <div>
-                  <div className="text-sm font-bold text-slate-800">
+                  <div
+                    className={`text-sm font-bold ${
+                      isDarkActive ? 'text-slate-100' : 'text-slate-800'
+                    }`}
+                  >
                     青線：ライブチャット量（毎分）
                   </div>
-                  <div className="text-xs text-slate-500">
+                  <div
+                    className={`text-xs ${
+                      isDarkActive ? 'text-slate-400' : 'text-slate-500'
+                    }`}
+                  >
                     配信中のコメント速度の盛り上がりを折れ線で表示します
                   </div>
                 </div>
@@ -755,23 +975,55 @@ function SettingsPageContent() {
             </div>
           </section>
         ) : (
-          <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
-            <div className="border-b border-slate-100 pb-3">
-              <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <section
+            className={`border rounded-2xl p-4 sm:p-6 shadow-sm space-y-5 transition-colors ${
+              isDarkActive
+                ? 'bg-slate-900 border-slate-800'
+                : 'bg-white border-slate-200'
+            }`}
+          >
+            <div
+              className={`border-b pb-3 ${
+                isDarkActive ? 'border-slate-800' : 'border-slate-100'
+              }`}
+            >
+              <h2
+                className={`text-base font-extrabold flex items-center gap-2 ${
+                  isDarkActive ? 'text-slate-100' : 'text-slate-900'
+                }`}
+              >
                 <span>✨</span>
                 <span>今日のいちニコの設定</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <p
+                className={`text-xs mt-1 ${
+                  isDarkActive ? 'text-slate-400' : 'text-slate-500'
+                }`}
+              >
                 トップ画面の表示設定と、同一アカウント端末間で同期される通知スケジュールを設定します。
               </p>
             </div>
 
-            <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer select-none">
+            <label
+              className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border cursor-pointer select-none transition-colors ${
+                isDarkActive
+                  ? 'border-slate-800 hover:bg-slate-800/60'
+                  : 'border-slate-200 hover:bg-slate-50'
+              }`}
+            >
               <div>
-                <div className="text-sm font-bold text-slate-800">
+                <div
+                  className={`text-sm font-bold ${
+                    isDarkActive ? 'text-slate-100' : 'text-slate-800'
+                  }`}
+                >
                   「今日のいちニコ」カードを表示する
                 </div>
-                <div className="text-xs text-slate-500 mt-0.5">
+                <div
+                  className={`text-xs mt-0.5 ${
+                    isDarkActive ? 'text-slate-400' : 'text-slate-500'
+                  }`}
+                >
                   オフにするとトップ画面のピックアップカードを非表示にします
                 </div>
               </div>
@@ -786,12 +1038,28 @@ function SettingsPageContent() {
             </label>
 
             {authLoading ? (
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 font-bold">
+              <div
+                className={`p-3.5 rounded-xl border text-xs font-bold ${
+                  isDarkActive
+                    ? 'bg-slate-800/60 border-slate-700 text-slate-400'
+                    : 'bg-slate-50 border-slate-200 text-slate-500'
+                }`}
+              >
                 アカウント状態を確認中...
               </div>
             ) : !user ? (
-              <div className="p-4 rounded-xl bg-amber-50/90 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="text-xs sm:text-sm font-bold text-amber-950">
+              <div
+                className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                  isDarkActive
+                    ? 'bg-amber-950/40 border-amber-800'
+                    : 'bg-amber-50/90 border-amber-200'
+                }`}
+              >
+                <div
+                  className={`text-xs sm:text-sm font-bold ${
+                    isDarkActive ? 'text-amber-200' : 'text-amber-950'
+                  }`}
+                >
                   この機能を使うにはログインをしてください
                 </div>
                 <button
@@ -803,17 +1071,31 @@ function SettingsPageContent() {
                 </button>
               </div>
             ) : (
-              <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
-                <div className="text-slate-700 font-bold truncate">
+              <div
+                className={`px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-2 text-xs ${
+                  isDarkActive
+                    ? 'bg-slate-800/60 border-slate-700'
+                    : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <div
+                  className={`font-bold truncate ${
+                    isDarkActive ? 'text-slate-300' : 'text-slate-700'
+                  }`}
+                >
                   ログイン中:{' '}
-                  <span className="text-slate-900">
+                  <span className={isDarkActive ? 'text-white' : 'text-slate-900'}>
                     {user.displayName || user.email || 'アカウント'}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="font-bold text-slate-500 hover:text-slate-800 underline cursor-pointer shrink-0"
+                  className={`font-bold underline cursor-pointer shrink-0 ${
+                    isDarkActive
+                      ? 'text-slate-400 hover:text-slate-200'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
                 >
                   ログアウト
                 </button>
@@ -821,17 +1103,25 @@ function SettingsPageContent() {
             )}
 
             <div
-              className={`space-y-4 pt-3 border-t border-slate-100 ${
-                !user ? 'opacity-50 pointer-events-none select-none' : ''
-              }`}
+              className={`space-y-4 pt-3 border-t ${
+                isDarkActive ? 'border-slate-800' : 'border-slate-100'
+              } ${!user ? 'opacity-50 pointer-events-none select-none' : ''}`}
             >
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                  <div
+                    className={`text-sm font-extrabold flex items-center gap-1.5 ${
+                      isDarkActive ? 'text-slate-100' : 'text-slate-900'
+                    }`}
+                  >
                     <span>🔔</span>
                     <span>「今日のいちニコ」通知</span>
                   </div>
-                  <div className="text-xs text-slate-500 mt-0.5">
+                  <div
+                    className={`text-xs mt-0.5 ${
+                      isDarkActive ? 'text-slate-400' : 'text-slate-500'
+                    }`}
+                  >
                     1日1回、指定した時刻に通知が届くようにします（デフォルト 21:00）
                   </div>
                 </div>
@@ -846,15 +1136,31 @@ function SettingsPageContent() {
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                <span className="text-slate-600 font-bold">
+              <div
+                className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs ${
+                  isDarkActive
+                    ? 'bg-slate-800/60 border-slate-700'
+                    : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <span
+                  className={`font-bold ${
+                    isDarkActive ? 'text-slate-300' : 'text-slate-600'
+                  }`}
+                >
                   ブラウザ通知の許可状態:{' '}
                   <span
                     className={
                       permissionState === 'granted'
-                        ? 'text-emerald-700'
+                        ? isDarkActive
+                          ? 'text-emerald-400'
+                          : 'text-emerald-700'
                         : permissionState === 'denied'
-                        ? 'text-red-600'
+                        ? isDarkActive
+                          ? 'text-red-400'
+                          : 'text-red-600'
+                        : isDarkActive
+                        ? 'text-amber-400'
                         : 'text-amber-700'
                     }
                   >
@@ -872,7 +1178,7 @@ function SettingsPageContent() {
                   type="button"
                   disabled={!user}
                   onClick={handleSendTestNotification}
-                  className="font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-3 py-1 rounded-lg transition-colors cursor-pointer"
+                  className="font-bold text-amber-900 bg-amber-200 hover:bg-amber-300 px-3 py-1 rounded-lg transition-colors cursor-pointer"
                 >
                   📲 ローカルテスト通知
                 </button>
@@ -880,10 +1186,20 @@ function SettingsPageContent() {
 
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-slate-800">
+                  <span
+                    className={`text-xs font-extrabold ${
+                      isDarkActive ? 'text-slate-200' : 'text-slate-800'
+                    }`}
+                  >
                     通知する時刻（単一選択・JST）
                   </span>
-                  <span className="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md font-mono font-bold">
+                  <span
+                    className={`text-xs border px-2 py-0.5 rounded-md font-mono font-bold ${
+                      isDarkActive
+                        ? 'text-amber-300 bg-amber-950/60 border-amber-800'
+                        : 'text-amber-800 bg-amber-50 border-amber-200'
+                    }`}
+                  >
                     {formattedNotifyTime}
                   </span>
                 </div>
@@ -902,13 +1218,19 @@ function SettingsPageContent() {
                         className={`py-2 px-2.5 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                           selected
                             ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+                            : isDarkActive
+                            ? 'bg-slate-800/60 hover:bg-slate-800 text-slate-200 border-slate-700'
                             : 'bg-white hover:bg-amber-50 text-slate-700 border-slate-200'
                         }`}
                       >
                         <div className="text-xs font-extrabold">{slot.label}</div>
                         <div
                           className={`text-[10px] ${
-                            selected ? 'text-amber-100' : 'text-slate-400'
+                            selected
+                              ? 'text-amber-100'
+                              : isDarkActive
+                              ? 'text-slate-400'
+                              : 'text-slate-400'
                           }`}
                         >
                           {slot.sub}
@@ -921,16 +1243,28 @@ function SettingsPageContent() {
                 <div
                   className={`p-3.5 rounded-xl border transition-all space-y-3 ${
                     settings.ichinikoCustomTimeEnabled
-                      ? 'bg-amber-50/70 border-amber-400'
+                      ? isDarkActive
+                        ? 'bg-amber-950/40 border-amber-500'
+                        : 'bg-amber-50/70 border-amber-400'
+                      : isDarkActive
+                      ? 'bg-slate-800/60 border-slate-700'
                       : 'bg-slate-50 border-slate-200'
                   }`}
                 >
                   <label className="flex items-center justify-between gap-3 cursor-pointer select-none">
                     <div>
-                      <div className="text-xs font-extrabold text-slate-900">
+                      <div
+                        className={`text-xs font-extrabold ${
+                          isDarkActive ? 'text-slate-100' : 'text-slate-900'
+                        }`}
+                      >
                         その他（何時何分を指定）
                       </div>
-                      <div className="text-[11px] text-slate-500">
+                      <div
+                        className={`text-[11px] ${
+                          isDarkActive ? 'text-slate-400' : 'text-slate-500'
+                        }`}
+                      >
                         分単位まで細かく通知時刻を指定したい場合に選びます
                       </div>
                     </div>
@@ -954,7 +1288,11 @@ function SettingsPageContent() {
                           settings.ichinikoNotifyMinute
                         )
                       }
-                      className="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs font-bold text-slate-800 disabled:opacity-40"
+                      className={`border rounded-lg px-2.5 py-1.5 text-xs font-bold disabled:opacity-40 ${
+                        isDarkActive
+                          ? 'bg-slate-900 border-slate-700 text-slate-100'
+                          : 'bg-white border-slate-300 text-slate-800'
+                      }`}
                     >
                       {Array.from({ length: 24 }, (_, h) => (
                         <option key={h} value={h}>
@@ -963,7 +1301,13 @@ function SettingsPageContent() {
                       ))}
                     </select>
 
-                    <span className="text-xs font-extrabold text-slate-600">:</span>
+                    <span
+                      className={`text-xs font-extrabold ${
+                        isDarkActive ? 'text-slate-400' : 'text-slate-600'
+                      }`}
+                    >
+                      :
+                    </span>
 
                     <select
                       aria-label="通知する分"
@@ -975,7 +1319,11 @@ function SettingsPageContent() {
                           Number(e.target.value)
                         )
                       }
-                      className="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs font-bold text-slate-800 disabled:opacity-40"
+                      className={`border rounded-lg px-2.5 py-1.5 text-xs font-bold disabled:opacity-40 ${
+                        isDarkActive
+                          ? 'bg-slate-900 border-slate-700 text-slate-100'
+                          : 'bg-white border-slate-300 text-slate-800'
+                      }`}
                     >
                       {Array.from({ length: 60 }, (_, m) => (
                         <option key={m} value={m}>
@@ -984,7 +1332,11 @@ function SettingsPageContent() {
                       ))}
                     </select>
 
-                    <span className="text-xs font-bold text-slate-600 ml-1">
+                    <span
+                      className={`text-xs font-bold ml-1 ${
+                        isDarkActive ? 'text-slate-400' : 'text-slate-600'
+                      }`}
+                    >
                       （JST）
                     </span>
                   </div>
@@ -992,9 +1344,19 @@ function SettingsPageContent() {
               </div>
             </div>
 
-            <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-4 text-xs text-amber-950 space-y-1.5">
+            <div
+              className={`border rounded-xl p-4 text-xs space-y-1.5 ${
+                isDarkActive
+                  ? 'bg-amber-950/30 border-amber-900/70 text-amber-200'
+                  : 'bg-amber-50/80 border-amber-200 text-amber-950'
+              }`}
+            >
               <div className="font-extrabold">💡 「今日のいちニコ」の仕様</div>
-              <ul className="list-disc pl-4 space-y-1 text-amber-900 leading-relaxed">
+              <ul
+                className={`list-disc pl-4 space-y-1 leading-relaxed ${
+                  isDarkActive ? 'text-amber-300/90' : 'text-amber-900'
+                }`}
+              >
                 <li>日本時間（JST）の毎日 0:00 に全ユーザー共通で1シーンが選ばれます。</li>
                 <li>「配信開始」「おつニコ」などの始まり・終わりの挨拶は自動で除外されます。</li>
                 <li>「▶ 再生する」を押すと解析グラフを開かず該当の秒数から直接再生します。</li>
@@ -1008,14 +1370,22 @@ function SettingsPageContent() {
           <button
             type="button"
             onClick={resetSettings}
-            className="text-xs sm:text-sm font-bold text-slate-500 hover:text-red-600 px-3 py-2 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
+            className={`text-xs sm:text-sm font-bold px-3 py-2 rounded-lg transition-colors cursor-pointer ${
+              isDarkActive
+                ? 'text-slate-400 hover:text-red-400 hover:bg-red-950/40'
+                : 'text-slate-500 hover:text-red-600 hover:bg-red-50'
+            }`}
           >
             初期値に戻す
           </button>
 
           <Link
             href="/"
-            className="text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-xl transition-colors"
+            className={`text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition-colors ${
+              isDarkActive
+                ? 'bg-slate-700 hover:bg-slate-600 text-white'
+                : 'bg-slate-800 hover:bg-slate-900 text-white'
+            }`}
           >
             完了してトップへ戻る
           </Link>
