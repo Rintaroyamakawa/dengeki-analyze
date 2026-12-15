@@ -33,7 +33,7 @@ body {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
-/* サイト全体のダークモード適用（ライト固定クラスの上書き） */
+/* サイト全体のダークモード適用 */
 html.dark body,
 html[data-theme="dark"] body {
   background-color: #020617;
@@ -107,4 +107,82 @@ html[data-theme="dark"] textarea {
   background-color: #0f172a;
   color: #f1f5f9;
   border-color: #334155;
+}
+
+/* =========================================================
+   カラーユニバーサル（色弱サポート）モード
+   赤系→朱色（オレンジ寄りの赤）、緑系→青緑（ティール）へ変換
+   ========================================================= */
+
+/* 緑系（emerald / green）→ 青緑（ティール・シアン） */
+html[data-color-vision="cud"] .bg-emerald-50,
+html[data-color-vision="cud"] .bg-green-50 {
+  background-color: #ccfbf1 !important;
+}
+
+html[data-color-vision="cud"] .border-emerald-200,
+html[data-color-vision="cud"] .border-green-200 {
+  border-color: #14b8a6 !important;
+}
+
+html[data-color-vision="cud"] .text-emerald-800,
+html[data-color-vision="cud"] .text-emerald-700,
+html[data-color-vision="cud"] .text-green-800,
+html[data-color-vision="cud"] .text-green-700 {
+  color: #0f766e !important;
+}
+
+html.dark[data-color-vision="cud"] .bg-emerald-950\/70,
+html.dark[data-color-vision="cud"] .bg-emerald-50,
+html.dark[data-color-vision="cud"] .bg-green-50 {
+  background-color: #042f2e !important;
+}
+
+html.dark[data-color-vision="cud"] .border-emerald-800,
+html.dark[data-color-vision="cud"] .border-emerald-200 {
+  border-color: #2dd4bf !important;
+}
+
+html.dark[data-color-vision="cud"] .text-emerald-400,
+html.dark[data-color-vision="cud"] .text-emerald-300,
+html.dark[data-color-vision="cud"] .text-green-400 {
+  color: #5eead4 !important;
+}
+
+/* 赤系（red / rose）→ 朱色・明るいオレンジレッド */
+html[data-color-vision="cud"] .bg-red-500,
+html[data-color-vision="cud"] .bg-red-600,
+html[data-color-vision="cud"] .bg-rose-500,
+html[data-color-vision="cud"] .bg-rose-600 {
+  background-color: #ea580c !important;
+}
+
+html[data-color-vision="cud"] .text-red-600,
+html[data-color-vision="cud"] .text-red-500,
+html[data-color-vision="cud"] .text-rose-600 {
+  color: #c2410c !important;
+}
+
+html.dark[data-color-vision="cud"] .text-red-400,
+html.dark[data-color-vision="cud"] .text-red-600,
+html.dark[data-color-vision="cud"] .text-rose-400 {
+  color: #fdba74 !important;
+}
+
+/* 青系（blue）→ 高コントラストなコバルトブルー */
+html[data-color-vision="cud"] .bg-blue-600 {
+  background-color: #1d4ed8 !important;
+}
+
+html.dark[data-color-vision="cud"] .text-blue-400 {
+  color: #7dd3fc !important;
+}
+
+/* 琥珀・黄系（amber）の視認性・境界コントラスト強化 */
+html[data-color-vision="cud"] .bg-amber-500 {
+  background-color: #d97706 !important;
+}
+
+html[data-color-vision="cud"] .border-amber-200 {
+  border-color: #f59e0b !important;
 }

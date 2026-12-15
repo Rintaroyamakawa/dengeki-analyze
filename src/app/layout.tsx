@@ -23,18 +23,24 @@ const THEME_INIT_SCRIPT = `
   try {
     const raw = window.localStorage.getItem("nicosuko_site_settings_v1");
     let mode = "system";
+    let vision = "standard";
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && (parsed.themeMode === "light" || parsed.themeMode === "dark" || parsed.themeMode === "system")) {
         mode = parsed.themeMode;
+      }
+      if (parsed && (parsed.colorVision === "standard" || parsed.colorVision === "cud")) {
+        vision = parsed.colorVision;
       }
     }
     const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
     const isDark = mode === "dark" || (mode === "system" && prefersDark);
     const root = document.documentElement;
     root.classList.toggle("dark", isDark);
+    root.classList.toggle("cud-mode", vision === "cud");
     root.dataset.theme = isDark ? "dark" : "light";
     root.dataset.themeMode = mode;
+    root.dataset.colorVision = vision;
     root.style.colorScheme = isDark ? "dark" : "light";
   } catch (_) {}
 })();

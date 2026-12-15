@@ -8,10 +8,15 @@ function applyGlobalTheme() {
   if (typeof window === "undefined" || typeof document === "undefined") return;
 
   let mode: "system" | "light" | "dark" = "system";
+  let vision: "standard" | "cud" = "standard";
+
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as { themeMode?: unknown };
+      const parsed = JSON.parse(raw) as {
+        themeMode?: unknown;
+        colorVision?: unknown;
+      };
       if (
         parsed.themeMode === "light" ||
         parsed.themeMode === "dark" ||
@@ -19,9 +24,12 @@ function applyGlobalTheme() {
       ) {
         mode = parsed.themeMode;
       }
+      if (parsed.colorVision === "standard" || parsed.colorVision === "cud") {
+        vision = parsed.colorVision;
+      }
     }
   } catch {
-    // 読み込み失敗時は system を維持
+    // 読み込み失敗時はデフォルト維持
   }
 
   const prefersDark =
@@ -30,8 +38,10 @@ function applyGlobalTheme() {
 
   const root = document.documentElement;
   root.classList.toggle("dark", isDark);
+  root.classList.toggle("cud-mode", vision === "cud");
   root.dataset.theme = isDark ? "dark" : "light";
   root.dataset.themeMode = mode;
+  root.dataset.colorVision = vision;
   root.style.colorScheme = isDark ? "dark" : "light";
 }
 
