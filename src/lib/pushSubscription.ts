@@ -44,6 +44,8 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
 export async function syncPushSubscription(params: {
   enabled: boolean;
   notifyHours: number[];
+  notifyTime?: string;
+  uid?: string | null;
   forceResubscribe?: boolean;
 }): Promise<{ ok: boolean; reason?: string }> {
   if (typeof window === 'undefined') {
@@ -108,14 +110,22 @@ export async function syncPushSubscription(params: {
   if (db) {
     const docId = subscriptionToDocId(subscription.endpoint);
     const jsonSub = subscription.toJSON();
+    const primaryHour =
+      Array.isArray(params.notifyHours) && params.notifyHours.length > 0
+        ? params.notifyHours[0]
+        : 21;
+    const resolvedNotifyTime =
+      params.notifyTime ?? `${String(primaryHour).padStart(2, '0')}:00`;
+
     await setDoc(
       doc(db, 'push_subscriptions', docId),
       {
         endpoint: subscription.endpoint,
         keys: jsonSub.keys ?? {},
         notifyHours: params.notifyHours,
+        notifyTime: resolvedNotifyTime,
         enabled: true,
-        uid: auth?.currentUser?.uid ?? null,
+        uid: params.uid !== undefined ? params.uid : auth?.currentUser?.uid ?? null,
         userAgent: navigator.userAgent,
         tz: 'Asia/Tokyo',
         updatedAtMs: Date.now(),

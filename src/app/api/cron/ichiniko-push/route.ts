@@ -9,6 +9,8 @@ type SubscriptionDoc = {
     auth?: string;
   };
   notifyHours?: number[];
+  notifyTime?: string;
+  uid?: string | null;
   enabled?: boolean;
 };
 
@@ -39,15 +41,20 @@ type PushSendErrorDetail = {
   body?: string;
 };
 
-const getJstHour = (date = new Date()): number => {
-  const formatter = new Intl.DateTimeFormat('en-US', {
+const getJstTimeParts = (date = new Date()): { hour: number; minute: number } => {
+  const formatter = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Tokyo',
     hour: '2-digit',
+    minute: '2-digit',
     hour12: false,
   });
-  const hourStr = formatter.format(date);
-  const parsed = Number.parseInt(hourStr, 10);
-  return Number.isFinite(parsed) ? parsed % 24 : 0;
+  const [hStr, mStr] = formatter.format(date).split(':');
+  const hour = Number.parseInt(hStr ?? '0', 10);
+  const minute = Number.parseInt(mStr ?? '0', 10);
+  return {
+    hour: Number.isFinite(hour) ? hour % 24 : 0,
+    minute: Number.isFinite(minute) ? minute % 60 : 0,
+  };
 };
 
 const formatSeconds = (totalSeconds: number): string => {
@@ -59,6 +66,27 @@ const formatSeconds = (totalSeconds: number): string => {
     return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   }
   return `${m}:${s.toString().padStart(2, '0')}`;
+};
+
+const matchesTargetSchedule = (
+  data: SubscriptionDoc,
+  targetHour: number,
+  targetMinute: number | null
+): boolean => {
+  if (typeof data.notifyTime === 'string' && /^\d{1,2}:\d{2}$/.test(data.notifyTime.trim())) {
+    const [hPart, mPart] = data.notifyTime.trim().split(':');
+    const subHour = Number.parseInt(hPart, 10);
+    const subMinute = Number.parseInt(mPart, 10);
+    if (Number.isFinite(subHour) && Number.isFinite(subMinute)) {
+      if (targetMinute !== null) {
+        return subHour === targetHour && subMinute === targetMinute;
+      }
+      return subHour === targetHour;
+    }
+  }
+
+  const hours = Array.isArray(data.notifyHours) ? data.notifyHours : [];
+  return hours.includes(targetHour);
 };
 
 export async function GET(req: NextRequest) {
@@ -95,11 +123,22 @@ export async function GET(req: NextRequest) {
       imported) as unknown as WebPushModule;
     webpush.setVapidDetails(subject, publicKey, privateKey);
 
+    const nowJst = getJstTimeParts();
     const forceHourParam = req.nextUrl.searchParams.get('hour');
+    const forceMinuteParam = req.nextUrl.searchParams.get('minute');
+    const exactParam = req.nextUrl.searchParams.get('exact');
+
     const targetHour =
       forceHourParam !== null && Number.isFinite(Number(forceHourParam))
         ? Number(forceHourParam)
-        : getJstHour();
+        : nowJst.hour;
+
+    const targetMinute =
+      forceMinuteParam !== null && Number.isFinite(Number(forceMinuteParam))
+        ? Number(forceMinuteParam)
+        : exactParam === '1'
+        ? nowJst.minute
+        : null;
 
     const origin = req.nextUrl.origin;
     const ichinikoRes = await fetch(`${origin}/api/ichiniko`, { cache: 'no-store' });
@@ -118,6 +157,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({
         ok: true,
         hourJst: targetHour,
+        minuteJst: targetMinute,
         sent: 0,
         message: 'No ichiniko item found today',
       });
@@ -145,9 +185,8 @@ export async function GET(req: NextRequest) {
 
     for (const docSnap of snap.docs) {
       const data = docSnap.data() as SubscriptionDoc;
-      const hours = Array.isArray(data.notifyHours) ? data.notifyHours : [];
 
-      if (!data.enabled || !hours.includes(targetHour)) {
+      if (!data.enabled || !matchesTargetSchedule(data, targetHour, targetMinute)) {
         skipped += 1;
         continue;
       }
@@ -204,6 +243,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       hourJst: targetHour,
+      minuteJst: targetMinute,
       date: ichinikoJson?.date ?? null,
       sent,
       skipped,

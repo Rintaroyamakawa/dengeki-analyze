@@ -3,7 +3,11 @@
 import { useState, useEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase';
 import { registerServiceWorker, syncPushSubscription } from '@/lib/pushSubscription';
+import AuthModal from '@/components/AuthModal';
 
 type SiteSettings = {
   defaultSortOrder: 'newest' | 'oldest' | 'timestamps';
@@ -11,8 +15,13 @@ type SiteSettings = {
   defaultShowChatLine: boolean;
   showIchinikoCard: boolean;
   ichinikoNotifyEnabled: boolean;
-  ichinikoNotifyHours: number[];
+  ichinikoNotifyHour: number;
+  ichinikoNotifyMinute: number;
+  ichinikoCustomTimeEnabled: boolean;
 };
+
+const DEFAULT_NOTIFY_HOUR = 21;
+const DEFAULT_NOTIFY_MINUTE = 0;
 
 const DEFAULT_SITE_SETTINGS: SiteSettings = {
   defaultSortOrder: 'newest',
@@ -20,7 +29,9 @@ const DEFAULT_SITE_SETTINGS: SiteSettings = {
   defaultShowChatLine: true,
   showIchinikoCard: true,
   ichinikoNotifyEnabled: false,
-  ichinikoNotifyHours: [20],
+  ichinikoNotifyHour: DEFAULT_NOTIFY_HOUR,
+  ichinikoNotifyMinute: DEFAULT_NOTIFY_MINUTE,
+  ichinikoCustomTimeEnabled: false,
 };
 
 const SITE_SETTINGS_STORAGE_KEY = 'nicosuko_site_settings_v1';
@@ -40,14 +51,33 @@ const TIME_SLOTS: Array<{ hour: number; label: string; sub: string }> = [
   { hour: 23, label: '23時台', sub: '深夜' },
 ];
 
-const getCurrentJstHour = (): number => {
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Tokyo',
-    hour: '2-digit',
-    hour12: false,
-  });
-  const parsed = Number.parseInt(formatter.format(new Date()), 10);
-  return Number.isFinite(parsed) ? parsed % 24 : 0;
+const clampHour = (h: unknown): number => {
+  const n = typeof h === 'number' ? h : Number.parseInt(String(h ?? ''), 10);
+  if (!Number.isFinite(n)) return DEFAULT_NOTIFY_HOUR;
+  return Math.min(23, Math.max(0, Math.floor(n)));
+};
+
+const clampMinute = (m: unknown): number => {
+  const n = typeof m === 'number' ? m : Number.parseInt(String(m ?? ''), 10);
+  if (!Number.isFinite(n)) return DEFAULT_NOTIFY_MINUTE;
+  return Math.min(59, Math.max(0, Math.floor(n)));
+};
+
+const formatTimeHHMM = (hour: number, minute: number): string =>
+  `${clampHour(hour).toString().padStart(2, '0')}:${clampMinute(minute)
+    .toString()
+    .padStart(2, '0')}`;
+
+const parseTimeHHMM = (
+  timeStr: unknown
+): { hour: number; minute: number } | null => {
+  if (typeof timeStr !== 'string') return null;
+  const match = /^(\d{1,2}):(\d{1,2})$/.exec(timeStr.trim());
+  if (!match) return null;
+  return {
+    hour: clampHour(Number(match[1])),
+    minute: clampMinute(Number(match[2])),
+  };
 };
 
 function SettingsPageContent() {
@@ -63,10 +93,9 @@ function SettingsPageContent() {
   >('default');
   const [syncingPush, setSyncingPush] = useState(false);
 
-  const [manualHour, setManualHour] = useState<number>(0);
-  const [cronSecretInput, setCronSecretInput] = useState<string>('');
-  const [triggeringCron, setTriggeringCron] = useState(false);
-  const [cronResult, setCronResult] = useState<string>('');
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');
@@ -89,32 +118,37 @@ function SettingsPageContent() {
     }
 
     const raw = localStorage.getItem(SITE_SETTINGS_STORAGE_KEY);
-    if (!raw) {
-      setManualHour(DEFAULT_SITE_SETTINGS.ichinikoNotifyHours[0] ?? getCurrentJstHour());
-      return;
-    }
-    try {
-      const parsed = JSON.parse(raw) as Partial<SiteSettings>;
-      const hours = Array.isArray(parsed.ichinikoNotifyHours)
-        ? parsed.ichinikoNotifyHours
-        : DEFAULT_SITE_SETTINGS.ichinikoNotifyHours;
-      setSettings({
-        ...DEFAULT_SITE_SETTINGS,
-        ...parsed,
-        ichinikoNotifyHours: hours,
-      });
-      setManualHour(hours.length > 0 ? hours[0] : getCurrentJstHour());
-    } catch (e) {
-      console.error('サイト設定の読み込みに失敗しました:', e);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw) as Partial<SiteSettings> & {
+          ichinikoNotifyHours?: number[];
+        };
+        const legacyHour = Array.isArray(parsed.ichinikoNotifyHours)
+          ? parsed.ichinikoNotifyHours[0]
+          : undefined;
+        setSettings({
+          ...DEFAULT_SITE_SETTINGS,
+          ...parsed,
+          ichinikoNotifyHour: clampHour(
+            parsed.ichinikoNotifyHour ?? legacyHour ?? DEFAULT_NOTIFY_HOUR
+          ),
+          ichinikoNotifyMinute: clampMinute(
+            parsed.ichinikoNotifyMinute ?? DEFAULT_NOTIFY_MINUTE
+          ),
+          ichinikoCustomTimeEnabled: Boolean(parsed.ichinikoCustomTimeEnabled),
+        });
+      } catch (e) {
+        console.error('サイト設定の読み込みに失敗しました:', e);
+      }
     }
   }, []);
 
-  const showSavedFeedback = (text = '設定を保存しました') => {
+  const showSavedFeedback = useCallback((text = '設定を保存しました') => {
     setSavedNotice(text);
     window.setTimeout(() => {
       setSavedNotice((prev) => (prev === text ? '' : prev));
     }, 2600);
-  };
+  }, []);
 
   const persistLocalSettings = useCallback((next: SiteSettings) => {
     if (typeof window === 'undefined') return;
@@ -125,22 +159,139 @@ function SettingsPageContent() {
     }
   }, []);
 
+  const persistUserIchinikoSettings = useCallback(
+    async (uid: string, next: SiteSettings) => {
+      if (!db) return;
+      const notifyTime = formatTimeHHMM(
+        next.ichinikoNotifyHour,
+        next.ichinikoNotifyMinute
+      );
+      await setDoc(
+        doc(db, 'users', uid, 'settings', 'ichiniko'),
+        {
+          showIchinikoCard: next.showIchinikoCard,
+          ichinikoNotifyEnabled: next.ichinikoNotifyEnabled,
+          ichinikoNotifyHour: next.ichinikoNotifyHour,
+          ichinikoNotifyMinute: next.ichinikoNotifyMinute,
+          ichinikoNotifyTime: notifyTime,
+          ichinikoCustomTimeEnabled: next.ichinikoCustomTimeEnabled,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    },
+    []
+  );
+
+  // 認証状態の監視 & ログイン中のユーザー設定読み込み
+  useEffect(() => {
+    if (!auth) {
+      setAuthLoading(false);
+      return;
+    }
+
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setUser(currentUser);
+      setAuthLoading(false);
+
+      if (!currentUser) {
+        setSettings((prev) => {
+          const resetState: SiteSettings = {
+            ...prev,
+            ichinikoNotifyEnabled: false,
+          };
+          persistLocalSettings(resetState);
+          return resetState;
+        });
+        return;
+      }
+
+      if (!db) return;
+      try {
+        const snap = await getDoc(
+          doc(db, 'users', currentUser.uid, 'settings', 'ichiniko')
+        );
+        if (snap.exists()) {
+          const data = snap.data() as {
+            showIchinikoCard?: boolean;
+            ichinikoNotifyEnabled?: boolean;
+            ichinikoNotifyHour?: number;
+            ichinikoNotifyMinute?: number;
+            ichinikoNotifyTime?: string;
+            ichinikoCustomTimeEnabled?: boolean;
+          };
+          const parsedTime = parseTimeHHMM(data.ichinikoNotifyTime);
+          const nextHour = clampHour(
+            data.ichinikoNotifyHour ?? parsedTime?.hour ?? DEFAULT_NOTIFY_HOUR
+          );
+          const nextMinute = clampMinute(
+            data.ichinikoNotifyMinute ?? parsedTime?.minute ?? DEFAULT_NOTIFY_MINUTE
+          );
+          const nextCustom =
+            typeof data.ichinikoCustomTimeEnabled === 'boolean'
+              ? data.ichinikoCustomTimeEnabled
+              : nextMinute !== 0;
+
+          setSettings((prev) => {
+            const merged: SiteSettings = {
+              ...prev,
+              showIchinikoCard:
+                typeof data.showIchinikoCard === 'boolean'
+                  ? data.showIchinikoCard
+                  : prev.showIchinikoCard,
+              ichinikoNotifyEnabled: Boolean(data.ichinikoNotifyEnabled),
+              ichinikoNotifyHour: nextHour,
+              ichinikoNotifyMinute: nextMinute,
+              ichinikoCustomTimeEnabled: nextCustom,
+            };
+            persistLocalSettings(merged);
+            return merged;
+          });
+        }
+      } catch (err) {
+        console.error('ユーザー通知設定の読み込みに失敗しました:', err);
+      }
+    });
+
+    return () => unsubscribe();
+  }, [persistLocalSettings]);
+
   const updateSettings = useCallback(
-    (patch: Partial<SiteSettings>, noticeText = '設定を保存しました') => {
+    async (patch: Partial<SiteSettings>, noticeText = '設定を保存しました') => {
+      let updatedSnapshot: SiteSettings | null = null;
       setSettings((prev) => {
         const next = { ...prev, ...patch };
+        updatedSnapshot = next;
         persistLocalSettings(next);
         return next;
       });
+      if (user && updatedSnapshot) {
+        try {
+          await persistUserIchinikoSettings(user.uid, updatedSnapshot);
+        } catch (err) {
+          console.error('Firestoreへの設定保存に失敗しました:', err);
+        }
+      }
       showSavedFeedback(noticeText);
     },
-    [persistLocalSettings]
+    [persistLocalSettings, persistUserIchinikoSettings, showSavedFeedback, user]
   );
 
-  const runSubscriptionSync = async (enabled: boolean, hours: number[]) => {
+  const runSubscriptionSync = async (
+    enabled: boolean,
+    hour: number,
+    minute: number
+  ) => {
     setSyncingPush(true);
     try {
-      const res = await syncPushSubscription({ enabled, notifyHours: hours });
+      const safeHour = clampHour(hour);
+      const safeMinute = clampMinute(minute);
+      const res = await syncPushSubscription({
+        enabled,
+        notifyHours: [safeHour],
+        notifyTime: formatTimeHHMM(safeHour, safeMinute),
+        uid: user?.uid ?? null,
+      });
       if (!res.ok && res.reason === 'missing_vapid_public_key') {
         showSavedFeedback(
           'ローカル設定は保存しました（VAPID公開鍵未設定のためサーバー登録はStep 3で有効化）'
@@ -149,7 +300,9 @@ function SettingsPageContent() {
         showSavedFeedback('ローカル設定は保存しました（端末のPush購読は未完了です）');
       } else {
         showSavedFeedback(
-          enabled ? '通知設定と端末購読を保存しました' : '通知をオフにしました'
+          enabled
+            ? `通知設定（${formatTimeHHMM(safeHour, safeMinute)} JST）を保存しました`
+            : '通知をオフにしました'
         );
       }
     } catch (err) {
@@ -162,10 +315,14 @@ function SettingsPageContent() {
 
   const toggleNotifyEnabled = async (nextEnabled: boolean) => {
     if (typeof window === 'undefined') return;
+    if (!user) {
+      setAuthModalOpen(true);
+      return;
+    }
 
     if (nextEnabled) {
       if (!('Notification' in window)) {
-        updateSettings(
+        await updateSettings(
           { ichinikoNotifyEnabled: true },
           'このブラウザは通知に非対応です（設定のみ保存しました）'
         );
@@ -194,40 +351,119 @@ function SettingsPageContent() {
     };
     setSettings(nextSettings);
     persistLocalSettings(nextSettings);
+    try {
+      await persistUserIchinikoSettings(user.uid, nextSettings);
+    } catch (err) {
+      console.error('Firestoreへの設定保存に失敗しました:', err);
+    }
 
     if (!nextEnabled || Notification.permission === 'granted') {
-      await runSubscriptionSync(nextEnabled, nextSettings.ichinikoNotifyHours);
+      await runSubscriptionSync(
+        nextEnabled,
+        nextSettings.ichinikoNotifyHour,
+        nextSettings.ichinikoNotifyMinute
+      );
     } else {
       showSavedFeedback('設定を保存しました');
     }
   };
 
-  const toggleNotifyHour = async (hour: number) => {
-    const exists = settings.ichinikoNotifyHours.includes(hour);
-    const nextHours = exists
-      ? settings.ichinikoNotifyHours.filter((h) => h !== hour)
-      : [...settings.ichinikoNotifyHours, hour].sort((a, b) => a - b);
+  // 単一選択（プリセット時間帯）
+  const selectPresetHour = async (hour: number) => {
+    if (!user) {
+      setAuthModalOpen(true);
+      return;
+    }
 
+    const safeHour = clampHour(hour);
     const nextSettings: SiteSettings = {
       ...settings,
-      ichinikoNotifyHours: nextHours,
+      ichinikoNotifyHour: safeHour,
+      ichinikoNotifyMinute: 0,
+      ichinikoCustomTimeEnabled: false,
     };
     setSettings(nextSettings);
     persistLocalSettings(nextSettings);
-
-    if (!exists) {
-      setManualHour(hour);
+    try {
+      await persistUserIchinikoSettings(user.uid, nextSettings);
+    } catch (err) {
+      console.error('Firestoreへの設定保存に失敗しました:', err);
     }
 
     if (settings.ichinikoNotifyEnabled) {
-      await runSubscriptionSync(true, nextHours);
+      await runSubscriptionSync(true, safeHour, 0);
     } else {
-      showSavedFeedback('通知時間帯を保存しました');
+      showSavedFeedback(`通知時刻を ${formatTimeHHMM(safeHour, 0)} に設定しました`);
+    }
+  };
+
+  // 「その他」の切替・何時何分の変更
+  const toggleCustomTime = async (enabled: boolean) => {
+    if (!user) {
+      setAuthModalOpen(true);
+      return;
+    }
+
+    const nextMinute = enabled ? settings.ichinikoNotifyMinute : 0;
+    const nextSettings: SiteSettings = {
+      ...settings,
+      ichinikoCustomTimeEnabled: enabled,
+      ichinikoNotifyMinute: nextMinute,
+    };
+    setSettings(nextSettings);
+    persistLocalSettings(nextSettings);
+    try {
+      await persistUserIchinikoSettings(user.uid, nextSettings);
+    } catch (err) {
+      console.error('Firestoreへの設定保存に失敗しました:', err);
+    }
+
+    if (settings.ichinikoNotifyEnabled) {
+      await runSubscriptionSync(true, nextSettings.ichinikoNotifyHour, nextMinute);
+    } else {
+      showSavedFeedback(
+        enabled
+          ? `「その他」の時刻指定（${formatTimeHHMM(nextSettings.ichinikoNotifyHour, nextMinute)}）を有効にしました`
+          : `通知時刻を ${formatTimeHHMM(nextSettings.ichinikoNotifyHour, 0)} に設定しました`
+      );
+    }
+  };
+
+  const updateCustomHourMinute = async (nextHourRaw: number, nextMinuteRaw: number) => {
+    if (!user) {
+      setAuthModalOpen(true);
+      return;
+    }
+
+    const safeHour = clampHour(nextHourRaw);
+    const safeMinute = clampMinute(nextMinuteRaw);
+    const nextSettings: SiteSettings = {
+      ...settings,
+      ichinikoCustomTimeEnabled: true,
+      ichinikoNotifyHour: safeHour,
+      ichinikoNotifyMinute: safeMinute,
+    };
+    setSettings(nextSettings);
+    persistLocalSettings(nextSettings);
+    try {
+      await persistUserIchinikoSettings(user.uid, nextSettings);
+    } catch (err) {
+      console.error('Firestoreへの設定保存に失敗しました:', err);
+    }
+
+    if (settings.ichinikoNotifyEnabled) {
+      await runSubscriptionSync(true, safeHour, safeMinute);
+    } else {
+      showSavedFeedback(`通知時刻を ${formatTimeHHMM(safeHour, safeMinute)} に設定しました`);
     }
   };
 
   const handleSendTestNotification = async () => {
     if (typeof window === 'undefined') return;
+    if (!user) {
+      setAuthModalOpen(true);
+      return;
+    }
     if (!('Notification' in window)) {
       showSavedFeedback('このブラウザは通知に非対応です');
       return;
@@ -260,37 +496,18 @@ function SettingsPageContent() {
     showSavedFeedback('ローカルテスト通知を送信しました');
   };
 
-  const handleManualCronPush = async (targetHour: number) => {
-    setTriggeringCron(true);
-    setCronResult('');
+  const handleLogout = async () => {
+    if (!auth) return;
     try {
-      const headers: Record<string, string> = {};
-      if (cronSecretInput.trim()) {
-        headers['Authorization'] = `Bearer ${cronSecretInput.trim()}`;
-      }
-      const res = await fetch(`/api/cron/ichiniko-push?hour=${targetHour}`, {
-        method: 'GET',
-        headers,
-        cache: 'no-store',
-      });
-      const data = await res.json();
-      setCronResult(JSON.stringify(data, null, 2));
-      if (res.ok && data?.ok) {
-        showSavedFeedback(`${targetHour}時台として本番Web Push送信を実行しました`);
-      } else {
-        showSavedFeedback(`送信APIがエラーを返しました (HTTP ${res.status})`);
-      }
-    } catch (err) {
-      console.error('手動Cron実行エラー:', err);
-      setCronResult(
-        JSON.stringify(
-          { error: err instanceof Error ? err.message : '通信エラー' },
-          null,
-          2
-        )
+      await runSubscriptionSync(
+        false,
+        settings.ichinikoNotifyHour,
+        settings.ichinikoNotifyMinute
       );
-    } finally {
-      setTriggeringCron(false);
+      await signOut(auth);
+      showSavedFeedback('ログアウトしました');
+    } catch (err) {
+      console.error('ログアウトに失敗しました:', err);
     }
   };
 
@@ -304,14 +521,30 @@ function SettingsPageContent() {
         console.error('サイト設定のリセットに失敗しました:', err);
       }
     }
-    await runSubscriptionSync(false, DEFAULT_SITE_SETTINGS.ichinikoNotifyHours);
+    if (user) {
+      try {
+        await persistUserIchinikoSettings(user.uid, DEFAULT_SITE_SETTINGS);
+      } catch (err) {
+        console.error('Firestoreへのリセット保存に失敗しました:', err);
+      }
+    }
+    await runSubscriptionSync(
+      false,
+      DEFAULT_SITE_SETTINGS.ichinikoNotifyHour,
+      DEFAULT_SITE_SETTINGS.ichinikoNotifyMinute
+    );
     showSavedFeedback('初期値に戻しました');
-  }, []);
+  }, [persistUserIchinikoSettings, user]);
 
   const handleTabSwitch = (tab: 'archive' | 'ichiniko') => {
     setActiveTab(tab);
     router.replace(`/settings?tab=${tab}`);
   };
+
+  const formattedNotifyTime = formatTimeHHMM(
+    settings.ichinikoNotifyHour,
+    settings.ichinikoNotifyMinute
+  );
 
   return (
     <main className="min-h-screen bg-gray-50 text-gray-900 font-sans pb-16">
@@ -452,7 +685,7 @@ function SettingsPageContent() {
                 <span>今日のいちニコの設定</span>
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                トップ画面の表示設定と、スマホ等への通知スケジュールを設定します。
+                トップ画面の表示設定と、アカウントごとの通知スケジュールを設定します。
               </p>
             </div>
 
@@ -475,7 +708,48 @@ function SettingsPageContent() {
               />
             </label>
 
-            <div className="space-y-4 pt-3 border-t border-slate-100">
+            {/* ログイン状態バー / 未ログイン時の案内 */}
+            {authLoading ? (
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 font-bold">
+                アカウント状態を確認中...
+              </div>
+            ) : !user ? (
+              <div className="p-4 rounded-xl bg-amber-50/90 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="text-xs sm:text-sm font-bold text-amber-950">
+                  この機能を使うにはログインをしてください
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAuthModalOpen(true)}
+                  className="text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-xl transition-colors cursor-pointer shrink-0"
+                >
+                  ログイン
+                </button>
+              </div>
+            ) : (
+              <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                <div className="text-slate-700 font-bold truncate">
+                  ログイン中:{' '}
+                  <span className="text-slate-900">
+                    {user.displayName || user.email || 'アカウント'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="font-bold text-slate-500 hover:text-slate-800 underline cursor-pointer shrink-0"
+                >
+                  ログアウト
+                </button>
+              </div>
+            )}
+
+            {/* 通知設定本体（未ログイン時は操作不可） */}
+            <div
+              className={`space-y-4 pt-3 border-t border-slate-100 ${
+                !user ? 'opacity-50 pointer-events-none select-none' : ''
+              }`}
+            >
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
@@ -483,12 +757,13 @@ function SettingsPageContent() {
                     <span>「今日のいちニコ」通知</span>
                   </div>
                   <div className="text-xs text-slate-500 mt-0.5">
-                    指定した時間帯にふいに通知が届くようにします
+                    1日1回、指定した時刻に通知が届くようにします（デフォルト 21:00）
                   </div>
                 </div>
 
                 <input
                   type="checkbox"
+                  disabled={!user}
                   checked={settings.ichinikoNotifyEnabled}
                   onChange={(e) => toggleNotifyEnabled(e.target.checked)}
                   aria-label="今日のいちニコ通知をオンにする"
@@ -520,6 +795,7 @@ function SettingsPageContent() {
 
                 <button
                   type="button"
+                  disabled={!user}
                   onClick={handleSendTestNotification}
                   className="font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-3 py-1 rounded-lg transition-colors cursor-pointer"
                 >
@@ -527,27 +803,28 @@ function SettingsPageContent() {
                 </button>
               </div>
 
-              <div className="space-y-2">
+              {/* 単一選択の時間帯 + その他（何時何分） */}
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-extrabold text-slate-800">
-                    通知する時間帯（複数選択可・JST）
+                    通知する時刻（単一選択・JST）
                   </span>
-                  <span className="text-[11px] text-slate-500 font-mono">
-                    {settings.ichinikoNotifyHours.length > 0
-                      ? settings.ichinikoNotifyHours.map((h) => `${h}時台`).join(' / ')
-                      : '未選択'}
+                  <span className="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md font-mono font-bold">
+                    {formattedNotifyTime}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                   {TIME_SLOTS.map((slot) => {
-                    const selected = settings.ichinikoNotifyHours.includes(slot.hour);
+                    const selected =
+                      !settings.ichinikoCustomTimeEnabled &&
+                      settings.ichinikoNotifyHour === slot.hour;
                     return (
                       <button
                         key={slot.hour}
                         type="button"
-                        disabled={!settings.ichinikoNotifyEnabled}
-                        onClick={() => toggleNotifyHour(slot.hour)}
+                        disabled={!user || !settings.ichinikoNotifyEnabled}
+                        onClick={() => selectPresetHour(slot.hour)}
                         className={`py-2 px-2.5 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                           selected
                             ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
@@ -566,73 +843,79 @@ function SettingsPageContent() {
                     );
                   })}
                 </div>
-              </div>
 
-              {/* 手動で本番Web Push送信APIを今すぐ叩く動作確認欄 */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-extrabold text-slate-800">
-                      🚀 本番Web Push 手動トリガー（即時テスト）
+                {/* その他（何時何分まで指定） */}
+                <div
+                  className={`p-3.5 rounded-xl border transition-all space-y-3 ${
+                    settings.ichinikoCustomTimeEnabled
+                      ? 'bg-amber-50/70 border-amber-400'
+                      : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <label className="flex items-center justify-between gap-3 cursor-pointer select-none">
+                    <div>
+                      <div className="text-xs font-extrabold text-slate-900">
+                        その他（何時何分を指定）
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        分単位まで細かく通知時刻を指定したい場合に選びます
+                      </div>
                     </div>
-                    <div className="text-[11px] text-slate-500">
-                      指定した時間帯（JST）としてサーバーから通知を今すぐ送信します
-                    </div>
+                    <input
+                      type="checkbox"
+                      disabled={!user || !settings.ichinikoNotifyEnabled}
+                      checked={settings.ichinikoCustomTimeEnabled}
+                      onChange={(e) => toggleCustomTime(e.target.checked)}
+                      className="w-4 h-4 text-amber-500 rounded border-slate-300 cursor-pointer shrink-0"
+                    />
+                  </label>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <select
+                      aria-label="通知する時"
+                      disabled={!user || !settings.ichinikoNotifyEnabled}
+                      value={settings.ichinikoNotifyHour}
+                      onChange={(e) =>
+                        updateCustomHourMinute(
+                          Number(e.target.value),
+                          settings.ichinikoNotifyMinute
+                        )
+                      }
+                      className="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs font-bold text-slate-800 disabled:opacity-40"
+                    >
+                      {Array.from({ length: 24 }, (_, h) => (
+                        <option key={h} value={h}>
+                          {h.toString().padStart(2, '0')}時
+                        </option>
+                      ))}
+                    </select>
+
+                    <span className="text-xs font-extrabold text-slate-600">:</span>
+
+                    <select
+                      aria-label="通知する分"
+                      disabled={!user || !settings.ichinikoNotifyEnabled}
+                      value={settings.ichinikoNotifyMinute}
+                      onChange={(e) =>
+                        updateCustomHourMinute(
+                          settings.ichinikoNotifyHour,
+                          Number(e.target.value)
+                        )
+                      }
+                      className="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs font-bold text-slate-800 disabled:opacity-40"
+                    >
+                      {Array.from({ length: 60 }, (_, m) => (
+                        <option key={m} value={m}>
+                          {m.toString().padStart(2, '0')}分
+                        </option>
+                      ))}
+                    </select>
+
+                    <span className="text-xs font-bold text-slate-600 ml-1">
+                      （JST）
+                    </span>
                   </div>
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    aria-label="手動送信する時間帯"
-                    value={manualHour}
-                    onChange={(e) => setManualHour(Number(e.target.value))}
-                    className="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs font-bold text-slate-800"
-                  >
-                    {Array.from({ length: 24 }, (_, h) => (
-                      <option key={h} value={h}>
-                        {h}時台として送信
-                      </option>
-                    ))}
-                  </select>
-
-                  <button
-                    type="button"
-                    disabled={triggeringCron}
-                    onClick={() => handleManualCronPush(manualHour)}
-                    className="text-xs font-extrabold bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer"
-                  >
-                    {triggeringCron ? '送信中...' : '▶ 今すぐ本番Pushを送信'}
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={triggeringCron}
-                    onClick={() => {
-                      const nowH = getCurrentJstHour();
-                      setManualHour(nowH);
-                      handleManualCronPush(nowH);
-                    }}
-                    className="text-xs font-bold bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
-                  >
-                    現在時刻（{getCurrentJstHour()}時台）で送信
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <input
-                    type="password"
-                    value={cronSecretInput}
-                    onChange={(e) => setCronSecretInput(e.target.value)}
-                    placeholder="CRON_SECRET（Vercel側にも設定している場合のみ入力）"
-                    className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs text-slate-700 placeholder:text-slate-400"
-                  />
-                </div>
-
-                {cronResult && (
-                  <pre className="bg-slate-900 text-emerald-300 text-[11px] font-mono p-2.5 rounded-lg overflow-x-auto leading-relaxed">
-                    {cronResult}
-                  </pre>
-                )}
               </div>
             </div>
 
@@ -665,6 +948,11 @@ function SettingsPageContent() {
           </Link>
         </div>
       </div>
+
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+      />
     </main>
   );
 }
