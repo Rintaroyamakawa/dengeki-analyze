@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { ThemeSync } from "./ThemeSync";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -16,6 +17,28 @@ const SITE_URL = "https://dengeki-analyze-bn51.vercel.app";
 const SITE_TITLE = "ニコすこ！⚡｜電撃ニコ 見どころアーカイブ解析所";
 const SITE_DESCRIPTION =
   "電撃ニコ（ぽけぶい）の配信アーカイブから見どころ・チャット熱量・タイムスタンプを一覧で探せる非公式ファンサイト「ニコすこ！」です。";
+
+const THEME_INIT_SCRIPT = `
+(() => {
+  try {
+    const raw = window.localStorage.getItem("nicosuko_site_settings_v1");
+    let mode = "system";
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && (parsed.themeMode === "light" || parsed.themeMode === "dark" || parsed.themeMode === "system")) {
+        mode = parsed.themeMode;
+      }
+    }
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const isDark = mode === "dark" || (mode === "system" && prefersDark);
+    const root = document.documentElement;
+    root.classList.toggle("dark", isDark);
+    root.dataset.theme = isDark ? "dark" : "light";
+    root.dataset.themeMode = mode;
+    root.style.colorScheme = isDark ? "dark" : "light";
+  } catch (_) {}
+})();
+`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -88,9 +111,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ja"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
+        <ThemeSync />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
