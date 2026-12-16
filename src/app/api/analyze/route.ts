@@ -50,7 +50,7 @@ function extractTimestampsFromText(text: string, author: string) {
 function extractOffsetMsFromAction(action: any): number {
   if (!action || typeof action !== 'object') return 0;
 
-  const candidates = [
+  const directCandidates = [
     action.video_offset_time_msec,
     action.videoOffsetTimeMsec,
     action.item?.video_offset_time_msec,
@@ -61,12 +61,38 @@ function extractOffsetMsFromAction(action: any): number {
     action.addChatItemAction?.item?.liveChatViewerEngagementMessageRenderer?.videoOffsetTimeMsec,
   ];
 
-  for (const val of candidates) {
+  for (const val of directCandidates) {
     const num = Number(val);
     if (Number.isFinite(num) && num > 0) {
       return num;
     }
   }
+
+  const visited = new Set<any>();
+  const stack: any[] = [action];
+
+  while (stack.length > 0) {
+    const curr = stack.pop();
+    if (!curr || typeof curr !== 'object' || visited.has(curr)) continue;
+    visited.add(curr);
+
+    for (const [k, v] of Object.entries(curr)) {
+      if (
+        (k === 'videoOffsetTimeMsec' || k === 'video_offset_time_msec') &&
+        v !== undefined &&
+        v !== null
+      ) {
+        const num = Number(v);
+        if (Number.isFinite(num) && num > 0) {
+          return num;
+        }
+      }
+      if (v && typeof v === 'object') {
+        stack.push(v);
+      }
+    }
+  }
+
   return 0;
 }
 
@@ -91,7 +117,13 @@ async function collectLiveChatMinuteMap(info: any): Promise<{
   };
 
   try {
-    let currentFeed: any = await info.getLiveChat();
+    let currentFeed: any =
+      typeof info.getLiveChat === 'function'
+        ? await info.getLiveChat()
+        : typeof info.getLiveChatReplay === 'function'
+        ? await info.getLiveChatReplay()
+        : null;
+
     const maxPages = 25;
     let pages = 0;
 
@@ -112,6 +144,10 @@ async function collectLiveChatMinuteMap(info: any): Promise<{
   } catch (e) {
     console.warn('ライブチャットリプレイの取得に失敗しました:', e);
   }
+
+  console.log(
+    `[LiveChat] videoId=${info?.basic_info?.id ?? 'unknown'} fetched=${chatFetchedCount} minutes=${Object.keys(minuteMap).length}`
+  );
 
   return { minuteMap, chatFetchedCount };
 }
@@ -262,7 +298,6 @@ export async function POST(req: NextRequest) {
     const allTimestamps = Array.from(mergedMap.values());
     allTimestamps.sort((a, b) => a.seconds - b.seconds);
 
-    // タイムスタンプの秒数に頼らず、実際のライブチャット（リプレイ）の経過秒数のみを集計する
     const { minuteMap } = await collectLiveChatMinuteMap(info);
 
     const totalMinutes = Math.ceil(duration / 60);
