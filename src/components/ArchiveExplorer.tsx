@@ -2523,54 +2523,86 @@ export default function ArchiveExplorer({
               </div>
 
               {isCreatingFolder && (
-                <div className="bg-white border border-amber-200 rounded-lg p-2.5 space-y-2">
-                  <div className="space-y-1">
-                    <label className="block font-bold text-gray-700">ファイルタイトル</label>
-                    <input
-                      type="text"
-                      value={newFolderName}
-                      onChange={(e) => setNewFolderName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault();
-                          handleAddBookmarkFolder();
-                        }
-                      }}
-                      placeholder="例：神リアクション集、切り抜き候補A"
-                      className="w-full border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
-                      autoFocus
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="block font-bold text-gray-700">説明文（任意）</label>
-                    <textarea
-                      rows={2}
-                      value={newFolderDesc}
-                      onChange={(e) => setNewFolderDesc(e.target.value)}
-                      placeholder="このファイルに入れる切り抜きポイントの用途やメモを書いてね"
-                      className="w-full border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
-                    />
-                  </div>
-                  <div className="flex items-center justify-end gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsCreatingFolder(false);
-                        setNewFolderName('');
-                        setNewFolderDesc('');
-                      }}
-                      className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-                    >
-                      キャンセル
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleAddBookmarkFolder}
-                      disabled={!newFolderName.trim()}
-                      className="bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white font-bold px-3 py-1 rounded-lg transition-colors cursor-pointer"
-                    >
-                      作成する
-                    </button>
+                <div
+                  className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4"
+                  onClick={() => {
+                    setIsCreatingFolder(false);
+                    setNewFolderName('');
+                    setNewFolderDesc('');
+                  }}
+                >
+                  <div
+                    className="bg-white border border-amber-200 rounded-2xl shadow-xl w-full max-w-md p-4 space-y-3 text-xs"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                      <span className="font-bold text-sm text-amber-900">
+                        📁 新しいファイルを作成
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsCreatingFolder(false);
+                          setNewFolderName('');
+                          setNewFolderDesc('');
+                        }}
+                        aria-label="閉じる"
+                        className="text-gray-400 hover:text-gray-700 font-bold px-1.5 py-0.5 rounded cursor-pointer"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="block font-bold text-gray-700">ファイルタイトル</label>
+                      <input
+                        type="text"
+                        value={newFolderName}
+                        onChange={(e) => setNewFolderName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !e.shiftKey) {
+                            e.preventDefault();
+                            handleAddBookmarkFolder();
+                          }
+                        }}
+                        placeholder="例：神リアクション集、切り抜き候補A"
+                        className="w-full border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
+                        autoFocus
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="block font-bold text-gray-700">説明文（任意）</label>
+                      <textarea
+                        rows={2}
+                        value={newFolderDesc}
+                        onChange={(e) => setNewFolderDesc(e.target.value)}
+                        placeholder="このファイルの用途やメモを書いてね"
+                        className="w-full border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-end gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsCreatingFolder(false);
+                          setNewFolderName('');
+                          setNewFolderDesc('');
+                        }}
+                        className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                      >
+                        キャンセル
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleAddBookmarkFolder}
+                        disabled={!newFolderName.trim()}
+                        className="bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white font-bold px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+                      >
+                        作成する
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
