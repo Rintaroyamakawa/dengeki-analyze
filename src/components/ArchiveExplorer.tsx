@@ -2522,7 +2522,7 @@ export default function ArchiveExplorer({
               </div>
             ) : (
               <div className="space-y-3">
-                {myBookmarks.map((clip) => {
+                {visibleBookmarks.map((clip) => {
                   const isChecked = selectedBookmarkIds.includes(clip.id);
                   const isDismissing = dismissingBookmarkIds.includes(clip.id);
                   return (
@@ -2574,6 +2574,70 @@ export default function ArchiveExplorer({
                           <p className="text-[11px] text-gray-500 line-clamp-1">
                             動画: {clip.videoTitle}
                           </p>
+                            <div className="pt-1 flex flex-wrap items-center gap-2">
+                              <select
+                                value={clip.folder || ''}
+                                onChange={(e) =>
+                                  updateBookmarkMeta(clip.id, { folder: e.target.value })
+                                }
+                                className="border border-gray-200 bg-gray-50 rounded-md px-2 py-0.5 text-[11px] font-bold text-gray-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-400"
+                                aria-label="所属ファイル"
+                              >
+                                <option value="">📁 未分類</option>
+                                {Array.from(
+                                  new Set([
+                                    ...bookmarkFolders,
+                                    ...myBookmarks.map((b) => (b.folder || '').trim()).filter(Boolean),
+                                  ])
+                                ).map((fName) => (
+                                  <option key={fName} value={fName}>
+                                    📁 {fName}
+                                  </option>
+                                ))}
+                              </select>
+                              {openMemoId !== clip.id && clip.memo && (
+                                <span className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200/80 rounded px-2 py-0.5 truncate max-w-full">
+                                  📝 {clip.memo}
+                                </span>
+                              )}
+                            </div>
+                            {openMemoId === clip.id && (
+                              <div className="pt-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5">
+                                <input
+                                  type="text"
+                                  value={memoDraft}
+                                  onChange={(e) => setMemoDraft(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      updateBookmarkMeta(clip.id, { memo: memoDraft.trim() });
+                                      setOpenMemoId(null);
+                                    }
+                                  }}
+                                  placeholder="説明メモを入力（例：神リアクション、切り抜き冒頭で使う）"
+                                  className="flex-1 border border-gray-300 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
+                                  autoFocus
+                                />
+                                <div className="flex items-center gap-1 justify-end">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      updateBookmarkMeta(clip.id, { memo: memoDraft.trim() });
+                                      setOpenMemoId(null);
+                                    }}
+                                    className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                                  >
+                                    保存
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setOpenMemoId(null)}
+                                    className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs px-2 py-1 rounded-lg transition-colors cursor-pointer"
+                                  >
+                                    キャンセル
+                                  </button>
+                                </div>
+                              </div>
+                            )}
                         </div>
                       </div>
 
