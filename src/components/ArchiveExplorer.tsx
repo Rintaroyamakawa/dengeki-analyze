@@ -549,6 +549,9 @@ export default function ArchiveExplorer({
   const [bookmarkFolders, setBookmarkFolders] = useState<string[]>(() => { if (typeof window === 'undefined') return []; try { const raw = localStorage.getItem('nicosuko_bookmark_folders_v1'); const parsed = raw ? JSON.parse(raw) : []; return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : []; } catch { return []; } });
   const [selectedBookmarkFolder, setSelectedBookmarkFolder] = useState<string>('all');
   const [newFolderName, setNewFolderName] = useState<string>('');
+  const [newFolderDesc, setNewFolderDesc] = useState<string>('');
+  const [folderDescriptions, setFolderDescriptions] = useState<Record<string, string>>(() => { if (typeof window === 'undefined') return {}; try { const raw = localStorage.getItem('nicosuko_bookmark_folder_descs_v1'); const parsed = raw ? JSON.parse(raw) : {}; return parsed && typeof parsed === 'object' ? parsed : {}; } catch { return {}; } });
+  const [isCreatingFolder, setIsCreatingFolder] = useState<boolean>(false);
   const [openMemoId, setOpenMemoId] = useState<string | null>(null);
   const [memoDraft, setMemoDraft] = useState<string>('');
   const [selectedBookmarkIds, setSelectedBookmarkIds] = useState<string[]>([]);
@@ -2503,31 +2506,74 @@ export default function ArchiveExplorer({
           )}
 
           {selectedCategory === 'bookmarks' && myBookmarks.length > 0 && (
-            <><div className="bg-amber-50/60 border border-amber-200 rounded-xl p-3 shadow-sm space-y-2 text-xs">
+            <><div className="bg-amber-50/60 border border-amber-200 rounded-xl p-3 shadow-sm space-y-2.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-bold text-amber-900">
                   📁 ファイル一覧（自分で作成・整理）
                 </span>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    value={newFolderName}
-                    onChange={(e) => setNewFolderName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleAddBookmarkFolder();
-                    }}
-                    placeholder="新しいファイル名を入力"
-                    className="border border-amber-300 bg-white rounded-lg px-2.5 py-1 text-xs w-40 focus:outline-none focus:ring-2 focus:ring-amber-400"
-                  />
+                {!isCreatingFolder && (
                   <button
                     type="button"
-                    onClick={handleAddBookmarkFolder}
-                    className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-2.5 py-1 rounded-lg transition-colors cursor-pointer shrink-0"
+                    onClick={() => setIsCreatingFolder(true)}
+                    className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-1 rounded-lg transition-colors cursor-pointer shrink-0"
                   >
-                    ＋ ファイル作成
+                    ＋ ファイル新規作成
                   </button>
-                </div>
+                )}
               </div>
+
+              {isCreatingFolder && (
+                <div className="bg-white border border-amber-200 rounded-lg p-2.5 space-y-2">
+                  <div className="space-y-1">
+                    <label className="block font-bold text-gray-700">ファイルタイトル</label>
+                    <input
+                      type="text"
+                      value={newFolderName}
+                      onChange={(e) => setNewFolderName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault();
+                          handleAddBookmarkFolder();
+                        }
+                      }}
+                      placeholder="例：神リアクション集、切り抜き候補A"
+                      className="w-full border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
+                      autoFocus
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block font-bold text-gray-700">説明文（任意）</label>
+                    <textarea
+                      rows={2}
+                      value={newFolderDesc}
+                      onChange={(e) => setNewFolderDesc(e.target.value)}
+                      placeholder="このファイルに入れる切り抜きポイントの用途やメモを書いてね"
+                      className="w-full border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    />
+                  </div>
+                  <div className="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsCreatingFolder(false);
+                        setNewFolderName('');
+                        setNewFolderDesc('');
+                      }}
+                      className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                    >
+                      キャンセル
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleAddBookmarkFolder}
+                      disabled={!newFolderName.trim()}
+                      className="bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white font-bold px-3 py-1 rounded-lg transition-colors cursor-pointer"
+                    >
+                      作成する
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
@@ -2536,13 +2582,6 @@ export default function ArchiveExplorer({
                   className={selectedBookmarkFolder === 'all' ? 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-amber-500 text-white' : 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-white hover:bg-amber-100 text-gray-700 border border-gray-200'}
                 >
                   すべて ({myBookmarks.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedBookmarkFolder('unfiled')}
-                  className={selectedBookmarkFolder === 'unfiled' ? 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-amber-500 text-white' : 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-white hover:bg-amber-100 text-gray-700 border border-gray-200'}
-                >
-                  未分類 ({myBookmarks.filter((b) => !(b.folder || '').trim()).length})
                 </button>
                 {Array.from(
                   new Set([
@@ -2576,6 +2615,12 @@ export default function ArchiveExplorer({
                   </span>
                 ))}
               </div>
+
+              {selectedBookmarkFolder !== 'all' && folderDescriptions[selectedBookmarkFolder] && (
+                <p className="text-[11px] text-amber-900/90 bg-white/80 border border-amber-200/70 rounded-lg px-2.5 py-1.5">
+                  {folderDescriptions[selectedBookmarkFolder]}
+                </p>
+              )}
             </div>
 
             <div className="bg-white border rounded-xl p-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
