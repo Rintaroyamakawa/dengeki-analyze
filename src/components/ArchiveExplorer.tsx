@@ -1315,6 +1315,21 @@ export default function ArchiveExplorer({
     }
   };
 
+  const handleDeleteBookmarkFolder = (targetName: string) => {
+    setBookmarkFolders((prev) => prev.filter((f) => f !== targetName));
+    setMyBookmarks((prev) => {
+      const updated = prev.map((b) =>
+        (b.folder || '').trim() === targetName ? { ...b, folder: '' } : b
+      );
+      try {
+        localStorage.setItem('my_clip_bookmarks', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+    if (selectedBookmarkFolder === targetName) {
+      setSelectedBookmarkFolder('all');
+    }
+  };
   const handleAddBookmarkFolder = () => {
     const trimmed = newFolderName.trim();
     if (!trimmed) return;
@@ -2488,6 +2503,81 @@ export default function ArchiveExplorer({
           )}
 
           {selectedCategory === 'bookmarks' && myBookmarks.length > 0 && (
+            <><div className="bg-amber-50/60 border border-amber-200 rounded-xl p-3 shadow-sm space-y-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold text-amber-900">
+                  📁 ファイル一覧（自分で作成・整理）
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={newFolderName}
+                    onChange={(e) => setNewFolderName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleAddBookmarkFolder();
+                    }}
+                    placeholder="新しいファイル名を入力"
+                    className="border border-amber-300 bg-white rounded-lg px-2.5 py-1 text-xs w-40 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddBookmarkFolder}
+                    className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-2.5 py-1 rounded-lg transition-colors cursor-pointer shrink-0"
+                  >
+                    ＋ ファイル作成
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedBookmarkFolder('all')}
+                  className={selectedBookmarkFolder === 'all' ? 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-amber-500 text-white' : 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-white hover:bg-amber-100 text-gray-700 border border-gray-200'}
+                >
+                  すべて ({myBookmarks.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedBookmarkFolder('unfiled')}
+                  className={selectedBookmarkFolder === 'unfiled' ? 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-amber-500 text-white' : 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-white hover:bg-amber-100 text-gray-700 border border-gray-200'}
+                >
+                  未分類 ({myBookmarks.filter((b) => !(b.folder || '').trim()).length})
+                </button>
+                {Array.from(
+                  new Set([
+                    ...bookmarkFolders,
+                    ...myBookmarks.map((b) => (b.folder || '').trim()).filter(Boolean),
+                  ])
+                ).map((folderName) => (
+                  <span
+                    key={folderName}
+                    className={selectedBookmarkFolder === folderName ? 'inline-flex items-center gap-1 rounded-full font-bold transition-colors bg-amber-500 text-white' : 'inline-flex items-center gap-1 rounded-full font-bold transition-colors bg-white hover:bg-amber-100 text-amber-900 border border-amber-200'}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSelectedBookmarkFolder(folderName)}
+                      className="pl-2.5 pr-1 py-1 cursor-pointer"
+                    >
+                      📁 {folderName} ({myBookmarks.filter((b) => (b.folder || '').trim() === folderName).length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteBookmarkFolder(folderName);
+                      }}
+                      title={`${folderName} を削除`}
+                      aria-label={`${folderName} を削除`}
+                      className="pr-2 py-1 text-[10px] opacity-70 hover:opacity-100 cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+
             <div className="bg-white border rounded-xl p-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
               <label className="flex items-center gap-2 cursor-pointer font-bold text-gray-700 select-none">
                 <input
@@ -2509,7 +2599,7 @@ export default function ArchiveExplorer({
               >
                 🗑️ 選択した項目を一括削除 ({selectedBookmarkIds.length}件)
               </button>
-            </div>
+            </div></>
           )}
 
           {selectedCategory === 'bookmarks' ? (
