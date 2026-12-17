@@ -546,7 +546,7 @@ export default function ArchiveExplorer({
   const [syncingBookmarks, setSyncingBookmarks] = useState(false);
 
   const [myBookmarks, setMyBookmarks] = useState<MyBookmark[]>([]);
-  const [bookmarkFolders, setBookmarkFolders] = useState<string[]>(['切り抜き候補', '笑い・リアクション']);
+  const [bookmarkFolders, setBookmarkFolders] = useState<string[]>(() => { if (typeof window === 'undefined') return []; try { const raw = localStorage.getItem('nicosuko_bookmark_folders_v1'); const parsed = raw ? JSON.parse(raw) : []; return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : []; } catch { return []; } });
   const [selectedBookmarkFolder, setSelectedBookmarkFolder] = useState<string>('all');
   const [newFolderName, setNewFolderName] = useState<string>('');
   const [openMemoId, setOpenMemoId] = useState<string | null>(null);
