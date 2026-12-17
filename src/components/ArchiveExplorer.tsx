@@ -552,6 +552,7 @@ export default function ArchiveExplorer({
   const [newFolderDesc, setNewFolderDesc] = useState<string>('');
   const [folderDescriptions, setFolderDescriptions] = useState<Record<string, string>>(() => { if (typeof window === 'undefined') return {}; try { const raw = localStorage.getItem('nicosuko_bookmark_folder_descs_v1'); const parsed = raw ? JSON.parse(raw) : {}; return parsed && typeof parsed === 'object' ? parsed : {}; } catch { return {}; } });
   const [isCreatingFolder, setIsCreatingFolder] = useState<boolean>(false);
+  const [isClosingFolder, setIsClosingFolder] = useState<boolean>(false);
   const [openMemoId, setOpenMemoId] = useState<string | null>(null);
   const [memoDraft, setMemoDraft] = useState<string>('');
   const [selectedBookmarkIds, setSelectedBookmarkIds] = useState<string[]>([]);
@@ -1333,16 +1334,38 @@ export default function ArchiveExplorer({
       setSelectedBookmarkFolder('all');
     }
   };
+  const finishCloseFolderModal = () => {
+    setIsCreatingFolder(false);
+    setIsClosingFolder(false);
+    setNewFolderName('');
+    setNewFolderDesc('');
+  };
+
+  const triggerCloseFolderModal = () => {
+    if (isClosingFolder) return;
+    setIsClosingFolder(true);
+    window.setTimeout(() => {
+      finishCloseFolderModal();
+    }, 280);
+  };
   const handleAddBookmarkFolder = () => {
+    if (isClosingFolder) return;
     const trimmed = newFolderName.trim();
     if (!trimmed) return;
+    const descTrimmed = newFolderDesc.trim();
     if (!bookmarkFolders.includes(trimmed)) {
       setBookmarkFolders((prev) => [...prev, trimmed]);
     }
+    setFolderDescriptions((prev) => ({
+      ...prev,
+      [trimmed]: descTrimmed,
+    }));
     setSelectedBookmarkFolder(trimmed);
-    setNewFolderName('');
+    setIsClosingFolder(true);
+    window.setTimeout(() => {
+      finishCloseFolderModal();
+    }, 280);
   };
-
   const visibleBookmarks = useMemo(() => {
     return myBookmarks.filter((b) => {
       const f = (b.folder || '').trim();
@@ -2524,15 +2547,11 @@ export default function ArchiveExplorer({
 
               {isCreatingFolder && (
                 <div
-                  className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4"
-                  onClick={() => {
-                    setIsCreatingFolder(false);
-                    setNewFolderName('');
-                    setNewFolderDesc('');
-                  }}
+                  className={isClosingFolder ? 'fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-300 ease-in bg-black/0 opacity-0 pointer-events-none' : 'fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-200 ease-out bg-black/40 backdrop-blur-[1px] opacity-100'}
+                  onClick={triggerCloseFolderModal}
                 >
                   <div
-                    className="bg-white border border-amber-200 rounded-2xl shadow-xl w-full max-w-md p-4 space-y-3 text-xs"
+                    className={isClosingFolder ? 'bg-white border border-amber-200 rounded-2xl shadow-xl w-full max-w-md p-4 space-y-3 text-xs transition-all duration-300 ease-in opacity-0 translate-y-8' : 'bg-white border border-amber-200 rounded-2xl shadow-xl w-full max-w-md p-4 space-y-3 text-xs transition-all duration-200 ease-out opacity-100 translate-y-0'}
                     onClick={(e) => e.stopPropagation()}
                   >
                     <div className="flex items-center justify-between border-b border-gray-100 pb-2">
@@ -2541,11 +2560,7 @@ export default function ArchiveExplorer({
                       </span>
                       <button
                         type="button"
-                        onClick={() => {
-                          setIsCreatingFolder(false);
-                          setNewFolderName('');
-                          setNewFolderDesc('');
-                        }}
+                        onClick={triggerCloseFolderModal}
                         aria-label="閉じる"
                         className="text-gray-400 hover:text-gray-700 font-bold px-1.5 py-0.5 rounded cursor-pointer"
                       >
@@ -2585,11 +2600,7 @@ export default function ArchiveExplorer({
                     <div className="flex items-center justify-end gap-1.5 pt-1">
                       <button
                         type="button"
-                        onClick={() => {
-                          setIsCreatingFolder(false);
-                          setNewFolderName('');
-                          setNewFolderDesc('');
-                        }}
+                        onClick={triggerCloseFolderModal}
                         className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                       >
                         キャンセル
@@ -2597,7 +2608,7 @@ export default function ArchiveExplorer({
                       <button
                         type="button"
                         onClick={handleAddBookmarkFolder}
-                        disabled={!newFolderName.trim()}
+                        disabled={!newFolderName.trim() || isClosingFolder}
                         className="bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white font-bold px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer"
                       >
                         作成する
