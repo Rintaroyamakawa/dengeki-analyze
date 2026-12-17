@@ -65,6 +65,11 @@ export const metadata: Metadata = {
     "切り抜き",
     "VTuber",
   ],
+  icons: {
+    icon: "/icon.png",
+    shortcut: "/icon.png",
+    apple: "/icon.png",
+  },
   alternates: {
     canonical: SITE_URL,
   },
