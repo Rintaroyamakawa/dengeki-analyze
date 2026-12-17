@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Innertube } from 'youtubei.js';
+import { execFile } from 'child_process';
+import { promisify } from 'util';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
+
+const execFileAsync = promisify(execFile);
 
 let youtubeClient: Innertube | null = null;
 
@@ -47,18 +52,18 @@ function extractTimestampsFromText(text: string, author: string) {
   return results;
 }
 
-function extractOffsetMsFromAction(action: any): number {
-  if (!action || typeof action !== 'object') return 0;
+function findOffsetMs(obj: any): number {
+  if (!obj || typeof obj !== 'object') return 0;
 
   const directCandidates = [
-    action.video_offset_time_msec,
-    action.videoOffsetTimeMsec,
-    action.item?.video_offset_time_msec,
-    action.item?.videoOffsetTimeMsec,
-    action.addChatItemAction?.item?.liveChatTextMessageRenderer?.videoOffsetTimeMsec,
-    action.addChatItemAction?.item?.liveChatPaidMessageRenderer?.videoOffsetTimeMsec,
-    action.addChatItemAction?.item?.liveChatMembershipItemRenderer?.videoOffsetTimeMsec,
-    action.addChatItemAction?.item?.liveChatViewerEngagementMessageRenderer?.videoOffsetTimeMsec,
+    obj.video_offset_time_msec,
+    obj.videoOffsetTimeMsec,
+    obj.item?.video_offset_time_msec,
+    obj.item?.videoOffsetTimeMsec,
+    obj.addChatItemAction?.item?.liveChatTextMessageRenderer?.videoOffsetTimeMsec,
+    obj.addChatItemAction?.item?.liveChatPaidMessageRenderer?.videoOffsetTimeMsec,
+    obj.addChatItemAction?.item?.liveChatMembershipItemRenderer?.videoOffsetTimeMsec,
+    obj.addChatItemAction?.item?.liveChatViewerEngagementMessageRenderer?.videoOffsetTimeMsec,
   ];
 
   for (const val of directCandidates) {
@@ -69,7 +74,7 @@ function extractOffsetMsFromAction(action: any): number {
   }
 
   const visited = new Set<any>();
-  const stack: any[] = [action];
+  const stack: any[] = [obj];
 
   while (stack.length > 0) {
     const curr = stack.pop();
@@ -96,57 +101,108 @@ function extractOffsetMsFromAction(action: any): number {
   return 0;
 }
 
-async function collectLiveChatMinuteMap(info: any): Promise<{
+function parseLiveChatJsonFile(filePath: string): {
   minuteMap: Record<number, number>;
   chatFetchedCount: number;
-}> {
+} {
   const minuteMap: Record<number, number> = {};
   let chatFetchedCount = 0;
 
-  const recordActions = (actions: any[] | undefined) => {
-    if (!Array.isArray(actions)) return;
-    for (const action of actions) {
-      const offsetMs = extractOffsetMsFromAction(action);
+  const raw = fs.readFileSync(filePath, 'utf-8');
+  const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+
+  for (const line of lines) {
+    try {
+      const parsed = JSON.parse(line);
+      const offsetMs = findOffsetMs(parsed);
       if (offsetMs > 0) {
         const seconds = Math.floor(offsetMs / 1000);
         const minuteKey = Math.floor(seconds / 60);
         minuteMap[minuteKey] = (minuteMap[minuteKey] || 0) + 1;
         chatFetchedCount++;
       }
+    } catch {
+      // 不正な行はスキップ
     }
-  };
+  }
 
+  return { minuteMap, chatFetchedCount };
+}
+
+function cleanupTempFiles(tmpDir: string, prefix: string) {
   try {
-    let currentFeed: any =
-      typeof info.getLiveChat === 'function'
-        ? await info.getLiveChat()
-        : typeof info.getLiveChatReplay === 'function'
-        ? await info.getLiveChatReplay()
-        : null;
-
-    const maxPages = 25;
-    let pages = 0;
-
-    while (currentFeed && pages < maxPages) {
-      recordActions(currentFeed.actions);
-      pages++;
-
-      if (typeof currentFeed.getContinuation === 'function') {
+    if (!fs.existsSync(tmpDir)) return;
+    const files = fs.readdirSync(tmpDir);
+    for (const f of files) {
+      if (f.startsWith(prefix)) {
         try {
-          currentFeed = await currentFeed.getContinuation();
+          fs.unlinkSync(path.join(tmpDir, f));
         } catch {
-          break;
+          // 個別ファイル削除失敗は無視
         }
-      } else {
-        break;
       }
     }
-  } catch (e) {
-    console.warn('ライブチャットリプレイの取得に失敗しました:', e);
+  } catch {
+    // クリーンアップ失敗は無視
+  }
+}
+
+async function collectLiveChatMinuteMap(videoId: string): Promise<{
+  minuteMap: Record<number, number>;
+  chatFetchedCount: number;
+}> {
+  const minuteMap: Record<number, number> = {};
+  let chatFetchedCount = 0;
+
+  const tmpDir = path.join(os.tmpdir(), 'dengekiniko_livechat');
+  if (!fs.existsSync(tmpDir)) {
+    fs.mkdirSync(tmpDir, { recursive: true });
+  }
+
+  const uniquePrefix = `chat_${videoId}_${Date.now()}`;
+  const outTemplate = path.join(tmpDir, uniquePrefix);
+  const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
+
+  try {
+    await execFileAsync(
+      'yt-dlp',
+      [
+        '--skip-download',
+        '--write-subs',
+        '--sub-langs',
+        'live_chat',
+        '--remote-components',
+        'ejs:github',
+        '--no-warnings',
+        '-o',
+        outTemplate,
+        videoUrl,
+      ],
+      {
+        timeout: 10 * 60 * 1000,
+        maxBuffer: 20 * 1024 * 1024,
+      }
+    );
+
+    const files = fs.readdirSync(tmpDir);
+    const chatFile = files.find(
+      (f) => f.startsWith(uniquePrefix) && f.endsWith('.json')
+    );
+
+    if (chatFile) {
+      const chatFilePath = path.join(tmpDir, chatFile);
+      const parsed = parseLiveChatJsonFile(chatFilePath);
+      Object.assign(minuteMap, parsed.minuteMap);
+      chatFetchedCount = parsed.chatFetchedCount;
+    }
+  } catch (e: any) {
+    console.warn(`[LiveChat yt-dlp] videoId=${videoId} 取得スキップ/失敗:`, e?.message || e);
+  } finally {
+    cleanupTempFiles(tmpDir, uniquePrefix);
   }
 
   console.log(
-    `[LiveChat] videoId=${info?.basic_info?.id ?? 'unknown'} fetched=${chatFetchedCount} minutes=${Object.keys(minuteMap).length}`
+    `[LiveChat] videoId=${videoId} fetched=${chatFetchedCount} minutes=${Object.keys(minuteMap).length}`
   );
 
   return { minuteMap, chatFetchedCount };
@@ -298,7 +354,7 @@ export async function POST(req: NextRequest) {
     const allTimestamps = Array.from(mergedMap.values());
     allTimestamps.sort((a, b) => a.seconds - b.seconds);
 
-    const { minuteMap } = await collectLiveChatMinuteMap(info);
+    const { minuteMap } = await collectLiveChatMinuteMap(videoId);
 
     const totalMinutes = Math.ceil(duration / 60);
     const heatmapData = [];

@@ -5,13 +5,13 @@
   "publishedAt": "2026-08-03T11:00:17.000Z",
   "timestamps": [
     {
-      "time": "2:00",
-      "seconds": 120,
-      "label": "はじまり（１人複数役）",
+      "time": "1:58",
+      "seconds": 118,
+      "label": "2525 shopping",
       "source": "コメント",
       "authors": [
-        "@かいだんねこ_loacat",
         "@tts-ts",
+        "@かいだんねこ_loacat",
         "@みゅっく25"
       ],
       "count": 3
@@ -27,13 +27,13 @@
       "count": 2
     },
     {
-      "time": "4:40",
-      "seconds": 280,
-      "label": "挨拶・自己紹介",
+      "time": "4:39",
+      "seconds": 279,
+      "label": "挨拶",
       "source": "コメント",
       "authors": [
-        "@かいだんねこ_loacat",
-        "@tts-ts"
+        "@tts-ts",
+        "@かいだんねこ_loacat"
       ],
       "count": 2
     },
@@ -69,13 +69,13 @@
       "count": 1
     },
     {
-      "time": "9:43",
-      "seconds": 583,
-      "label": "タグ紹介（配信タグなど）",
+      "time": "9:44",
+      "seconds": 584,
+      "label": "タグ紹介",
       "source": "コメント",
       "authors": [
-        "@かいだんねこ_loacat",
-        "@tts-ts"
+        "@tts-ts",
+        "@かいだんねこ_loacat"
       ],
       "count": 2
     },
@@ -121,92 +121,81 @@
       "count": 1
     },
     {
-      "time": "15:04",
-      "seconds": 904,
-      "label": "何をする予定？",
+      "time": "14:58",
+      "seconds": 898,
+      "label": "今のところのファンネーム",
       "source": "コメント",
       "authors": [
-        "@かいだんねこ_loacat",
         "@tts-ts",
-        "@みゅっく25"
+        "@かいだんねこ_loacat"
       ],
-      "count": 4
+      "count": 3
     },
     {
-      "time": "15:23",
-      "seconds": 923,
+      "time": "15:17",
+      "seconds": 917,
       "label": "（見どころ）",
       "source": "コメント",
       "authors": [
         "@みゅっく25"
       ],
-      "count": 1
+      "count": 2
     },
     {
-      "time": "16:19",
-      "seconds": 979,
+      "time": "16:20",
+      "seconds": 980,
       "label": "目標",
       "source": "コメント",
       "authors": [
-        "@かいだんねこ_loacat",
         "@tts-ts",
+        "@かいだんねこ_loacat",
         "@みゅっく25"
       ],
       "count": 3
     },
     {
-      "time": "16:49",
-      "seconds": 1009,
+      "time": "16:50",
+      "seconds": 1010,
       "label": "先生紹介",
       "source": "コメント",
       "authors": [
-        "@かいだんねこ_loacat",
-        "@tts-ts"
+        "@tts-ts",
+        "@かいだんねこ_loacat"
       ],
       "count": 2
     },
     {
-      "time": "17:49",
-      "seconds": 1069,
-      "label": "OP&ED紹介（OP担当は本人！）",
+      "time": "17:50",
+      "seconds": 1070,
+      "label": "OP&ED紹介",
       "source": "コメント",
       "authors": [
-        "@かいだんねこ_loacat",
-        "@tts-ts"
+        "@tts-ts",
+        "@かいだんねこ_loacat"
       ],
       "count": 2
     },
     {
-      "time": "18:47",
-      "seconds": 1127,
-      "label": "三面図紹介",
+      "time": "18:50",
+      "seconds": 1130,
+      "label": "三面図",
       "source": "コメント",
       "authors": [
-        "@かいだんねこ_loacat",
-        "@tts-ts"
+        "@tts-ts",
+        "@かいだんねこ_loacat"
       ],
       "count": 2
     },
     {
-      "time": "19:52",
-      "seconds": 1192,
-      "label": "スクショタイム　📷",
+      "time": "20:06",
+      "seconds": 1206,
+      "label": "スクショタイム",
       "source": "コメント",
       "authors": [
-        "@かいだんねこ_loacat",
-        "@tts-ts"
+        "@tts-ts",
+        "@かいだんねこ_loacat"
       ],
-      "count": 2
-    },
-    {
-      "time": "20:16",
-      "seconds": 1216,
-      "label": "全身",
-      "source": "コメント",
-      "authors": [
-        "@tts-ts"
-      ],
-      "count": 1
+      "count": 3
     },
     {
       "time": "21:03",
@@ -219,14 +208,14 @@
       "count": 1
     },
     {
-      "time": "22:05",
-      "seconds": 1325,
-      "label": "いろんな表情",
+      "time": "22:06",
+      "seconds": 1326,
+      "label": "表情",
       "source": "コメント",
       "authors": [
-        "@かいだんねこ_loacat",
         "@tts-ts",
         "@セモりナ",
+        "@かいだんねこ_loacat",
         "@みゅっく25"
       ],
       "count": 4
@@ -252,35 +241,35 @@
       "count": 1
     },
     {
-      "time": "23:48",
-      "seconds": 1428,
-      "label": "帽子OFF",
+      "time": "23:53",
+      "seconds": 1433,
+      "label": "帽子外した姿",
       "source": "コメント",
       "authors": [
-        "@かいだんねこ_loacat",
-        "@tts-ts"
+        "@tts-ts",
+        "@かいだんねこ_loacat"
       ],
       "count": 2
     },
     {
-      "time": "24:53",
-      "seconds": 1493,
-      "label": "スケジュール紹介",
+      "time": "25:01",
+      "seconds": 1501,
+      "label": "スケジュール",
       "source": "コメント",
       "authors": [
-        "@かいだんねこ_loacat",
-        "@tts-ts"
+        "@tts-ts",
+        "@かいだんねこ_loacat"
       ],
       "count": 2
     },
     {
       "time": "26:18",
       "seconds": 1578,
-      "label": "お知らせ（歌ってみた公開情報）",
+      "label": "歌みたのお知らせ",
       "source": "コメント",
       "authors": [
-        "@かいだんねこ_loacat",
-        "@tts-ts"
+        "@tts-ts",
+        "@かいだんねこ_loacat"
       ],
       "count": 2
     },
@@ -319,153 +308,153 @@
     {
       "minute": 0,
       "timeLabel": "0m",
-      "count": 0
+      "count": 84
     },
     {
       "minute": 1,
       "timeLabel": "1m",
-      "count": 0
+      "count": 35
     },
     {
       "minute": 2,
       "timeLabel": "2m",
-      "count": 0
+      "count": 157
     },
     {
       "minute": 3,
       "timeLabel": "3m",
-      "count": 0
+      "count": 159
     },
     {
       "minute": 4,
       "timeLabel": "4m",
-      "count": 0
+      "count": 131
     },
     {
       "minute": 5,
       "timeLabel": "5m",
-      "count": 0
+      "count": 245
     },
     {
       "minute": 6,
       "timeLabel": "6m",
-      "count": 0
+      "count": 95
     },
     {
       "minute": 7,
       "timeLabel": "7m",
-      "count": 0
+      "count": 145
     },
     {
       "minute": 8,
       "timeLabel": "8m",
-      "count": 0
+      "count": 85
     },
     {
       "minute": 9,
       "timeLabel": "9m",
-      "count": 0
+      "count": 126
     },
     {
       "minute": 10,
       "timeLabel": "10m",
-      "count": 0
+      "count": 108
     },
     {
       "minute": 11,
       "timeLabel": "11m",
-      "count": 0
+      "count": 100
     },
     {
       "minute": 12,
       "timeLabel": "12m",
-      "count": 0
+      "count": 88
     },
     {
       "minute": 13,
       "timeLabel": "13m",
-      "count": 0
+      "count": 142
     },
     {
       "minute": 14,
       "timeLabel": "14m",
-      "count": 0
+      "count": 137
     },
     {
       "minute": 15,
       "timeLabel": "15m",
-      "count": 0
+      "count": 69
     },
     {
       "minute": 16,
       "timeLabel": "16m",
-      "count": 0
+      "count": 116
     },
     {
       "minute": 17,
       "timeLabel": "17m",
-      "count": 0
+      "count": 111
     },
     {
       "minute": 18,
       "timeLabel": "18m",
-      "count": 0
+      "count": 120
     },
     {
       "minute": 19,
       "timeLabel": "19m",
-      "count": 0
+      "count": 90
     },
     {
       "minute": 20,
       "timeLabel": "20m",
-      "count": 0
+      "count": 68
     },
     {
       "minute": 21,
       "timeLabel": "21m",
-      "count": 0
+      "count": 96
     },
     {
       "minute": 22,
       "timeLabel": "22m",
-      "count": 0
+      "count": 99
     },
     {
       "minute": 23,
       "timeLabel": "23m",
-      "count": 0
+      "count": 120
     },
     {
       "minute": 24,
       "timeLabel": "24m",
-      "count": 0
+      "count": 113
     },
     {
       "minute": 25,
       "timeLabel": "25m",
-      "count": 0
+      "count": 113
     },
     {
       "minute": 26,
       "timeLabel": "26m",
-      "count": 0
+      "count": 158
     },
     {
       "minute": 27,
       "timeLabel": "27m",
-      "count": 0
+      "count": 91
     },
     {
       "minute": 28,
       "timeLabel": "28m",
-      "count": 0
+      "count": 212
     },
     {
       "minute": 29,
       "timeLabel": "29m",
-      "count": 0
+      "count": 46
     }
   ],
-  "maxCount": 1
+  "maxCount": 245
 }
