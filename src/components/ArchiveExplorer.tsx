@@ -1936,30 +1936,7 @@ export default function ArchiveExplorer({
                             </>
                           )}
 
-                          {allTsBars.map((bar) => {
-                            if (!bar.isHighlight) return null;
-                            const centerX = (bar.xCenterPercent / 100) * 1000;
-                            const xPos = Math.max(
-                              0,
-                              Math.min(1000 - barWidth, centerX - barWidth / 2)
-                            );
-                            const topNorm = Math.max(
-                              showTsLine ? bar.tsNormalized : 0.06,
-                              showChatLine ? bar.chatNormalizedNear : 0.06
-                            );
-                            const cy = 96 - topNorm * 78;
-
-                            return (
-                              <rect
-                                key={`bg_${bar.index}`}
-                                x={xPos}
-                                y={cy}
-                                width={barWidth}
-                                height={100 - cy}
-                                fill="rgba(255, 0, 0, 0.08)"
-                              />
-                            );
-                          })}
+                          
 
                           {showTsLine &&
                             allTsBars.map((bar) => {
@@ -2002,6 +1979,7 @@ export default function ArchiveExplorer({
                               );
                             })}
                         </svg>
+<div className="absolute inset-0 pointer-events-none">{allTsBars.map((bar) => { if (!bar.isHighlight) return null; const topNorm = Math.max(showTsLine ? bar.tsNormalized : 0.06, showChatLine ? bar.chatNormalizedNear : 0.06); const topPercent = Math.max(0, 96 - topNorm * 78 - 14); return <img key={`hl_${bar.index}`} src="/lottie/highlight-icon.png" alt="ここ注目" style={{ left: `${bar.xCenterPercent}%`, top: `${topPercent}%`, transform: "translate(-50%, -50%)" }} className="absolute w-4 h-4 sm:w-5 sm:h-5 object-contain drop-shadow-sm select-none" />; })}</div>
 
                         <div className="absolute inset-0">
                           {interactiveBars.map((bar) => {
