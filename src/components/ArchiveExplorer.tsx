@@ -114,6 +114,8 @@ type MyBookmark = {
   label: string;
   createdAt: string;
   createdAtMs?: number;
+  folder?: string;
+  memo?: string;
 };
 
 type SiteSettings = {
@@ -544,6 +546,11 @@ export default function ArchiveExplorer({
   const [syncingBookmarks, setSyncingBookmarks] = useState(false);
 
   const [myBookmarks, setMyBookmarks] = useState<MyBookmark[]>([]);
+  const [bookmarkFolders, setBookmarkFolders] = useState<string[]>(['切り抜き候補', '笑い・リアクション']);
+  const [selectedBookmarkFolder, setSelectedBookmarkFolder] = useState<string>('all');
+  const [newFolderName, setNewFolderName] = useState<string>('');
+  const [openMemoId, setOpenMemoId] = useState<string | null>(null);
+  const [memoDraft, setMemoDraft] = useState<string>('');
   const [selectedBookmarkIds, setSelectedBookmarkIds] = useState<string[]>([]);
   const [dismissingBookmarkIds, setDismissingBookmarkIds] = useState<string[]>([]);
 
@@ -1287,6 +1294,45 @@ export default function ArchiveExplorer({
       }
     }, 300);
   };
+
+  const updateBookmarkMeta = async (
+    id: string,
+    patch: Partial<Pick<MyBookmark, 'folder' | 'memo'>>
+  ) => {
+    let nextItem: MyBookmark | undefined;
+    const updated = myBookmarks.map((b) => {
+      if (b.id !== id) return b;
+      nextItem = { ...b, ...patch };
+      return nextItem;
+    });
+    setMyBookmarks(updated);
+    localStorage.setItem('my_clip_bookmarks', JSON.stringify(updated));
+
+    if (currentUser && db && nextItem) {
+      await setDoc(doc(db, 'users', currentUser.uid, 'bookmarks', id), nextItem, {
+        merge: true,
+      }).catch(console.error);
+    }
+  };
+
+  const handleAddBookmarkFolder = () => {
+    const trimmed = newFolderName.trim();
+    if (!trimmed) return;
+    if (!bookmarkFolders.includes(trimmed)) {
+      setBookmarkFolders((prev) => [...prev, trimmed]);
+    }
+    setSelectedBookmarkFolder(trimmed);
+    setNewFolderName('');
+  };
+
+  const visibleBookmarks = useMemo(() => {
+    return myBookmarks.filter((b) => {
+      const f = (b.folder || '').trim();
+      if (selectedBookmarkFolder === 'all') return true;
+      if (selectedBookmarkFolder === 'unfiled') return f === '';
+      return f === selectedBookmarkFolder;
+    });
+  }, [myBookmarks, selectedBookmarkFolder]);
 
   const handleLogout = async () => {
     if (!auth) return;
