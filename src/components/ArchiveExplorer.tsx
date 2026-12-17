@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect, useMemo, useCallback, useDeferredValue, useRef } from 'react';
 import Link from 'next/link';
@@ -1963,7 +1963,7 @@ export default function ArchiveExplorer({
 
                           {showTsLine &&
                             allTsBars.map((bar) => {
-                              const barHeight = Math.max(6, bar.tsNormalized * 78);
+                              const barHeight = Math.max(4, bar.tsNormalized * 78);
                               const centerX = (bar.xCenterPercent / 100) * 1000;
                               const xPos = Math.max(
                                 0,
@@ -1995,7 +1995,7 @@ export default function ArchiveExplorer({
                                         ? '#FF0000'
                                         : isMulti
                                         ? 'rgba(220, 38, 38, 0.90)'
-                                        : 'rgba(239, 68, 68, 0.52)'
+                                        : 'rgba(220, 38, 38, 0.72)'
                                     }
                                   />
                                 </g>
