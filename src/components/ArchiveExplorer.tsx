@@ -2252,13 +2252,7 @@ export default function ArchiveExplorer({
                                 </span>
                               )}
                             </span>
-
-                            <BookmarkButton
-                              initialBookmarked={isBookmarked}
-                              onToggle={() => toggleBookmark(item)}
-                            />
-
-                            <span className="text-xs text-gray-400 shrink-0 hidden sm:inline">
+                                        <span className="text-xs text-gray-400 shrink-0 hidden sm:inline">
                               [{item.source}: {authorName} {otherCount > 0 ? `他${otherCount}人` : ''}]
                             </span>
                           </div>
@@ -2944,6 +2938,10 @@ export default function ArchiveExplorer({
                 >
                   +5秒 ⏩
                 </button>
+                  <BookmarkButton
+                              initialBookmarked={isBookmarked}
+                              onToggle={() => toggleBookmark(item)}
+                            />
               </div>
             </div>
           </div>
