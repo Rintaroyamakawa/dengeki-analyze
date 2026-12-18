@@ -1,4 +1,4 @@
-self.addEventListener('push', (event) => {
+﻿self.addEventListener('push', (event) => {
   let payload = {
     title: '✨ 今日のいちニコ',
     body: '今日のピックアップシーンをチェックしよう！',
@@ -20,6 +20,7 @@ self.addEventListener('push', (event) => {
   }
 
   const options = {
+    requireInteraction: true,
     body: payload.body,
     icon: payload.icon,
     badge: payload.badge,
