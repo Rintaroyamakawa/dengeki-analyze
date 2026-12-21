@@ -8,6 +8,7 @@ export type CategoryConfigData = {
   categories: string[];
   seriesMap: Record<string, string>;
   manualAssignments: Record<string, string>;
+  categoryKeywords: Record<string, string[]>;
 };
 
 const DEFAULT_CONFIG: CategoryConfigData = {
@@ -54,7 +55,28 @@ const DEFAULT_CONFIG: CategoryConfigData = {
     '✏️ 漢字でGO！': 'その他',
   },
   manualAssignments: {},
+  categoryKeywords: {},
 };
+
+function normalizeKeywordsMap(raw: unknown): Record<string, string[]> {
+  if (!raw || typeof raw !== 'object') return {};
+  const result: Record<string, string[]> = {};
+  for (const [cat, list] of Object.entries(raw as Record<string, unknown>)) {
+    if (!Array.isArray(list)) continue;
+    const cleaned = Array.from(
+      new Set(
+        list
+          .filter((v): v is string => typeof v === 'string')
+          .map((v) => v.trim())
+          .filter(Boolean)
+      )
+    );
+    if (cleaned.length > 0) {
+      result[cat] = cleaned;
+    }
+  }
+  return result;
+}
 
 function readConfigFromFile(): CategoryConfigData {
   try {
@@ -73,6 +95,7 @@ function readConfigFromFile(): CategoryConfigData {
           parsed.manualAssignments && typeof parsed.manualAssignments === 'object'
             ? parsed.manualAssignments
             : {},
+        categoryKeywords: normalizeKeywordsMap(parsed.categoryKeywords),
       };
     }
   } catch (e) {
@@ -103,6 +126,10 @@ export async function POST(req: Request) {
         body.manualAssignments && typeof body.manualAssignments === 'object'
           ? body.manualAssignments
           : current.manualAssignments,
+      categoryKeywords:
+        body.categoryKeywords && typeof body.categoryKeywords === 'object'
+          ? normalizeKeywordsMap(body.categoryKeywords)
+          : current.categoryKeywords,
     };
 
     const dir = path.dirname(CONFIG_PATH);
