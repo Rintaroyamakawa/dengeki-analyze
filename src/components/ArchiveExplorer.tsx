@@ -546,11 +546,29 @@ export default function ArchiveExplorer({
   const [syncingBookmarks, setSyncingBookmarks] = useState(false);
 
   const [myBookmarks, setMyBookmarks] = useState<MyBookmark[]>([]);
-  const [bookmarkFolders, setBookmarkFolders] = useState<string[]>(() => { if (typeof window === 'undefined') return []; try { const raw = localStorage.getItem('nicosuko_bookmark_folders_v1'); const parsed = raw ? JSON.parse(raw) : []; return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : []; } catch { return []; } });
+  const [bookmarkFolders, setBookmarkFolders] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = localStorage.getItem('nicosuko_bookmark_folders_v1');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
   const [selectedBookmarkFolder, setSelectedBookmarkFolder] = useState<string>('all');
   const [newFolderName, setNewFolderName] = useState<string>('');
   const [newFolderDesc, setNewFolderDesc] = useState<string>('');
-  const [folderDescriptions, setFolderDescriptions] = useState<Record<string, string>>(() => { if (typeof window === 'undefined') return {}; try { const raw = localStorage.getItem('nicosuko_bookmark_folder_descs_v1'); const parsed = raw ? JSON.parse(raw) : {}; return parsed && typeof parsed === 'object' ? parsed : {}; } catch { return {}; } });
+  const [folderDescriptions, setFolderDescriptions] = useState<Record<string, string>>(() => {
+    if (typeof window === 'undefined') return {};
+    try {
+      const raw = localStorage.getItem('nicosuko_bookmark_folder_descs_v1');
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  });
   const [isCreatingFolder, setIsCreatingFolder] = useState<boolean>(false);
   const [isClosingFolder, setIsClosingFolder] = useState<boolean>(false);
   const [openMemoId, setOpenMemoId] = useState<string | null>(null);
@@ -1226,12 +1244,6 @@ export default function ArchiveExplorer({
     }
   };
 
-  const toggleBookmark = async (item: TimestampItem) => {
-    const targetVideoId = data?.videoId || modalVideoId;
-    const targetVideoTitle = data?.title || modalVideoTitle || activeArchiveTitle || '無題の配信';
-    await toggleBookmarkForTarget(targetVideoId, targetVideoTitle, item);
-  };
-
   const removeBookmark = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (dismissingBookmarkIds.includes(id)) return;
@@ -1334,6 +1346,7 @@ export default function ArchiveExplorer({
       setSelectedBookmarkFolder('all');
     }
   };
+
   const finishCloseFolderModal = () => {
     setIsCreatingFolder(false);
     setIsClosingFolder(false);
@@ -1348,6 +1361,7 @@ export default function ArchiveExplorer({
       finishCloseFolderModal();
     }, 280);
   };
+
   const handleAddBookmarkFolder = () => {
     if (isClosingFolder) return;
     const trimmed = newFolderName.trim();
@@ -1366,6 +1380,7 @@ export default function ArchiveExplorer({
       finishCloseFolderModal();
     }, 280);
   };
+
   const visibleBookmarks = useMemo(() => {
     return myBookmarks.filter((b) => {
       const f = (b.folder || '').trim();
@@ -1741,7 +1756,6 @@ export default function ArchiveExplorer({
               最終反映: {lastUpdatedTime}
             </span>
 
-            {/* ⚙️ サイト設定（クリックで専用ページへ直接遷移） */}
             <Link
               href="/settings"
               className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full border transition-colors flex items-center gap-1 shrink-0 bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200"
@@ -1750,7 +1764,6 @@ export default function ArchiveExplorer({
               <span>サイト設定</span>
             </Link>
 
-            {/* ✉️ お問い合わせ */}
             <button
               type="button"
               onClick={() => setIsContactModalOpen(true)}
@@ -2023,8 +2036,6 @@ export default function ArchiveExplorer({
                             </>
                           )}
 
-                          
-
                           {showTsLine &&
                             allTsBars.map((bar) => {
                               const barHeight = Math.max(4, bar.tsNormalized * 78);
@@ -2066,71 +2077,77 @@ export default function ArchiveExplorer({
                               );
                             })}
                         </svg>
-<div className="absolute inset-0 pointer-events-none z-20">{(() => {
-  const candidates = allTsBars
-    .filter((b) => b.isHighlight)
-    .sort((a, b) => (b.maxChatNearPerSec - a.maxChatNearPerSec) || (b.overlapCount - a.overlapCount));
-  const picked: AllTsBar[] = [];
-  for (const c of candidates) {
-    if (picked.every((x) => Math.abs(x.seconds - c.seconds) >= 1800)) {
-      picked.push(c);
-    }
-    if (picked.length >= 2) break;
-  }
-  const pickedIdx = new Set(picked.map((x) => x.index));
-  return allTsBars.map((bar) => {
-    if (!pickedIdx.has(bar.index)) return null;
-    const topNorm = Math.max(
-      showTsLine ? bar.tsNormalized : 0.06,
-      showChatLine ? bar.chatNormalizedNear : 0.06
-    );
-    const topPercent = Math.max(0, 96 - topNorm * 78 - 14);
-    return (
-      <button
-        key={`hl_${bar.index}`}
-        type="button"
-        onClick={() => {
-          setModalVideoId(data.videoId);
-          setModalVideoTitle(data.title || activeArchiveTitle);
-          setActiveItem({
-            time: bar.displayTime,
-            seconds: bar.targetSeconds,
-            label: bar.targetLabel,
-            source: '盛り上がり推移',
-            authors: ['集計'],
-            count: Math.max(1, bar.overlapCount),
-          });
-          setIsVideoLoaded(false);
-        }}
-        onMouseEnter={() =>
-          setHoverPreview({
-            displayTime: bar.displayTime,
-            targetLabel: bar.targetLabel,
-            targetSeconds: bar.targetSeconds,
-            overlapCount: bar.overlapCount,
-            maxChatNearPerSec: bar.maxChatNearPerSec,
-            isHighlight: bar.isHighlight,
-            barIndex: bar.index,
-          })
-        }
-        aria-label={`${bar.displayTime} ${bar.targetLabel} を再生`}
-        style={{
-          left: `${bar.xCenterPercent}%`,
-          top: `${topPercent}%`,
-          transform: 'translate(-50%, -50%)',
-        }}
-        className="absolute pointer-events-auto z-20 p-1 sm:p-1.5 rounded-full hover:scale-125 active:scale-95 transition-transform cursor-pointer focus:outline-none"
-      >
-        <img
-          src="/lottie/highlight-icon.png"
-          alt="ここ注目"
-          className="w-5 h-5 sm:w-6 sm:h-6 object-contain drop-shadow-sm select-none pointer-events-none"
-        />
-      </button>
-    );
-  });
-})()}
-</div>
+
+                        <div className="absolute inset-0 pointer-events-none z-20">
+                          {(() => {
+                            const candidates = allTsBars
+                              .filter((b) => b.isHighlight)
+                              .sort(
+                                (a, b) =>
+                                  b.maxChatNearPerSec - a.maxChatNearPerSec ||
+                                  b.overlapCount - a.overlapCount
+                              );
+                            const picked: AllTsBar[] = [];
+                            for (const c of candidates) {
+                              if (picked.every((x) => Math.abs(x.seconds - c.seconds) >= 1800)) {
+                                picked.push(c);
+                              }
+                              if (picked.length >= 2) break;
+                            }
+                            const pickedIdx = new Set(picked.map((x) => x.index));
+                            return allTsBars.map((bar) => {
+                              if (!pickedIdx.has(bar.index)) return null;
+                              const topNorm = Math.max(
+                                showTsLine ? bar.tsNormalized : 0.06,
+                                showChatLine ? bar.chatNormalizedNear : 0.06
+                              );
+                              const topPercent = Math.max(0, 96 - topNorm * 78 - 14);
+                              return (
+                                <button
+                                  key={`hl_${bar.index}`}
+                                  type="button"
+                                  onClick={() => {
+                                    setModalVideoId(data.videoId);
+                                    setModalVideoTitle(data.title || activeArchiveTitle);
+                                    setActiveItem({
+                                      time: bar.displayTime,
+                                      seconds: bar.targetSeconds,
+                                      label: bar.targetLabel,
+                                      source: '盛り上がり推移',
+                                      authors: ['集計'],
+                                      count: Math.max(1, bar.overlapCount),
+                                    });
+                                    setIsVideoLoaded(false);
+                                  }}
+                                  onMouseEnter={() =>
+                                    setHoverPreview({
+                                      displayTime: bar.displayTime,
+                                      targetLabel: bar.targetLabel,
+                                      targetSeconds: bar.targetSeconds,
+                                      overlapCount: bar.overlapCount,
+                                      maxChatNearPerSec: bar.maxChatNearPerSec,
+                                      isHighlight: bar.isHighlight,
+                                      barIndex: bar.index,
+                                    })
+                                  }
+                                  aria-label={`${bar.displayTime} ${bar.targetLabel} を再生`}
+                                  style={{
+                                    left: `${bar.xCenterPercent}%`,
+                                    top: `${topPercent}%`,
+                                    transform: 'translate(-50%, -50%)',
+                                  }}
+                                  className="absolute pointer-events-auto z-20 p-1 sm:p-1.5 rounded-full hover:scale-125 active:scale-95 transition-transform cursor-pointer focus:outline-none"
+                                >
+                                  <img
+                                    src="/lottie/highlight-icon.png"
+                                    alt="ここ注目"
+                                    className="w-5 h-5 sm:w-6 sm:h-6 object-contain drop-shadow-sm select-none pointer-events-none"
+                                  />
+                                </button>
+                              );
+                            });
+                          })()}
+                        </div>
 
                         <div className="absolute inset-0">
                           {interactiveBars.map((bar) => {
@@ -2224,8 +2241,6 @@ export default function ArchiveExplorer({
                       </p>
                     ) : (
                       data.timestamps.map((item, idx) => {
-                        const clipId = `${data.videoId}_${item.seconds}`;
-                        const isBookmarked = myBookmarks.some((b) => b.id === clipId);
                         const authorName = item.authors?.[0] || '視聴者';
                         const count = item.count || 1;
                         const otherCount = count - 1;
@@ -2252,7 +2267,7 @@ export default function ArchiveExplorer({
                                 </span>
                               )}
                             </span>
-                                        <span className="text-xs text-gray-400 shrink-0 hidden sm:inline">
+                            <span className="text-xs text-gray-400 shrink-0 hidden sm:inline">
                               [{item.source}: {authorName} {otherCount > 0 ? `他${otherCount}人` : ''}]
                             </span>
                           </div>
@@ -2523,165 +2538,184 @@ export default function ArchiveExplorer({
           )}
 
           {selectedCategory === 'bookmarks' && myBookmarks.length > 0 && (
-            <><div className="bg-amber-50/60 border border-amber-200 rounded-xl p-3 shadow-sm space-y-2.5 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-bold text-amber-900">
-                  📁 ファイル一覧（自分で作成・整理）
-                </span>
-                {!isCreatingFolder && (
+            <>
+              <div className="bg-amber-50/60 border border-amber-200 rounded-xl p-3 shadow-sm space-y-2.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-amber-900">
+                    📁 ファイル一覧（自分で作成・整理）
+                  </span>
+                  {!isCreatingFolder && (
+                    <button
+                      type="button"
+                      onClick={() => setIsCreatingFolder(true)}
+                      className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-1 rounded-lg transition-colors cursor-pointer shrink-0"
+                    >
+                      ＋ ファイル新規作成
+                    </button>
+                  )}
+                </div>
+
+                {isCreatingFolder && (
+                  <div
+                    className={
+                      isClosingFolder
+                        ? 'fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-300 ease-in bg-black/0 opacity-0 pointer-events-none'
+                        : 'fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-200 ease-out bg-black/40 backdrop-blur-[1px] opacity-100'
+                    }
+                    onClick={triggerCloseFolderModal}
+                  >
+                    <div
+                      className={
+                        isClosingFolder
+                          ? 'bg-white border border-amber-200 rounded-2xl shadow-xl w-full max-w-md p-4 space-y-3 text-xs transition-all duration-300 ease-in opacity-0 translate-y-8'
+                          : 'bg-white border border-amber-200 rounded-2xl shadow-xl w-full max-w-md p-4 space-y-3 text-xs transition-all duration-200 ease-out opacity-100 translate-y-0'
+                      }
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                        <span className="font-bold text-sm text-amber-900">
+                          📁 新しいファイルを作成
+                        </span>
+                        <button
+                          type="button"
+                          onClick={triggerCloseFolderModal}
+                          aria-label="閉じる"
+                          className="text-gray-400 hover:text-gray-700 font-bold px-1.5 py-0.5 rounded cursor-pointer"
+                        >
+                          ✕
+                        </button>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="block font-bold text-gray-700">ファイルタイトル</label>
+                        <input
+                          type="text"
+                          value={newFolderName}
+                          onChange={(e) => setNewFolderName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.shiftKey) {
+                              e.preventDefault();
+                              handleAddBookmarkFolder();
+                            }
+                          }}
+                          placeholder="例：神リアクション集、切り抜き候補A"
+                          className="w-full border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
+                          autoFocus
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="block font-bold text-gray-700">説明文（任意）</label>
+                        <textarea
+                          rows={2}
+                          value={newFolderDesc}
+                          onChange={(e) => setNewFolderDesc(e.target.value)}
+                          placeholder="このファイルの用途やメモを書いてね"
+                          className="w-full border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-end gap-1.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={triggerCloseFolderModal}
+                          className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                        >
+                          キャンセル
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleAddBookmarkFolder}
+                          disabled={!newFolderName.trim() || isClosingFolder}
+                          className="bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white font-bold px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+                        >
+                          作成する
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setIsCreatingFolder(true)}
-                    className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-1 rounded-lg transition-colors cursor-pointer shrink-0"
+                    onClick={() => setSelectedBookmarkFolder('all')}
+                    className={
+                      selectedBookmarkFolder === 'all'
+                        ? 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-amber-500 text-white'
+                        : 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-white hover:bg-amber-100 text-gray-700 border border-gray-200'
+                    }
                   >
-                    ＋ ファイル新規作成
+                    すべて ({myBookmarks.length})
                   </button>
-                )}
-              </div>
-
-              {isCreatingFolder && (
-                <div
-                  className={isClosingFolder ? 'fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-300 ease-in bg-black/0 opacity-0 pointer-events-none' : 'fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-200 ease-out bg-black/40 backdrop-blur-[1px] opacity-100'}
-                  onClick={triggerCloseFolderModal}
-                >
-                  <div
-                    className={isClosingFolder ? 'bg-white border border-amber-200 rounded-2xl shadow-xl w-full max-w-md p-4 space-y-3 text-xs transition-all duration-300 ease-in opacity-0 translate-y-8' : 'bg-white border border-amber-200 rounded-2xl shadow-xl w-full max-w-md p-4 space-y-3 text-xs transition-all duration-200 ease-out opacity-100 translate-y-0'}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="flex items-center justify-between border-b border-gray-100 pb-2">
-                      <span className="font-bold text-sm text-amber-900">
-                        📁 新しいファイルを作成
-                      </span>
+                  {Array.from(
+                    new Set([
+                      ...bookmarkFolders,
+                      ...myBookmarks.map((b) => (b.folder || '').trim()).filter(Boolean),
+                    ])
+                  ).map((folderName) => (
+                    <span
+                      key={folderName}
+                      className={
+                        selectedBookmarkFolder === folderName
+                          ? 'inline-flex items-center gap-1 rounded-full font-bold transition-colors bg-amber-500 text-white'
+                          : 'inline-flex items-center gap-1 rounded-full font-bold transition-colors bg-white hover:bg-amber-100 text-amber-900 border border-amber-200'
+                      }
+                    >
                       <button
                         type="button"
-                        onClick={triggerCloseFolderModal}
-                        aria-label="閉じる"
-                        className="text-gray-400 hover:text-gray-700 font-bold px-1.5 py-0.5 rounded cursor-pointer"
+                        onClick={() => setSelectedBookmarkFolder(folderName)}
+                        className="pl-2.5 pr-1 py-1 cursor-pointer"
+                      >
+                        📁 {folderName} (
+                        {myBookmarks.filter((b) => (b.folder || '').trim() === folderName).length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteBookmarkFolder(folderName);
+                        }}
+                        title={`${folderName} を削除`}
+                        aria-label={`${folderName} を削除`}
+                        className="pr-2 py-1 text-[10px] opacity-70 hover:opacity-100 cursor-pointer"
                       >
                         ✕
                       </button>
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="block font-bold text-gray-700">ファイルタイトル</label>
-                      <input
-                        type="text"
-                        value={newFolderName}
-                        onChange={(e) => setNewFolderName(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && !e.shiftKey) {
-                            e.preventDefault();
-                            handleAddBookmarkFolder();
-                          }
-                        }}
-                        placeholder="例：神リアクション集、切り抜き候補A"
-                        className="w-full border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
-                        autoFocus
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="block font-bold text-gray-700">説明文（任意）</label>
-                      <textarea
-                        rows={2}
-                        value={newFolderDesc}
-                        onChange={(e) => setNewFolderDesc(e.target.value)}
-                        placeholder="このファイルの用途やメモを書いてね"
-                        className="w-full border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-end gap-1.5 pt-1">
-                      <button
-                        type="button"
-                        onClick={triggerCloseFolderModal}
-                        className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
-                      >
-                        キャンセル
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleAddBookmarkFolder}
-                        disabled={!newFolderName.trim() || isClosingFolder}
-                        className="bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white font-bold px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer"
-                      >
-                        作成する
-                      </button>
-                    </div>
-                  </div>
+                    </span>
+                  ))}
                 </div>
-              )}
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setSelectedBookmarkFolder('all')}
-                  className={selectedBookmarkFolder === 'all' ? 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-amber-500 text-white' : 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-white hover:bg-amber-100 text-gray-700 border border-gray-200'}
-                >
-                  すべて ({myBookmarks.length})
-                </button>
-                {Array.from(
-                  new Set([
-                    ...bookmarkFolders,
-                    ...myBookmarks.map((b) => (b.folder || '').trim()).filter(Boolean),
-                  ])
-                ).map((folderName) => (
-                  <span
-                    key={folderName}
-                    className={selectedBookmarkFolder === folderName ? 'inline-flex items-center gap-1 rounded-full font-bold transition-colors bg-amber-500 text-white' : 'inline-flex items-center gap-1 rounded-full font-bold transition-colors bg-white hover:bg-amber-100 text-amber-900 border border-amber-200'}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setSelectedBookmarkFolder(folderName)}
-                      className="pl-2.5 pr-1 py-1 cursor-pointer"
-                    >
-                      📁 {folderName} ({myBookmarks.filter((b) => (b.folder || '').trim() === folderName).length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteBookmarkFolder(folderName);
-                      }}
-                      title={`${folderName} を削除`}
-                      aria-label={`${folderName} を削除`}
-                      className="pr-2 py-1 text-[10px] opacity-70 hover:opacity-100 cursor-pointer"
-                    >
-                      ✕
-                    </button>
-                  </span>
-                ))}
+                {selectedBookmarkFolder !== 'all' && folderDescriptions[selectedBookmarkFolder] && (
+                  <p className="text-[11px] text-amber-900/90 bg-white/80 border border-amber-200/70 rounded-lg px-2.5 py-1.5">
+                    {folderDescriptions[selectedBookmarkFolder]}
+                  </p>
+                )}
               </div>
 
-              {selectedBookmarkFolder !== 'all' && folderDescriptions[selectedBookmarkFolder] && (
-                <p className="text-[11px] text-amber-900/90 bg-white/80 border border-amber-200/70 rounded-lg px-2.5 py-1.5">
-                  {folderDescriptions[selectedBookmarkFolder]}
-                </p>
-              )}
-            </div>
+              <div className="bg-white border rounded-xl p-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <label className="flex items-center gap-2 cursor-pointer font-bold text-gray-700 select-none">
+                  <input
+                    type="checkbox"
+                    checked={
+                      selectedBookmarkIds.length === myBookmarks.length && myBookmarks.length > 0
+                    }
+                    onChange={toggleSelectAllBookmarks}
+                    className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer"
+                  />
+                  すべて選択 ({selectedBookmarkIds.length} / {myBookmarks.length}件 選択中)
+                </label>
 
-            <div className="bg-white border rounded-xl p-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-              <label className="flex items-center gap-2 cursor-pointer font-bold text-gray-700 select-none">
-                <input
-                  type="checkbox"
-                  checked={
-                    selectedBookmarkIds.length === myBookmarks.length && myBookmarks.length > 0
-                  }
-                  onChange={toggleSelectAllBookmarks}
-                  className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer"
-                />
-                すべて選択 ({selectedBookmarkIds.length} / {myBookmarks.length}件 選択中)
-              </label>
-
-              <button
-                type="button"
-                disabled={selectedBookmarkIds.length === 0}
-                onClick={handleBulkRemoveBookmarks}
-                className="bg-red-50 hover:bg-red-100 text-red-600 font-bold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-1"
-              >
-                🗑️ 選択した項目を一括削除 ({selectedBookmarkIds.length}件)
-              </button>
-            </div></>
+                <button
+                  type="button"
+                  disabled={selectedBookmarkIds.length === 0}
+                  onClick={handleBulkRemoveBookmarks}
+                  className="bg-red-50 hover:bg-red-100 text-red-600 font-bold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-1"
+                >
+                  🗑️ 選択した項目を一括削除 ({selectedBookmarkIds.length}件)
+                </button>
+              </div>
+            </>
           )}
 
           {selectedCategory === 'bookmarks' ? (
@@ -2746,70 +2780,70 @@ export default function ArchiveExplorer({
                           <p className="text-[11px] text-gray-500 line-clamp-1">
                             動画: {clip.videoTitle}
                           </p>
-                            <div className="pt-1 flex flex-wrap items-center gap-2">
-                              <select
-                                value={clip.folder || ''}
-                                onChange={(e) =>
-                                  updateBookmarkMeta(clip.id, { folder: e.target.value })
-                                }
-                                className="border border-gray-200 bg-gray-50 rounded-md px-2 py-0.5 text-[11px] font-bold text-gray-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-400"
-                                aria-label="所属ファイル"
-                              >
-                                <option value="">📁 未分類</option>
-                                {Array.from(
-                                  new Set([
-                                    ...bookmarkFolders,
-                                    ...myBookmarks.map((b) => (b.folder || '').trim()).filter(Boolean),
-                                  ])
-                                ).map((fName) => (
-                                  <option key={fName} value={fName}>
-                                    📁 {fName}
-                                  </option>
-                                ))}
-                              </select>
-                              {openMemoId !== clip.id && clip.memo && (
-                                <span className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200/80 rounded px-2 py-0.5 truncate max-w-full">
-                                  📝 {clip.memo}
-                                </span>
-                              )}
-                            </div>
-                            {openMemoId === clip.id && (
-                              <div className="pt-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5">
-                                <input
-                                  type="text"
-                                  value={memoDraft}
-                                  onChange={(e) => setMemoDraft(e.target.value)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                      updateBookmarkMeta(clip.id, { memo: memoDraft.trim() });
-                                      setOpenMemoId(null);
-                                    }
-                                  }}
-                                  placeholder="説明メモを入力（例：神リアクション、切り抜き冒頭で使う）"
-                                  className="flex-1 border border-gray-300 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
-                                  autoFocus
-                                />
-                                <div className="flex items-center gap-1 justify-end">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      updateBookmarkMeta(clip.id, { memo: memoDraft.trim() });
-                                      setOpenMemoId(null);
-                                    }}
-                                    className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-                                  >
-                                    保存
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setOpenMemoId(null)}
-                                    className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs px-2 py-1 rounded-lg transition-colors cursor-pointer"
-                                  >
-                                    キャンセル
-                                  </button>
-                                </div>
-                              </div>
+                          <div className="pt-1 flex flex-wrap items-center gap-2">
+                            <select
+                              value={clip.folder || ''}
+                              onChange={(e) =>
+                                updateBookmarkMeta(clip.id, { folder: e.target.value })
+                              }
+                              className="border border-gray-200 bg-gray-50 rounded-md px-2 py-0.5 text-[11px] font-bold text-gray-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-400"
+                              aria-label="所属ファイル"
+                            >
+                              <option value="">📁 未分類</option>
+                              {Array.from(
+                                new Set([
+                                  ...bookmarkFolders,
+                                  ...myBookmarks.map((b) => (b.folder || '').trim()).filter(Boolean),
+                                ])
+                              ).map((fName) => (
+                                <option key={fName} value={fName}>
+                                  📁 {fName}
+                                </option>
+                              ))}
+                            </select>
+                            {openMemoId !== clip.id && clip.memo && (
+                              <span className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200/80 rounded px-2 py-0.5 truncate max-w-full">
+                                📝 {clip.memo}
+                              </span>
                             )}
+                          </div>
+                          {openMemoId === clip.id && (
+                            <div className="pt-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5">
+                              <input
+                                type="text"
+                                value={memoDraft}
+                                onChange={(e) => setMemoDraft(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    updateBookmarkMeta(clip.id, { memo: memoDraft.trim() });
+                                    setOpenMemoId(null);
+                                  }
+                                }}
+                                placeholder="説明メモを入力（例：神リアクション、切り抜き冒頭で使う）"
+                                className="flex-1 border border-gray-300 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
+                                autoFocus
+                              />
+                              <div className="flex items-center gap-1 justify-end">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    updateBookmarkMeta(clip.id, { memo: memoDraft.trim() });
+                                    setOpenMemoId(null);
+                                  }}
+                                  className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                                >
+                                  保存
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setOpenMemoId(null)}
+                                  className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs px-2 py-1 rounded-lg transition-colors cursor-pointer"
+                                >
+                                  キャンセル
+                                </button>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -2868,7 +2902,7 @@ export default function ArchiveExplorer({
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <BookmarkButton
-                  key={`${currentModalVideoId}_${activeItem.seconds}`}
+                  key={`top_${currentModalVideoId}_${activeItem.seconds}`}
                   initialBookmarked={isCurrentModalBookmarked}
                   onToggle={() =>
                     toggleBookmarkForTarget(currentModalVideoId, currentModalVideoTitle, {
@@ -2938,10 +2972,17 @@ export default function ArchiveExplorer({
                 >
                   +5秒 ⏩
                 </button>
-                  <BookmarkButton
-                              initialBookmarked={isBookmarked}
-                              onToggle={() => toggleBookmark(item)}
-                            />
+                <BookmarkButton
+                  key={`bottom_${currentModalVideoId}_${activeItem.seconds}`}
+                  initialBookmarked={isCurrentModalBookmarked}
+                  onToggle={() =>
+                    toggleBookmarkForTarget(currentModalVideoId, currentModalVideoTitle, {
+                      time: activeItem.time,
+                      seconds: activeItem.seconds,
+                      label: activeItem.label,
+                    })
+                  }
+                />
               </div>
             </div>
           </div>
