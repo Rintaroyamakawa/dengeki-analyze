@@ -118,11 +118,6 @@ export default function VideoPlayerModal({
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <BookmarkButton
-              key={`top_${videoId}_${activeItem.seconds}_${isBookmarked}`}
-              initialBookmarked={isBookmarked}
-              onToggle={onToggleBookmark}
-            />
             <button
               type="button"
               onClick={onClose}
