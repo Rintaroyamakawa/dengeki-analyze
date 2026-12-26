@@ -1,111 +1,209 @@
-export const DEFAULT_CATEGORIES = [
-  '🎤 歌枠',
-  '⏳ 耐久配信',
-  '🎉 記念配信',
-  '🎧 ASMR',
-  '🤝 コラボ',
-  '☕ 雑談',
-  '🎞️ 同時視聴',
-  '🍄 スーパーマリオ64',
-  '☀️ スーパーマリオサンシャイン',
-  '✨ スーパーマリオギャラクシー２',
-  '🌟 マリオギャラクシー',
-  '⭐ スーパーマリオRPG',
-  '📜 ペーパーマリオRPG',
-  '💫 スーパーマリオ 3Dワールド',
-  '🐈 スーパーマリオ フューリーワールド',
-  '🗡️ ブレスオブザワイルド',
-  '🏹 ティアーズ オブ ザ キングダム',
-  '🛡️ 時のオカリナ',
-  '⚡ ポケモンBW',
-  '🔴 ポケモン赤緑',
-  '🥁 リズム天国 ミラクルスターズ',
-  '✏️ 漢字でGO！',
-];
+import rawCategoryConfig from '@/config/category-config.json';
+import {
+  SERIES_OPTIONS,
+  type CategoryConfigData,
+} from '@/types/archive';
 
-export const DEFAULT_SERIES_MAP: Record<string, string> = {
-  '🍄 スーパーマリオ64': 'マリオシリーズ',
-  '☀️ スーパーマリオサンシャイン': 'マリオシリーズ',
-  '✨ スーパーマリオギャラクシー２': 'マリオシリーズ',
-  '🌟 マリオギャラクシー': 'マリオシリーズ',
-  '⭐ スーパーマリオRPG': 'マリオシリーズ',
-  '📜 ペーパーマリオRPG': 'マリオシリーズ',
-  '💫 スーパーマリオ 3Dワールド': 'マリオシリーズ',
-  '🐈 スーパーマリオ フューリーワールド': 'マリオシリーズ',
-  '🗡️ ブレスオブザワイルド': 'ゼルダの伝説シリーズ',
-  '🏹 ティアーズ オブ ザ キングダム': 'ゼルダの伝説シリーズ',
-  '🛡️ 時のオカリナ': 'ゼルダの伝説シリーズ',
-  '⚡ ポケモンBW': 'ポケモンシリーズ',
-  '🔴 ポケモン赤緑': 'ポケモンシリーズ',
-  '🎤 歌枠': 'その他',
-  '⏳ 耐久配信': 'その他',
-  '🎉 記念配信': 'その他',
-  '🎧 ASMR': 'その他',
-  '🤝 コラボ': 'その他',
-  '☕ 雑談': 'その他',
-  '🎞️ 同時視聴': 'その他',
-  '🥁 リズム天国 ミラクルスターズ': 'その他',
-  '✏️ 漢字でGO！': 'その他',
-};
+export { SERIES_OPTIONS };
 
-export const DEFAULT_CATEGORY_KEYWORDS: Record<string, string[]> = {
-  '🔴 ポケモン赤緑': [
-    'ポケモン赤緑',
-    '赤緑',
-    'ポケットモンスター 赤',
-    'ポケットモンスター 緑',
-    'ポケットモンスターファイアレッド',
-    'ファイアレッド',
-    'リーフグリーン',
-    'ポケモン赤',
-    'ポケモン緑',
-  ],
-  '⚡ ポケモンBW': [
-    'ポケモンBW',
-    'BW',
-    'ポケモンホワイト',
-    'ポケモンブラック',
-  ],
-  '🐈 スーパーマリオ フューリーワールド': ['フューリーワールド'],
-  '💫 スーパーマリオ 3Dワールド': ['3Dワールド', '３Ｄワールド'],
-  '🍄 スーパーマリオ64': ['マリオ64', 'スーパーマリオ64'],
-  '☀️ スーパーマリオサンシャイン': ['サンシャイン'],
-  '✨ スーパーマリオギャラクシー２': ['ギャラクシー２', 'ギャラクシー2'],
-  '🌟 マリオギャラクシー': ['ギャラクシー'],
-  '📜 ペーパーマリオRPG': ['ペーパーマリオ'],
-  '⭐ スーパーマリオRPG': ['マリオRPG'],
-  '🥁 リズム天国 ミラクルスターズ': ['リズム天国', 'ミラクルスターズ'],
-  '🏹 ティアーズ オブ ザ キングダム': [
-    'ティアキン',
-    'TotK',
-    'ティアーズ オブ ザ キングダム',
-    'ティアーズオブザキングダム',
-  ],
-  '🗡️ ブレスオブザワイルド': [
-    'ブレワイ',
-    'BotW',
-    'ブレス オブ ザ ワイルド',
-    'ブレスオブザワイルド',
-  ],
-  '🛡️ 時のオカリナ': ['時のオカリナ', '時オカ'],
-  '✏️ 漢字でGO！': ['漢字でGO'],
-  '🎞️ 同時視聴': ['同時視聴'],
-  '🎤 歌枠': ['歌枠', '歌ってみた', 'カラオケ'],
-  '⏳ 耐久配信': ['耐久'],
-  '🎉 記念配信': ['記念', '万人', '周年', '初配信'],
-  '🎧 ASMR': ['ASMR'],
-  '🤝 コラボ': ['コラボ', 'ゲスト', '対談', 'Phasmophobia'],
-  '☕ 雑談': ['雑談', '振り返り'],
+export const MANUAL_CATEGORY: Record<string, string> = {
+  Y6zCtzveayA: '☕ 雑談',
+  '3P5GTXoTH_Q': '☕ 雑談',
 };
 
 export function normalizeLegacyCategoryName(cat: string): string {
-  if (cat === '🐈 スーパーマリオ 3Dワールド') {
+  const trimmed = cat.trim().replace(/\u3000+/g, ' ');
+  if (trimmed === '🐈 スーパーマリオ 3Dワールド') {
     return '💫 スーパーマリオ 3Dワールド';
   }
-  return cat.trim();
+  if (trimmed === '🎞️ 同時視聴') {
+    return '🎬 同時視聴';
+  }
+  return trimmed;
 }
 
-// 登録されているキーワード文字列（または大文字小文字同一）がタイトル内に含まれるかを照合
+export function normalizeKeywordsMap(raw: unknown): Record<string, string[]> {
+  if (!raw || typeof raw !== 'object') return {};
+  const result: Record<string, string[]> = {};
+  for (const [rawCat, list] of Object.entries(raw as Record<string, unknown>)) {
+    if (!Array.isArray(list)) continue;
+    const cat = normalizeLegacyCategoryName(rawCat);
+    const cleaned = Array.from(
+      new Set(
+        list
+          .filter((v): v is string => typeof v === 'string')
+          .map((v) => v.trim())
+          .filter(Boolean)
+      )
+    );
+    if (cleaned.length > 0) {
+      result[cat] = Array.from(new Set([...(result[cat] || []), ...cleaned]));
+    }
+  }
+  return result;
+}
+
+export const DEFAULT_CATEGORIES: string[] = Array.from(
+  new Set(
+    (Array.isArray(rawCategoryConfig.categories)
+      ? rawCategoryConfig.categories
+      : []
+    ).map(normalizeLegacyCategoryName)
+  )
+);
+
+export const DEFAULT_SERIES_MAP: Record<string, string> = Object.fromEntries(
+  Object.entries(rawCategoryConfig.seriesMap ?? {}).map(([cat, series]) => [
+    normalizeLegacyCategoryName(cat),
+    series,
+  ])
+);
+
+export const DEFAULT_MANUAL_ASSIGNMENTS: Record<string, string> = Object.fromEntries(
+  Object.entries(
+    (rawCategoryConfig.manualAssignments ?? {}) as Record<string, unknown>
+  )
+    .filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+    .map(([id, cat]) => [id.trim(), normalizeLegacyCategoryName(cat)])
+);
+
+export const DEFAULT_CATEGORY_KEYWORDS: Record<string, string[]> =
+  normalizeKeywordsMap(rawCategoryConfig.categoryKeywords);
+
+export const DEFAULT_CATEGORY_CONFIG: CategoryConfigData = {
+  categories: DEFAULT_CATEGORIES,
+  seriesMap: DEFAULT_SERIES_MAP,
+  manualAssignments: DEFAULT_MANUAL_ASSIGNMENTS,
+  categoryKeywords: DEFAULT_CATEGORY_KEYWORDS,
+};
+
+type CompiledKeywordRule = {
+  category: string;
+  keywordNorm: string;
+  keywordLower: string;
+};
+
+export type CompiledCategoryMatcher = (
+  videoId: string,
+  title: string
+) => string;
+
+function compileKeywordRules(
+  categoryKeywords: Record<string, string[]>,
+  allowedCategories?: Set<string>
+): CompiledKeywordRule[] {
+  const normalizedMap = normalizeKeywordsMap(categoryKeywords);
+  const rules: CompiledKeywordRule[] = [];
+
+  for (const [category, keywords] of Object.entries(normalizedMap)) {
+    if (allowedCategories && allowedCategories.size > 0 && !allowedCategories.has(category)) {
+      continue;
+    }
+    for (const rawKw of keywords) {
+      const keywordNorm = rawKw.normalize('NFKC').trim();
+      if (!keywordNorm) continue;
+      rules.push({
+        category,
+        keywordNorm,
+        keywordLower: keywordNorm.toLowerCase(),
+      });
+    }
+  }
+
+  // 長いキーワードを優先照合（「ポケモンBW2」が「ポケモンBW」より先にマッチするようにする）
+  rules.sort((a, b) => b.keywordNorm.length - a.keywordNorm.length);
+  return rules;
+}
+
+function matchWithCompiledRules(
+  text: string,
+  rules: CompiledKeywordRule[]
+): string | null {
+  const normalizedText = text.normalize('NFKC').trim();
+  if (!normalizedText) return null;
+  const lowerText = normalizedText.toLowerCase();
+
+  for (const rule of rules) {
+    if (
+      normalizedText.includes(rule.keywordNorm) ||
+      lowerText.includes(rule.keywordLower)
+    ) {
+      return rule.category;
+    }
+  }
+  return null;
+}
+
+export function createCategoryClassifier(options: {
+  categories?: string[];
+  manualAssignments?: Record<string, string>;
+  categoryKeywords?: Record<string, string[]>;
+}): CompiledCategoryMatcher {
+  const availableCats = new Set(
+    (options.categories && options.categories.length > 0
+      ? options.categories
+      : DEFAULT_CATEGORIES
+    ).map(normalizeLegacyCategoryName)
+  );
+
+  const manualMap = new Map<string, string>();
+  for (const [id, cat] of Object.entries(MANUAL_CATEGORY)) {
+    manualMap.set(id.trim(), normalizeLegacyCategoryName(cat));
+  }
+  if (options.manualAssignments) {
+    for (const [id, cat] of Object.entries(options.manualAssignments)) {
+      if (typeof cat === 'string' && cat.trim()) {
+        manualMap.set(id.trim(), normalizeLegacyCategoryName(cat));
+      }
+    }
+  }
+
+  const effectiveKeywords =
+    options.categoryKeywords && Object.keys(options.categoryKeywords).length > 0
+      ? { ...DEFAULT_CATEGORY_KEYWORDS, ...options.categoryKeywords }
+      : DEFAULT_CATEGORY_KEYWORDS;
+
+  const rules = compileKeywordRules(effectiveKeywords, availableCats);
+
+  return (videoId: string, rawTitle: string): string => {
+    const cleanId = videoId.trim();
+    const manualCat = manualMap.get(cleanId);
+    if (manualCat && (availableCats.size === 0 || availableCats.has(manualCat))) {
+      return manualCat;
+    }
+
+    const title = (rawTitle || '').trim();
+    if (!title) return '☕ 雑談';
+
+    // 1. 【...】内のテキストを優先照合（「電撃ニコ」タグは除外）
+    const bracketMatches = title.match(/【([^】]+)】/g);
+    if (bracketMatches) {
+      const bracketText = bracketMatches
+        .map((m) => m.slice(1, -1))
+        .filter((inner) => !inner.includes('電撃ニコ'))
+        .join(' ');
+      if (bracketText) {
+        const fromBracket = matchWithCompiledRules(bracketText, rules);
+        if (fromBracket) return fromBracket;
+      }
+    }
+
+    // 2. タイトル全体で照合（長いキーワード優先）
+    const fromTitle = matchWithCompiledRules(title, rules);
+    if (fromTitle) return fromTitle;
+
+    if (
+      title.startsWith('雑談') ||
+      title.includes('歌枠のお礼') ||
+      title.includes('振り返り')
+    ) {
+      return '☕ 雑談';
+    }
+
+    return '☕ 雑談';
+  };
+}
+
 export function matchCustomCategoryKeywords(
   text: string,
   categoryKeywords?: Record<string, string[]>,
@@ -116,24 +214,8 @@ export function matchCustomCategoryKeywords(
     categoryKeywords && Object.keys(categoryKeywords).length > 0
       ? categoryKeywords
       : DEFAULT_CATEGORY_KEYWORDS;
-
-  const lowerText = text.toLowerCase();
-
-  for (const [rawCat, rawKeywords] of Object.entries(targetMap)) {
-    const cat = normalizeLegacyCategoryName(rawCat);
-    if (allowedCategories && allowedCategories.size > 0 && !allowedCategories.has(cat)) {
-      continue;
-    }
-    const keywords = Array.isArray(rawKeywords) ? rawKeywords : [];
-    for (const kw of keywords) {
-      const exactKw = (kw || '').trim();
-      if (!exactKw) continue;
-      if (text.includes(exactKw) || lowerText.includes(exactKw.toLowerCase())) {
-        return cat;
-      }
-    }
-  }
-  return null;
+  const rules = compileKeywordRules(targetMap, allowedCategories);
+  return matchWithCompiledRules(text, rules);
 }
 
 export function matchCategoryFromText(
@@ -151,11 +233,7 @@ export function inferCategoryFromTitle(
 ): string {
   const trimmed = (title || '').trim();
   if (!trimmed) return '☕ 雑談';
-
-  const matched = matchCustomCategoryKeywords(trimmed, categoryKeywords, allowedCategories);
-  if (matched) return matched;
-
-  return '☕ 雑談';
+  return matchCustomCategoryKeywords(trimmed, categoryKeywords, allowedCategories) ?? '☕ 雑談';
 }
 
 export function resolveCategoryForVideo(options: {
@@ -166,32 +244,10 @@ export function resolveCategoryForVideo(options: {
   categories?: string[];
   categoryKeywords?: Record<string, string[]>;
 }): string {
-  const cleanId = options.videoId.trim();
-  const availableCats = new Set(
-    (options.categories && options.categories.length > 0
-      ? options.categories
-      : DEFAULT_CATEGORIES
-    ).map(normalizeLegacyCategoryName)
-  );
-
-  // 1. 手動割り当てを最優先
-  const manualCat = options.manualAssignments?.[cleanId];
-  if (manualCat) {
-    const normalized = normalizeLegacyCategoryName(manualCat);
-    if (availableCats.size === 0 || availableCats.has(normalized)) {
-      return normalized;
-    }
-  }
-
-  // 2. タイトルと登録キーワードから照合
-  const inferred = inferCategoryFromTitle(
-    options.title,
-    options.categoryKeywords,
-    availableCats
-  );
-  if (availableCats.size === 0 || availableCats.has(inferred)) {
-    return inferred;
-  }
-
-  return '☕ 雑談';
+  const classify = createCategoryClassifier({
+    categories: options.categories,
+    manualAssignments: options.manualAssignments,
+    categoryKeywords: options.categoryKeywords,
+  });
+  return classify(options.videoId, options.title);
 }

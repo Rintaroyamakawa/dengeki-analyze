@@ -2,15 +2,14 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-
-type ArchiveItem = {
-  videoId: string;
-  title: string;
-  publishedAt: string | null;
-  updatedAt: string;
-  timestampCount: number;
-  category?: string;
-};
+import {
+  DEFAULT_CATEGORIES,
+  DEFAULT_CATEGORY_KEYWORDS,
+  DEFAULT_SERIES_MAP,
+  SERIES_OPTIONS,
+  normalizeLegacyCategoryName as normalizeCategoryName,
+} from '@/lib/categoryClassifier';
+import type { ArchiveItem, SeriesOption } from '@/types/archive';
 
 type SyncedVideo = {
   videoId: string;
@@ -33,123 +32,7 @@ type FiveAmRunItem = {
   url: string;
 };
 
-const SERIES_OPTIONS = [
-  'マリオシリーズ',
-  'ゼルダの伝説シリーズ',
-  'ポケモンシリーズ',
-  'その他',
-] as const;
-
-type SeriesOption = (typeof SERIES_OPTIONS)[number];
-
 const DEFAULT_CHANNEL_ID = '@DengekiNico';
-
-const DEFAULT_CATEGORIES = [
-  '🎤 歌枠',
-  '⏳ 耐久配信',
-  '🎉 記念配信',
-  '🎧 ASMR',
-  '🤝 コラボ',
-  '☕ 雑談',
-  '🎬 同時視聴',
-  '🍄 スーパーマリオ64',
-  '☀️ スーパーマリオサンシャイン',
-  '✨ スーパーマリオギャラクシー２',
-  '🌟 マリオギャラクシー',
-  '⭐ スーパーマリオRPG',
-  '📜 ペーパーマリオRPG',
-  '💫 スーパーマリオ 3Dワールド',
-  '🐈 スーパーマリオ フューリーワールド',
-  '🗡️ ブレスオブザワイルド',
-  '🏹 ティアーズ オブ ザ キングダム',
-  '🛡️ 時のオカリナ',
-  '⚡ ポケモンBW',
-  '🔴 ポケモン赤緑',
-  '🥁 リズム天国 ミラクルスターズ',
-  '✏️ 漢字でGO！',
-];
-
-const DEFAULT_SERIES_MAP: Record<string, SeriesOption> = {
-  '🍄 スーパーマリオ64': 'マリオシリーズ',
-  '☀️ スーパーマリオサンシャイン': 'マリオシリーズ',
-  '✨ スーパーマリオギャラクシー２': 'マリオシリーズ',
-  '🌟 マリオギャラクシー': 'マリオシリーズ',
-  '⭐ スーパーマリオRPG': 'マリオシリーズ',
-  '📜 ペーパーマリオRPG': 'マリオシリーズ',
-  '💫 スーパーマリオ 3Dワールド': 'マリオシリーズ',
-  '🐈 スーパーマリオ フューリーワールド': 'マリオシリーズ',
-  '🗡️ ブレスオブザワイルド': 'ゼルダの伝説シリーズ',
-  '🏹 ティアーズ オブ ザ キングダム': 'ゼルダの伝説シリーズ',
-  '🛡️ 時のオカリナ': 'ゼルダの伝説シリーズ',
-  '⚡ ポケモンBW': 'ポケモンシリーズ',
-  '🔴 ポケモン赤緑': 'ポケモンシリーズ',
-  '🎤 歌枠': 'その他',
-  '⏳ 耐久配信': 'その他',
-  '🎉 記念配信': 'その他',
-  '🎧 ASMR': 'その他',
-  '🤝 コラボ': 'その他',
-  '☕ 雑談': 'その他',
-  '🎬 同時視聴': 'その他',
-  '🥁 リズム天国 ミラクルスターズ': 'その他',
-  '✏️ 漢字でGO！': 'その他',
-};
-
-const DEFAULT_CATEGORY_KEYWORDS: Record<string, string[]> = {
-  '🔴 ポケモン赤緑': [
-    'ポケモン赤緑',
-    '赤緑',
-    'ポケットモンスター 赤',
-    'ポケットモンスター 緑',
-    'ポケモン赤',
-    'ポケモン緑',
-  ],
-  '⚡ ポケモンBW': [
-    'ポケモンBW',
-    'BW',
-    'ホワイト',
-    'ブラック',
-    'ポケモン',
-    'ポケットモンスター',
-  ],
-  '🐈 スーパーマリオ フューリーワールド': ['フューリーワールド'],
-  '💫 スーパーマリオ 3Dワールド': ['3Dワールド', '３Ｄワールド'],
-  '🍄 スーパーマリオ64': ['マリオ64', 'スーパーマリオ64'],
-  '☀️ スーパーマリオサンシャイン': ['サンシャイン'],
-  '✨ スーパーマリオギャラクシー２': ['ギャラクシー２', 'ギャラクシー2'],
-  '🌟 マリオギャラクシー': ['ギャラクシー'],
-  '📜 ペーパーマリオRPG': ['ペーパーマリオ'],
-  '⭐ スーパーマリオRPG': ['マリオRPG'],
-  '🥁 リズム天国 ミラクルスターズ': ['リズム天国', 'ミラクルスターズ'],
-  '🏹 ティアーズ オブ ザ キングダム': [
-    'ティアキン',
-    'TotK',
-    'ティアーズ オブ ザ キングダム',
-    'ティアーズオブザキングダム',
-  ],
-  '🗡️ ブレスオブザワイルド': [
-    'ブレワイ',
-    'BotW',
-    'ブレス オブ ザ ワイルド',
-    'ブレスオブザワイルド',
-  ],
-  '🛡️ 時のオカリナ': ['時のオカリナ', '時オカ'],
-  '✏️ 漢字でGO！': ['漢字でGO'],
-  '🎬 同時視聴': ['同時視聴', 'ウォッチパーティ'],
-  '🎤 歌枠': ['歌枠', '歌ってみた', 'カラオケ'],
-  '⏳ 耐久配信': ['耐久'],
-  '🎉 記念配信': ['記念', '万人', '周年', '初配信'],
-  '🎧 ASMR': ['ASMR'],
-  '🤝 コラボ': ['コラボ', 'ゲスト', '対談', 'Phasmophobia'],
-  '☕ 雑談': ['雑談', '振り返り'],
-};
-
-function normalizeCategoryName(name: string): string {
-  const trimmed = name.trim().replace(/\u3000+/g, ' ');
-  if (trimmed === '🐈 スーパーマリオ 3Dワールド') {
-    return '💫 スーパーマリオ 3Dワールド';
-  }
-  return trimmed;
-}
 
 function parseKeywordsInput(raw: string): string[] {
   return Array.from(

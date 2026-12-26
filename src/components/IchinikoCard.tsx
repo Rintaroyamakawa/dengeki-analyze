@@ -64,7 +64,7 @@ export default function IchinikoCard({
 
     const loadIchiniko = async () => {
       try {
-        const res = await fetch('/api/ichiniko', { cache: 'no-store' });
+        const res = await fetch('/api/ichiniko');
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}`);
         }

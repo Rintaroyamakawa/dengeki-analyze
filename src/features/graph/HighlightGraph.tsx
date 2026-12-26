@@ -1,0 +1,741 @@
+'use client';
+
+import { useState, useMemo } from 'react';
+import {
+  formatDurationAxisLabel,
+  formatPublishedDate,
+  formatSecondsToTimestamp,
+} from '@/lib/format';
+import type { ArchiveDetail, TimestampItem } from '@/types/archive';
+
+type AllTsBar = {
+  index: number;
+  seconds: number;
+  xCenterPercent: number;
+  hitStartPercent: number;
+  hitEndPercent: number;
+  overlapCount: number;
+  tsNormalized: number;
+  maxChatNearPerSec: number;
+  chatNormalizedNear: number;
+  isHighlight: boolean;
+  targetSeconds: number;
+  targetLabel: string;
+  displayTime: string;
+};
+
+type WavePoint = {
+  index: number;
+  midSec: number;
+  timeLabel: string;
+  displayTime: string;
+  targetSeconds: number;
+  targetLabel: string;
+  tsCount: number;
+  rawTsOverlapCount: number;
+  rawChatIntensity: number;
+  rawChatPerSec: number;
+  smoothChat: number;
+  xPercent: number;
+  tsNormalized: number;
+  chatNormalized: number;
+  isHighlight: boolean;
+};
+
+type HoverPreview = {
+  displayTime: string;
+  targetLabel: string;
+  targetSeconds: number;
+  overlapCount: number;
+  maxChatNearPerSec: number;
+  isHighlight: boolean;
+  barIndex: number;
+};
+
+type HighlightGraphProps = {
+  data: ArchiveDetail | null;
+  analyzing: boolean;
+  error: string;
+  activeArchiveTitle: string;
+  fallbackPublishedAt?: string | null;
+  showTsLine: boolean;
+  showChatLine: boolean;
+  onToggleTsLine: () => void;
+  onToggleChatLine: () => void;
+  onClose: () => void;
+  onPlayTimestamp: (item: TimestampItem) => void;
+};
+
+export default function HighlightGraph({
+  data,
+  analyzing,
+  error,
+  activeArchiveTitle,
+  fallbackPublishedAt,
+  showTsLine,
+  showChatLine,
+  onToggleTsLine,
+  onToggleChatLine,
+  onClose,
+  onPlayTimestamp,
+}: HighlightGraphProps) {
+  const [hoverState, setHoverState] = useState<{
+    videoId: string;
+    preview: HoverPreview;
+  } | null>(null);
+  const activeVideoId = data?.videoId ?? '';
+  const hoverPreview =
+    hoverState && hoverState.videoId === activeVideoId ? hoverState.preview : null;
+  const setHoverPreview = (
+    updater:
+      | HoverPreview
+      | null
+      | ((prev: HoverPreview | null) => HoverPreview | null)
+  ) => {
+    setHoverState((prev) => {
+      const current = prev && prev.videoId === activeVideoId ? prev.preview : null;
+      const next = typeof updater === 'function' ? updater(current) : updater;
+      return next ? { videoId: activeVideoId, preview: next } : null;
+    });
+  };
+
+  const {
+    wavePoints,
+    allTsBars,
+    fallbackHitZones,
+    highlightBars,
+    chatAreaPath,
+    chatLinePath,
+    effectiveDurationSeconds,
+    hasChatData,
+    maxOverlapCount,
+    multiOverlapCount,
+    maxChatPerSec,
+  } = useMemo(() => {
+    const timestamps = data?.timestamps ?? [];
+    const rawHeatmap = data?.heatmapData ?? [];
+
+    const maxTsSec =
+      timestamps.length > 0
+        ? Math.max(...timestamps.map((t) => Math.max(0, t.seconds || 0)))
+        : 0;
+    const lastHeatmapSec =
+      rawHeatmap.length > 0
+        ? Math.max(...rawHeatmap.map((h) => Math.max(0, h.minute) * 60))
+        : 0;
+    const totalSec = Math.max(
+      60,
+      data?.duration && data.duration > 0 ? data.duration : 0,
+      maxTsSec,
+      lastHeatmapSec
+    );
+
+    const anyChat = rawHeatmap.some((h) => (h.count || 0) > 0);
+
+    const chatByMinute = new Map<number, number>();
+    rawHeatmap.forEach((hm) => {
+      const m = Math.max(0, Math.floor(hm.minute || 0));
+      chatByMinute.set(m, (chatByMinute.get(m) ?? 0) + Math.max(0, hm.count || 0));
+    });
+
+    const totalMinutes = Math.max(1, Math.ceil(totalSec / 60));
+    const minuteStep = anyChat
+      ? Math.max(1, Math.ceil(totalMinutes / 300))
+      : Math.max(1, Math.round(totalSec / 600 / 60));
+    const stepSec = minuteStep * 60;
+    const pointCount = Math.max(2, Math.ceil(totalSec / stepSec) + 1);
+
+    const rawScores = Array.from({ length: pointCount }, (_, idx) => {
+      const startSec = idx * stepSec;
+      const endSec = Math.min(totalSec, (idx + 1) * stepSec);
+      const midSec = Math.min(totalSec, startSec + Math.floor(stepSec / 2));
+      const timeLabel = formatSecondsToTimestamp(startSec);
+
+      const startMin = Math.floor(startSec / 60);
+      const endMinExclusive = Math.max(startMin + 1, Math.ceil(endSec / 60));
+      let rawChatCount = 0;
+      for (let m = startMin; m < endMinExclusive; m++) {
+        rawChatCount += chatByMinute.get(m) ?? 0;
+      }
+      const coveredSeconds = Math.max(60, (endMinExclusive - startMin) * 60);
+      const rawChatPerSec = rawChatCount / coveredSeconds;
+
+      return {
+        index: idx,
+        midSec,
+        timeLabel,
+        rawChatIntensity: rawChatCount,
+        rawChatPerSec,
+      };
+    });
+
+    const smoothedChat = rawScores.map((pt, i) => {
+      const prev = rawScores[Math.max(0, i - 1)];
+      const next = rawScores[Math.min(rawScores.length - 1, i + 1)];
+      const smoothChatPerSec =
+        prev.rawChatPerSec * 0.15 + pt.rawChatPerSec * 0.7 + next.rawChatPerSec * 0.15;
+      return { ...pt, smoothChat: smoothChatPerSec };
+    });
+
+    const maxChatSpeed = Math.max(0.1, ...smoothedChat.map((p) => p.smoothChat));
+    const avgChat =
+      smoothedChat.reduce((acc, p) => acc + p.smoothChat, 0) /
+      Math.max(1, smoothedChat.length);
+    const chatHighlightThreshold = Math.max(avgChat * 1.8, maxChatSpeed * 0.75);
+
+    const points: WavePoint[] = smoothedChat.map((pt) => {
+      const xPercent = Math.min(100, Math.max(0, ((pt.index * stepSec) / totalSec) * 100));
+      const chatNormalized =
+        pt.smoothChat <= 0 ? 0.02 : Math.max(0.03, Math.min(1, pt.smoothChat / maxChatSpeed));
+      const isChatPeak =
+        anyChat && pt.smoothChat > 0 && pt.smoothChat >= chatHighlightThreshold;
+
+      return {
+        ...pt,
+        displayTime: pt.timeLabel,
+        targetSeconds: pt.midSec,
+        targetLabel: `${pt.timeLabel} 付近の配信シーン`,
+        tsCount: 0,
+        rawTsOverlapCount: 0,
+        xPercent,
+        tsNormalized: 0,
+        chatNormalized,
+        isHighlight: isChatPeak,
+      };
+    });
+
+    const linePath = points
+      .map((pt, idx) => {
+        const x = (pt.xPercent / 100) * 1000;
+        const y = 96 - pt.chatNormalized * 78;
+        return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+      })
+      .join(' ');
+    const areaPath = linePath ? `${linePath} L 1000 100 L 0 100 Z` : '';
+
+    const sortedItems = [...timestamps].sort((a, b) => a.seconds - b.seconds);
+    const maxCount = Math.max(1, ...sortedItems.map((t) => Math.max(1, t.count || 1)));
+    const multiItems = sortedItems.filter((t) => (t.count || 1) >= 2);
+    const avgMulti =
+      multiItems.length > 0
+        ? multiItems.reduce((acc, t) => acc + (t.count || 2), 0) / multiItems.length
+        : 2;
+    const overlapHighlightThreshold = Math.max(2, avgMulti * 1.25, maxCount * 0.72);
+
+    const builtAllBars: AllTsBar[] = sortedItems.map((ts, idx) => {
+      const safeSec = Math.max(0, ts.seconds || 0);
+      const count = Math.max(1, ts.count || 1);
+      const xCenterPercent = Math.min(99.6, Math.max(0.4, (safeSec / totalSec) * 100));
+
+      const prevCenter =
+        idx > 0
+          ? Math.min(99.6, Math.max(0.4, (sortedItems[idx - 1].seconds / totalSec) * 100))
+          : 0;
+      const nextCenter =
+        idx < sortedItems.length - 1
+          ? Math.min(99.6, Math.max(0.4, (sortedItems[idx + 1].seconds / totalSec) * 100))
+          : 100;
+
+      const hitStartPercent = idx === 0 ? 0 : (prevCenter + xCenterPercent) / 2;
+      const hitEndPercent =
+        idx === sortedItems.length - 1 ? 100 : (xCenterPercent + nextCenter) / 2;
+
+      const tsNormalized =
+        maxCount === 1
+          ? 0.36
+          : count === 1
+          ? 0.24
+          : Math.max(0.42, Math.min(1, count / maxCount));
+
+      let maxChatNearPerSec = 0;
+      for (const p of points) {
+        if (Math.abs(p.midSec - safeSec) <= 120 && p.smoothChat > maxChatNearPerSec) {
+          maxChatNearPerSec = p.smoothChat;
+        }
+      }
+      const chatNormalizedNear =
+        maxChatNearPerSec <= 0
+          ? 0.02
+          : Math.max(0.03, Math.min(1, maxChatNearPerSec / maxChatSpeed));
+
+      const isTsPeak = count >= 2 && count >= overlapHighlightThreshold;
+      const isChatPeakNear = anyChat && maxChatNearPerSec >= chatHighlightThreshold;
+
+      return {
+        index: idx,
+        seconds: safeSec,
+        xCenterPercent,
+        hitStartPercent,
+        hitEndPercent,
+        overlapCount: count,
+        tsNormalized,
+        maxChatNearPerSec,
+        chatNormalizedNear,
+        isHighlight: isTsPeak || isChatPeakNear,
+        targetSeconds: safeSec,
+        targetLabel: ts.label || `${ts.time} のタイムスタンプ`,
+        displayTime: ts.time || formatSecondsToTimestamp(safeSec),
+      };
+    });
+
+    const candidates = builtAllBars
+      .filter((b) => b.isHighlight)
+      .sort(
+        (a, b) =>
+          b.maxChatNearPerSec - a.maxChatNearPerSec || b.overlapCount - a.overlapCount
+      );
+    const pickedHighlights: AllTsBar[] = [];
+    for (const c of candidates) {
+      if (pickedHighlights.every((x) => Math.abs(x.seconds - c.seconds) >= 1800)) {
+        pickedHighlights.push(c);
+      }
+      if (pickedHighlights.length >= 2) break;
+    }
+
+    const fallbackZones: AllTsBar[] =
+      builtAllBars.length > 0
+        ? []
+        : Array.from({ length: Math.max(1, Math.ceil(totalSec / 600)) }, (_, idx) => {
+            const startSec = idx * 600;
+            const endSec = Math.min(totalSec, (idx + 1) * 600);
+            return {
+              index: idx,
+              seconds: startSec,
+              xCenterPercent: ((startSec + endSec) / 2 / totalSec) * 100,
+              hitStartPercent: (startSec / totalSec) * 100,
+              hitEndPercent: (endSec / totalSec) * 100,
+              overlapCount: 0,
+              tsNormalized: 0,
+              maxChatNearPerSec: 0,
+              chatNormalizedNear: 0,
+              isHighlight: false,
+              targetSeconds: startSec,
+              targetLabel: `${formatSecondsToTimestamp(startSec)} 付近の配信シーン`,
+              displayTime: formatSecondsToTimestamp(startSec),
+            };
+          });
+
+    return {
+      wavePoints: points,
+      allTsBars: builtAllBars,
+      fallbackHitZones: fallbackZones,
+      highlightBars: pickedHighlights,
+      chatAreaPath: areaPath,
+      chatLinePath: linePath,
+      effectiveDurationSeconds: totalSec,
+      hasChatData: anyChat,
+      maxOverlapCount: maxCount,
+      multiOverlapCount: multiItems.length,
+      maxChatPerSec: maxChatSpeed,
+    };
+  }, [data?.timestamps, data?.duration, data?.heatmapData]);
+
+  if (!data && !analyzing && !error) return null;
+
+  const interactiveBars = allTsBars.length > 0 ? allTsBars : fallbackHitZones;
+  const barWidth =
+    allTsBars.length > 180 ? 2.6 : allTsBars.length > 80 ? 3.4 : 4.6;
+
+  const rawPublishedAt = data?.publishedAt ?? fallbackPublishedAt;
+  const formattedDate = formatPublishedDate(rawPublishedAt);
+  const effectiveDuration = data
+    ? data.duration > 0
+      ? data.duration
+      : data.heatmapData && data.heatmapData.length > 0
+      ? data.heatmapData[data.heatmapData.length - 1].minute * 60
+      : 0
+    : 0;
+  const hours = Math.floor(effectiveDuration / 3600);
+  const mins = Math.floor((effectiveDuration % 3600) / 60);
+
+  return (
+    <section className="bg-white border rounded-xl p-4 sm:p-5 shadow-sm">
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-600 p-3 rounded-lg text-sm font-bold">
+          ⚠️ {error}
+        </div>
+      )}
+
+      {analyzing && (
+        <div className="py-8 flex flex-col items-center justify-center text-gray-500 gap-2">
+          <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm font-bold">コメントとチャット欄から見どころを集計中...</p>
+        </div>
+      )}
+
+      {(data || analyzing) && (
+        <div className="space-y-4 sm:space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 className="font-bold text-base sm:text-lg text-gray-900 leading-snug">
+                {data?.title ||
+                  activeArchiveTitle ||
+                  (analyzing ? '配信情報を読み込み中...' : 'タイトル不明')}
+              </h3>
+              <p className="text-[11px] sm:text-xs text-gray-500 mt-1">
+                {data ? (
+                  <>
+                    {formattedDate && <>配信日: {formattedDate} ／ </>}
+                    総時間: {hours}時間{mins}分 ／ 抽出タイムスタンプ:{' '}
+                    <span className="font-bold text-blue-600">
+                      {data.timestamps.length}件
+                    </span>
+                  </>
+                ) : (
+                  'データを解析中...'
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-xs text-gray-400 hover:text-gray-600 self-end sm:self-center cursor-pointer shrink-0"
+            >
+              ✕ 解析結果を閉じる
+            </button>
+          </div>
+
+          {data && (
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 sm:p-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-2">
+                <h4 className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <span>📈 配信の盛り上がり推移</span>
+                  <span className="text-[10px] font-normal text-slate-500">
+                    （全{allTsBars.length}件
+                    {multiOverlapCount > 0 ? `／うち重複${multiOverlapCount}箇所` : ''}）
+                  </span>
+                </h4>
+                <span className="text-[10px] sm:text-[11px] text-slate-400 font-normal">
+                  クリックするとその付近の動画が開きます
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-2.5 py-1.5 rounded bg-white border border-slate-200 text-[10px] sm:text-[11px]">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                  <button
+                    type="button"
+                    onClick={onToggleTsLine}
+                    className={`flex items-center gap-1.5 px-2 py-0.5 rounded border transition-opacity cursor-pointer ${
+                      showTsLine
+                        ? 'border-red-200 bg-red-50/70 text-slate-800 opacity-100'
+                        : 'border-slate-200 bg-slate-50 text-slate-400 opacity-50'
+                    }`}
+                    title="クリックでタイムスタンプ棒グラフの表示/非表示を切り替え"
+                  >
+                    <span className="w-2.5 h-3 rounded-[2px] bg-[#DC2626] inline-block" />
+                    <span className="font-bold">赤棒：全タイムスタンプ</span>
+                    <span className="text-slate-500 hidden md:inline">
+                      （1件はやや薄め・重複は濃く高く）
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onToggleChatLine}
+                    className={`flex items-center gap-1.5 px-2 py-0.5 rounded border transition-opacity cursor-pointer ${
+                      showChatLine
+                        ? 'border-sky-200 bg-sky-50/60 text-slate-700 opacity-100'
+                        : 'border-slate-200 bg-slate-50 text-slate-400 opacity-50'
+                    }`}
+                    title="クリックでライブチャット量線の表示/非表示を切り替え"
+                  >
+                    <span className="w-3 h-[2.5px] rounded-full bg-[#38BDF8] inline-block" />
+                    <span className="font-bold">青線：ライブチャット量（毎分）</span>
+                    <span className="text-slate-500 hidden md:inline">
+                      {hasChatData ? '（チャット速度・個/sec.）' : '（データなし）'}
+                    </span>
+                  </button>
+                </div>
+
+                <span className="text-[10px] text-slate-400 hidden sm:inline">
+                  凡例クリックで表示ON/OFF
+                </span>
+              </div>
+
+              <div className="min-h-[26px] mb-1.5 px-2.5 py-1 rounded bg-white border border-slate-200 text-[11px] flex items-center justify-between gap-2">
+                {hoverPreview ? (
+                  <>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono font-bold text-[#DC2626] shrink-0">
+                        {hoverPreview.displayTime}
+                      </span>
+                      <span className="font-bold text-slate-800 truncate">
+                        {hoverPreview.targetLabel}
+                      </span>
+                      {hoverPreview.overlapCount >= 2 && (
+                        <span className="bg-orange-100 text-orange-700 text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0">
+                          🔥 {hoverPreview.overlapCount}人設定
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {hasChatData && hoverPreview.maxChatNearPerSec > 0 && (
+                        <span className="text-[10px] text-slate-500 hidden sm:inline font-mono">
+                          チャット {hoverPreview.maxChatNearPerSec.toFixed(1)}個/sec.
+                        </span>
+                      )}
+                      <span className="text-[10px] text-[#DC2626] font-bold">
+                        クリックで再生 ↗
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <span className="text-slate-400">
+                    グラフの上をなぞるかタップするとシーン名が出て、クリックで動画再生できます
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-stretch gap-1.5">
+                {showTsLine && allTsBars.length > 0 && (
+                  <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-[#DC2626]/80 py-0.5 select-none shrink-0 text-right w-8 sm:w-9">
+                    <span>{maxOverlapCount}人</span>
+                    <span>
+                      {maxOverlapCount > 1 ? Math.max(1, Math.round(maxOverlapCount / 2)) : 1}人
+                    </span>
+                    <span>0</span>
+                  </div>
+                )}
+
+                <div className="relative flex-1 h-24 sm:h-28 bg-white border border-slate-200 rounded overflow-visible select-none">
+                  <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-slate-100 pointer-events-none" />
+
+                  <svg
+                    viewBox="0 0 1000 100"
+                    preserveAspectRatio="none"
+                    className="w-full h-full block pointer-events-none"
+                  >
+                    {showChatLine && wavePoints.length > 0 && (
+                      <>
+                        <path d={chatAreaPath} fill="rgba(56, 189, 248, 0.10)" />
+                        <path
+                          d={chatLinePath}
+                          fill="none"
+                          stroke="rgb(56, 189, 248)"
+                          strokeWidth="1.5"
+                        />
+                      </>
+                    )}
+
+                    {showTsLine &&
+                      allTsBars.map((bar) => {
+                        const barHeight = Math.max(4, bar.tsNormalized * 78);
+                        const centerX = (bar.xCenterPercent / 100) * 1000;
+                        const xPos = Math.max(
+                          0,
+                          Math.min(1000 - barWidth, centerX - barWidth / 2)
+                        );
+                        const yPos = 96 - barHeight;
+                        const isHovered = hoverPreview?.barIndex === bar.index;
+                        const isMulti = bar.overlapCount >= 2;
+
+                        return (
+                          <g key={`bar_group_${bar.index}`}>
+                            {isHovered && (
+                              <rect
+                                x={xPos}
+                                y={0}
+                                width={barWidth}
+                                height={100}
+                                fill="rgba(255, 0, 0, 0.16)"
+                              />
+                            )}
+                            <rect
+                              x={xPos}
+                              y={yPos}
+                              width={barWidth}
+                              height={barHeight}
+                              rx="1"
+                              fill={
+                                isHovered
+                                  ? '#FF0000'
+                                  : isMulti
+                                  ? 'rgba(220, 38, 38, 0.90)'
+                                  : 'rgba(220, 38, 38, 0.72)'
+                              }
+                            />
+                          </g>
+                        );
+                      })}
+                  </svg>
+
+                  <div className="absolute inset-0 pointer-events-none z-20">
+                    {highlightBars.map((bar) => {
+                      const topNorm = Math.max(
+                        showTsLine ? bar.tsNormalized : 0.06,
+                        showChatLine ? bar.chatNormalizedNear : 0.06
+                      );
+                      const topPercent = Math.max(0, 96 - topNorm * 78 - 14);
+                      return (
+                        <button
+                          key={`hl_${bar.index}`}
+                          type="button"
+                          onClick={() =>
+                            onPlayTimestamp({
+                              time: bar.displayTime,
+                              seconds: bar.targetSeconds,
+                              label: bar.targetLabel,
+                              source: '盛り上がり推移',
+                              authors: ['集計'],
+                              count: Math.max(1, bar.overlapCount),
+                            })
+                          }
+                          onMouseEnter={() =>
+                            setHoverPreview({
+                              displayTime: bar.displayTime,
+                              targetLabel: bar.targetLabel,
+                              targetSeconds: bar.targetSeconds,
+                              overlapCount: bar.overlapCount,
+                              maxChatNearPerSec: bar.maxChatNearPerSec,
+                              isHighlight: bar.isHighlight,
+                              barIndex: bar.index,
+                            })
+                          }
+                          aria-label={`${bar.displayTime} ${bar.targetLabel} を再生`}
+                          style={{
+                            left: `${bar.xCenterPercent}%`,
+                            top: `${topPercent}%`,
+                            transform: 'translate(-50%, -50%)',
+                          }}
+                          className="absolute pointer-events-auto z-20 p-1 sm:p-1.5 rounded-full hover:scale-125 active:scale-95 transition-transform cursor-pointer focus:outline-none"
+                        >
+                          <img
+                            src="/lottie/highlight-icon.png"
+                            alt="ここ注目"
+                            className="w-5 h-5 sm:w-6 sm:h-6 object-contain drop-shadow-sm select-none pointer-events-none"
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="absolute inset-0">
+                    {interactiveBars.map((bar) => {
+                      const widthPct = Math.max(
+                        0.25,
+                        bar.hitEndPercent - bar.hitStartPercent
+                      );
+                      return (
+                        <button
+                          key={bar.index}
+                          type="button"
+                          style={{
+                            left: `${bar.hitStartPercent}%`,
+                            width: `${widthPct}%`,
+                          }}
+                          onMouseEnter={() =>
+                            setHoverPreview({
+                              displayTime: bar.displayTime,
+                              targetLabel: bar.targetLabel,
+                              targetSeconds: bar.targetSeconds,
+                              overlapCount: bar.overlapCount,
+                              maxChatNearPerSec: bar.maxChatNearPerSec,
+                              isHighlight: bar.isHighlight,
+                              barIndex: bar.index,
+                            })
+                          }
+                          onMouseLeave={() =>
+                            setHoverPreview((prev) =>
+                              prev?.barIndex === bar.index ? null : prev
+                            )
+                          }
+                          onFocus={() =>
+                            setHoverPreview({
+                              displayTime: bar.displayTime,
+                              targetLabel: bar.targetLabel,
+                              targetSeconds: bar.targetSeconds,
+                              overlapCount: bar.overlapCount,
+                              maxChatNearPerSec: bar.maxChatNearPerSec,
+                              isHighlight: bar.isHighlight,
+                              barIndex: bar.index,
+                            })
+                          }
+                          onBlur={() =>
+                            setHoverPreview((prev) =>
+                              prev?.barIndex === bar.index ? null : prev
+                            )
+                          }
+                          onClick={() =>
+                            onPlayTimestamp({
+                              time: bar.displayTime,
+                              seconds: bar.targetSeconds,
+                              label: bar.targetLabel,
+                              source: '盛り上がり推移',
+                              authors: ['集計'],
+                              count: Math.max(1, bar.overlapCount),
+                            })
+                          }
+                          aria-label={`${bar.displayTime} ${bar.targetLabel} を再生`}
+                          className="absolute top-0 h-full cursor-pointer focus:outline-none bg-transparent"
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {showChatLine && hasChatData && (
+                  <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-[#0EA5E9]/75 py-0.5 select-none shrink-0 text-left w-12 sm:w-14">
+                    <span>{maxChatPerSec.toFixed(1)}/s</span>
+                    <span>{(maxChatPerSec / 2).toFixed(1)}/s</span>
+                    <span>0個/s</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-between text-[10px] sm:text-[11px] text-slate-400 mt-1 px-1 font-mono">
+                <span>0:00</span>
+                <span>{formatDurationAxisLabel(effectiveDurationSeconds / 2)}</span>
+                <span>{formatDurationAxisLabel(effectiveDurationSeconds)}</span>
+              </div>
+            </div>
+          )}
+
+          {data && (
+            <div className="border rounded-lg divide-y bg-white max-h-[340px] sm:max-h-[380px] overflow-y-auto">
+              {data.timestamps.length === 0 ? (
+                <p className="p-4 text-sm text-gray-500">
+                  タイムスタンプが見つかりませんでした
+                </p>
+              ) : (
+                data.timestamps.map((item, idx) => {
+                  const authorName = item.authors?.[0] || '視聴者';
+                  const count = item.count || 1;
+                  const otherCount = count - 1;
+
+                  return (
+                    <div
+                      key={`${item.seconds}_${idx}`}
+                      className="p-2.5 sm:p-3 flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm hover:bg-blue-50 transition-colors"
+                    >
+                      <span
+                        onClick={() => onPlayTimestamp(item)}
+                        className="font-mono font-bold text-blue-600 w-14 sm:w-16 shrink-0 cursor-pointer hover:underline"
+                      >
+                        {item.time}
+                      </span>
+                      <span
+                        onClick={() => onPlayTimestamp(item)}
+                        className="flex-1 flex flex-wrap items-center gap-1.5 sm:gap-2 cursor-pointer"
+                      >
+                        <span>{item.label}</span>
+                        {count > 1 && (
+                          <span className="bg-orange-100 text-orange-700 text-[11px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-full font-bold shrink-0">
+                            🔥 {count}人設定
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-xs text-gray-400 shrink-0 hidden sm:inline">
+                        [{item.source}: {authorName}{' '}
+                        {otherCount > 0 ? `他${otherCount}人` : ''}]
+                      </span>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

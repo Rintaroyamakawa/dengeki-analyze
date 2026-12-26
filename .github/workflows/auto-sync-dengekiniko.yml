@@ -40,6 +40,7 @@ jobs:
           else
             npx tsx scripts/run-auto-sync.ts
           fi
+          npm run build:indexes
 
       - name: Commit and push updated data and logs
         run: |

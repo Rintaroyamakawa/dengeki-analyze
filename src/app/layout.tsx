@@ -83,9 +83,6 @@ export const metadata: Metadata = {
       "max-image-preview": "large",
     },
   },
-  verification: {
-    google: "ここにSearch Consoleのcontent文字列を入れる",
-  },
   openGraph: {
     type: "website",
     url: SITE_URL,

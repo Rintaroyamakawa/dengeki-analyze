@@ -1,141 +1,66 @@
 import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import type { CategoryConfigData } from '@/types/archive';
+import {
+  normalizeKeywordsMap,
+  normalizeLegacyCategoryName,
+} from '@/lib/categoryClassifier';
+import { loadServerCategoryConfigSafe } from '@/lib/categoryClassifier.server';
+import { rebuildArchiveIndexes } from '@/lib/archives.server';
+import { guardLocalOnlyMutation } from '@/lib/localGuard';
+
+export type { CategoryConfigData };
 
 const CONFIG_PATH = path.join(process.cwd(), 'src', 'config', 'category-config.json');
 
-export type CategoryConfigData = {
-  categories: string[];
-  seriesMap: Record<string, string>;
-  manualAssignments: Record<string, string>;
-  categoryKeywords: Record<string, string[]>;
-};
-
-const DEFAULT_CONFIG: CategoryConfigData = {
-  categories: [
-    '🎤 歌枠',
-    '⏳ 耐久配信',
-    '🎉 記念配信',
-    '🎧 ASMR',
-    '🤝 コラボ',
-    '☕ 雑談',
-    '🎬 同時視聴',
-    '🍄 スーパーマリオ64',
-    '☀️ スーパーマリオサンシャイン',
-    '✨ スーパーマリオギャラクシー２',
-    '🌟 マリオギャラクシー',
-    '⭐ スーパーマリオRPG',
-    '📜 ペーパーマリオRPG',
-    '💫 スーパーマリオ 3Dワールド',
-    '🐈 スーパーマリオ フューリーワールド',
-    '🗡️ ブレスオブザワイルド',
-    '🏹 ティアーズ オブ ザ キングダム',
-    '🛡️ 時のオカリナ',
-    '⚡ ポケモンBW',
-    '🔴 ポケモン赤緑',
-    '🥁 リズム天国 ミラクルスターズ',
-    '✏️ 漢字でGO！',
-    '⬛⬜ポケモンBW2',
-    '⛑️スーパーマリオ オデッセイ',
-  ],
-  seriesMap: {
-    '🍄 スーパーマリオ64': 'マリオシリーズ',
-    '☀️ スーパーマリオサンシャイン': 'マリオシリーズ',
-    '✨ スーパーマリオギャラクシー２': 'マリオシリーズ',
-    '🌟 マリオギャラクシー': 'マリオシリーズ',
-    '⭐ スーパーマリオRPG': 'マリオシリーズ',
-    '📜 ペーパーマリオRPG': 'マリオシリーズ',
-    '💫 スーパーマリオ 3Dワールド': 'マリオシリーズ',
-    '🐈 スーパーマリオ フューリーワールド': 'マリオシリーズ',
-    '🗡️ ブレスオブザワイルド': 'ゼルダの伝説シリーズ',
-    '🏹 ティアーズ オブ ザ キングダム': 'ゼルダの伝説シリーズ',
-    '🛡️ 時のオカリナ': 'ゼルダの伝説シリーズ',
-    '⚡ ポケモンBW': 'ポケモンシリーズ',
-    '🔴 ポケモン赤緑': 'ポケモンシリーズ',
-    '🎤 歌枠': 'その他',
-    '⏳ 耐久配信': 'その他',
-    '🎉 記念配信': 'その他',
-    '🎧 ASMR': 'その他',
-    '🤝 コラボ': 'その他',
-    '☕ 雑談': 'その他',
-    '🎬 同時視聴': 'その他',
-    '🥁 リズム天国 ミラクルスターズ': 'その他',
-    '✏️ 漢字でGO！': 'その他',
-    '⬛⬜ポケモンBW2': 'ポケモンシリーズ',
-    '⛑️スーパーマリオ オデッセイ': 'マリオシリーズ',
-  },
-  manualAssignments: {},
-  categoryKeywords: {},
-};
-
-function normalizeKeywordsMap(raw: unknown): Record<string, string[]> {
-  if (!raw || typeof raw !== 'object') return {};
-  const result: Record<string, string[]> = {};
-  for (const [cat, list] of Object.entries(raw as Record<string, unknown>)) {
-    if (!Array.isArray(list)) continue;
-    const cleaned = Array.from(
-      new Set(
-        list
-          .filter((v): v is string => typeof v === 'string')
-          .map((v) => v.trim())
-          .filter(Boolean)
-      )
-    );
-    if (cleaned.length > 0) {
-      result[cat] = cleaned;
-    }
-  }
-  return result;
-}
-
-function readConfigFromFile(): CategoryConfigData {
-  try {
-    if (fs.existsSync(CONFIG_PATH)) {
-      const raw = fs.readFileSync(CONFIG_PATH, 'utf-8');
-      const parsed = JSON.parse(raw);
-      return {
-        categories: Array.isArray(parsed.categories)
-          ? parsed.categories
-          : DEFAULT_CONFIG.categories,
-        seriesMap:
-          parsed.seriesMap && typeof parsed.seriesMap === 'object'
-            ? { ...DEFAULT_CONFIG.seriesMap, ...parsed.seriesMap }
-            : DEFAULT_CONFIG.seriesMap,
-        manualAssignments:
-          parsed.manualAssignments && typeof parsed.manualAssignments === 'object'
-            ? parsed.manualAssignments
-            : {},
-        categoryKeywords: normalizeKeywordsMap(parsed.categoryKeywords),
-      };
-    }
-  } catch (e) {
-    console.error('category-config.json 読み込みエラー:', e);
-  }
-  return DEFAULT_CONFIG;
-}
-
 export async function GET() {
-  const data = readConfigFromFile();
+  const data = loadServerCategoryConfigSafe();
   return NextResponse.json(data, {
     headers: { 'Cache-Control': 'no-store, max-age=0' },
   });
 }
 
 export async function POST(req: Request) {
+  const blocked = guardLocalOnlyMutation();
+  if (blocked) return blocked;
+
   try {
     const body = await req.json();
-    const current = readConfigFromFile();
+    const current = loadServerCategoryConfigSafe();
+
+    const nextCategories = Array.isArray(body.categories)
+      ? Array.from(
+          new Set<string>(
+            body.categories
+              .filter((c: unknown): c is string => typeof c === 'string')
+              .map(normalizeLegacyCategoryName)
+          )
+        )
+      : current.categories;
+
+    const nextSeriesMap: Record<string, string> =
+      body.seriesMap && typeof body.seriesMap === 'object'
+        ? Object.fromEntries(
+            Object.entries(body.seriesMap as Record<string, unknown>)
+              .filter(([, v]) => typeof v === 'string')
+              .map(([k, v]) => [normalizeLegacyCategoryName(k), v as string])
+          )
+        : current.seriesMap;
+
+    const nextManualAssignments: Record<string, string> =
+      body.manualAssignments && typeof body.manualAssignments === 'object'
+        ? Object.fromEntries(
+            Object.entries(body.manualAssignments as Record<string, unknown>)
+              .filter(([, v]) => typeof v === 'string')
+              .map(([k, v]) => [k.trim(), normalizeLegacyCategoryName(v as string)])
+          )
+        : current.manualAssignments;
 
     const nextConfig: CategoryConfigData = {
-      categories: Array.isArray(body.categories) ? body.categories : current.categories,
-      seriesMap:
-        body.seriesMap && typeof body.seriesMap === 'object'
-          ? body.seriesMap
-          : current.seriesMap,
-      manualAssignments:
-        body.manualAssignments && typeof body.manualAssignments === 'object'
-          ? body.manualAssignments
-          : current.manualAssignments,
+      categories: nextCategories,
+      seriesMap: nextSeriesMap,
+      manualAssignments: nextManualAssignments,
       categoryKeywords:
         body.categoryKeywords && typeof body.categoryKeywords === 'object'
           ? normalizeKeywordsMap(body.categoryKeywords)
@@ -147,6 +72,9 @@ export async function POST(req: Request) {
       fs.mkdirSync(dir, { recursive: true });
     }
     fs.writeFileSync(CONFIG_PATH, JSON.stringify(nextConfig, null, 2), 'utf-8');
+
+    // カテゴリ変更を一覧インデックスへ即時反映
+    rebuildArchiveIndexes();
 
     return NextResponse.json({ ok: true, config: nextConfig });
   } catch (e: unknown) {

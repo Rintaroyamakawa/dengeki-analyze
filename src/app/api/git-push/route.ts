@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
+import { guardLocalOnlyMutation } from '@/lib/localGuard';
 
 const execFileAsync = promisify(execFile);
 
@@ -13,6 +14,9 @@ function runGit(args: string[], cwd: string) {
 }
 
 export async function POST() {
+  const blocked = guardLocalOnlyMutation();
+  if (blocked) return blocked;
+
   const cwd = process.cwd();
   try {
     await runGit(['add', '-A'], cwd);

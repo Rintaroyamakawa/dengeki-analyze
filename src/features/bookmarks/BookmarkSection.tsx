@@ -1,0 +1,452 @@
+'use client';
+
+import { useState, useMemo } from 'react';
+import type { User } from 'firebase/auth';
+import type { MyBookmark } from '@/types/archive';
+import type { IchinikoPlayPayload } from '@/components/IchinikoCard';
+
+type BookmarkSectionProps = {
+  isAuthReady: boolean;
+  currentUser: User | null;
+  myBookmarks: MyBookmark[];
+  visibleBookmarks: MyBookmark[];
+  bookmarkFolders: string[];
+  selectedBookmarkFolder: string;
+  folderDescriptions: Record<string, string>;
+  selectedBookmarkIds: string[];
+  dismissingBookmarkIds: string[];
+  onOpenAuthModal: () => void;
+  onSelectFolder: (folder: string) => void;
+  onAddFolder: (name: string, description: string) => void;
+  onDeleteFolder: (name: string) => void;
+  onToggleSelectBookmark: (id: string) => void;
+  onToggleSelectAll: () => void;
+  onBulkRemove: () => void;
+  onRemoveBookmark: (id: string, e: React.MouseEvent) => void;
+  onUpdateBookmarkMeta: (
+    id: string,
+    patch: Partial<Pick<MyBookmark, 'folder' | 'memo'>>
+  ) => void;
+  onSelectArchive: (videoId: string, title?: string) => void;
+  onPlayClip: (payload: IchinikoPlayPayload) => void;
+};
+
+export default function BookmarkSection({
+  isAuthReady,
+  currentUser,
+  myBookmarks,
+  visibleBookmarks,
+  bookmarkFolders,
+  selectedBookmarkFolder,
+  folderDescriptions,
+  selectedBookmarkIds,
+  dismissingBookmarkIds,
+  onOpenAuthModal,
+  onSelectFolder,
+  onAddFolder,
+  onDeleteFolder,
+  onToggleSelectBookmark,
+  onToggleSelectAll,
+  onBulkRemove,
+  onRemoveBookmark,
+  onUpdateBookmarkMeta,
+  onSelectArchive,
+  onPlayClip,
+}: BookmarkSectionProps) {
+  const [isCreatingFolder, setIsCreatingFolder] = useState(false);
+  const [isClosingFolder, setIsClosingFolder] = useState(false);
+  const [newFolderName, setNewFolderName] = useState('');
+  const [newFolderDesc, setNewFolderDesc] = useState('');
+  const [openMemoId, setOpenMemoId] = useState<string | null>(null);
+  const [memoDraft, setMemoDraft] = useState('');
+
+  const allFolderNames = useMemo(() => {
+    return Array.from(
+      new Set([
+        ...bookmarkFolders,
+        ...myBookmarks.map((b) => (b.folder || '').trim()).filter(Boolean),
+      ])
+    );
+  }, [bookmarkFolders, myBookmarks]);
+
+  const folderCountMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const b of myBookmarks) {
+      const f = (b.folder || '').trim();
+      if (f) {
+        map.set(f, (map.get(f) ?? 0) + 1);
+      }
+    }
+    return map;
+  }, [myBookmarks]);
+
+  const finishCloseFolderModal = () => {
+    setIsCreatingFolder(false);
+    setIsClosingFolder(false);
+    setNewFolderName('');
+    setNewFolderDesc('');
+  };
+
+  const triggerCloseFolderModal = () => {
+    if (isClosingFolder) return;
+    setIsClosingFolder(true);
+    window.setTimeout(() => {
+      finishCloseFolderModal();
+    }, 280);
+  };
+
+  const handleSubmitNewFolder = () => {
+    if (isClosingFolder || !newFolderName.trim()) return;
+    onAddFolder(newFolderName, newFolderDesc);
+    setIsClosingFolder(true);
+    window.setTimeout(() => {
+      finishCloseFolderModal();
+    }, 280);
+  };
+
+  return (
+    <>
+      {isAuthReady && !currentUser && (
+        <div className="bg-blue-50 border border-blue-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+          <p className="text-blue-900">
+            💡 現在は<strong>このブラウザ内のみ</strong>に保存されています。Googleまたはメールアドレスでログインすると、スマホとPCでデータを統一できます。
+          </p>
+          <button
+            type="button"
+            onClick={onOpenAuthModal}
+            className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
+          >
+            ☁️ ログインして同期する
+          </button>
+        </div>
+      )}
+
+      {myBookmarks.length > 0 && (
+        <>
+          <div className="bg-amber-50/60 border border-amber-200 rounded-xl p-3 shadow-sm space-y-2.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-amber-900">
+                📁 ファイル一覧（自分で作成・整理）
+              </span>
+              {!isCreatingFolder && (
+                <button
+                  type="button"
+                  onClick={() => setIsCreatingFolder(true)}
+                  className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-1 rounded-lg transition-colors cursor-pointer shrink-0"
+                >
+                  ＋ ファイル新規作成
+                </button>
+              )}
+            </div>
+
+            {isCreatingFolder && (
+              <div
+                className={
+                  isClosingFolder
+                    ? 'fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-300 ease-in bg-black/0 opacity-0 pointer-events-none'
+                    : 'fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-200 ease-out bg-black/40 backdrop-blur-[1px] opacity-100'
+                }
+                onClick={triggerCloseFolderModal}
+              >
+                <div
+                  className={
+                    isClosingFolder
+                      ? 'bg-white border border-amber-200 rounded-2xl shadow-xl w-full max-w-md p-4 space-y-3 text-xs transition-all duration-300 ease-in opacity-0 translate-y-8'
+                      : 'bg-white border border-amber-200 rounded-2xl shadow-xl w-full max-w-md p-4 space-y-3 text-xs transition-all duration-200 ease-out opacity-100 translate-y-0'
+                  }
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                    <span className="font-bold text-sm text-amber-900">
+                      📁 新しいファイルを作成
+                    </span>
+                    <button
+                      type="button"
+                      onClick={triggerCloseFolderModal}
+                      aria-label="閉じる"
+                      className="text-gray-400 hover:text-gray-700 font-bold px-1.5 py-0.5 rounded cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block font-bold text-gray-700">ファイルタイトル</label>
+                    <input
+                      type="text"
+                      value={newFolderName}
+                      onChange={(e) => setNewFolderName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault();
+                          handleSubmitNewFolder();
+                        }
+                      }}
+                      placeholder="例：神リアクション集、切り抜き候補A"
+                      className="w-full border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
+                      autoFocus
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block font-bold text-gray-700">説明文（任意）</label>
+                    <textarea
+                      rows={2}
+                      value={newFolderDesc}
+                      onChange={(e) => setNewFolderDesc(e.target.value)}
+                      placeholder="このファイルの用途やメモを書いてね"
+                      className="w-full border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-end gap-1.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={triggerCloseFolderModal}
+                      className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                    >
+                      キャンセル
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSubmitNewFolder}
+                      disabled={!newFolderName.trim() || isClosingFolder}
+                      className="bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white font-bold px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+                    >
+                      作成する
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onSelectFolder('all')}
+                className={
+                  selectedBookmarkFolder === 'all'
+                    ? 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-amber-500 text-white'
+                    : 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-white hover:bg-amber-100 text-gray-700 border border-gray-200'
+                }
+              >
+                すべて ({myBookmarks.length})
+              </button>
+              {allFolderNames.map((folderName) => (
+                <span
+                  key={folderName}
+                  className={
+                    selectedBookmarkFolder === folderName
+                      ? 'inline-flex items-center gap-1 rounded-full font-bold transition-colors bg-amber-500 text-white'
+                      : 'inline-flex items-center gap-1 rounded-full font-bold transition-colors bg-white hover:bg-amber-100 text-amber-900 border border-amber-200'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => onSelectFolder(folderName)}
+                    className="pl-2.5 pr-1 py-1 cursor-pointer"
+                  >
+                    📁 {folderName} ({folderCountMap.get(folderName) ?? 0})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDeleteFolder(folderName);
+                    }}
+                    title={`${folderName} を削除`}
+                    aria-label={`${folderName} を削除`}
+                    className="pr-2 py-1 text-[10px] opacity-70 hover:opacity-100 cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </span>
+              ))}
+            </div>
+
+            {selectedBookmarkFolder !== 'all' && folderDescriptions[selectedBookmarkFolder] && (
+              <p className="text-[11px] text-amber-900/90 bg-white/80 border border-amber-200/70 rounded-lg px-2.5 py-1.5">
+                {folderDescriptions[selectedBookmarkFolder]}
+              </p>
+            )}
+          </div>
+
+          <div className="bg-white border rounded-xl p-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <label className="flex items-center gap-2 cursor-pointer font-bold text-gray-700 select-none">
+              <input
+                type="checkbox"
+                checked={
+                  selectedBookmarkIds.length === myBookmarks.length && myBookmarks.length > 0
+                }
+                onChange={onToggleSelectAll}
+                className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer"
+              />
+              すべて選択 ({selectedBookmarkIds.length} / {myBookmarks.length}件 選択中)
+            </label>
+
+            <button
+              type="button"
+              disabled={selectedBookmarkIds.length === 0}
+              onClick={onBulkRemove}
+              className="bg-red-50 hover:bg-red-100 text-red-600 font-bold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-1"
+            >
+              🗑️ 選択した項目を一括削除 ({selectedBookmarkIds.length}件)
+            </button>
+          </div>
+        </>
+      )}
+
+      {myBookmarks.length === 0 ? (
+        <div className="bg-white border rounded-xl p-10 sm:p-12 text-center text-gray-500 text-sm space-y-2">
+          <p className="font-bold text-base">⭐ マイ切り抜きポイントはまだありません</p>
+          <p className="text-xs text-gray-400">
+            配信を解析したときに、タイムスタンプの横にある切り抜きポイントボタンを押すとここに保存されます！
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {visibleBookmarks.map((clip) => {
+            const isChecked = selectedBookmarkIds.includes(clip.id);
+            const isDismissing = dismissingBookmarkIds.includes(clip.id);
+            return (
+              <div
+                key={clip.id}
+                className={`bg-white border rounded-xl shadow-sm p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 transition-all duration-300 ease-out ${
+                  isDismissing
+                    ? 'opacity-0 -translate-y-4 pointer-events-none'
+                    : isChecked
+                    ? 'opacity-100 translate-y-0 bg-blue-50/40'
+                    : 'opacity-100 translate-y-0 hover:bg-amber-50/50'
+                }`}
+              >
+                <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
+                  <input
+                    type="checkbox"
+                    checked={isChecked}
+                    onChange={() => onToggleSelectBookmark(clip.id)}
+                    className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer mt-1 sm:mt-0 shrink-0"
+                  />
+
+                  <img
+                    src={`https://i.ytimg.com/vi/${clip.videoId}/mqdefault.jpg`}
+                    alt={clip.videoTitle}
+                    loading="lazy"
+                    className="w-24 sm:w-28 aspect-video object-cover rounded shrink-0 bg-gray-900 cursor-pointer"
+                    onClick={() => onSelectArchive(clip.videoId, clip.videoTitle)}
+                  />
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                      <span
+                        onClick={() =>
+                          onPlayClip({
+                            videoId: clip.videoId,
+                            videoTitle: clip.videoTitle,
+                            time: clip.time,
+                            seconds: clip.seconds,
+                            label: clip.label,
+                          })
+                        }
+                        className="font-mono font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded cursor-pointer hover:underline text-xs"
+                      >
+                        ▶ {clip.time} から再生
+                      </span>
+                      <span className="text-[10px] text-gray-400">{clip.createdAt}</span>
+                    </div>
+                    <h4 className="text-xs font-extrabold text-gray-800 line-clamp-1">
+                      {clip.label}
+                    </h4>
+                    <p className="text-[11px] text-gray-500 line-clamp-1">
+                      動画: {clip.videoTitle}
+                    </p>
+                    <div className="pt-1 flex flex-wrap items-center gap-2">
+                      <select
+                        value={clip.folder || ''}
+                        onChange={(e) =>
+                          onUpdateBookmarkMeta(clip.id, { folder: e.target.value })
+                        }
+                        className="border border-gray-200 bg-gray-50 rounded-md px-2 py-0.5 text-[11px] font-bold text-gray-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-400"
+                        aria-label="所属ファイル"
+                      >
+                        <option value="">📁 未分類</option>
+                        {allFolderNames.map((fName) => (
+                          <option key={fName} value={fName}>
+                            📁 {fName}
+                          </option>
+                        ))}
+                      </select>
+                      {openMemoId !== clip.id && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMemoId(clip.id);
+                            setMemoDraft(clip.memo || '');
+                          }}
+                          className="text-[11px] text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200/80 rounded px-2 py-0.5 truncate max-w-full cursor-pointer transition-colors"
+                        >
+                          {clip.memo ? `📝 ${clip.memo}` : '📝 メモを追加'}
+                        </button>
+                      )}
+                    </div>
+                    {openMemoId === clip.id && (
+                      <div className="pt-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={memoDraft}
+                          onChange={(e) => setMemoDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              onUpdateBookmarkMeta(clip.id, { memo: memoDraft.trim() });
+                              setOpenMemoId(null);
+                            }
+                          }}
+                          placeholder="説明メモを入力（例：神リアクション、切り抜き冒頭で使う）"
+                          className="flex-1 border border-gray-300 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
+                          autoFocus
+                        />
+                        <div className="flex items-center gap-1 justify-end">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onUpdateBookmarkMeta(clip.id, { memo: memoDraft.trim() });
+                              setOpenMemoId(null);
+                            }}
+                            className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                          >
+                            保存
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setOpenMemoId(null)}
+                            className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs px-2 py-1 rounded-lg transition-colors cursor-pointer"
+                          >
+                            キャンセル
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                  <button
+                    type="button"
+                    onClick={(e) => onRemoveBookmark(clip.id, e)}
+                    title="マイ切り抜きポイントから解除"
+                    aria-label="マイ切り抜きポイントから解除"
+                    className="p-1.5 rounded-lg hover:bg-amber-50 transition-transform active:scale-90 cursor-pointer"
+                  >
+                    <img
+                      src="/lottie/nicosuko_bookmark_on_picture.png"
+                      alt="マイ切り抜きポイント解除"
+                      className="w-6 h-6 object-contain select-none"
+                    />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,519 @@
+import fs from 'fs';
+import fsp from 'node:fs/promises';
+import path from 'path';
+import type {
+  ArchiveDetail,
+  ArchiveIndexPayload,
+  ArchiveItem,
+  SearchIndexPayload,
+  SearchIndexTuple,
+  SearchIndexVideoEntry,
+} from '@/types/archive';
+import { createCategoryClassifier } from '@/lib/categoryClassifier';
+import { loadServerCategoryConfigSafe } from '@/lib/categoryClassifier.server';
+import { formatSecondsToTimestamp } from '@/lib/format';
+import { isValidVideoId } from '@/lib/localGuard';
+
+export const ARCHIVE_DATA_DIR = path.join(process.cwd(), 'public', 'data');
+export const ARCHIVE_INDEX_PATH = path.join(ARCHIVE_DATA_DIR, 'index.json');
+export const SEARCH_INDEX_PATH = path.join(ARCHIVE_DATA_DIR, 'search-index.json');
+
+const RESERVED_JSON_FILES = new Set([
+  'index.json',
+  'search-index.json',
+  'archives.json',
+]);
+
+export function isVideoArchiveJsonFile(fileName: string): boolean {
+  return fileName.endsWith('.json') && !RESERVED_JSON_FILES.has(fileName.toLowerCase());
+}
+
+export function ensureArchiveDataDir(): void {
+  if (!fs.existsSync(ARCHIVE_DATA_DIR)) {
+    fs.mkdirSync(ARCHIVE_DATA_DIR, { recursive: true });
+  }
+}
+
+function sortArchivesDesc(list: ArchiveItem[]): ArchiveItem[] {
+  return list.sort((a, b) => {
+    const timeA = new Date(a.publishedAt || a.collectedAt || a.updatedAt || 0).getTime();
+    const timeB = new Date(b.publishedAt || b.collectedAt || b.updatedAt || 0).getTime();
+    return (Number.isFinite(timeB) ? timeB : 0) - (Number.isFinite(timeA) ? timeA : 0);
+  });
+}
+
+function scanArchivesFromIndividualFiles(): {
+  archives: ArchiveItem[];
+  searchItems: SearchIndexVideoEntry[];
+} {
+  if (!fs.existsSync(ARCHIVE_DATA_DIR)) {
+    return { archives: [], searchItems: [] };
+  }
+
+  const serverConfig = loadServerCategoryConfigSafe();
+  const classify = createCategoryClassifier(serverConfig);
+  const files = fs.readdirSync(ARCHIVE_DATA_DIR).filter(isVideoArchiveJsonFile);
+
+  const archives: ArchiveItem[] = [];
+  const searchItems: SearchIndexVideoEntry[] = [];
+
+  for (const file of files) {
+    const filePath = path.join(ARCHIVE_DATA_DIR, file);
+    const videoId = file.replace(/\.json$/i, '');
+
+    let title = videoId;
+    let publishedAt: string | null = null;
+    let collectedAt: string | null = null;
+    let timestampCount = 0;
+    const compactTimestamps: SearchIndexTuple[] = [];
+
+    try {
+      const content = fs.readFileSync(filePath, 'utf-8');
+      const json = JSON.parse(content);
+      if (typeof json.title === 'string' && json.title.trim()) {
+        title = json.title;
+      }
+      if (typeof json.publishedAt === 'string' && json.publishedAt.trim()) {
+        publishedAt = json.publishedAt;
+      }
+      if (typeof json.collectedAt === 'string' && json.collectedAt.trim()) {
+        collectedAt = json.collectedAt;
+      }
+      if (Array.isArray(json.timestamps)) {
+        timestampCount = json.timestamps.length;
+        for (const ts of json.timestamps) {
+          if (!ts || typeof ts.label !== 'string' || !ts.label.trim()) continue;
+          const seconds =
+            typeof ts.seconds === 'number' && Number.isFinite(ts.seconds)
+              ? Math.max(0, Math.floor(ts.seconds))
+              : 0;
+          const time =
+            typeof ts.time === 'string' && ts.time.trim()
+              ? ts.time.trim()
+              : formatSecondsToTimestamp(seconds);
+          const count = typeof ts.count === 'number' && ts.count > 0 ? ts.count : 1;
+          compactTimestamps.push([seconds, time, ts.label, count]);
+        }
+      }
+    } catch {
+      // 個別JSON破損時はフォールバック値を使用
+    }
+
+    const fallbackDate = publishedAt || collectedAt || '1970-01-01T00:00:00.000Z';
+    const category = classify(videoId, title);
+
+    archives.push({
+      videoId,
+      title,
+      publishedAt,
+      updatedAt: fallbackDate,
+      collectedAt: collectedAt || fallbackDate,
+      timestampCount,
+      category,
+    });
+
+    if (compactTimestamps.length > 0) {
+      searchItems.push({
+        v: videoId,
+        t: title,
+        p: publishedAt,
+        ts: compactTimestamps,
+      });
+    }
+  }
+
+  sortArchivesDesc(archives);
+
+  const orderMap = new Map(archives.map((a, idx) => [a.videoId, idx]));
+  searchItems.sort(
+    (a, b) => (orderMap.get(a.v) ?? Number.MAX_SAFE_INTEGER) - (orderMap.get(b.v) ?? Number.MAX_SAFE_INTEGER)
+  );
+
+  return { archives, searchItems };
+}
+
+/**
+ * public/data/index.json（一覧用）と public/data/search-index.json（クロス検索用）を再生成する。
+ * ローカル更新・自動同期・prebuild から呼び出すことで常に最新状態を保つ。
+ */
+export function rebuildArchiveIndexes(): {
+  archiveCount: number;
+  searchVideoCount: number;
+} {
+  ensureArchiveDataDir();
+  const { archives, searchItems } = scanArchivesFromIndividualFiles();
+  const generatedAt = new Date().toISOString();
+
+  const indexPayload: ArchiveIndexPayload = {
+    generatedAt,
+    count: archives.length,
+    archives,
+  };
+
+  const searchPayload: SearchIndexPayload = {
+    generatedAt,
+    count: searchItems.length,
+    items: searchItems,
+  };
+
+  fs.writeFileSync(ARCHIVE_INDEX_PATH, JSON.stringify(indexPayload), 'utf-8');
+  fs.writeFileSync(SEARCH_INDEX_PATH, JSON.stringify(searchPayload), 'utf-8');
+
+  // 日次キャッシュをリセット
+  ichinikoMemoryCache = null;
+
+  return {
+    archiveCount: archives.length,
+    searchVideoCount: searchItems.length,
+  };
+}
+
+/**
+ * サーバー側アーカイブ一覧読込（index.json を優先して1ファイル読み込みで高速化）。
+ * カテゴリ分類は常に最新の category-config.json で解決する。
+ */
+export function loadArchiveListServer(): ArchiveItem[] {
+  try {
+    const serverConfig = loadServerCategoryConfigSafe();
+    const classify = createCategoryClassifier(serverConfig);
+
+    if (fs.existsSync(ARCHIVE_INDEX_PATH)) {
+      const raw = fs.readFileSync(ARCHIVE_INDEX_PATH, 'utf-8');
+      const parsed = JSON.parse(raw) as Partial<ArchiveIndexPayload>;
+      if (Array.isArray(parsed.archives)) {
+        const list: ArchiveItem[] = parsed.archives.map((item) => ({
+          ...item,
+          category: classify(item.videoId, item.title),
+        }));
+        return sortArchivesDesc(list);
+      }
+    }
+
+    const { archives } = scanArchivesFromIndividualFiles();
+    return archives;
+  } catch {
+    return [];
+  }
+}
+
+export function loadArchiveDetailServer(videoId: string): ArchiveDetail | null {
+  if (!isValidVideoId(videoId)) {
+    return null;
+  }
+  const filePath = path.join(ARCHIVE_DATA_DIR, `${videoId.trim()}.json`);
+  if (!fs.existsSync(filePath)) {
+    return null;
+  }
+  try {
+    const raw = fs.readFileSync(filePath, 'utf-8');
+    return JSON.parse(raw) as ArchiveDetail;
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================
+// 今日のいちニコ選出（JST 1日単位でメモリキャッシュ + 並列読み込み）
+// ============================================================
+
+type RawTimestamp = {
+  time?: string;
+  seconds?: number;
+  label?: string;
+  source?: string;
+  authors?: string[];
+  count?: number;
+};
+
+type RawHeatmapPoint = {
+  minute?: number;
+  count?: number;
+};
+
+type RawArchiveDetail = {
+  videoId?: string;
+  title?: string;
+  publishedAt?: string | null;
+  timestamps?: RawTimestamp[];
+  heatmapData?: RawHeatmapPoint[];
+};
+
+type IchinikoCandidate = {
+  videoId: string;
+  videoTitle: string;
+  time: string;
+  seconds: number;
+  label: string;
+  source: string;
+  authors: string[];
+  count: number;
+  chatPeakCount: number;
+  chatNearSum: number;
+};
+
+type EligibleArchive = {
+  videoId: string;
+  videoTitle: string;
+  totalChatCount: number;
+  candidates: IchinikoCandidate[];
+};
+
+export type IchinikoResultPayload = {
+  date: string;
+  item: {
+    id: string;
+    videoId: string;
+    videoTitle: string;
+    time: string;
+    seconds: number;
+    label: string;
+    source: string;
+    authors: string[];
+    count: number;
+  } | null;
+};
+
+const MIN_ARCHIVE_CANDIDATES = 3;
+const MIN_ARCHIVE_CHAT_COUNT = 20;
+const CHAT_WINDOW_SECONDS = 90;
+
+const EXCLUDED_PATTERNS: RegExp[] = [
+  /ゲーム開始/,
+  /配信開始/,
+  /枠開始/,
+  /本編開始/,
+  /スタート/,
+  /^op$/i,
+  /オープニング/,
+  /待機(?:枠|所|中)?/,
+  /おはニコ/,
+  /こんニコ/,
+  /いらっしゃい/,
+  /おつニコ/,
+  /お疲れ(?:様|さまでした|さまです)?/,
+  /おつかれ(?:さま|さまでした)?/,
+  /配信終了/,
+  /枠終了/,
+  /本編終了/,
+  /(?:^|[\s【（(])終了(?:$|[\s】）)])/,
+  /^ed$/i,
+  /エンディング/,
+  /おやすみ/,
+  /バイバイ/,
+  /またね/,
+];
+
+function isExcludedBoundaryLabel(label: string): boolean {
+  const normalized = label.normalize('NFKC').trim();
+  if (!normalized) return true;
+  return EXCLUDED_PATTERNS.some((pattern) => pattern.test(normalized));
+}
+
+export function getJstDateKey(now = new Date()): string {
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tokyo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  return formatter.format(now);
+}
+
+function hashDateString(dateStr: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < dateStr.length; i++) {
+    hash ^= dateStr.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function measureChatAroundSeconds(
+  heatmapPoints: Array<{ minute: number; count: number }>,
+  targetSeconds: number
+): { chatPeakCount: number; chatNearSum: number } {
+  if (heatmapPoints.length === 0) {
+    return { chatPeakCount: 0, chatNearSum: 0 };
+  }
+
+  const startMin = Math.floor(Math.max(0, targetSeconds - CHAT_WINDOW_SECONDS) / 60);
+  const endMin = Math.floor((targetSeconds + CHAT_WINDOW_SECONDS) / 60);
+
+  let chatPeakCount = 0;
+  let chatNearSum = 0;
+
+  for (const pt of heatmapPoints) {
+    if (pt.minute >= startMin && pt.minute <= endMin) {
+      chatNearSum += pt.count;
+      if (pt.count > chatPeakCount) {
+        chatPeakCount = pt.count;
+      }
+    }
+  }
+
+  return { chatPeakCount, chatNearSum };
+}
+
+function pickBestCandidateInArchive(archive: EligibleArchive): IchinikoCandidate | null {
+  if (archive.candidates.length === 0) return null;
+
+  const sorted = [...archive.candidates].sort((a, b) => {
+    if (b.chatPeakCount !== a.chatPeakCount) return b.chatPeakCount - a.chatPeakCount;
+    if (b.chatNearSum !== a.chatNearSum) return b.chatNearSum - a.chatNearSum;
+    if (b.count !== a.count) return b.count - a.count;
+    return a.seconds - b.seconds;
+  });
+
+  return sorted[0];
+}
+
+async function readJsonSafeAsync<T>(filePath: string): Promise<T | null> {
+  try {
+    const raw = await fsp.readFile(filePath, 'utf-8');
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+let ichinikoMemoryCache: { dateKey: string; payload: IchinikoResultPayload } | null = null;
+
+export async function getIchinikoData(): Promise<IchinikoResultPayload> {
+  const dateKey = getJstDateKey();
+  if (ichinikoMemoryCache && ichinikoMemoryCache.dateKey === dateKey) {
+    return ichinikoMemoryCache.payload;
+  }
+
+  let fileNames: string[] = [];
+  try {
+    const entries = await fsp.readdir(ARCHIVE_DATA_DIR);
+    fileNames = entries.filter(isVideoArchiveJsonFile).sort();
+  } catch {
+    return { date: dateKey, item: null };
+  }
+
+  const qualifiedArchives: EligibleArchive[] = [];
+  const fallbackArchives: EligibleArchive[] = [];
+
+  // 並列バッチ読み込みでディスクI/O待ち時間を大幅短縮
+  const batchSize = 24;
+  for (let i = 0; i < fileNames.length; i += batchSize) {
+    const batch = fileNames.slice(i, i + batchSize);
+    const details = await Promise.all(
+      batch.map(async (file) => ({
+        file,
+        detail: await readJsonSafeAsync<RawArchiveDetail>(path.join(ARCHIVE_DATA_DIR, file)),
+      }))
+    );
+
+    for (const { file, detail } of details) {
+      if (!detail?.timestamps || !Array.isArray(detail.timestamps)) continue;
+      const videoIdFromFile = file.replace(/\.json$/i, '');
+      const videoId = (detail.videoId || videoIdFromFile).trim();
+      if (!videoId) continue;
+      const videoTitle = detail.title || `配信アーカイブ #${videoId}`;
+
+      const normalizedHeatmap: Array<{ minute: number; count: number }> = Array.isArray(
+        detail.heatmapData
+      )
+        ? detail.heatmapData
+            .filter(
+              (h): h is { minute: number; count: number } =>
+                typeof h?.minute === 'number' &&
+                Number.isFinite(h.minute) &&
+                typeof h?.count === 'number' &&
+                Number.isFinite(h.count)
+            )
+            .map((h) => ({
+              minute: Math.max(0, Math.floor(h.minute)),
+              count: Math.max(0, h.count),
+            }))
+        : [];
+
+      const totalChatCount = normalizedHeatmap.reduce((acc, h) => acc + h.count, 0);
+
+      const filteredCandidates: IchinikoCandidate[] = [];
+      const allCandidates: IchinikoCandidate[] = [];
+
+      for (const ts of detail.timestamps) {
+        if (!ts?.label || typeof ts.label !== 'string') continue;
+        const seconds =
+          typeof ts.seconds === 'number' && Number.isFinite(ts.seconds)
+            ? Math.max(0, Math.floor(ts.seconds))
+            : 0;
+        const { chatPeakCount, chatNearSum } = measureChatAroundSeconds(
+          normalizedHeatmap,
+          seconds
+        );
+
+        const candidate: IchinikoCandidate = {
+          videoId,
+          videoTitle,
+          time: ts.time || formatSecondsToTimestamp(seconds),
+          seconds,
+          label: ts.label,
+          source: ts.source || 'タイムスタンプ',
+          authors: Array.isArray(ts.authors) ? ts.authors : [],
+          count: typeof ts.count === 'number' && ts.count > 0 ? ts.count : 1,
+          chatPeakCount,
+          chatNearSum,
+        };
+
+        allCandidates.push(candidate);
+        if (!isExcludedBoundaryLabel(ts.label)) {
+          filteredCandidates.push(candidate);
+        }
+      }
+
+      const activeCandidates =
+        filteredCandidates.length > 0 ? filteredCandidates : allCandidates;
+      if (activeCandidates.length === 0) continue;
+
+      const entry: EligibleArchive = {
+        videoId,
+        videoTitle,
+        totalChatCount,
+        candidates: activeCandidates,
+      };
+
+      fallbackArchives.push(entry);
+
+      const hasEnoughChat =
+        totalChatCount >= MIN_ARCHIVE_CHAT_COUNT ||
+        activeCandidates.some((c) => c.chatPeakCount > 0);
+
+      if (activeCandidates.length >= MIN_ARCHIVE_CANDIDATES && hasEnoughChat) {
+        qualifiedArchives.push(entry);
+      }
+    }
+  }
+
+  const archivePool =
+    qualifiedArchives.length > 0 ? qualifiedArchives : fallbackArchives;
+  if (archivePool.length === 0) {
+    return { date: dateKey, item: null };
+  }
+
+  const selectedArchive = archivePool[hashDateString(dateKey) % archivePool.length];
+  const picked = pickBestCandidateInArchive(selectedArchive);
+
+  const payload: IchinikoResultPayload = {
+    date: dateKey,
+    item: picked
+      ? {
+          id: `${dateKey}_${picked.videoId}_${picked.seconds}`,
+          videoId: picked.videoId,
+          videoTitle: picked.videoTitle,
+          time: picked.time,
+          seconds: picked.seconds,
+          label: picked.label,
+          source: picked.source,
+          authors: picked.authors,
+          count: picked.count,
+        }
+      : null,
+  };
+
+  ichinikoMemoryCache = { dateKey, payload };
+  return payload;
+}

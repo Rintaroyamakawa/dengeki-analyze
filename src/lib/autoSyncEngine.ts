@@ -1,5 +1,11 @@
 import fs from 'fs';
 import path from 'path';
+import {
+  ARCHIVE_DATA_DIR,
+  ensureArchiveDataDir,
+  isVideoArchiveJsonFile,
+  rebuildArchiveIndexes,
+} from '@/lib/archives.server';
 
 export type SyncedVideoCandidate = {
   videoId: string;
@@ -54,55 +60,38 @@ export type AutoSyncCycleOptions = {
   forceDailySweep?: boolean;
 };
 
-const DATA_DIR = path.join(process.cwd(), 'src', 'data');
-const INDEX_FILE = path.join(DATA_DIR, 'archives.json');
-
-function ensureDataDir(): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-}
+const DATA_DIR = ARCHIVE_DATA_DIR;
 
 export function loadExistingArchives(): ArchiveDetailPayload[] {
-  ensureDataDir();
-  if (!fs.existsSync(INDEX_FILE)) {
-    return [];
-  }
+  ensureArchiveDataDir();
   try {
-    const raw = fs.readFileSync(INDEX_FILE, 'utf-8');
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    const files = fs.readdirSync(DATA_DIR).filter(isVideoArchiveJsonFile);
+    const items: ArchiveDetailPayload[] = [];
+    for (const file of files) {
+      try {
+        const raw = fs.readFileSync(path.join(DATA_DIR, file), 'utf-8');
+        const parsed = JSON.parse(raw) as ArchiveDetailPayload;
+        if (parsed?.videoId) {
+          items.push(parsed);
+        }
+      } catch {
+        // ignore broken json
+      }
+    }
+    return items;
   } catch {
     return [];
   }
 }
 
-export function saveArchivesIndex(items: ArchiveDetailPayload[]): void {
-  ensureDataDir();
-  fs.writeFileSync(INDEX_FILE, JSON.stringify(items, null, 2), 'utf-8');
+export function saveArchivesIndex(): void {
+  rebuildArchiveIndexes();
 }
 
 export function saveArchiveDetail(detail: ArchiveDetailPayload): void {
-  ensureDataDir();
+  ensureArchiveDataDir();
   const detailPath = path.join(DATA_DIR, `${detail.videoId}.json`);
   fs.writeFileSync(detailPath, JSON.stringify(detail, null, 2), 'utf-8');
-
-  const existing = loadExistingArchives();
-  const map = new Map<string, ArchiveDetailPayload>();
-  for (const item of existing) {
-    if (item?.videoId) {
-      map.set(item.videoId, item);
-    }
-  }
-  map.set(detail.videoId, detail);
-
-  const sorted = Array.from(map.values()).sort((a, b) => {
-    const tA = new Date(a.publishedAt || a.updatedAt || 0).getTime();
-    const tB = new Date(b.publishedAt || b.updatedAt || 0).getTime();
-    return tB - tA;
-  });
-
-  saveArchivesIndex(sorted);
 }
 
 function parseIsoDurationToSeconds(iso?: string): number {
@@ -405,6 +394,10 @@ export async function runAutoSyncEngine(
         message: err instanceof Error ? err.message : String(err),
       });
     }
+  }
+
+  if (collectedVideoIds.length > 0) {
+    rebuildArchiveIndexes();
   }
 
   return {

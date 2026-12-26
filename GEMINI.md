@@ -1,0 +1,52 @@
+# ニコすこ！ 引き継ぎドキュメント（Antigravity用）
+
+## 1. サイト概要・技術スタック
+- **サービス名**: ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
+- **技術構成**: Next.js (App Router / TypeScript / Turbopack), Firebase (Auth / Firestore), GitHub Actions, Vercel
+- **Vercelプロジェクト**: `dengeki-analyze` / `dengeki-analyze-8pv5` / `dengeki-analyze-bn51`（すべて同一リポジトリを参照）
+- **主な機能**:
+  - YouTube配信アーカイブのコメント・ライブチャットからタイムスタンプ／盛り上がりグラフ（赤棒・青線）を自動集計
+  - 動画モーダル再生（`-5秒` / `+5秒` / `初めへ` / `BookmarkButton`）
+  - クロス検索（ひらがな・カタカナ・漢字ゆれ対応）
+  - マイ切り抜きポイント（ブックマーク・フォルダ分類・メモ・Firebaseクラウド同期）
+  - 今日のいちニコ（`IchinikoCard`）
+  - VAPID / Web Push 通知（Service Worker: `sw.js`）
+  - `/admin`（ローカル専用データ収集・カテゴリ/キーワード管理ダッシュボード）
+  - `/settings`（サイト設定ページ）
+
+## 2. これまでの修正・実装履歴
+1. **Web Push通知の持続時間改善**
+   - 通知がすぐ消える問題を、`sw.js` に `requireInteraction: true` を追加して解消済み。
+2. **`BookmarkButton` 移動に伴うビルドエラー（`TS2304`）の原因特定と修正案作成**
+   - `src/components/ArchiveExplorer.tsx` の動画モーダル下部操作バー（`+5秒 ⏩` 横）に `<BookmarkButton />` を移動した際、`isBookmarked` と `item` をそのまま貼ってしまい、スコープ外エラー（`TS2304`）で Vercel の3プロジェクトすべてが `Error` になっていた。
+   - **修正内容**: モーダル下部でも上部と同じ `isCurrentModalBookmarked` / `currentModalVideoId` / `currentModalVideoTitle` / `toggleBookmarkForTarget(...)` を使う形に修正（`key` も `bottom_${currentModalVideoId}_${activeItem.seconds}` に分離）。
+3. **カテゴリ自動判定が公開版で反映されない問題の特定**
+   - `/admin` で新ジャンル（`⬛⬜ポケモンBW2`, `⛑️スーパーマリオ オデッセイ`）とキーワードを追加し、公開版に項目自体は出たが自動判定が走らない状態だった。
+   - **原因**: `src/app/api/category-config/route.ts` の型（`CategoryConfigData`）・`DEFAULT_CONFIG`・`GET`・`POST` が `categoryKeywords` を扱っておらず、`src/config/category-config.json` にキーワードが保存・返却されていなかった。
+   - **修正方針**: 初期の仕組み（`src/config/category-config.json` ＋ `/api/category-config`）を唯一の正解（Single Source of Truth）に統一し、今後コード修正なしで `/admin` からキーワード追加→JSON更新→GitHubプッシュだけで公開版に反映される構成にする。
+
+## 3. 関連ファイルの現状と役割
+- `src/components/ArchiveExplorer.tsx`: メインUI。動画モーダル・グラフ・検索・ブックマーク・カテゴリ絞り込みを担当。`getCategory` 内で `manualAssignments` → `MANUAL_CATEGORY` → `categoryKeywords` → `matchCategoryFromText` の順で判定している。
+- `src/config/category-config.json`: カテゴリ・シリーズ・手動割り当て・キーワードの一元管理先。`⬛⬜ポケモンBW2` と `⛑️スーパーマリオ オデッセイ` および `categoryKeywords` を統合した版を用意済み。
+- `src/app/api/category-config/route.ts`: 上記JSONを読み書きするAPI。`categoryKeywords` 対応版を用意済み。
+- `src/lib/categoryClassifier.server.ts`: サーバー側で `category-config.json` を読むヘルパー（`categoryKeywords` 対応済み）。
+- `src/lib/categoryClassifier.ts`: デフォルトカテゴリ・キーワードのフォールバック定義（新項目は未反映のまま残っている可能性あり）。
+
+## 4. 気をつけたいハマりどころ・次に確認／対応すること
+### ハマりどころ
+- モーダル等UI移動時の変数スコープ切れ（`TS2304`）
+- ローカル設定とリモート／Vercelデプロイのコミット乖離
+
+### 現在の作業メモ（次に確認／対応すること）
+1. **ファイル反映＆デプロイ確認**
+   - 修正済みの `src/components/ArchiveExplorer.tsx`、`src/config/category-config.json`、`src/app/api/category-config/route.ts` がローカルに保存され、GitHubへプッシュ→Vercel 3プロジェクトが `Ready`（緑）になることを確認する。
+2. **公開版のAPIと自動判定の確認**
+   - 公開URLの `/api/category-config` を開き、`categoryKeywords` に `⬛⬜ポケモンBW2` と `⛑️スーパーマリオ オデッセイ` が返ってくるか確認する。
+3. **`/admin` 側の送信内容チェック（必要なら）**
+   - `/admin` の保存処理（`POST /api/category-config`）で `categoryKeywords` が正しく送信されているか確認する。
+4. **不要なハードコードの整理（任意）**
+   - 安定稼働を確認したら、`ArchiveExplorer.tsx` 内の `matchCategoryFromText` や `src/lib/categoryClassifier.ts` との二重管理を整理し、設定JSONだけで回る状態にする。
+
+## 5. Antigravity への指示メモ
+- このドキュメントとワークスペース内の実ファイル（特に `src/config/category-config.json`, `src/app/api/category-config/route.ts`, `src/components/ArchiveExplorer.tsx`）を前提に作業すること。
+- 修正時は結論と該当コードを先に提示し、分からない点は推測で断定せず明示すること。

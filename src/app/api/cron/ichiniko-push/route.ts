@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { collection, getDocs, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { getIchinikoData } from '@/lib/archives.server';
+import { formatSecondsToTimestamp } from '@/lib/format';
 
 type SubscriptionDoc = {
   endpoint?: string;
@@ -12,15 +14,6 @@ type SubscriptionDoc = {
   notifyTime?: string;
   uid?: string | null;
   enabled?: boolean;
-};
-
-type IchinikoItem = {
-  videoId?: string;
-  title?: string;
-  videoTitle?: string;
-  time?: string;
-  seconds?: number;
-  label?: string;
 };
 
 type WebPushModule = {
@@ -41,6 +34,8 @@ type PushSendErrorDetail = {
   body?: string;
 };
 
+const PUSH_CONCURRENCY = 15;
+
 const getJstTimeParts = (date = new Date()): { hour: number; minute: number } => {
   const formatter = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Tokyo',
@@ -55,17 +50,6 @@ const getJstTimeParts = (date = new Date()): { hour: number; minute: number } =>
     hour: Number.isFinite(hour) ? hour % 24 : 0,
     minute: Number.isFinite(minute) ? minute % 60 : 0,
   };
-};
-
-const formatSeconds = (totalSeconds: number): string => {
-  const safe = Math.max(0, Math.floor(Number.isFinite(totalSeconds) ? totalSeconds : 0));
-  const h = Math.floor(safe / 3600);
-  const m = Math.floor((safe % 3600) / 60);
-  const s = safe % 60;
-  if (h > 0) {
-    return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-  }
-  return `${m}:${s.toString().padStart(2, '0')}`;
 };
 
 const matchesTargetSchedule = (
@@ -140,18 +124,9 @@ export async function GET(req: NextRequest) {
         ? nowJst.minute
         : null;
 
-    const origin = req.nextUrl.origin;
-    const ichinikoRes = await fetch(`${origin}/api/ichiniko`, { cache: 'no-store' });
-    if (!ichinikoRes.ok) {
-      throw new Error(`Failed to fetch /api/ichiniko: HTTP ${ichinikoRes.status}`);
-    }
-
-    const ichinikoJson = await ichinikoRes.json();
-    const pickup: IchinikoItem | null =
-      ichinikoJson?.item ??
-      (Array.isArray(ichinikoJson?.items) && ichinikoJson.items.length > 0
-        ? ichinikoJson.items[0]
-        : null);
+    // 自己HTTP呼び出しを避けてサーバー関数から直接取得
+    const ichinikoJson = await getIchinikoData();
+    const pickup = ichinikoJson.item;
 
     if (!pickup?.videoId) {
       return NextResponse.json({
@@ -164,9 +139,9 @@ export async function GET(req: NextRequest) {
     }
 
     const seconds = Math.max(0, Math.floor(pickup.seconds ?? 0));
-    const timeLabel = pickup.time || formatSeconds(seconds);
+    const timeLabel = pickup.time || formatSecondsToTimestamp(seconds);
     const sceneLabel = pickup.label || '今日のピックアップシーン';
-    const videoTitle = pickup.videoTitle || pickup.title || 'アーカイブ配信';
+    const videoTitle = pickup.videoTitle || 'アーカイブ配信';
 
     const notificationPayload = JSON.stringify({
       title: `✨ 今日のいちニコ（${timeLabel}）`,
@@ -176,75 +151,102 @@ export async function GET(req: NextRequest) {
       badge: '/icon.png',
     });
 
-    const snap = await getDocs(collection(db, 'push_subscriptions'));
+    const firestore = db;
+    const snap = await getDocs(collection(firestore, 'push_subscriptions'));
     let sent = 0;
     let skipped = 0;
     let removed = 0;
     let failed = 0;
     const sendErrors: PushSendErrorDetail[] = [];
 
+    const targets: Array<{
+      docId: string;
+      endpoint: string;
+      keys: { p256dh: string; auth: string };
+    }> = [];
+
     for (const docSnap of snap.docs) {
       const data = docSnap.data() as SubscriptionDoc;
-
-      if (!data.enabled || !matchesTargetSchedule(data, targetHour, targetMinute)) {
+      if (
+        !data.enabled ||
+        !matchesTargetSchedule(data, targetHour, targetMinute) ||
+        !data.endpoint ||
+        !data.keys?.p256dh ||
+        !data.keys?.auth
+      ) {
         skipped += 1;
         continue;
       }
+      targets.push({
+        docId: docSnap.id,
+        endpoint: data.endpoint,
+        keys: {
+          p256dh: data.keys.p256dh,
+          auth: data.keys.auth,
+        },
+      });
+    }
 
-      if (!data.endpoint || !data.keys?.p256dh || !data.keys?.auth) {
-        skipped += 1;
-        continue;
-      }
+    // 購読者増加にも耐えられるよう並列バッチ送信
+    for (let i = 0; i < targets.length; i += PUSH_CONCURRENCY) {
+      const batch = targets.slice(i, i + PUSH_CONCURRENCY);
+      await Promise.allSettled(
+        batch.map(async (target) => {
+          try {
+            await webpush.sendNotification(
+              {
+                endpoint: target.endpoint,
+                keys: target.keys,
+              },
+              notificationPayload
+            );
+            sent += 1;
+          } catch (err: unknown) {
+            const errObj =
+              typeof err === 'object' && err !== null
+                ? (err as { statusCode?: number; message?: string; body?: unknown })
+                : {};
+            const statusCode =
+              typeof errObj.statusCode === 'number' ? errObj.statusCode : null;
+            const message =
+              typeof errObj.message === 'string' && errObj.message
+                ? errObj.message
+                : err instanceof Error
+                ? err.message
+                : String(err);
+            const body =
+              typeof errObj.body === 'string' && errObj.body ? errObj.body : undefined;
 
-      try {
-        await webpush.sendNotification(
-          {
-            endpoint: data.endpoint,
-            keys: {
-              p256dh: data.keys.p256dh,
-              auth: data.keys.auth,
-            },
-          },
-          notificationPayload
-        );
-        sent += 1;
-      } catch (err: unknown) {
-        const errObj =
-          typeof err === 'object' && err !== null
-            ? (err as { statusCode?: number; message?: string; body?: unknown })
-            : {};
-        const statusCode =
-          typeof errObj.statusCode === 'number' ? errObj.statusCode : null;
-        const message =
-          typeof errObj.message === 'string' && errObj.message
-            ? errObj.message
-            : err instanceof Error
-            ? err.message
-            : String(err);
-        const body =
-          typeof errObj.body === 'string' && errObj.body ? errObj.body : undefined;
-
-        if (statusCode === 410 || statusCode === 404) {
-          await deleteDoc(doc(db, 'push_subscriptions', docSnap.id)).catch(console.error);
-          removed += 1;
-        } else {
-          console.error('Push send error:', { docId: docSnap.id, statusCode, message, body });
-          failed += 1;
-          sendErrors.push({
-            docId: docSnap.id,
-            statusCode,
-            message,
-            ...(body ? { body } : {}),
-          });
-        }
-      }
+            if (statusCode === 410 || statusCode === 404) {
+              await deleteDoc(doc(firestore, 'push_subscriptions', target.docId)).catch(
+                console.error
+              );
+              removed += 1;
+            } else {
+              console.error('Push send error:', {
+                docId: target.docId,
+                statusCode,
+                message,
+                body,
+              });
+              failed += 1;
+              sendErrors.push({
+                docId: target.docId,
+                statusCode,
+                message,
+                ...(body ? { body } : {}),
+              });
+            }
+          }
+        })
+      );
     }
 
     return NextResponse.json({
       ok: true,
       hourJst: targetHour,
       minuteJst: targetMinute,
-      date: ichinikoJson?.date ?? null,
+      date: ichinikoJson.date ?? null,
       sent,
       skipped,
       removed,

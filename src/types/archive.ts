@@ -1,0 +1,109 @@
+export const SERIES_OPTIONS = [
+  'マリオシリーズ',
+  'ゼルダの伝説シリーズ',
+  'ポケモンシリーズ',
+  'その他',
+] as const;
+
+export type SeriesOption = (typeof SERIES_OPTIONS)[number];
+
+export type ArchiveItem = {
+  videoId: string;
+  title: string;
+  publishedAt: string | null;
+  updatedAt: string;
+  collectedAt?: string;
+  timestampCount: number;
+  category?: string;
+};
+
+export type TimestampItem = {
+  time: string;
+  seconds: number;
+  label: string;
+  source: string;
+  authors: string[];
+  count: number;
+};
+
+export type HeatmapItem = {
+  minute: number;
+  timeLabel: string;
+  count: number;
+  targetSeconds?: number;
+  targetLabel?: string;
+};
+
+export type ArchiveDetail = {
+  videoId: string;
+  title: string;
+  publishedAt?: string | null;
+  duration: number;
+  timestamps: TimestampItem[];
+  heatmapData: HeatmapItem[];
+  maxCount: number;
+  category?: string;
+};
+
+export type CrossTimestampHit = {
+  videoId: string;
+  videoTitle: string;
+  publishedAt?: string | null;
+  item: TimestampItem;
+};
+
+export type SearchIndexTuple = [
+  seconds: number,
+  time: string,
+  label: string,
+  count: number,
+];
+
+export type SearchIndexVideoEntry = {
+  v: string;
+  t: string;
+  p: string | null;
+  ts: SearchIndexTuple[];
+};
+
+export type SearchIndexPayload = {
+  generatedAt: string;
+  count: number;
+  items: SearchIndexVideoEntry[];
+};
+
+export type ArchiveIndexPayload = {
+  generatedAt: string;
+  count: number;
+  archives: ArchiveItem[];
+};
+
+export type MyBookmark = {
+  id: string;
+  videoId: string;
+  videoTitle: string;
+  time: string;
+  seconds: number;
+  label: string;
+  createdAt: string;
+  createdAtMs?: number;
+  folder?: string;
+  memo?: string;
+};
+
+export type CategoryConfigData = {
+  categories: string[];
+  seriesMap: Record<string, string>;
+  manualAssignments: Record<string, string>;
+  categoryKeywords: Record<string, string[]>;
+};
+
+export type ThemeMode = 'system' | 'light' | 'dark';
+export type ColorVisionMode = 'standard' | 'mild' | 'strong';
+
+export type ExplorerSiteSettings = {
+  defaultSortOrder: 'newest' | 'oldest' | 'timestamps';
+  defaultShowTsLine: boolean;
+  defaultShowChatLine: boolean;
+  showIchinikoCard: boolean;
+};
