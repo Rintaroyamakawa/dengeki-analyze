@@ -26,6 +26,7 @@ type ColorVisionMode = 'standard' | 'mild' | 'strong';
 type SiteSettings = {
   themeMode: ThemeMode;
   colorVision: ColorVisionMode;
+  defaultSortOrder: 'newest' | 'oldest' | 'timestamps';
   defaultShowTsLine: boolean;
   defaultShowChatLine: boolean;
   showIchinikoCard: boolean;
@@ -36,6 +37,11 @@ type SiteSettings = {
 };
 
 type IchinikoDocData = {
+  themeMode?: ThemeMode;
+  colorVision?: ColorVisionMode | 'cud';
+  defaultSortOrder?: 'newest' | 'oldest' | 'timestamps';
+  defaultShowTsLine?: boolean;
+  defaultShowChatLine?: boolean;
   showIchinikoCard?: boolean;
   ichinikoNotifyEnabled?: boolean;
   ichinikoNotifyHour?: number;
@@ -50,6 +56,7 @@ const DEFAULT_NOTIFY_MINUTE = 0;
 const DEFAULT_SITE_SETTINGS: SiteSettings = {
   themeMode: 'system',
   colorVision: 'standard',
+  defaultSortOrder: 'newest',
   defaultShowTsLine: true,
   defaultShowChatLine: true,
   showIchinikoCard: true,
@@ -228,6 +235,28 @@ function mergeIchinikoDocIntoSettings(
 
   return {
     ...prev,
+    themeMode:
+      data.themeMode !== undefined
+        ? normalizeThemeMode(data.themeMode)
+        : prev.themeMode,
+    colorVision:
+      data.colorVision !== undefined
+        ? normalizeColorVision(data.colorVision)
+        : prev.colorVision,
+    defaultSortOrder:
+      data.defaultSortOrder === 'newest' ||
+      data.defaultSortOrder === 'oldest' ||
+      data.defaultSortOrder === 'timestamps'
+        ? data.defaultSortOrder
+        : prev.defaultSortOrder,
+    defaultShowTsLine:
+      typeof data.defaultShowTsLine === 'boolean'
+        ? data.defaultShowTsLine
+        : prev.defaultShowTsLine,
+    defaultShowChatLine:
+      typeof data.defaultShowChatLine === 'boolean'
+        ? data.defaultShowChatLine
+        : prev.defaultShowChatLine,
     showIchinikoCard:
       typeof data.showIchinikoCard === 'boolean'
         ? data.showIchinikoCard
@@ -408,12 +437,18 @@ function SettingsPageContent() {
         await setDoc(
           doc(db, 'users', uid, 'settings', 'ichiniko'),
           {
+            themeMode: next.themeMode,
+            colorVision: next.colorVision,
+            defaultSortOrder: next.defaultSortOrder,
+            defaultShowTsLine: next.defaultShowTsLine,
+            defaultShowChatLine: next.defaultShowChatLine,
             showIchinikoCard: next.showIchinikoCard,
             ichinikoNotifyEnabled: next.ichinikoNotifyEnabled,
             ichinikoNotifyHour: next.ichinikoNotifyHour,
             ichinikoNotifyMinute: next.ichinikoNotifyMinute,
             ichinikoNotifyTime: notifyTime,
             ichinikoCustomTimeEnabled: next.ichinikoCustomTimeEnabled,
+            updatedAtMs: Date.now(),
             updatedAt: serverTimestamp(),
           },
           { merge: true }
@@ -540,27 +575,37 @@ function SettingsPageContent() {
     [persistLocalSettings, persistUserIchinikoSettings, showSavedFeedback, user]
   );
 
-  const selectThemeMode = (mode: ThemeMode) => {
+  const selectThemeMode = async (mode: ThemeMode) => {
     const label =
       THEME_OPTIONS.find((opt) => opt.mode === mode)?.label ?? '表示テーマ';
-    setSettings((prev) => {
-      const next = { ...prev, themeMode: mode };
-      persistLocalSettings(next);
-      return next;
-    });
-    setIsDarkActive(applyAppearanceToDocument(mode, settings.colorVision));
+    const next: SiteSettings = { ...settings, themeMode: mode };
+    setSettings(next);
+    persistLocalSettings(next);
+    setIsDarkActive(applyAppearanceToDocument(mode, next.colorVision));
+    if (user) {
+      try {
+        await persistUserIchinikoSettings(user.uid, next);
+      } catch (err) {
+        console.error('テーマ設定のクラウド保存に失敗しました:', err);
+      }
+    }
     showSavedFeedback(`外観を「${label}」に変更しました`);
   };
 
-  const selectColorVision = (vision: ColorVisionMode) => {
+  const selectColorVision = async (vision: ColorVisionMode) => {
     const label =
       COLOR_VISION_OPTIONS.find((opt) => opt.mode === vision)?.label ?? '配色モード';
-    setSettings((prev) => {
-      const next = { ...prev, colorVision: vision };
-      persistLocalSettings(next);
-      return next;
-    });
-    setIsDarkActive(applyAppearanceToDocument(settings.themeMode, vision));
+    const next: SiteSettings = { ...settings, colorVision: vision };
+    setSettings(next);
+    persistLocalSettings(next);
+    setIsDarkActive(applyAppearanceToDocument(next.themeMode, vision));
+    if (user) {
+      try {
+        await persistUserIchinikoSettings(user.uid, next);
+      } catch (err) {
+        console.error('色覚設定のクラウド保存に失敗しました:', err);
+      }
+    }
     showSavedFeedback(`色覚サポートを「${label}」に変更しました`);
   };
 

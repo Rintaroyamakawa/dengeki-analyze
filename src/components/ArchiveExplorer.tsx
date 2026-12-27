@@ -248,8 +248,20 @@ export default function ArchiveExplorer({
     };
 
     Promise.resolve().then(hydrateClient);
+
+    const handleSettingsChange = () => {
+      if (cancelled) return;
+      const updated = loadExplorerSiteSettings();
+      setSiteSettings(updated);
+      setSortOrder(updated.defaultSortOrder);
+      setShowTsLine(updated.defaultShowTsLine);
+      setShowChatLine(updated.defaultShowChatLine);
+    };
+    window.addEventListener('nicosuko-settings-change', handleSettingsChange);
+
     return () => {
       cancelled = true;
+      window.removeEventListener('nicosuko-settings-change', handleSettingsChange);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
