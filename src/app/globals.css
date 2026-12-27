@@ -108,14 +108,26 @@ html[data-theme="dark"] .bg-slate-50 {
 html.dark .bg-slate-100,
 html.dark .bg-gray-100,
 html.dark .bg-nico-navy\/5,
-html.dark .bg-nico-navy\/12,
-html.dark .bg-nico-navy\/15,
 html[data-theme="dark"] .bg-slate-100,
 html[data-theme="dark"] .bg-gray-100,
-html[data-theme="dark"] .bg-nico-navy\/5,
-html[data-theme="dark"] .bg-nico-navy\/12,
-html[data-theme="dark"] .bg-nico-navy\/15 {
+html[data-theme="dark"] .bg-nico-navy\/5 {
   background-color: #302A3E !important;
+}
+
+html.dark .bg-nico-navy\/15,
+html[data-theme="dark"] .bg-nico-navy\/15 {
+  background-color: rgba(246, 243, 250, 0.16) !important;
+}
+
+html.dark .bg-nico-sub\/65,
+html[data-theme="dark"] .bg-nico-sub\/65 {
+  background-color: #F2D47E !important;
+  color: #352C4E !important;
+}
+
+html.dark .bg-nico-sub\/25,
+html[data-theme="dark"] .bg-nico-sub\/25 {
+  background-color: rgba(242, 212, 126, 0.16) !important;
 }
 
 /* 淡い黄色系（--color-main / amber-50 / yellow-50）をダークモードに馴染ませる */
@@ -261,7 +273,7 @@ html[data-theme="dark"] .group:hover .group-hover\:text-\[\#D44E32\] {
   color: #FF9A82 !important;
 }
 
-/* 濃い黄色・コーラルボタン上の文字はダークモードでも必ず暗い紺色で高コントラスト維持 */
+/* 濃い黄色・コーラルボタン／カード上の文字はダークモードでも必ず暗い紺色で高コントラスト維持 */
 html.dark .bg-nico-sub,
 html.dark .bg-nico-sub .text-nico-navy,
 html.dark .bg-nico-sub.text-nico-navy,
@@ -277,6 +289,27 @@ html[data-theme="dark"] .bg-nico-coral,
 html[data-theme="dark"] .bg-nico-coral .text-nico-navy,
 html[data-theme="dark"] .bg-nico-coral.text-nico-navy {
   color: #352C4E !important;
+}
+
+html.dark .bg-nico-sub [class*="text-nico-navy/"],
+html.dark .bg-nico-coral [class*="text-nico-navy/"],
+html[data-theme="dark"] .bg-nico-sub [class*="text-nico-navy/"],
+html[data-theme="dark"] .bg-nico-coral [class*="text-nico-navy/"] {
+  color: rgba(53, 44, 78, 0.84) !important;
+}
+
+/* 黄色カード内の薄紺バッジ（bg-nico-navy/12）は半透明紺＋濃い紺文字でくっきり表示 */
+html.dark .bg-nico-sub .bg-nico-navy\/12,
+html[data-theme="dark"] .bg-nico-sub .bg-nico-navy\/12 {
+  background-color: rgba(53, 44, 78, 0.14) !important;
+  color: #352C4E !important;
+}
+
+/* 黄色カード内の濃紺バッジ（選択中など）は濃紺地＋白文字を維持 */
+html.dark .bg-nico-sub .bg-nico-navy,
+html[data-theme="dark"] .bg-nico-sub .bg-nico-navy {
+  background-color: #352C4E !important;
+  color: #FFFFFF !important;
 }
 
 /* 選択中の黄色ピル内にある件数バッジ（bg-nico-main）は暗背景＋白文字で見やすく保つ */
@@ -977,6 +1010,37 @@ html.dark[data-ui-style="contemporary"] .nico-page-bg,
 html[data-theme="dark"][data-ui-style="contemporary"] .nico-page-bg {
   background-color: #111111 !important;
   color: #fafafa !important;
+}
+
+html.dark[data-ui-style="contemporary"] .bg-nico-base,
+html.dark[data-ui-style="contemporary"] .bg-nico-base\/95,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-base,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-base\/95 {
+  background-color: #171717 !important;
+  color: #fafafa !important;
+}
+
+html.dark[data-ui-style="contemporary"] .bg-nico-main,
+html.dark[data-ui-style="contemporary"] .bg-nico-main\/55,
+html.dark[data-ui-style="contemporary"] .bg-nico-main\/60,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/55,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/60 {
+  background-color: #222222 !important;
+  color: #fafafa !important;
+}
+
+html.dark[data-ui-style="contemporary"] .bg-nico-sub,
+html.dark[data-ui-style="contemporary"] .bg-nico-sub [class*="text-nico-navy"],
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-sub,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-sub [class*="text-nico-navy"] {
+  color: #141414 !important;
+}
+
+html.dark[data-ui-style="contemporary"] .bg-nico-sub .bg-nico-navy,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-sub .bg-nico-navy {
+  background-color: #141414 !important;
+  color: #f5cf42 !important;
 }
 
 html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .nico-header {
