@@ -65,7 +65,7 @@
 :root {
   --bg-base: #FFFFFF;      /* ベース：白（R255 G255 B255） */
   --color-main: #FDE9CE;   /* メイン：薄い黄色（R253 G233 B206） */
-  --color-sub: #FFCF5A;    /* サブ：黄色（R255 G207 B90） */
+  --color-sub: #FFE440;    /* サブ：明るい黄色（R255 G228 B64） */
   --accent-navy: #4F475E;  /* アクセント（引き締め）：紺色（R79 G71 B94） */
   --accent-coral: #FF7C60; /* アクセント（強調）：コーラル（R255 G124 B96） */
   --accent-teal: #1E6D85;  /* アクセント（操作）：深緑/ティール（R30 G109 B133） */

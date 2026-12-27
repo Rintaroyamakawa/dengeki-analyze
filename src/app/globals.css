@@ -5,7 +5,7 @@
 :root {
   --bg-base: #FFFFFF;      /* ベース：白（R255 G255 B255） */
   --color-main: #FDE9CE;   /* メイン：薄い黄色（R253 G233 B206） */
-  --color-sub: #FFCF5A;    /* サブ：黄色（R255 G207 B90） */
+  --color-sub: #FFE440;    /* サブ：明るい黄色（R255 G228 B64） */
   --accent-navy: #4F475E;  /* アクセント（引き締め）：紺色（R79 G71 B94） */
   --accent-coral: #FF7C60; /* アクセント（強調）：コーラル（R255 G124 B96） */
   --accent-teal: #1E6D85;  /* アクセント（操作）：深緑/ティール（R30 G109 B133） */
@@ -141,7 +141,7 @@ html[data-theme="dark"] .border-nico-main,
 html[data-theme="dark"] .border-amber-200,
 html[data-theme="dark"] .border-amber-300,
 html[data-theme="dark"] .border-yellow-200 {
-  border-color: rgba(255, 207, 90, 0.38) !important;
+  border-color: rgba(255, 228, 64, 0.42) !important;
 }
 
 html.dark .text-nico-navy,
@@ -188,7 +188,7 @@ html.dark .text-amber-800,
 html.dark .text-amber-700,
 html[data-theme="dark"] .text-amber-800,
 html[data-theme="dark"] .text-amber-700 {
-  color: #FFCF5A !important;
+  color: #FFE440 !important;
 }
 
 html.dark .text-gray-900,
