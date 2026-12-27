@@ -95,7 +95,12 @@ function NavContent({
           aria-current={isBookmarksActive ? 'page' : undefined}
         >
           <span className="flex items-center gap-1.5 whitespace-nowrap">
-            <span className="shrink-0">⚡</span>
+            <img
+              src="/lottie/nicosuko_bookmark_on_picture.png"
+              alt=""
+              aria-hidden="true"
+              className="w-4 h-4 object-contain shrink-0 select-none pointer-events-none"
+            />
             <span>マイ切り抜き</span>
           </span>
           {bookmarkCount > 0 && (
@@ -225,7 +230,12 @@ export function MobileTopNavigation({
           className={pillClass(isBookmarksActive)}
           aria-current={isBookmarksActive ? 'page' : undefined}
         >
-          <span>⚡</span>
+          <img
+            src="/lottie/nicosuko_bookmark_on_picture.png"
+            alt=""
+            aria-hidden="true"
+            className="w-4 h-4 object-contain shrink-0 select-none pointer-events-none"
+          />
           <span>マイ切り抜き</span>
           {bookmarkCount > 0 && (
             <span className="font-mono tabular-nums text-[10px] bg-nico-base/80 text-nico-navy px-1.5 py-0.2 rounded-full">
