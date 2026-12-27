@@ -636,6 +636,19 @@ export default function ArchiveExplorer({
           onToggleChatLine={() => setShowChatLine((prev) => !prev)}
           onClose={() => setData(null)}
           onPlayTimestamp={handleOpenModalFromGraph}
+          bookmarkedIdSet={bookmarks.bookmarkedIdSet}
+          onToggleBookmark={(item) => {
+            if (!data?.videoId) return;
+            bookmarks.toggleBookmarkForTarget(
+              data.videoId,
+              data.title || activeArchiveTitle,
+              {
+                time: item.time,
+                seconds: item.seconds,
+                label: item.label,
+              }
+            );
+          }}
         />
 
         <section className="space-y-4">

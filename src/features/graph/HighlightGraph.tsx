@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import BookmarkButton from '@/components/BookmarkButton';
 import {
   formatDurationAxisLabel,
   formatPublishedDate,
@@ -64,6 +65,8 @@ type HighlightGraphProps = {
   onToggleChatLine: () => void;
   onClose: () => void;
   onPlayTimestamp: (item: TimestampItem) => void;
+  bookmarkedIdSet?: Set<string>;
+  onToggleBookmark?: (item: TimestampItem) => void;
 };
 
 export default function HighlightGraph({
@@ -78,6 +81,8 @@ export default function HighlightGraph({
   onToggleChatLine,
   onClose,
   onPlayTimestamp,
+  bookmarkedIdSet,
+  onToggleBookmark,
 }: HighlightGraphProps) {
   const [hoverState, setHoverState] = useState<{
     videoId: string;
@@ -724,6 +729,16 @@ export default function HighlightGraph({
                           </span>
                         )}
                       </span>
+                      {onToggleBookmark && (
+                        <div className="shrink-0">
+                          <BookmarkButton
+                            bookmarked={Boolean(
+                              bookmarkedIdSet?.has(`${data.videoId}_${item.seconds}`)
+                            )}
+                            onToggle={() => onToggleBookmark(item)}
+                          />
+                        </div>
+                      )}
                       <span className="text-xs text-gray-400 shrink-0 hidden sm:inline">
                         [{item.source}: {authorName}{' '}
                         {otherCount > 0 ? `他${otherCount}人` : ''}]
