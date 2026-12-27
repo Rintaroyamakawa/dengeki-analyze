@@ -815,6 +815,22 @@ html[data-ui-style="hyperpop"] .nico-heading-accent {
 /* ---------------------------------------------------------
    4. コンテンポラリ風（グラフ以外を白・黒・黄色で統一したミニマル）
    --------------------------------------------------------- */
+html[data-ui-style="contemporary"] {
+  --font-heading: var(--font-geist-sans), var(--font-noto-sans-jp), sans-serif;
+  --font-mono: var(--font-geist-sans), var(--font-noto-sans-jp), sans-serif;
+}
+
+html[data-ui-style="contemporary"] .font-heading {
+  font-family: var(--font-geist-sans), var(--font-noto-sans-jp), sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em;
+}
+
+html[data-ui-style="contemporary"] .font-mono {
+  font-family: var(--font-geist-sans), var(--font-noto-sans-jp), sans-serif !important;
+  font-variant-numeric: tabular-nums;
+}
+
 html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) {
   --bg-base: #ffffff;
   --color-main: #f5f5f5;
