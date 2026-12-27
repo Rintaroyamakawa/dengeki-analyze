@@ -68,6 +68,11 @@ type HighlightGraphProps = {
   onPlayTimestamp: (item: TimestampItem) => void;
   bookmarkedIdSet?: Set<string>;
   onToggleBookmark?: (item: TimestampItem) => void;
+  liveCommentNotice?: {
+    status: 'idle' | 'checking' | 'updated' | 'up_to_date';
+    addedCount: number;
+  } | null;
+  onRefreshLiveComments?: () => void;
 };
 
 export default function HighlightGraph({
@@ -84,6 +89,8 @@ export default function HighlightGraph({
   onPlayTimestamp,
   bookmarkedIdSet,
   onToggleBookmark,
+  liveCommentNotice,
+  onRefreshLiveComments,
 }: HighlightGraphProps) {
   const [hoverState, setHoverState] = useState<{
     videoId: string;
@@ -455,13 +462,41 @@ export default function HighlightGraph({
                 )}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="text-xs text-nico-navy/60 hover:text-nico-navy self-end sm:self-center cursor-pointer shrink-0"
-            >
-              ✕ 解析結果を閉じる
-            </button>
+            <div className="flex flex-wrap items-center gap-2 self-end sm:self-center shrink-0">
+              {liveCommentNotice?.status === 'updated' && (
+                <span className="text-[11px] font-bold bg-nico-sub text-nico-navy px-2.5 py-0.5 rounded-full">
+                  ✨ 最新コメントから
+                  {liveCommentNotice.addedCount > 0
+                    ? ` +${liveCommentNotice.addedCount}件反映`
+                    : '更新を反映'}
+                </span>
+              )}
+              {liveCommentNotice?.status === 'up_to_date' && (
+                <span className="text-[11px] font-bold bg-nico-main/70 text-nico-navy/80 px-2.5 py-0.5 rounded-full">
+                  ✅ 最新です
+                </span>
+              )}
+              {onRefreshLiveComments && (
+                <button
+                  type="button"
+                  disabled={liveCommentNotice?.status === 'checking'}
+                  onClick={onRefreshLiveComments}
+                  className="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-nico-navy/20 bg-nico-main/45 hover:bg-nico-main text-nico-navy disabled:opacity-55 transition-colors cursor-pointer"
+                  title="YouTubeの最新コメントを確認して新規タイムスタンプを取り込む"
+                >
+                  {liveCommentNotice?.status === 'checking'
+                    ? '🔄 確認中...'
+                    : '🔄 最新コメントを確認'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                className="text-xs text-nico-navy/60 hover:text-nico-navy cursor-pointer shrink-0"
+              >
+                ✕ 解析結果を閉じる
+              </button>
+            </div>
           </div>
 
           {data && (

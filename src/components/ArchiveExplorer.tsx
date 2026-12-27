@@ -90,6 +90,7 @@ export default function ArchiveExplorer({
   const [isLoadingSearchIndex, setIsLoadingSearchIndex] = useState(false);
   const searchIndexRequestedRef = useRef(false);
   const detailCacheRef = useRef<Map<string, ArchiveDetail>>(new Map());
+  const checkedLiveCommentsRef = useRef<Set<string>>(new Set());
   const handledDeepLinkRef = useRef(false);
   const hasRestoredViewStateRef = useRef(false);
   const pendingOpenVideoIdRef = useRef<string>('');
@@ -114,6 +115,11 @@ export default function ArchiveExplorer({
   const [activeArchiveTitle, setActiveArchiveTitle] = useState<string>('');
   const [data, setData] = useState<ArchiveDetail | null>(null);
   const [error, setError] = useState('');
+  const [liveCommentNotice, setLiveCommentNotice] = useState<{
+    videoId: string;
+    status: 'idle' | 'checking' | 'updated' | 'up_to_date';
+    addedCount: number;
+  } | null>(null);
 
   const [activeItem, setActiveItem] = useState<TimestampItem | null>(null);
   const [modalVideoId, setModalVideoId] = useState<string>('');
@@ -177,6 +183,84 @@ export default function ArchiveExplorer({
 
     return null;
   }, []);
+
+  // 閲覧中アーカイブの最新YouTubeコメントを裏で取得し、新しく増えたタイムスタンプを即座にマージ反映
+  const refreshLiveCommentsForVideo = useCallback(
+    async (videoId: string, force = false) => {
+      if (!videoId) return;
+      if (!force && checkedLiveCommentsRef.current.has(videoId)) return;
+      checkedLiveCommentsRef.current.add(videoId);
+
+      setLiveCommentNotice({ videoId, status: 'checking', addedCount: 0 });
+      try {
+        const res = await fetch(
+          `/api/data/live-comments?videoId=${encodeURIComponent(videoId)}${
+            force ? '&force=1' : ''
+          }`
+        );
+        if (!res.ok) {
+          setLiveCommentNotice((prev) =>
+            prev?.videoId === videoId ? null : prev
+          );
+          return;
+        }
+        const payload = (await res.json()) as {
+          timestamps?: TimestampItem[];
+          maxCount?: number;
+          addedCount?: number;
+          changed?: boolean;
+        };
+
+        if (Array.isArray(payload.timestamps) && payload.changed) {
+          const nextTimestamps = payload.timestamps;
+          const nextMaxCount = payload.maxCount ?? 1;
+
+          const cached = detailCacheRef.current.get(videoId);
+          if (cached) {
+            detailCacheRef.current.set(videoId, {
+              ...cached,
+              timestamps: nextTimestamps,
+              maxCount: nextMaxCount,
+            });
+          }
+
+          setData((prev) => {
+            if (!prev || prev.videoId !== videoId) return prev;
+            return {
+              ...prev,
+              timestamps: nextTimestamps,
+              maxCount: nextMaxCount,
+            };
+          });
+
+          setArchives((prev) =>
+            prev.map((arch) =>
+              arch.videoId === videoId
+                ? { ...arch, timestampCount: nextTimestamps.length }
+                : arch
+            )
+          );
+
+          setLiveCommentNotice({
+            videoId,
+            status: 'updated',
+            addedCount: payload.addedCount ?? 0,
+          });
+        } else {
+          setLiveCommentNotice({
+            videoId,
+            status: force ? 'up_to_date' : 'idle',
+            addedCount: 0,
+          });
+        }
+      } catch {
+        setLiveCommentNotice((prev) =>
+          prev?.videoId === videoId ? null : prev
+        );
+      }
+    },
+    []
+  );
 
   // 初回クライアント設定読込（SSRで初期データがある場合は /api/data の二重取得をスキップ）
   useEffect(() => {
@@ -667,6 +751,16 @@ export default function ArchiveExplorer({
     };
   }, [archives, fetchArchiveDetail]);
 
+  // アーカイブ詳細が開かれたら裏で最新コメントを確認し、新規タイムスタンプを即反映する
+  const currentOpenVideoId = data?.videoId ?? '';
+  useEffect(() => {
+    if (!currentOpenVideoId) return;
+    if (checkedLiveCommentsRef.current.has(currentOpenVideoId)) return;
+    Promise.resolve().then(() => {
+      refreshLiveCommentsForVideo(currentOpenVideoId, false);
+    });
+  }, [currentOpenVideoId, refreshLiveCommentsForVideo]);
+
   const handleOpenModalFromGraph = useCallback(
     (item: TimestampItem) => {
       if (data?.videoId) {
@@ -900,6 +994,16 @@ export default function ArchiveExplorer({
               }
             );
           }}
+          liveCommentNotice={
+            data?.videoId && liveCommentNotice?.videoId === data.videoId
+              ? liveCommentNotice
+              : null
+          }
+          onRefreshLiveComments={
+            data?.videoId
+              ? () => refreshLiveCommentsForVideo(data.videoId, true)
+              : undefined
+          }
         />
 
         <section className="space-y-4">

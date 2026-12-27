@@ -11,6 +11,12 @@ import {
   rebuildArchiveIndexes,
 } from '@/lib/archives.server';
 import {
+  extractTimestampsFromText,
+  fetchPaginatedCommentTimestampsApi,
+  mergeTimestampLists,
+  type ExtractedTimestamp,
+} from '@/lib/timestampMerge';
+import {
   fetchMembersOnlyVideoIdSet,
   fetchPlaylistVideoIds,
   getChannelPlaylistId,
@@ -18,6 +24,8 @@ import {
   parseIsoDurationToSeconds,
   type YouTubeVideoResource,
 } from '@/lib/youtubeFilter';
+
+export { extractTimestampsFromText, type ExtractedTimestamp };
 
 const execFileAsync = promisify(execFile);
 
@@ -27,15 +35,6 @@ export type SyncedVideoCandidate = {
   publishedAt: string | null;
   actualEndTime: string | null;
   durationSeconds?: number;
-};
-
-export type ExtractedTimestamp = {
-  time: string;
-  seconds: number;
-  label: string;
-  source: string;
-  authors: string[];
-  count: number;
 };
 
 export type HeatmapBucket = {
@@ -84,6 +83,7 @@ export type TrackedArchiveSyncState = {
 type SyncStateFilePayload = {
   version: 2;
   items: Record<string, TrackedArchiveSyncState>;
+  knownCommentCounts?: Record<string, number>;
 };
 
 export type AutoSyncResult = {
@@ -94,6 +94,7 @@ export type AutoSyncResult = {
   checkedUnchangedCount: number;
   waitingStartCount: number;
   skippedCount: number;
+  commentDiffUpdatedCount: number;
   collectedVideoIds: string[];
   updatedVideoIds: string[];
   nextFastCheckWaitMs: number | null;
@@ -186,13 +187,17 @@ function loadSyncStateFile(): SyncStateFilePayload {
       const raw = fs.readFileSync(SYNC_STATE_PATH, 'utf-8');
       const parsed = JSON.parse(raw) as Partial<SyncStateFilePayload>;
       if (parsed && parsed.items && typeof parsed.items === 'object') {
-        return { version: 2, items: { ...parsed.items } };
+        const knownCommentCounts =
+          parsed.knownCommentCounts && typeof parsed.knownCommentCounts === 'object'
+            ? { ...parsed.knownCommentCounts }
+            : {};
+        return { version: 2, items: { ...parsed.items }, knownCommentCounts };
       }
     }
   } catch {
     // fallback to empty state
   }
-  return { version: 2, items: {} };
+  return { version: 2, items: {}, knownCommentCounts: {} };
 }
 
 function saveSyncStateFileIfChanged(
@@ -208,125 +213,11 @@ function saveSyncStateFileIfChanged(
   return true;
 }
 
-function formatSeconds(totalSec: number): string {
-  const safe = Math.max(0, Math.floor(totalSec));
-  const h = Math.floor(safe / 3600);
-  const m = Math.floor((safe % 3600) / 60);
-  const s = safe % 60;
-  if (h > 0) {
-    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  }
-  return `${m}:${String(s).padStart(2, '0')}`;
-}
-
 function formatMinuteAxisLabel(minute: number): string {
   const safe = Math.max(0, Math.floor(minute));
   const h = Math.floor(safe / 60);
   const m = safe % 60;
   return h > 0 ? `${h}h${m}m` : `${m}m`;
-}
-
-function parseTimestampTokenToSeconds(token: string): number | null {
-  const parts = token.split(':').map((n) => Number(n));
-  if (parts.some((n) => Number.isNaN(n))) return null;
-  if (parts.length === 2) {
-    const [m, s] = parts;
-    if (s >= 60) return null;
-    return m * 60 + s;
-  }
-  if (parts.length === 3) {
-    const [h, m, s] = parts;
-    if (m >= 60 || s >= 60) return null;
-    return h * 3600 + m * 60 + s;
-  }
-  return null;
-}
-
-export function extractTimestampsFromText(
-  text: string,
-  authorName = '視聴者',
-  source = 'コメント'
-): ExtractedTimestamp[] {
-  if (!text) return [];
-  const results: ExtractedTimestamp[] = [];
-  const lines = text.split(/\r?\n/);
-
-  for (const line of lines) {
-    const match = line.match(/\b(\d{1,2}:\d{2}(?::\d{2})?)\b/);
-    if (!match) continue;
-    const rawTime = match[1];
-    const seconds = parseTimestampTokenToSeconds(rawTime);
-    if (seconds === null) continue;
-
-    const label = line
-      .replace(rawTime, '')
-      .replace(/^[\s\-–—・【】\[\]()（）:：]+|[\s\-–—・【】\[\]()（）:：]+$/g, '')
-      .trim();
-
-    results.push({
-      time: formatSeconds(seconds),
-      seconds,
-      label: label || '（見どころ）',
-      source,
-      authors: [authorName],
-      count: 1,
-    });
-  }
-
-  return results;
-}
-
-function isPlaceholderLabel(label: string): boolean {
-  const t = label.trim();
-  return !t || t === '（見どころ）' || /見どころ$/.test(t);
-}
-
-function mergeTimestampLists(
-  lists: ExtractedTimestamp[][]
-): ExtractedTimestamp[] {
-  const mergedMap = new Map<number, ExtractedTimestamp>();
-
-  for (const list of lists) {
-    for (const ts of list) {
-      if (!ts || !Number.isFinite(ts.seconds)) continue;
-      const safeSec = Math.max(0, Math.floor(ts.seconds));
-      const bucketKey = Math.floor(safeSec / 5) * 5;
-      const prev = mergedMap.get(bucketKey);
-
-      const cleanAuthors = Array.isArray(ts.authors)
-        ? ts.authors.map((a) => String(a || '').trim()).filter(Boolean)
-        : [];
-      const fallbackAuthors = cleanAuthors.length > 0 ? cleanAuthors : ['視聴者'];
-
-      if (!prev) {
-        mergedMap.set(bucketKey, {
-          time: ts.time || formatSeconds(safeSec),
-          seconds: safeSec,
-          label: ts.label || '（見どころ）',
-          source: ts.source || 'コメント',
-          authors: Array.from(new Set(fallbackAuthors)),
-          count: Math.max(1, ts.count || fallbackAuthors.length),
-        });
-      } else {
-        for (const author of fallbackAuthors) {
-          if (!prev.authors.includes(author)) {
-            prev.authors.push(author);
-          }
-        }
-        prev.count = Math.max(prev.count, prev.authors.length, ts.count || 1);
-
-        // プレースホルダーより具体的なラベルを優先、より情報量の多いラベルを採用
-        if (
-          (isPlaceholderLabel(prev.label) && !isPlaceholderLabel(ts.label)) ||
-          (!isPlaceholderLabel(ts.label) && ts.label.length > prev.label.length)
-        ) {
-          prev.label = ts.label;
-        }
-      }
-    }
-  }
-
-  return Array.from(mergedMap.values()).sort((a, b) => a.seconds - b.seconds);
 }
 
 function sumHeatmapCounts(heatmapData?: HeatmapBucket[]): number {
@@ -646,50 +537,112 @@ async function fetchPaginatedCommentTimestamps(
   apiKey: string,
   maxPages = 5
 ): Promise<ExtractedTimestamp[]> {
-  const collected: ExtractedTimestamp[] = [];
-  let pageToken = '';
+  try {
+    return await fetchPaginatedCommentTimestampsApi(videoId, apiKey, maxPages);
+  } catch {
+    return [];
+  }
+}
 
-  for (let page = 0; page < maxPages; page++) {
-    const threadsUrl = new URL('https://www.googleapis.com/youtube/v3/commentThreads');
-    threadsUrl.searchParams.set('part', 'snippet,replies');
-    threadsUrl.searchParams.set('videoId', videoId);
-    threadsUrl.searchParams.set('maxResults', '100');
-    threadsUrl.searchParams.set('order', 'time');
-    if (pageToken) {
-      threadsUrl.searchParams.set('pageToken', pageToken);
-    }
-    threadsUrl.searchParams.set('key', apiKey);
-
-    const threadsRes = await fetch(threadsUrl.toString());
-    if (!threadsRes.ok) {
-      break;
-    }
-
-    const threadsJson = await threadsRes.json();
-    const items = Array.isArray(threadsJson?.items) ? threadsJson.items : [];
-
-    for (const thread of items) {
-      const topSnippet = thread?.snippet?.topLevelComment?.snippet;
-      const commentText = topSnippet?.textOriginal || '';
-      const author = topSnippet?.authorDisplayName || '視聴者';
-      collected.push(...extractTimestampsFromText(commentText, author, 'コメント'));
-
-      const replies = Array.isArray(thread?.replies?.comments)
-        ? thread.replies.comments
-        : [];
-      for (const reply of replies) {
-        const replySnippet = reply?.snippet;
-        const replyText = replySnippet?.textOriginal || '';
-        const replyAuthor = replySnippet?.authorDisplayName || '視聴者';
-        collected.push(...extractTimestampsFromText(replyText, replyAuthor, 'コメント'));
-      }
-    }
-
-    pageToken = threadsJson?.nextPageToken || '';
-    if (!pageToken) break;
+/**
+ * 全既存アーカイブの YouTube コメント総数（statistics.commentCount）を 50件バッチ（計4クォータ程度）で一括確認し、
+ * 過去アーカイブに新規コメントが追加された動画だけコメントを再取得してタイムスタンプを永続マージする。
+ */
+async function scanAllArchivesForNewComments(
+  existingMap: Map<string, ArchiveDetailPayload>,
+  syncState: SyncStateFilePayload,
+  alreadyUpdatedIds: Set<string>,
+  nowIso: string
+): Promise<{
+  updatedIds: string[];
+  errors: Array<{ videoId: string; message: string }>;
+}> {
+  const apiKey = process.env.YOUTUBE_API_KEY;
+  if (!apiKey || existingMap.size === 0) {
+    return { updatedIds: [], errors: [] };
   }
 
-  return collected;
+  if (!syncState.knownCommentCounts) {
+    syncState.knownCommentCounts = {};
+  }
+
+  const allIds = Array.from(existingMap.keys());
+  const liveCommentCounts = new Map<string, number>();
+
+  for (let i = 0; i < allIds.length; i += 50) {
+    const batch = allIds.slice(i, i + 50).join(',');
+    const url = new URL('https://www.googleapis.com/youtube/v3/videos');
+    url.searchParams.set('part', 'statistics');
+    url.searchParams.set('id', batch);
+    url.searchParams.set('key', apiKey);
+
+    try {
+      const res = await fetch(url.toString());
+      if (!res.ok) continue;
+      const json = await res.json();
+      for (const item of Array.isArray(json?.items) ? json.items : []) {
+        const vid = typeof item?.id === 'string' ? item.id : '';
+        const rawCnt = Number(item?.statistics?.commentCount);
+        if (vid && Number.isFinite(rawCnt) && rawCnt >= 0) {
+          liveCommentCounts.set(vid, rawCnt);
+        }
+      }
+    } catch {
+      // 個別バッチ失敗は次回へ
+    }
+  }
+
+  const updatedIds: string[] = [];
+  const errors: Array<{ videoId: string; message: string }> = [];
+
+  for (const [vid, liveCount] of liveCommentCounts.entries()) {
+    const prevCount = syncState.knownCommentCounts[vid];
+    if (prevCount === undefined) {
+      // 初回はベースライン記録のみ（187件一斉コメント取得を避ける）
+      syncState.knownCommentCounts[vid] = liveCount;
+      continue;
+    }
+
+    if (liveCount <= prevCount) {
+      if (liveCount < prevCount) {
+        syncState.knownCommentCounts[vid] = liveCount;
+      }
+      continue;
+    }
+
+    // コメント数が増えた！既存アーカイブのタイムスタンプを差分マージ
+    syncState.knownCommentCounts[vid] = liveCount;
+    if (alreadyUpdatedIds.has(vid)) {
+      continue;
+    }
+
+    const existing = existingMap.get(vid);
+    if (!existing) continue;
+
+    try {
+      const freshComments = await fetchPaginatedCommentTimestamps(vid, apiKey, 5);
+      const merged = mergeTimestampLists([existing.timestamps ?? [], freshComments]);
+      const nextDetail: ArchiveDetailPayload = {
+        ...existing,
+        updatedAt: nowIso,
+        timestamps: merged,
+        maxCount: Math.max(1, ...merged.map((t) => t.count || 1)),
+      };
+
+      if (computeArchiveFingerprint(nextDetail) !== computeArchiveFingerprint(existing)) {
+        saveArchiveDetail(nextDetail);
+        existingMap.set(vid, nextDetail);
+        updatedIds.push(vid);
+      }
+    } catch (err: unknown) {
+      errors.push({
+        videoId: vid,
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  return { updatedIds, errors };
 }
 
 export async function analyzeVideoHighlights(
@@ -1064,6 +1017,22 @@ export async function runAutoSyncEngine(
     skippedCount += 1;
   }
 
+  // 全既存アーカイブの YouTube コメント総数を 50 件バッチで監視し、過去配信への新規コメントも自動回収する
+  const alreadyTouchedSet = new Set([...collectedVideoIds, ...updatedVideoIds]);
+  const commentDiffScan = await scanAllArchivesForNewComments(
+    existingMap,
+    syncState,
+    alreadyTouchedSet,
+    nowIso
+  );
+  if (commentDiffScan.updatedIds.length > 0) {
+    updatedVideoIds.push(...commentDiffScan.updatedIds);
+    dataFilesChanged = true;
+  }
+  if (commentDiffScan.errors.length > 0) {
+    errors.push(...commentDiffScan.errors);
+  }
+
   // 30日以上前の completed 履歴を掃除して _sync-state.json を軽量維持
   for (const [vid, item] of Object.entries(syncState.items)) {
     if (item.stage !== 'completed') continue;
@@ -1117,6 +1086,7 @@ export async function runAutoSyncEngine(
     checkedUnchangedCount,
     waitingStartCount,
     skippedCount,
+    commentDiffUpdatedCount: commentDiffScan.updatedIds.length,
     collectedVideoIds,
     updatedVideoIds,
     nextFastCheckWaitMs,
