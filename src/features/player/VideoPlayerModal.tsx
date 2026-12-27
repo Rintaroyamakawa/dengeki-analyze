@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import BookmarkButton from '@/components/BookmarkButton';
 import { formatSecondsToTimestamp } from '@/lib/format';
 import type { TimestampItem } from '@/types/archive';
@@ -26,8 +26,48 @@ export default function VideoPlayerModal({
   const [displayPlayerSeconds, setDisplayPlayerSeconds] = useState(
     () => activeItem?.seconds ?? 0
   );
+  const [copiedShareUrl, setCopiedShareUrl] = useState(false);
   const youtubeIframeRef = useRef<HTMLIFrameElement | null>(null);
   const currentPlayerSecondsRef = useRef<number>(activeItem?.seconds ?? 0);
+  const copyTimerRef = useRef<number | null>(null);
+
+  const seekYouTubeTo = useCallback((targetSeconds: number) => {
+    const safeSec = Math.max(0, Math.floor(targetSeconds));
+    currentPlayerSecondsRef.current = safeSec;
+    setDisplayPlayerSeconds(safeSec);
+
+    const win = youtubeIframeRef.current?.contentWindow;
+    if (!win) return;
+
+    win.postMessage(
+      JSON.stringify({
+        event: 'command',
+        func: 'seekTo',
+        args: [safeSec, true],
+      }),
+      '*'
+    );
+    win.postMessage(
+      JSON.stringify({
+        event: 'command',
+        func: 'playVideo',
+        args: [],
+      }),
+      '*'
+    );
+  }, []);
+
+  const handleSeekRelative = useCallback(
+    (deltaSeconds: number) => {
+      seekYouTubeTo(Math.max(0, currentPlayerSecondsRef.current + deltaSeconds));
+    },
+    [seekYouTubeTo]
+  );
+
+  const handleRewindToTimestampStart = useCallback(() => {
+    if (!activeItem) return;
+    seekYouTubeTo(activeItem.seconds);
+  }, [activeItem, seekYouTubeTo]);
 
   useEffect(() => {
     if (!activeItem) return;
@@ -53,6 +93,61 @@ export default function VideoPlayerModal({
     return () => window.removeEventListener('message', handleYouTubeMessage);
   }, [activeItem]);
 
+  // キーボードショートカット（Esc: 閉じる / ←→: ±5秒 / R: 初めへ / B: スタンプ）
+  useEffect(() => {
+    if (!activeItem || !videoId) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        handleSeekRelative(-5);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        handleSeekRelative(5);
+      } else if (event.key === 'r' || event.key === 'R') {
+        event.preventDefault();
+        handleRewindToTimestampStart();
+      } else if (event.key === 'b' || event.key === 'B') {
+        event.preventDefault();
+        onToggleBookmark();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    activeItem,
+    videoId,
+    onClose,
+    handleSeekRelative,
+    handleRewindToTimestampStart,
+    onToggleBookmark,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   if (!activeItem || !videoId) return null;
 
   const handleYouTubeIframeLoad = () => {
@@ -65,38 +160,49 @@ export default function VideoPlayerModal({
     );
   };
 
-  const seekYouTubeTo = (targetSeconds: number) => {
-    const safeSec = Math.max(0, Math.floor(targetSeconds));
-    currentPlayerSecondsRef.current = safeSec;
-    setDisplayPlayerSeconds(safeSec);
+  const handleCopyShareUrl = async () => {
+    if (typeof window === 'undefined') return;
+    const shareSec = Math.max(0, Math.floor(currentPlayerSecondsRef.current));
+    const url = new URL(window.location.origin);
+    url.searchParams.set('v', videoId);
+    url.searchParams.set('t', String(shareSec));
+    const shareText = url.toString();
 
-    const win = youtubeIframeRef.current?.contentWindow;
-    if (!win) return;
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareText);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
 
-    win.postMessage(
-      JSON.stringify({
-        event: 'command',
-        func: 'seekTo',
-        args: [safeSec, true],
-      }),
-      '*'
-    );
-    win.postMessage(
-      JSON.stringify({
-        event: 'command',
-        func: 'playVideo',
-        args: [],
-      }),
-      '*'
-    );
-  };
+    if (!copied) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = shareText;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
 
-  const handleSeekRelative = (deltaSeconds: number) => {
-    seekYouTubeTo(Math.max(0, currentPlayerSecondsRef.current + deltaSeconds));
-  };
-
-  const handleRewindToTimestampStart = () => {
-    seekYouTubeTo(activeItem.seconds);
+    if (copied) {
+      setCopiedShareUrl(true);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedShareUrl(false);
+      }, 2200);
+    }
   };
 
   return (
@@ -118,6 +224,19 @@ export default function VideoPlayerModal({
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleCopyShareUrl}
+              className={`text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1 ${
+                copiedShareUrl
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-gray-800 hover:bg-gray-700 text-gray-100'
+              }`}
+              title="この見どころの共有URLをコピー"
+            >
+              <span>{copiedShareUrl ? '✅' : '🔗'}</span>
+              <span>{copiedShareUrl ? 'コピー済' : '共有'}</span>
+            </button>
             <button
               type="button"
               onClick={onClose}
@@ -149,43 +268,54 @@ export default function VideoPlayerModal({
           />
         </div>
 
-        <div className="bg-gray-900 text-white px-3 sm:px-4 py-2.5 border-t border-gray-800 flex items-center justify-between gap-2 text-xs">
-          <button
-            type="button"
-            onClick={handleRewindToTimestampStart}
-            className="bg-gray-800 hover:bg-gray-700 active:scale-95 text-gray-100 font-bold px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 shrink-0"
-            title={`開始位置（${activeItem.time}）へ巻き戻し`}
-          >
-            <span>⏮</span>
-            <span>初めへ ({activeItem.time})</span>
-          </button>
-
-          <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="bg-gray-900 text-white px-3 sm:px-4 py-2.5 border-t border-gray-800 space-y-1.5 text-xs">
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={() => handleSeekRelative(-5)}
-              className="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold px-3 py-1.5 rounded-lg transition-all cursor-pointer"
+              onClick={handleRewindToTimestampStart}
+              className="bg-gray-800 hover:bg-gray-700 active:scale-95 text-gray-100 font-bold px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 shrink-0"
+              title={`開始位置（${activeItem.time}）へ巻き戻し (R)`}
             >
-              ⏪ -5秒
+              <span>⏮</span>
+              <span>初めへ ({activeItem.time})</span>
             </button>
 
-            <span className="font-mono text-[11px] sm:text-xs text-gray-300 px-1.5 min-w-[54px] text-center">
-              {formatSecondsToTimestamp(displayPlayerSeconds)}
-            </span>
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => handleSeekRelative(-5)}
+                className="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold px-3 py-1.5 rounded-lg transition-all cursor-pointer"
+                title="5秒戻る (←)"
+              >
+                ⏪ -5秒
+              </button>
 
-            <button
-              type="button"
-              onClick={() => handleSeekRelative(5)}
-              className="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold px-3 py-1.5 rounded-lg transition-all cursor-pointer"
-            >
-              +5秒 ⏩
-            </button>
+              <span className="font-mono text-[11px] sm:text-xs text-gray-300 px-1.5 min-w-[54px] text-center">
+                {formatSecondsToTimestamp(displayPlayerSeconds)}
+              </span>
 
-            <BookmarkButton
-              key={`bottom_${videoId}_${activeItem.seconds}`}
-              bookmarked={isBookmarked}
-              onToggle={onToggleBookmark}
-            />
+              <button
+                type="button"
+                onClick={() => handleSeekRelative(5)}
+                className="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold px-3 py-1.5 rounded-lg transition-all cursor-pointer"
+                title="5秒進む (→)"
+              >
+                +5秒 ⏩
+              </button>
+
+              <BookmarkButton
+                key={`bottom_${videoId}_${activeItem.seconds}`}
+                bookmarked={isBookmarked}
+                onToggle={onToggleBookmark}
+              />
+            </div>
+          </div>
+
+          <div className="hidden sm:flex items-center justify-end gap-3 text-[10px] text-gray-400 font-mono">
+            <span>⌨️ ← / → : ±5秒</span>
+            <span>R : 初めへ</span>
+            <span>B : スタンプ</span>
+            <span>Esc : 閉じる</span>
           </div>
         </div>
       </div>

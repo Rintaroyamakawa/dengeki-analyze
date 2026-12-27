@@ -29,7 +29,7 @@ import {
   createCategoryClassifier,
   normalizeLegacyCategoryName,
 } from '@/lib/categoryClassifier';
-import { parseArchiveTimestamp } from '@/lib/format';
+import { formatSecondsToTimestamp, parseArchiveTimestamp } from '@/lib/format';
 import {
   DEFAULT_EXPLORER_SITE_SETTINGS,
   loadExplorerSiteSettings,
@@ -83,6 +83,7 @@ export default function ArchiveExplorer({
   const [isLoadingSearchIndex, setIsLoadingSearchIndex] = useState(false);
   const searchIndexRequestedRef = useRef(false);
   const detailCacheRef = useRef<Map<string, ArchiveDetail>>(new Map());
+  const handledDeepLinkRef = useRef(false);
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState<boolean>(true);
@@ -496,6 +497,65 @@ export default function ArchiveExplorer({
       count: 1,
     });
   }, []);
+
+  // 共有URL（/?v=動画ID&t=秒数）で開かれたときに該当見どころモーダルを自動起動
+  useEffect(() => {
+    if (typeof window === 'undefined' || handledDeepLinkRef.current) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const sharedVideoId = params.get('v')?.trim() ?? '';
+    if (!/^[A-Za-z0-9_-]{6,20}$/.test(sharedVideoId)) return;
+
+    handledDeepLinkRef.current = true;
+    const rawSec = Number.parseInt(params.get('t') ?? '0', 10);
+    const targetSec = Number.isFinite(rawSec) && rawSec >= 0 ? rawSec : 0;
+    const formattedTime = formatSecondsToTimestamp(targetSec);
+
+    let cancelled = false;
+    const matchedArchive = archives.find((a) => a.videoId === sharedVideoId);
+    const initialTitle = matchedArchive?.title || `配信アーカイブ #${sharedVideoId}`;
+
+    Promise.resolve().then(async () => {
+      if (cancelled) return;
+      setError('');
+      setActiveArchiveTitle(initialTitle);
+      setModalVideoId(sharedVideoId);
+      setModalVideoTitle(initialTitle);
+      setActiveItem({
+        time: formattedTime,
+        seconds: targetSec,
+        label: `${formattedTime} の共有シーン`,
+        source: '共有リンク',
+        authors: [],
+        count: 1,
+      });
+
+      const detail = await fetchArchiveDetail(sharedVideoId);
+      if (cancelled || !detail) return;
+
+      setData(detail);
+      if (detail.title) {
+        setActiveArchiveTitle(detail.title);
+        setModalVideoTitle(detail.title);
+      }
+
+      // 秒数が近い（±3秒以内）タイムスタンプがあれば正式なラベル・件数を反映
+      const nearTs = detail.timestamps.find(
+        (ts) => Math.abs((ts.seconds ?? 0) - targetSec) <= 3
+      );
+      if (nearTs) {
+        setActiveItem({
+          ...nearTs,
+          seconds: targetSec,
+          time: formattedTime,
+        });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [archives, fetchArchiveDetail]);
 
   const handleOpenModalFromGraph = useCallback(
     (item: TimestampItem) => {
