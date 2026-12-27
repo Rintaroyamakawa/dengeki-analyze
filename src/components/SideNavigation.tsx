@@ -85,7 +85,6 @@ function NavContent({
             <span className="shrink-0">✨</span>
             <span className="truncate">今日のいちニコ</span>
           </span>
-          <span className="text-[10px] text-nico-navy/60 shrink-0">履歴</span>
         </button>
 
         <button
@@ -184,8 +183,8 @@ export default function SideNavigation(props: SideNavigationProps) {
 
   return (
     <>
-      {/* PC（lg以上）：左余白に常時表示の固定サイドバー */}
-      <aside className="hidden lg:block lg:w-52 xl:w-56 shrink-0 sticky top-20 self-start">
+      {/* PC（lg以上）：2:8グリッドの左2列に常時表示の固定サイドバー */}
+      <aside className="hidden lg:block lg:col-span-2 sticky top-20 self-start min-w-0">
         <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-2.5 shadow-xs">
           <NavContent {...props} />
         </div>

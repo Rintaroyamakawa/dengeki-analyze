@@ -912,7 +912,7 @@ export default function ArchiveExplorer({
   return (
     <main className="min-h-screen bg-nico-base text-nico-navy font-sans pb-16">
       <header className="bg-nico-base/95 backdrop-blur-xs border-b-2 border-nico-sub sticky top-0 z-30 shadow-xs">
-        <div className="max-w-[1320px] mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
@@ -973,7 +973,7 @@ export default function ArchiveExplorer({
         </div>
       </header>
 
-      <div className="max-w-[1320px] mx-auto px-3 sm:px-4 pt-4 sm:pt-6 lg:flex lg:items-start lg:gap-5 xl:gap-6">
+      <div className="max-w-[1600px] mx-auto px-3 sm:px-5 pt-4 sm:pt-5 lg:grid lg:grid-cols-10 lg:items-start lg:gap-4 xl:gap-5">
         <SideNavigation
           activeSection={activeSection}
           isBookmarksSelected={selectedCategory === 'bookmarks'}
@@ -990,7 +990,7 @@ export default function ArchiveExplorer({
           onOpenCredit={() => setIsCreditModalOpen(true)}
         />
 
-        <div className="flex-1 min-w-0 max-w-5xl mx-auto lg:mx-0 space-y-6 sm:space-y-8">
+        <div className="lg:col-span-8 min-w-0 space-y-6 sm:space-y-7">
           {activeSection === 'ichiniko' ? (
             <IchinikoView
               onPlayTimestamp={handlePlayIchinikoClip}

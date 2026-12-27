@@ -305,12 +305,12 @@ export default function IchinikoView({
         </div>
       </section>
 
-      {/* これまでのいちニコ履歴（過去1か月） */}
+      {/* これまでのいちニコ（過去1か月） */}
       <section className="space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-heading font-normal text-base sm:text-lg text-nico-navy flex items-center gap-2">
             <span>🗓️</span>
-            <span>これまでのいちニコ履歴</span>
+            <span>これまでのいちニコ</span>
             <span className="font-sans text-xs font-normal text-nico-navy/60">
               直近1か月（過去{history.length}日分）
             </span>
@@ -319,7 +319,7 @@ export default function IchinikoView({
 
         {history.length === 0 ? (
           <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-6 text-center text-nico-navy/65 text-xs sm:text-sm">
-            過去のいちニコ履歴はまだありません。
+            過去のいちニコはまだありません。
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
