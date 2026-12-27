@@ -215,7 +215,7 @@ export default function IchinikoCard({
         <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
           {onToggleBookmark && (
             <BookmarkButton
-              initialBookmarked={isBookmarked}
+              bookmarked={isBookmarked}
               onToggle={() => onToggleBookmark(payload)}
             />
           )}

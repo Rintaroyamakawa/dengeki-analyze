@@ -182,8 +182,8 @@ export default function VideoPlayerModal({
             </button>
 
             <BookmarkButton
-              key={`bottom_${videoId}_${activeItem.seconds}_${isBookmarked}`}
-              initialBookmarked={isBookmarked}
+              key={`bottom_${videoId}_${activeItem.seconds}`}
+              bookmarked={isBookmarked}
               onToggle={onToggleBookmark}
             />
           </div>

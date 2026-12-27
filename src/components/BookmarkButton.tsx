@@ -3,37 +3,38 @@
 import { useState, useRef, useEffect } from 'react';
 
 type BookmarkButtonProps = {
+  /** 外部（親コンポーネント／クラウド同期）から制御される現在の状態 */
+  bookmarked?: boolean;
+  /** 後方互換用（bookmarked 未指定時はこちらを現在値として追従） */
   initialBookmarked?: boolean;
-  onToggle?: (isBookmarked: boolean) => void;
+  onToggle?: (nextBookmarked: boolean) => void;
 };
 
 export default function BookmarkButton({
+  bookmarked,
   initialBookmarked = false,
   onToggle,
 }: BookmarkButtonProps) {
-  const [isBookmarked, setIsBookmarked] = useState(initialBookmarked);
+  const isBookmarked = bookmarked !== undefined ? bookmarked : initialBookmarked;
   const [videoKey, setVideoKey] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     const nextState = !isBookmarked;
-    setIsBookmarked(nextState);
-    
+
     if (nextState) {
-      setVideoKey(prev => prev + 1);
+      setVideoKey((prev) => prev + 1);
     }
 
-    if (onToggle) {
-      onToggle(nextState);
-    }
+    onToggle?.(nextState);
   };
 
   useEffect(() => {
     if (isBookmarked && videoRef.current) {
       videoRef.current.currentTime = 0;
-      videoRef.current.play().catch(err => {
-        console.log('Autoplay prevented:', err);
+      videoRef.current.play().catch(() => {
+        // 自動再生制限時は静止フレーム表示のまま継続
       });
     }
   }, [isBookmarked, videoKey]);
@@ -44,6 +45,7 @@ export default function BookmarkButton({
       onClick={handleClick}
       className="relative flex items-center justify-center w-11 h-11 rounded-full hover:bg-gray-100/80 transition-transform active:scale-90 focus:outline-none cursor-pointer"
       aria-label="切り抜きポイント"
+      aria-pressed={isBookmarked}
       title={isBookmarked ? '切り抜きポイント解除' : '切り抜きポイントに追加'}
     >
       {!isBookmarked ? (
@@ -54,11 +56,10 @@ export default function BookmarkButton({
         />
       ) : (
         <div className="w-9 h-9 flex items-center justify-center pointer-events-none select-none">
-          {/* 🎥 変更後のWebMファイル名に更新 */}
           <video
             ref={videoRef}
             key={videoKey}
-            src="/lottie/niko_bookmark.webm" 
+            src="/lottie/niko_bookmark.webm"
             autoPlay
             muted
             playsInline
