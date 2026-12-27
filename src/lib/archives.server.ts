@@ -12,6 +12,7 @@ import type {
 import { createCategoryClassifier } from '@/lib/categoryClassifier';
 import { loadServerCategoryConfigSafe } from '@/lib/categoryClassifier.server';
 import { formatSecondsToTimestamp } from '@/lib/format';
+import { isExcludedHighlightLabel } from '@/lib/highlightFilter';
 import { isValidVideoId } from '@/lib/localGuard';
 
 export const ARCHIVE_DATA_DIR = path.join(process.cwd(), 'public', 'data');
@@ -278,51 +279,6 @@ const MIN_ARCHIVE_CANDIDATES = 3;
 const MIN_ARCHIVE_CHAT_COUNT = 20;
 const CHAT_WINDOW_SECONDS = 90;
 
-const EXCLUDED_PATTERNS: RegExp[] = [
-  // 開始・待機・オープニング系
-  /ゲーム開始/,
-  /配信開始/,
-  /枠開始/,
-  /本編開始/,
-  /スタート/,
-  /^op$/i,
-  /オープニング/,
-  /待機(?:枠|所|中)?/,
-  /^(?:開幕|はじまり|始まり)$/,
-  // 挨拶・定型コール系
-  /おはニコ/,
-  /こんニコ/,
-  /いらっしゃい/,
-  /おつニコ/,
-  /^(?:ご)?(?:挨拶|あいさつ)$/,
-  /(?:最初|はじめ|終わり|おわり|締め|しめ)の(?:ご)?(?:挨拶|あいさつ)/,
-  /^(?:ただいま|おかえり|おかえりなさい)$/,
-  /お疲れ(?:様|さまでした|さまです)?/,
-  /おつかれ(?:さま|さまでした)?/,
-  // 終了・エンディング系
-  /配信終了/,
-  /枠終了/,
-  /本編終了/,
-  /(?:^|[\s【（(])終了(?:$|[\s】）)])/,
-  /^(?:閉幕|おわり|終わり)$/,
-  /^ed$/i,
-  /エンディング/,
-  /おやすみ/,
-  /バイバイ/,
-  /またね/,
-  // 定型進行・汎用プレースホルダー系
-  /スパチャ読み/,
-  /スーパーチャット読み/,
-  /メンバー(?:シップ)?読み/,
-  /^[（(【\[]?見どころ[）)】\]]?$/,
-];
-
-function isExcludedBoundaryLabel(label: string): boolean {
-  const normalized = label.normalize('NFKC').trim();
-  if (!normalized) return true;
-  return EXCLUDED_PATTERNS.some((pattern) => pattern.test(normalized));
-}
-
 export function getJstDateKey(now = new Date()): string {
   const formatter = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Tokyo',
@@ -519,7 +475,7 @@ export async function getIchinikoData(): Promise<IchinikoResultPayload> {
         };
 
         allCandidates.push(candidate);
-        if (!isExcludedBoundaryLabel(ts.label)) {
+        if (!isExcludedHighlightLabel(ts.label)) {
           filteredCandidates.push(candidate);
         }
       }

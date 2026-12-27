@@ -7,6 +7,7 @@ import {
   formatPublishedDate,
   formatSecondsToTimestamp,
 } from '@/lib/format';
+import { isExcludedHighlightLabel } from '@/lib/highlightFilter';
 import type { ArchiveDetail, TimestampItem } from '@/types/archive';
 
 type AllTsBar = {
@@ -221,15 +222,15 @@ export default function HighlightGraph({
     const sortedItems = [...timestamps].sort((a, b) => a.seconds - b.seconds);
     const maxCount = Math.max(1, ...sortedItems.map((t) => Math.max(1, t.count || 1)));
     const multiItems = sortedItems.filter((t) => (t.count || 1) >= 2);
-    const avgMulti =
-      multiItems.length > 0
-        ? multiItems.reduce((acc, t) => acc + (t.count || 2), 0) / multiItems.length
-        : 2;
-    const overlapHighlightThreshold = Math.max(2, avgMulti * 1.25, maxCount * 0.72);
+    const excludedBoundarySeconds = sortedItems
+      .filter((t) => isExcludedHighlightLabel(t.label || ''))
+      .map((t) => Math.max(0, t.seconds || 0));
 
-    const builtAllBars: AllTsBar[] = sortedItems.map((ts, idx) => {
+    const draftBars = sortedItems.map((ts, idx) => {
       const safeSec = Math.max(0, ts.seconds || 0);
       const count = Math.max(1, ts.count || 1);
+      const targetLabel = ts.label || `${ts.time} のタイムスタンプ`;
+      const isExcluded = isExcludedHighlightLabel(ts.label || '');
       const xCenterPercent = Math.min(99.6, Math.max(0.4, (safeSec / totalSec) * 100));
 
       const prevCenter =
@@ -253,18 +254,25 @@ export default function HighlightGraph({
           : Math.max(0.42, Math.min(1, count / maxCount));
 
       let maxChatNearPerSec = 0;
+      let highlightChatNearPerSec = 0;
       for (const p of points) {
-        if (Math.abs(p.midSec - safeSec) <= 120 && p.smoothChat > maxChatNearPerSec) {
+        const dist = Math.abs(p.midSec - safeSec);
+        if (dist <= 120 && p.smoothChat > maxChatNearPerSec) {
           maxChatNearPerSec = p.smoothChat;
+        }
+        if (dist <= 90 && p.smoothChat > highlightChatNearPerSec) {
+          const isNearExcludedBoundary = excludedBoundarySeconds.some(
+            (es) => Math.abs(p.midSec - es) <= 60
+          );
+          if (!isNearExcludedBoundary) {
+            highlightChatNearPerSec = p.smoothChat;
+          }
         }
       }
       const chatNormalizedNear =
         maxChatNearPerSec <= 0
           ? 0.02
           : Math.max(0.03, Math.min(1, maxChatNearPerSec / maxChatSpeed));
-
-      const isTsPeak = count >= 2 && count >= overlapHighlightThreshold;
-      const isChatPeakNear = anyChat && maxChatNearPerSec >= chatHighlightThreshold;
 
       return {
         index: idx,
@@ -275,19 +283,75 @@ export default function HighlightGraph({
         overlapCount: count,
         tsNormalized,
         maxChatNearPerSec,
+        highlightChatNearPerSec,
         chatNormalizedNear,
-        isHighlight: isTsPeak || isChatPeakNear,
+        isExcluded,
         targetSeconds: safeSec,
-        targetLabel: ts.label || `${ts.time} のタイムスタンプ`,
+        targetLabel,
         displayTime: ts.time || formatSecondsToTimestamp(safeSec),
       };
     });
 
+    const eligibleBars = draftBars.filter((b) => !b.isExcluded);
+    const eligibleMaxCount = Math.max(
+      1,
+      ...eligibleBars.map((b) => b.overlapCount)
+    );
+    const eligibleMulti = eligibleBars.filter((b) => b.overlapCount >= 2);
+    const eligibleAvgMulti =
+      eligibleMulti.length > 0
+        ? eligibleMulti.reduce((acc, b) => acc + b.overlapCount, 0) /
+          eligibleMulti.length
+        : 2;
+    const overlapHighlightThreshold = Math.max(
+      2,
+      eligibleAvgMulti * 1.25,
+      eligibleMaxCount * 0.72
+    );
+    const eligibleMaxChat = Math.max(
+      0.1,
+      ...eligibleBars.map((b) => b.highlightChatNearPerSec)
+    );
+    const eligibleChatThreshold = Math.max(avgChat * 1.35, eligibleMaxChat * 0.75);
+
+    const builtAllBars: AllTsBar[] = draftBars.map((bar) => {
+      const isTsPeak =
+        !bar.isExcluded &&
+        bar.overlapCount >= 2 &&
+        bar.overlapCount >= overlapHighlightThreshold;
+      const isChatPeakNear =
+        !bar.isExcluded &&
+        anyChat &&
+        bar.highlightChatNearPerSec > 0 &&
+        bar.highlightChatNearPerSec >= eligibleChatThreshold;
+
+      return {
+        index: bar.index,
+        seconds: bar.seconds,
+        xCenterPercent: bar.xCenterPercent,
+        hitStartPercent: bar.hitStartPercent,
+        hitEndPercent: bar.hitEndPercent,
+        overlapCount: bar.overlapCount,
+        tsNormalized: bar.tsNormalized,
+        maxChatNearPerSec: bar.maxChatNearPerSec,
+        chatNormalizedNear: bar.chatNormalizedNear,
+        isHighlight: isTsPeak || isChatPeakNear,
+        targetSeconds: bar.targetSeconds,
+        targetLabel: bar.targetLabel,
+        displayTime: bar.displayTime,
+      };
+    });
+
+    const highlightScoreMap = new Map(
+      draftBars.map((b) => [b.index, b.highlightChatNearPerSec])
+    );
     const candidates = builtAllBars
       .filter((b) => b.isHighlight)
       .sort(
         (a, b) =>
-          b.maxChatNearPerSec - a.maxChatNearPerSec || b.overlapCount - a.overlapCount
+          (highlightScoreMap.get(b.index) ?? 0) -
+            (highlightScoreMap.get(a.index) ?? 0) ||
+          b.overlapCount - a.overlapCount
       );
     const pickedHighlights: AllTsBar[] = [];
     for (const c of candidates) {
