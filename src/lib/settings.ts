@@ -43,8 +43,8 @@ export const UI_STYLE_OPTIONS: Array<{
     id: 'contemporary',
     icon: '◻️',
     label: 'コンテンポラリ風',
-    badge: 'ミニマル',
-    desc: 'グラフ以外を白と黄色で統一し、装飾や影を引き算したシンプルで洗練されたスタイル',
+    badge: '白黒×黄',
+    desc: 'グラフ以外を白・黒・黄色だけで研ぎ澄ませた、シンプルで洗練されたミニマルスタイル',
   },
   {
     id: 'guidebook',

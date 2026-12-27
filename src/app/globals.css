@@ -813,15 +813,49 @@ html[data-ui-style="hyperpop"] .nico-heading-accent {
 }
 
 /* ---------------------------------------------------------
-   4. コンテンポラリ風（グラフ以外を白と黄色で統一したミニマル）
+   4. コンテンポラリ風（グラフ以外を白・黒・黄色で統一したミニマル）
    --------------------------------------------------------- */
 html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) {
   --bg-base: #ffffff;
-  --color-main: #ffffff;
+  --color-main: #f5f5f5;
+  --color-sub: #f5cf42;
+  --accent-navy: #141414;
+}
+
+html.dark[data-ui-style="contemporary"],
+html[data-theme="dark"][data-ui-style="contemporary"] {
+  --bg-base: #111111;
+  --color-main: #1d1d1d;
+  --color-sub: #f5cf42;
+  --accent-navy: #fafafa;
 }
 
 html[data-ui-style="contemporary"] .nico-page-bg {
   background-image: none !important;
+}
+
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .nico-page-bg {
+  background-color: #ffffff !important;
+  color: #141414 !important;
+}
+
+html.dark[data-ui-style="contemporary"] .nico-page-bg,
+html[data-theme="dark"][data-ui-style="contemporary"] .nico-page-bg {
+  background-color: #111111 !important;
+  color: #fafafa !important;
+}
+
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .nico-header {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border-bottom: 2px solid #141414 !important;
+  box-shadow: none !important;
+}
+
+html.dark[data-ui-style="contemporary"] .nico-header,
+html[data-theme="dark"][data-ui-style="contemporary"] .nico-header {
+  background-color: rgba(17, 17, 17, 0.96) !important;
+  border-bottom: 2px solid #f5cf42 !important;
+  box-shadow: none !important;
 }
 
 html[data-ui-style="contemporary"] .nico-nav-cursor {
@@ -832,90 +866,151 @@ html[data-ui-style="contemporary"] .nico-heading-accent {
   background-image: none !important;
 }
 
-/* グラフ領域以外のコーラル系ボタン・装飾を黄色へ統一 */
+/* 白・黒・黄色のシャープなパネル＆カード枠 */
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .nico-panel {
+  background-color: #ffffff !important;
+  border: 1px solid rgba(20, 20, 20, 0.16) !important;
+  box-shadow: none !important;
+}
+
+html.dark[data-ui-style="contemporary"] .nico-panel,
+html[data-theme="dark"][data-ui-style="contemporary"] .nico-panel {
+  background-color: #171717 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: none !important;
+}
+
+/* グラフ領域以外のコーラル系ボタン・装飾を黄色×黒文字へ統一 */
 html[data-ui-style="contemporary"] .bg-nico-coral:not(.nico-graph-zone):not(.nico-graph-zone *) {
-  background-color: var(--color-sub) !important;
-  color: var(--accent-navy) !important;
+  background-color: #f5cf42 !important;
+  color: #141414 !important;
+  border: 1px solid #141414 !important;
 }
 
 html[data-ui-style="contemporary"] .bg-nico-coral:not(.nico-graph-zone):not(.nico-graph-zone *):hover {
-  background-color: #ebd070 !important;
+  background-color: #141414 !important;
+  color: #f5cf42 !important;
+}
+
+html[data-ui-style="contemporary"] .bg-nico-sub:not(.nico-graph-zone):not(.nico-graph-zone *) {
+  background-color: #f5cf42 !important;
+  color: #141414 !important;
 }
 
 html[data-ui-style="contemporary"] .text-\[\#D44E32\]:not(.nico-graph-zone):not(.nico-graph-zone *) {
-  color: var(--accent-navy) !important;
+  color: #141414 !important;
+}
+
+html.dark[data-ui-style="contemporary"] .text-\[\#D44E32\]:not(.nico-graph-zone):not(.nico-graph-zone *),
+html[data-theme="dark"][data-ui-style="contemporary"] .text-\[\#D44E32\]:not(.nico-graph-zone):not(.nico-graph-zone *) {
+  color: #f5cf42 !important;
 }
 
 html[data-ui-style="contemporary"] .group:hover .group-hover\:text-\[\#D44E32\]:not(.nico-graph-zone):not(.nico-graph-zone *) {
-  color: var(--accent-navy) !important;
+  color: inherit !important;
   text-decoration: underline;
-  text-decoration-color: var(--color-sub);
+  text-decoration-color: #f5cf42;
+  text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
 
-/* グラフ領域以外のティール系バッジ・枠・文字を白×黄色へ統一 */
-html[data-ui-style="contemporary"] .bg-nico-teal\/10:not(.nico-graph-zone):not(.nico-graph-zone *),
-html[data-ui-style="contemporary"] .bg-nico-teal\/12:not(.nico-graph-zone):not(.nico-graph-zone *),
-html[data-ui-style="contemporary"] .bg-nico-teal\/15:not(.nico-graph-zone):not(.nico-graph-zone *) {
-  background-color: rgba(242, 212, 126, 0.28) !important;
+/* グラフ領域以外のティール系バッジ・枠・文字をモノクロ＋黄色へ統一 */
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-nico-teal\/10:not(.nico-graph-zone):not(.nico-graph-zone *),
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-nico-teal\/12:not(.nico-graph-zone):not(.nico-graph-zone *),
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-nico-teal\/15:not(.nico-graph-zone):not(.nico-graph-zone *) {
+  background-color: #141414 !important;
+  color: #f5cf42 !important;
+  border-color: #141414 !important;
 }
 
-html[data-ui-style="contemporary"] .border-nico-teal\/30:not(.nico-graph-zone):not(.nico-graph-zone *),
-html[data-ui-style="contemporary"] .border-nico-teal\/35:not(.nico-graph-zone):not(.nico-graph-zone *) {
-  border-color: var(--color-sub) !important;
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-nico-teal\/10:not(.nico-graph-zone):not(.nico-graph-zone *) *,
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-nico-teal\/15:not(.nico-graph-zone):not(.nico-graph-zone *) * {
+  color: #ffffff !important;
 }
 
-html[data-ui-style="contemporary"] .text-nico-teal:not(.nico-graph-zone):not(.nico-graph-zone *) {
-  color: var(--accent-navy) !important;
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-nico-teal\/10:not(.nico-graph-zone):not(.nico-graph-zone *) .text-nico-teal,
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-nico-teal\/15:not(.nico-graph-zone):not(.nico-graph-zone *) .text-nico-teal {
+  color: #f5cf42 !important;
 }
 
-/* 今日のいちニコのグラデーションも白地＋黄色枠のミニマル構成に */
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .text-nico-teal:not(.nico-graph-zone):not(.nico-graph-zone *) {
+  color: #141414 !important;
+}
+
+html.dark[data-ui-style="contemporary"] .bg-nico-teal\/10:not(.nico-graph-zone):not(.nico-graph-zone *),
+html.dark[data-ui-style="contemporary"] .bg-nico-teal\/12:not(.nico-graph-zone):not(.nico-graph-zone *),
+html.dark[data-ui-style="contemporary"] .bg-nico-teal\/15:not(.nico-graph-zone):not(.nico-graph-zone *),
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-teal\/10:not(.nico-graph-zone):not(.nico-graph-zone *),
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-teal\/12:not(.nico-graph-zone):not(.nico-graph-zone *),
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-teal\/15:not(.nico-graph-zone):not(.nico-graph-zone *) {
+  background-color: #242424 !important;
+  border-color: #f5cf42 !important;
+  color: #f5cf42 !important;
+}
+
+html.dark[data-ui-style="contemporary"] .text-nico-teal:not(.nico-graph-zone):not(.nico-graph-zone *),
+html[data-theme="dark"][data-ui-style="contemporary"] .text-nico-teal:not(.nico-graph-zone):not(.nico-graph-zone *) {
+  color: #f5cf42 !important;
+}
+
+/* 今日のいちニコ：純白＋シャープな黒枠＋左黄アクセント */
 html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) #ichiniko-card-section {
   background-image: none !important;
   background-color: #ffffff !important;
-  border-color: var(--color-sub) !important;
+  border: 1.5px solid #141414 !important;
+  border-left: 6px solid #f5cf42 !important;
 }
 
-/* 設定ページのインディゴ／エメラルド系カードも白×黄色へ統一 */
+html.dark[data-ui-style="contemporary"] #ichiniko-card-section,
+html[data-theme="dark"][data-ui-style="contemporary"] #ichiniko-card-section {
+  background-image: none !important;
+  background-color: #171717 !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.25) !important;
+  border-left: 6px solid #f5cf42 !important;
+}
+
+/* 設定ページのインディゴ／エメラルド系カードも白×黒×黄色へ統一 */
 html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-indigo-50,
 html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-emerald-50 {
-  background-color: rgba(242, 212, 126, 0.25) !important;
-  border-color: var(--color-sub) !important;
-  color: var(--accent-navy) !important;
+  background-color: #fffbe6 !important;
+  border-color: #141414 !important;
+  color: #141414 !important;
 }
 
 html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-indigo-600 {
-  background-color: var(--color-sub) !important;
-  color: var(--accent-navy) !important;
+  background-color: #141414 !important;
+  color: #f5cf42 !important;
 }
 
 html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .text-indigo-950,
 html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .text-indigo-800,
 html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .text-emerald-800 {
-  color: var(--accent-navy) !important;
+  color: #141414 !important;
 }
 
-/* 未選択の白ピル・ボタンが白背景に溶け込まないよう極細の枠を維持 */
+/* 未選択の白ボタン・ピル：白ベース＋黒の細枠、ホバーで淡いグレー／黄ライン */
 html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .nico-btn-soft {
   background-color: #ffffff !important;
-  border: 1px solid rgba(53, 44, 78, 0.14) !important;
+  color: #141414 !important;
+  border: 1px solid rgba(20, 20, 20, 0.2) !important;
 }
 
 html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .nico-btn-soft:hover:not(:disabled) {
-  background-color: rgba(242, 212, 126, 0.25) !important;
-  border-color: var(--color-sub) !important;
+  background-color: #f5f5f5 !important;
+  border-color: #141414 !important;
 }
 
-/* ダークモード時のコンテンポラリ風 */
-html.dark[data-ui-style="contemporary"] .text-nico-teal:not(.nico-graph-zone):not(.nico-graph-zone *),
-html[data-theme="dark"][data-ui-style="contemporary"] .text-nico-teal:not(.nico-graph-zone):not(.nico-graph-zone *) {
-  color: var(--color-sub) !important;
+html.dark[data-ui-style="contemporary"] .nico-btn-soft,
+html[data-theme="dark"][data-ui-style="contemporary"] .nico-btn-soft {
+  background-color: #1d1d1d !important;
+  color: #fafafa !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
 }
 
-html.dark[data-ui-style="contemporary"] .bg-nico-coral:not(.nico-graph-zone):not(.nico-graph-zone *),
-html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-coral:not(.nico-graph-zone):not(.nico-graph-zone *) {
-  background-color: var(--color-sub) !important;
-  color: #352c4e !important;
+html.dark[data-ui-style="contemporary"] .nico-btn-soft:hover:not(:disabled),
+html[data-theme="dark"][data-ui-style="contemporary"] .nico-btn-soft:hover:not(:disabled) {
+  background-color: #292929 !important;
+  border-color: #f5cf42 !important;
 }
 
 html[data-ui-style="contemporary"] .nico-btn-cta,
@@ -942,13 +1037,30 @@ html[data-ui-style="contemporary"] .nico-btn-soft:active:not(:disabled) {
   box-shadow: none !important;
 }
 
-html[data-ui-style="contemporary"] .nico-card-lift {
-  box-shadow: 0 1px 2px rgba(53, 44, 78, 0.05) !important;
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .nico-card-lift {
+  background-color: #ffffff !important;
+  border: 1px solid rgba(20, 20, 20, 0.16) !important;
+  box-shadow: none !important;
 }
 
-html[data-ui-style="contemporary"] .nico-card-lift:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(53, 44, 78, 0.08) !important;
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .nico-card-lift:hover {
+  transform: translateY(-2px);
+  border-color: #141414 !important;
+  box-shadow: 0 4px 0 #f5cf42 !important;
+}
+
+html.dark[data-ui-style="contemporary"] .nico-card-lift,
+html[data-theme="dark"][data-ui-style="contemporary"] .nico-card-lift {
+  background-color: #171717 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: none !important;
+}
+
+html.dark[data-ui-style="contemporary"] .nico-card-lift:hover,
+html[data-theme="dark"][data-ui-style="contemporary"] .nico-card-lift:hover {
+  transform: translateY(-2px);
+  border-color: #f5cf42 !important;
+  box-shadow: 0 4px 0 #f5cf42 !important;
 }
 
 html[data-ui-style="contemporary"] .nico-card-lift:active {
