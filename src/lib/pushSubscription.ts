@@ -1,6 +1,16 @@
 'use client';
 
-import { doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDocs,
+  query,
+  setDoc,
+  deleteDoc,
+  where,
+  writeBatch,
+  serverTimestamp,
+} from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
 const VAPID_PUBLIC_KEY = (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '').trim();
@@ -25,7 +35,6 @@ function uint8ArraysEqual(a: Uint8Array | null, b: Uint8Array): boolean {
 }
 
 function subscriptionToDocId(endpoint: string): string {
-  // FirestoreのドキュメントIDに使える安全な文字列へ変換
   let hash = 0;
   for (let i = 0; i < endpoint.length; i += 1) {
     hash = (hash << 5) - hash + endpoint.charCodeAt(i);
@@ -41,18 +50,94 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
   return navigator.serviceWorker.register('/sw.js');
 }
 
+/**
+ * 同一アカウント（uid）に紐づく全端末の push_subscriptions の時刻・ON/OFF を一括同期する。
+ * PCで時刻を変更したときに、スマホ側の購読レコードも即座に同じ時刻へ揃えるための処理。
+ */
+export async function syncAllUserPushSubscriptions(params: {
+  uid: string;
+  enabled: boolean;
+  notifyHours: number[];
+  notifyTime: string;
+  excludeDocId?: string;
+}): Promise<number> {
+  if (!db || !params.uid) return 0;
+
+  try {
+    const q = query(
+      collection(db, 'push_subscriptions'),
+      where('uid', '==', params.uid)
+    );
+    const snap = await getDocs(q);
+    if (snap.empty) return 0;
+
+    const batch = writeBatch(db);
+    const nowMs = Date.now();
+    let updatedCount = 0;
+
+    snap.docs.forEach((docSnap) => {
+      if (params.excludeDocId && docSnap.id === params.excludeDocId) {
+        return;
+      }
+      batch.set(
+        doc(db!, 'push_subscriptions', docSnap.id),
+        {
+          enabled: params.enabled,
+          notifyHours: params.notifyHours,
+          notifyTime: params.notifyTime,
+          tz: 'Asia/Tokyo',
+          scheduleUpdatedAtMs: nowMs,
+          updatedAtMs: nowMs,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      updatedCount += 1;
+    });
+
+    if (updatedCount > 0) {
+      await batch.commit();
+    }
+    return updatedCount;
+  } catch (err) {
+    console.error('他端末のPush購読一括同期に失敗しました:', err);
+    return 0;
+  }
+}
+
 export async function syncPushSubscription(params: {
   enabled: boolean;
   notifyHours: number[];
   notifyTime?: string;
   uid?: string | null;
   forceResubscribe?: boolean;
+  /** true のとき同一 uid の他端末購読も一括更新する（ログアウト時は false） */
+  propagateToAllUserDevices?: boolean;
 }): Promise<{ ok: boolean; reason?: string }> {
   if (typeof window === 'undefined') {
     return { ok: false, reason: 'window unavailable' };
   }
 
+  const resolvedUid =
+    params.uid !== undefined ? params.uid : auth?.currentUser?.uid ?? null;
+  const primaryHour =
+    Array.isArray(params.notifyHours) && params.notifyHours.length > 0
+      ? params.notifyHours[0]
+      : 21;
+  const resolvedNotifyTime =
+    params.notifyTime ?? `${String(primaryHour).padStart(2, '0')}:00`;
+  const shouldPropagate = params.propagateToAllUserDevices ?? true;
+
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    // 非対応ブラウザからでも、アカウントに紐づく他端末の時刻変更は反映させる
+    if (resolvedUid && shouldPropagate) {
+      await syncAllUserPushSubscriptions({
+        uid: resolvedUid,
+        enabled: params.enabled,
+        notifyHours: params.notifyHours,
+        notifyTime: resolvedNotifyTime,
+      });
+    }
     return { ok: false, reason: 'push unsupported' };
   }
 
@@ -65,12 +150,22 @@ export async function syncPushSubscription(params: {
   const existingSub = await registration.pushManager.getSubscription();
 
   if (!params.enabled) {
+    let currentDocId: string | undefined;
     if (existingSub) {
+      currentDocId = subscriptionToDocId(existingSub.endpoint);
       if (db) {
-        const docId = subscriptionToDocId(existingSub.endpoint);
-        await deleteDoc(doc(db, 'push_subscriptions', docId)).catch(console.error);
+        await deleteDoc(doc(db, 'push_subscriptions', currentDocId)).catch(console.error);
       }
       await existingSub.unsubscribe().catch(console.error);
+    }
+    if (resolvedUid && shouldPropagate) {
+      await syncAllUserPushSubscriptions({
+        uid: resolvedUid,
+        enabled: false,
+        notifyHours: params.notifyHours,
+        notifyTime: resolvedNotifyTime,
+        excludeDocId: currentDocId,
+      });
     }
     return { ok: true };
   }
@@ -107,15 +202,11 @@ export async function syncPushSubscription(params: {
     });
   }
 
+  const docId = subscriptionToDocId(subscription.endpoint);
+
   if (db) {
-    const docId = subscriptionToDocId(subscription.endpoint);
     const jsonSub = subscription.toJSON();
-    const primaryHour =
-      Array.isArray(params.notifyHours) && params.notifyHours.length > 0
-        ? params.notifyHours[0]
-        : 21;
-    const resolvedNotifyTime =
-      params.notifyTime ?? `${String(primaryHour).padStart(2, '0')}:00`;
+    const nowMs = Date.now();
 
     await setDoc(
       doc(db, 'push_subscriptions', docId),
@@ -125,15 +216,55 @@ export async function syncPushSubscription(params: {
         notifyHours: params.notifyHours,
         notifyTime: resolvedNotifyTime,
         enabled: true,
-        uid: params.uid !== undefined ? params.uid : auth?.currentUser?.uid ?? null,
+        uid: resolvedUid,
         userAgent: navigator.userAgent,
         tz: 'Asia/Tokyo',
-        updatedAtMs: Date.now(),
+        scheduleUpdatedAtMs: nowMs,
+        updatedAtMs: nowMs,
         updatedAt: serverTimestamp(),
       },
       { merge: true }
     );
+
+    if (resolvedUid && shouldPropagate) {
+      await syncAllUserPushSubscriptions({
+        uid: resolvedUid,
+        enabled: true,
+        notifyHours: params.notifyHours,
+        notifyTime: resolvedNotifyTime,
+        excludeDocId: docId,
+      });
+    }
   }
 
   return { ok: true };
+}
+
+export async function getCurrentPushSubscriptionPayload(): Promise<{
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+} | null> {
+  if (
+    typeof window === 'undefined' ||
+    !('serviceWorker' in navigator) ||
+    !('PushManager' in window)
+  ) {
+    return null;
+  }
+  const registration = await registerServiceWorker();
+  if (!registration) return null;
+  await navigator.serviceWorker.ready;
+  const sub = await registration.pushManager.getSubscription();
+  if (!sub) return null;
+  const json = sub.toJSON();
+  if (!sub.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
+    return null;
+  }
+  return {
+    endpoint: sub.endpoint,
+    keys: {
+      p256dh: json.keys.p256dh,
+      auth: json.keys.auth,
+    },
+  };
 }

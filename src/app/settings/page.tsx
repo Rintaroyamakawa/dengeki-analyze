@@ -12,7 +12,11 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
-import { registerServiceWorker, syncPushSubscription } from '@/lib/pushSubscription';
+import {
+  getCurrentPushSubscriptionPayload,
+  registerServiceWorker,
+  syncPushSubscription,
+} from '@/lib/pushSubscription';
 import AuthModal from '@/components/AuthModal';
 
 type SettingsTab = 'general' | 'archive' | 'ichiniko';
@@ -352,7 +356,8 @@ function SettingsPageContent() {
       enabled: boolean,
       hour: number,
       minute: number,
-      targetUid?: string | null
+      targetUid?: string | null,
+      options?: { propagateToAllUserDevices?: boolean; silent?: boolean }
     ) => {
       setSyncingPush(true);
       try {
@@ -363,7 +368,9 @@ function SettingsPageContent() {
           notifyHours: [safeHour],
           notifyTime: formatTimeHHMM(safeHour, safeMinute),
           uid: targetUid !== undefined ? targetUid : user?.uid ?? null,
+          propagateToAllUserDevices: options?.propagateToAllUserDevices ?? true,
         });
+        if (options?.silent) return;
         if (!res.ok && res.reason === 'missing_vapid_public_key') {
           showSavedFeedback(
             'ローカル設定は保存しました（VAPID公開鍵未設定のためサーバー登録はStep 3で有効化）'
@@ -373,13 +380,15 @@ function SettingsPageContent() {
         } else {
           showSavedFeedback(
             enabled
-              ? `通知設定（${formatTimeHHMM(safeHour, safeMinute)} JST）を保存しました`
-              : '通知をオフにしました'
+              ? `通知設定（${formatTimeHHMM(safeHour, safeMinute)} JST）を全同期端末へ保存しました`
+              : '通知をオフにしました（同期端末にも反映）'
           );
         }
       } catch (err) {
         console.error('Push購読同期エラー:', err);
-        showSavedFeedback('ローカル設定は保存しました（購読通信でエラー）');
+        if (!options?.silent) {
+          showSavedFeedback('ローカル設定は保存しました（購読通信でエラー）');
+        }
       } finally {
         setSyncingPush(false);
       }
@@ -469,20 +478,26 @@ function SettingsPageContent() {
           return nextMerged;
         });
 
+        const canSyncThisDevice =
+          !nextMerged.ichinikoNotifyEnabled ||
+          (typeof window !== 'undefined' &&
+            'Notification' in window &&
+            Notification.permission === 'granted');
+
+        if (canSyncThisDevice) {
+          await runSubscriptionSync(
+            nextMerged.ichinikoNotifyEnabled,
+            nextMerged.ichinikoNotifyHour,
+            nextMerged.ichinikoNotifyMinute,
+            user.uid,
+            {
+              propagateToAllUserDevices: false,
+              silent: isInitialSnapshot,
+            }
+          );
+        }
+
         if (!isInitialSnapshot) {
-          if (
-            !nextMerged.ichinikoNotifyEnabled ||
-            (typeof window !== 'undefined' &&
-              'Notification' in window &&
-              Notification.permission === 'granted')
-          ) {
-            await runSubscriptionSync(
-              nextMerged.ichinikoNotifyEnabled,
-              nextMerged.ichinikoNotifyHour,
-              nextMerged.ichinikoNotifyMinute,
-              user.uid
-            );
-          }
           showSavedFeedback(
             `別端末の設定変更を同期しました（${formatTimeHHMM(
               nextMerged.ichinikoNotifyHour,
@@ -731,6 +746,69 @@ function SettingsPageContent() {
     showSavedFeedback('ローカルテスト通知を送信しました');
   };
 
+  const handleSendServerTestPush = async () => {
+    if (typeof window === 'undefined') return;
+    if (!user) {
+      setAuthModalOpen(true);
+      return;
+    }
+    if (!('Notification' in window)) {
+      showSavedFeedback('このブラウザは通知に非対応です');
+      return;
+    }
+
+    let perm = Notification.permission;
+    if (perm === 'default') {
+      perm = await Notification.requestPermission();
+      setPermissionState(perm);
+    }
+    if (perm !== 'granted') {
+      showSavedFeedback('通知がブロックまたは未許可になっています');
+      return;
+    }
+
+    setSyncingPush(true);
+    try {
+      await syncPushSubscription({
+        enabled: true,
+        notifyHours: [clampHour(settings.ichinikoNotifyHour)],
+        notifyTime: formatTimeHHMM(
+          settings.ichinikoNotifyHour,
+          settings.ichinikoNotifyMinute
+        ),
+        uid: user.uid,
+        propagateToAllUserDevices: false,
+      });
+
+      const subPayload = await getCurrentPushSubscriptionPayload();
+      if (!subPayload) {
+        showSavedFeedback('この端末の Push 購読を取得できませんでした');
+        return;
+      }
+
+      const res = await fetch('/api/push/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subscription: subPayload }),
+      });
+      const json = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+      } | null;
+
+      if (!res.ok || !json?.ok) {
+        showSavedFeedback(json?.error || 'サーバーテスト通知の送信に失敗しました');
+        return;
+      }
+      showSavedFeedback('本番サーバーからテスト通知を送信しました！数秒以内に届きます');
+    } catch (err) {
+      console.error('サーバーテスト通知エラー:', err);
+      showSavedFeedback('サーバーテスト通知で通信エラーが発生しました');
+    } finally {
+      setSyncingPush(false);
+    }
+  };
+
   const handleLogout = async () => {
     if (!auth) return;
     try {
@@ -738,7 +816,8 @@ function SettingsPageContent() {
         false,
         settings.ichinikoNotifyHour,
         settings.ichinikoNotifyMinute,
-        user?.uid ?? null
+        user?.uid ?? null,
+        { propagateToAllUserDevices: false, silent: true }
       );
       await signOut(auth);
       showSavedFeedback('ログアウトしました');
@@ -1412,14 +1491,24 @@ function SettingsPageContent() {
                   </span>
                 </span>
 
-                <button
-                  type="button"
-                  disabled={!user}
-                  onClick={handleSendTestNotification}
-                  className="font-bold text-amber-900 bg-amber-200 hover:bg-amber-300 px-3 py-1 rounded-lg transition-colors cursor-pointer"
-                >
-                  📲 ローカルテスト通知
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={!user || syncingPush}
+                    onClick={handleSendServerTestPush}
+                    className="font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 px-3 py-1 rounded-lg transition-colors cursor-pointer"
+                  >
+                    🔔 本番プッシュテスト
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!user}
+                    onClick={handleSendTestNotification}
+                    className="font-bold text-amber-900 bg-amber-200 hover:bg-amber-300 px-3 py-1 rounded-lg transition-colors cursor-pointer"
+                  >
+                    📲 ローカルテスト
+                  </button>
+                </div>
               </div>
 
               <div className="space-y-2.5">
@@ -1597,6 +1686,8 @@ function SettingsPageContent() {
               >
                 <li>日本時間（JST）の毎日 0:00 に全ユーザー共通で1シーンが選ばれます。</li>
                 <li>「配信開始」「おつニコ」などの始まり・終わりの挨拶は自動で除外されます。</li>
+                <li>通知時刻や ON/OFF はログイン中のアカウントで同期され、同じアカウントで登録した別端末にも自動で反映されます。</li>
+                <li>サーバーが15分ごとに確認し、設定した時刻になったあと1日1回確実に通知を届けます（最大15分前後の誤差が出る場合があります）。</li>
                 <li>「▶ 再生する」を押すと解析グラフを開かず該当の秒数から直接再生します。</li>
                 <li>iPhone（iOS）でプッシュ通知を受け取るには、ブラウザから「ホーム画面に追加」してから通知を許可するのが確実です。</li>
               </ul>

@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { collection, getDocs, deleteDoc, doc } from 'firebase/firestore';
+import {
+  collection,
+  getDocs,
+  deleteDoc,
+  doc,
+  setDoc,
+} from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { getIchinikoData } from '@/lib/archives.server';
+import { getIchinikoData, getJstDateKey } from '@/lib/archives.server';
 import { formatSecondsToTimestamp } from '@/lib/format';
 
 type SubscriptionDoc = {
@@ -14,6 +20,10 @@ type SubscriptionDoc = {
   notifyTime?: string;
   uid?: string | null;
   enabled?: boolean;
+  lastSentDate?: string;
+  lastSentSchedule?: string;
+  lastSentAtMs?: number;
+  scheduleUpdatedAtMs?: number;
 };
 
 type WebPushModule = {
@@ -35,6 +45,8 @@ type PushSendErrorDetail = {
 };
 
 const PUSH_CONCURRENCY = 15;
+// 設定時刻からこの分数以内であれば遅延実行時でも確実に届ける（過去時刻を後から設定した際の誤爆を防ぐ）
+const DELIVERY_GRACE_WINDOW_MINUTES = 180;
 
 const getJstTimeParts = (date = new Date()): { hour: number; minute: number } => {
   const formatter = new Intl.DateTimeFormat('en-GB', {
@@ -52,26 +64,79 @@ const getJstTimeParts = (date = new Date()): { hour: number; minute: number } =>
   };
 };
 
-const matchesTargetSchedule = (
-  data: SubscriptionDoc,
-  targetHour: number,
-  targetMinute: number | null
-): boolean => {
-  if (typeof data.notifyTime === 'string' && /^\d{1,2}:\d{2}$/.test(data.notifyTime.trim())) {
-    const [hPart, mPart] = data.notifyTime.trim().split(':');
-    const subHour = Number.parseInt(hPart, 10);
-    const subMinute = Number.parseInt(mPart, 10);
-    if (Number.isFinite(subHour) && Number.isFinite(subMinute)) {
-      if (targetMinute !== null) {
-        return subHour === targetHour && subMinute === targetMinute;
+function parseSubscriptionSchedule(data: SubscriptionDoc): {
+  hour: number;
+  minute: number;
+  timeKey: string;
+  totalMinutes: number;
+} | null {
+  if (typeof data.notifyTime === 'string') {
+    const match = /^(\d{1,2}):(\d{1,2})$/.exec(data.notifyTime.trim());
+    if (match) {
+      const hour = Math.min(23, Math.max(0, Number.parseInt(match[1], 10)));
+      const minute = Math.min(59, Math.max(0, Number.parseInt(match[2], 10)));
+      if (Number.isFinite(hour) && Number.isFinite(minute)) {
+        return {
+          hour,
+          minute,
+          timeKey: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
+          totalMinutes: hour * 60 + minute,
+        };
       }
-      return subHour === targetHour;
     }
   }
 
   const hours = Array.isArray(data.notifyHours) ? data.notifyHours : [];
-  return hours.includes(targetHour);
-};
+  if (hours.length > 0 && Number.isFinite(hours[0])) {
+    const hour = Math.min(23, Math.max(0, Math.floor(hours[0])));
+    return {
+      hour,
+      minute: 0,
+      timeKey: `${String(hour).padStart(2, '0')}:00`,
+      totalMinutes: hour * 60,
+    };
+  }
+
+  return null;
+}
+
+function shouldSendNow(params: {
+  data: SubscriptionDoc;
+  todayJst: string;
+  nowTotalMinutes: number;
+  force: boolean;
+}): { send: boolean; timeKey: string | null } {
+  const schedule = parseSubscriptionSchedule(params.data);
+  if (!schedule) {
+    return { send: false, timeKey: null };
+  }
+
+  if (params.force) {
+    return { send: true, timeKey: schedule.timeKey };
+  }
+
+  // 当日すでに送信済みかチェック（同じ時刻なら重複送信しない）
+  if (params.data.lastSentDate === params.todayJst) {
+    if (params.data.lastSentSchedule === schedule.timeKey) {
+      return { send: false, timeKey: schedule.timeKey };
+    }
+    const updatedAfterLastSend =
+      typeof params.data.scheduleUpdatedAtMs === 'number' &&
+      typeof params.data.lastSentAtMs === 'number' &&
+      params.data.scheduleUpdatedAtMs > params.data.lastSentAtMs;
+    if (!updatedAfterLastSend) {
+      return { send: false, timeKey: schedule.timeKey };
+    }
+  }
+
+  // 設定時刻に到達しており、かつ許容ウィンドウ（0〜180分以内）なら送信
+  const elapsedMinutes = params.nowTotalMinutes - schedule.totalMinutes;
+  if (elapsedMinutes >= 0 && elapsedMinutes <= DELIVERY_GRACE_WINDOW_MINUTES) {
+    return { send: true, timeKey: schedule.timeKey };
+  }
+
+  return { send: false, timeKey: schedule.timeKey };
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -88,18 +153,21 @@ export async function GET(req: NextRequest) {
     const privateKey = process.env.VAPID_PRIVATE_KEY;
     const subject = process.env.VAPID_SUBJECT || 'mailto:admin@example.com';
 
+    // 同一リポジトリの別Vercelプロジェクト（VAPID未設定）ではエラーにせず正常スキップ
     if (!publicKey || !privateKey) {
-      return NextResponse.json(
-        { error: 'VAPID keys are not configured' },
-        { status: 500 }
-      );
+      return NextResponse.json({
+        ok: true,
+        skippedReason: 'vapid_not_configured',
+        sent: 0,
+      });
     }
 
     if (!db) {
-      return NextResponse.json(
-        { error: 'Firestore is not initialized' },
-        { status: 500 }
-      );
+      return NextResponse.json({
+        ok: true,
+        skippedReason: 'firestore_not_initialized',
+        sent: 0,
+      });
     }
 
     const imported = await import('web-push');
@@ -108,23 +176,23 @@ export async function GET(req: NextRequest) {
     webpush.setVapidDetails(subject, publicKey, privateKey);
 
     const nowJst = getJstTimeParts();
+    const todayJst = getJstDateKey();
     const forceHourParam = req.nextUrl.searchParams.get('hour');
     const forceMinuteParam = req.nextUrl.searchParams.get('minute');
-    const exactParam = req.nextUrl.searchParams.get('exact');
+    const forceSend = req.nextUrl.searchParams.get('force') === '1';
 
     const targetHour =
       forceHourParam !== null && Number.isFinite(Number(forceHourParam))
-        ? Number(forceHourParam)
+        ? Math.min(23, Math.max(0, Math.floor(Number(forceHourParam))))
         : nowJst.hour;
 
     const targetMinute =
       forceMinuteParam !== null && Number.isFinite(Number(forceMinuteParam))
-        ? Number(forceMinuteParam)
-        : exactParam === '1'
-        ? nowJst.minute
-        : null;
+        ? Math.min(59, Math.max(0, Math.floor(Number(forceMinuteParam))))
+        : nowJst.minute;
 
-    // 自己HTTP呼び出しを避けてサーバー関数から直接取得
+    const nowTotalMinutes = targetHour * 60 + targetMinute;
+
     const ichinikoJson = await getIchinikoData();
     const pickup = ichinikoJson.item;
 
@@ -133,6 +201,7 @@ export async function GET(req: NextRequest) {
         ok: true,
         hourJst: targetHour,
         minuteJst: targetMinute,
+        date: todayJst,
         sent: 0,
         message: 'No ichiniko item found today',
       });
@@ -163,20 +232,28 @@ export async function GET(req: NextRequest) {
       docId: string;
       endpoint: string;
       keys: { p256dh: string; auth: string };
+      scheduleTimeKey: string;
     }> = [];
 
     for (const docSnap of snap.docs) {
       const data = docSnap.data() as SubscriptionDoc;
-      if (
-        !data.enabled ||
-        !matchesTargetSchedule(data, targetHour, targetMinute) ||
-        !data.endpoint ||
-        !data.keys?.p256dh ||
-        !data.keys?.auth
-      ) {
+      if (!data.enabled || !data.endpoint || !data.keys?.p256dh || !data.keys?.auth) {
         skipped += 1;
         continue;
       }
+
+      const decision = shouldSendNow({
+        data,
+        todayJst,
+        nowTotalMinutes,
+        force: forceSend,
+      });
+
+      if (!decision.send || !decision.timeKey) {
+        skipped += 1;
+        continue;
+      }
+
       targets.push({
         docId: docSnap.id,
         endpoint: data.endpoint,
@@ -184,10 +261,10 @@ export async function GET(req: NextRequest) {
           p256dh: data.keys.p256dh,
           auth: data.keys.auth,
         },
+        scheduleTimeKey: decision.timeKey,
       });
     }
 
-    // 購読者増加にも耐えられるよう並列バッチ送信
     for (let i = 0; i < targets.length; i += PUSH_CONCURRENCY) {
       const batch = targets.slice(i, i + PUSH_CONCURRENCY);
       await Promise.allSettled(
@@ -201,6 +278,19 @@ export async function GET(req: NextRequest) {
               notificationPayload
             );
             sent += 1;
+
+            // 当日送信済みフラグを記録（15分ごとのCronで重複送信されないようにする）
+            await setDoc(
+              doc(firestore, 'push_subscriptions', target.docId),
+              {
+                lastSentDate: todayJst,
+                lastSentSchedule: target.scheduleTimeKey,
+                lastSentAtMs: Date.now(),
+              },
+              { merge: true }
+            ).catch((markErr) => {
+              console.error('Failed to mark lastSentDate:', target.docId, markErr);
+            });
           } catch (err: unknown) {
             const errObj =
               typeof err === 'object' && err !== null
@@ -246,7 +336,7 @@ export async function GET(req: NextRequest) {
       ok: true,
       hourJst: targetHour,
       minuteJst: targetMinute,
-      date: ichinikoJson.date ?? null,
+      date: todayJst,
       sent,
       skipped,
       removed,

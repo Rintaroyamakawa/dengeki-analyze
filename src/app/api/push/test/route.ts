@@ -1,0 +1,84 @@
+import { NextResponse } from 'next/server';
+import { getIchinikoData } from '@/lib/archives.server';
+import { formatSecondsToTimestamp } from '@/lib/format';
+
+type WebPushModule = {
+  setVapidDetails: (subject: string, publicKey: string, privateKey: string) => void;
+  sendNotification: (
+    subscription: {
+      endpoint: string;
+      keys: { p256dh: string; auth: string };
+    },
+    payload?: string | Buffer | null
+  ) => Promise<unknown>;
+};
+
+export async function POST(request: Request) {
+  try {
+    const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+    const privateKey = process.env.VAPID_PRIVATE_KEY;
+    const subject = process.env.VAPID_SUBJECT || 'mailto:admin@example.com';
+
+    if (!publicKey || !privateKey) {
+      return NextResponse.json(
+        { ok: false, error: 'サーバー側の VAPID キーが未設定です。' },
+        { status: 500 }
+      );
+    }
+
+    const body = await request.json().catch(() => null);
+    const sub = body?.subscription;
+    if (
+      !sub ||
+      typeof sub.endpoint !== 'string' ||
+      !sub.endpoint.startsWith('https://') ||
+      typeof sub.keys?.p256dh !== 'string' ||
+      typeof sub.keys?.auth !== 'string'
+    ) {
+      return NextResponse.json(
+        { ok: false, error: '有効な Push 購読情報が見つかりません。通知を一度オンにしてお試しください。' },
+        { status: 400 }
+      );
+    }
+
+    const imported = await import('web-push');
+    const webpush = ((imported as unknown as { default?: WebPushModule }).default ??
+      imported) as unknown as WebPushModule;
+    webpush.setVapidDetails(subject, publicKey, privateKey);
+
+    const ichiniko = await getIchinikoData();
+    const pickup = ichiniko.item;
+    const timeLabel = pickup
+      ? pickup.time || formatSecondsToTimestamp(pickup.seconds ?? 0)
+      : '';
+
+    const payload = JSON.stringify({
+      title: pickup
+        ? `✨ テスト配信｜今日のいちニコ（${timeLabel}）`
+        : '✨ 今日のいちニコ（サーバーテスト通知）',
+      body: pickup
+        ? `${pickup.label} — ${pickup.videoTitle}`
+        : 'サーバーからの Web Push 配信が正常に届いています！',
+      url: '/?ichiniko=1&play=1',
+      icon: '/icon.png',
+      badge: '/icon.png',
+    });
+
+    await webpush.sendNotification(
+      {
+        endpoint: sub.endpoint,
+        keys: {
+          p256dh: sub.keys.p256dh,
+          auth: sub.keys.auth,
+        },
+      },
+      payload
+    );
+
+    return NextResponse.json({ ok: true });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : '送信に失敗しました';
+    console.error('Test push send error:', err);
+    return NextResponse.json({ ok: false, error: msg }, { status: 500 });
+  }
+}
