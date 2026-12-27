@@ -66,7 +66,7 @@ export default function CategoryFilterBar({
           onClick={() => onSelectCategory('all')}
           className={`text-xs font-bold px-3 py-1.5 rounded-full transition-all cursor-pointer ${
             selectedCategory === 'all'
-              ? 'bg-nico-coral text-nico-navy shadow-xs'
+              ? 'bg-nico-sub text-nico-navy shadow-xs ring-1 ring-nico-navy/20'
               : 'bg-nico-main/45 hover:bg-nico-main text-nico-navy'
           }`}
         >
@@ -93,7 +93,7 @@ export default function CategoryFilterBar({
         {!isMenuOpen &&
           selectedCategory !== 'all' &&
           selectedCategory !== 'bookmarks' && (
-            <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-nico-coral text-nico-navy shadow-xs flex items-center gap-1.5">
+            <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-nico-sub text-nico-navy shadow-xs ring-1 ring-nico-navy/20 flex items-center gap-1.5">
               <span>選択中: {selectedCategory}</span>
               <button
                 type="button"
@@ -128,7 +128,7 @@ export default function CategoryFilterBar({
                         onClick={() => onSelectCategory(cat)}
                         className={`text-xs font-bold px-3 py-1.5 rounded-full transition-all cursor-pointer ${
                           selectedCategory === cat
-                            ? 'bg-nico-coral text-nico-navy shadow-xs'
+                            ? 'bg-nico-sub text-nico-navy shadow-xs ring-1 ring-nico-navy/20'
                             : 'bg-nico-main/45 hover:bg-nico-main text-nico-navy'
                         }`}
                       >
