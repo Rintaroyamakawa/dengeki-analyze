@@ -4,6 +4,7 @@ import {
   getDocs,
   deleteDoc,
   doc,
+  runTransaction,
   setDoc,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -47,6 +48,10 @@ type PushSendErrorDetail = {
 const PUSH_CONCURRENCY = 15;
 // 設定時刻からこの分数以内であれば遅延実行時でも確実に届ける（過去時刻を後から設定した際の誤爆を防ぐ）
 const DELIVERY_GRACE_WINDOW_MINUTES = 180;
+
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'no-store, max-age=0',
+};
 
 const getJstTimeParts = (date = new Date()): { hour: number; minute: number } => {
   const formatter = new Intl.DateTimeFormat('en-GB', {
@@ -145,7 +150,10 @@ export async function GET(req: NextRequest) {
       const authHeader = req.headers.get('authorization');
       const querySecret = req.nextUrl.searchParams.get('secret');
       if (authHeader !== `Bearer ${cronSecret}` && querySecret !== cronSecret) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        return NextResponse.json(
+          { error: 'Unauthorized' },
+          { status: 401, headers: NO_STORE_HEADERS }
+        );
       }
     }
 
@@ -155,25 +163,18 @@ export async function GET(req: NextRequest) {
 
     // 同一リポジトリの別Vercelプロジェクト（VAPID未設定）ではエラーにせず正常スキップ
     if (!publicKey || !privateKey) {
-      return NextResponse.json({
-        ok: true,
-        skippedReason: 'vapid_not_configured',
-        sent: 0,
-      });
+      return NextResponse.json(
+        { ok: true, skippedReason: 'vapid_not_configured', sent: 0 },
+        { headers: NO_STORE_HEADERS }
+      );
     }
 
     if (!db) {
-      return NextResponse.json({
-        ok: true,
-        skippedReason: 'firestore_not_initialized',
-        sent: 0,
-      });
+      return NextResponse.json(
+        { ok: true, skippedReason: 'firestore_not_initialized', sent: 0 },
+        { headers: NO_STORE_HEADERS }
+      );
     }
-
-    const imported = await import('web-push');
-    const webpush = ((imported as unknown as { default?: WebPushModule }).default ??
-      imported) as unknown as WebPushModule;
-    webpush.setVapidDetails(subject, publicKey, privateKey);
 
     const nowJst = getJstTimeParts();
     const todayJst = getJstDateKey();
@@ -193,33 +194,7 @@ export async function GET(req: NextRequest) {
 
     const nowTotalMinutes = targetHour * 60 + targetMinute;
 
-    const ichinikoJson = await getIchinikoData();
-    const pickup = ichinikoJson.item;
-
-    if (!pickup?.videoId) {
-      return NextResponse.json({
-        ok: true,
-        hourJst: targetHour,
-        minuteJst: targetMinute,
-        date: todayJst,
-        sent: 0,
-        message: 'No ichiniko item found today',
-      });
-    }
-
-    const seconds = Math.max(0, Math.floor(pickup.seconds ?? 0));
-    const timeLabel = pickup.time || formatSecondsToTimestamp(seconds);
-    const sceneLabel = pickup.label || '今日のピックアップシーン';
-    const videoTitle = pickup.videoTitle || 'アーカイブ配信';
-
-    const notificationPayload = JSON.stringify({
-      title: `✨ 今日のいちニコ（${timeLabel}）`,
-      body: `${sceneLabel} — ${videoTitle}`,
-      url: `/?ichiniko=1&play=1`,
-      icon: '/icon.png',
-      badge: '/icon.png',
-    });
-
+    // 1. まず送信対象の有無だけを確認し、0件の分は getIchinikoData() / web-push を読まず即終了（毎分実行を超軽量化）
     const firestore = db;
     const snap = await getDocs(collection(firestore, 'push_subscriptions'));
     let sent = 0;
@@ -265,10 +240,120 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    if (targets.length === 0) {
+      return NextResponse.json(
+        {
+          ok: true,
+          hourJst: targetHour,
+          minuteJst: targetMinute,
+          date: todayJst,
+          sent: 0,
+          skipped,
+          removed: 0,
+          failed: 0,
+        },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
+    // 2. 送信対象があるときだけ今日のいちニコと web-push を読み込む
+    const [ichinikoJson, imported] = await Promise.all([
+      getIchinikoData(),
+      import('web-push'),
+    ]);
+    const pickup = ichinikoJson.item;
+
+    if (!pickup?.videoId) {
+      return NextResponse.json(
+        {
+          ok: true,
+          hourJst: targetHour,
+          minuteJst: targetMinute,
+          date: todayJst,
+          sent: 0,
+          skipped,
+          message: 'No ichiniko item found today',
+        },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const webpush = ((imported as unknown as { default?: WebPushModule }).default ??
+      imported) as unknown as WebPushModule;
+    webpush.setVapidDetails(subject, publicKey, privateKey);
+
+    const seconds = Math.max(0, Math.floor(pickup.seconds ?? 0));
+    const timeLabel = pickup.time || formatSecondsToTimestamp(seconds);
+    const sceneLabel = pickup.label || '今日のピックアップシーン';
+    const videoTitle = pickup.videoTitle || 'アーカイブ配信';
+
+    const notificationPayload = JSON.stringify({
+      title: `✨ 今日のいちニコ（${timeLabel}）`,
+      body: `${sceneLabel} — ${videoTitle}`,
+      url: `/?ichiniko=1&play=1`,
+      icon: '/icon.png',
+      badge: '/icon.png',
+    });
+
     for (let i = 0; i < targets.length; i += PUSH_CONCURRENCY) {
       const batch = targets.slice(i, i + PUSH_CONCURRENCY);
       await Promise.allSettled(
         batch.map(async (target) => {
+          const subDocRef = doc(firestore, 'push_subscriptions', target.docId);
+
+          // 3. トランザクションで送信権を先取りロック（毎分実行とバックアップ実行が同時発火しても重複送信しない）
+          let previousMark: {
+            lastSentDate: string | null;
+            lastSentSchedule: string | null;
+            lastSentAtMs: number | null;
+          } | null = null;
+
+          try {
+            const claimed = await runTransaction(firestore, async (tx) => {
+              const latestSnap = await tx.get(subDocRef);
+              if (!latestSnap.exists()) return false;
+              const latestData = latestSnap.data() as SubscriptionDoc;
+              if (!latestData.enabled) return false;
+
+              const recheck = shouldSendNow({
+                data: latestData,
+                todayJst,
+                nowTotalMinutes,
+                force: forceSend,
+              });
+              if (!recheck.send || !recheck.timeKey) return false;
+
+              previousMark = {
+                lastSentDate: latestData.lastSentDate ?? null,
+                lastSentSchedule: latestData.lastSentSchedule ?? null,
+                lastSentAtMs:
+                  typeof latestData.lastSentAtMs === 'number'
+                    ? latestData.lastSentAtMs
+                    : null,
+              };
+
+              tx.set(
+                subDocRef,
+                {
+                  lastSentDate: todayJst,
+                  lastSentSchedule: recheck.timeKey,
+                  lastSentAtMs: Date.now(),
+                },
+                { merge: true }
+              );
+              return true;
+            });
+
+            if (!claimed) {
+              skipped += 1;
+              return;
+            }
+          } catch (txErr) {
+            console.error('Failed to claim push send lock:', target.docId, txErr);
+            failed += 1;
+            return;
+          }
+
           try {
             await webpush.sendNotification(
               {
@@ -278,19 +363,6 @@ export async function GET(req: NextRequest) {
               notificationPayload
             );
             sent += 1;
-
-            // 当日送信済みフラグを記録（15分ごとのCronで重複送信されないようにする）
-            await setDoc(
-              doc(firestore, 'push_subscriptions', target.docId),
-              {
-                lastSentDate: todayJst,
-                lastSentSchedule: target.scheduleTimeKey,
-                lastSentAtMs: Date.now(),
-              },
-              { merge: true }
-            ).catch((markErr) => {
-              console.error('Failed to mark lastSentDate:', target.docId, markErr);
-            });
           } catch (err: unknown) {
             const errObj =
               typeof err === 'object' && err !== null
@@ -308,11 +380,17 @@ export async function GET(req: NextRequest) {
               typeof errObj.body === 'string' && errObj.body ? errObj.body : undefined;
 
             if (statusCode === 410 || statusCode === 404) {
-              await deleteDoc(doc(firestore, 'push_subscriptions', target.docId)).catch(
-                console.error
-              );
+              await deleteDoc(subDocRef).catch(console.error);
               removed += 1;
             } else {
+              // 一時的な送信失敗時は先取りロックを巻き戻して次回の1分後チェックで再送できるようにする
+              if (previousMark) {
+                await setDoc(subDocRef, previousMark, { merge: true }).catch(
+                  (rollbackErr) => {
+                    console.error('Failed to rollback push lock:', target.docId, rollbackErr);
+                  }
+                );
+              }
               console.error('Push send error:', {
                 docId: target.docId,
                 statusCode,
@@ -332,17 +410,20 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    return NextResponse.json({
-      ok: true,
-      hourJst: targetHour,
-      minuteJst: targetMinute,
-      date: todayJst,
-      sent,
-      skipped,
-      removed,
-      failed,
-      ...(sendErrors.length > 0 ? { errors: sendErrors } : {}),
-    });
+    return NextResponse.json(
+      {
+        ok: true,
+        hourJst: targetHour,
+        minuteJst: targetMinute,
+        date: todayJst,
+        sent,
+        skipped,
+        removed,
+        failed,
+        ...(sendErrors.length > 0 ? { errors: sendErrors } : {}),
+      },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (err: unknown) {
     const digest =
       typeof err === 'object' && err !== null && 'digest' in err
@@ -354,7 +435,7 @@ export async function GET(req: NextRequest) {
     console.error('Cron ichiniko push error:', err);
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Internal Server Error' },
-      { status: 500 }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }
