@@ -254,6 +254,7 @@ type IchinikoCandidate = {
 type EligibleArchive = {
   videoId: string;
   videoTitle: string;
+  publishedDateJst: string | null;
   totalChatCount: number;
   candidates: IchinikoCandidate[];
 };
@@ -278,6 +279,7 @@ const MIN_ARCHIVE_CHAT_COUNT = 20;
 const CHAT_WINDOW_SECONDS = 90;
 
 const EXCLUDED_PATTERNS: RegExp[] = [
+  // 開始・待機・オープニング系
   /ゲーム開始/,
   /配信開始/,
   /枠開始/,
@@ -286,21 +288,33 @@ const EXCLUDED_PATTERNS: RegExp[] = [
   /^op$/i,
   /オープニング/,
   /待機(?:枠|所|中)?/,
+  /^(?:開幕|はじまり|始まり)$/,
+  // 挨拶・定型コール系
   /おはニコ/,
   /こんニコ/,
   /いらっしゃい/,
   /おつニコ/,
+  /^(?:ご)?(?:挨拶|あいさつ)$/,
+  /(?:最初|はじめ|終わり|おわり|締め|しめ)の(?:ご)?(?:挨拶|あいさつ)/,
+  /^(?:ただいま|おかえり|おかえりなさい)$/,
   /お疲れ(?:様|さまでした|さまです)?/,
   /おつかれ(?:さま|さまでした)?/,
+  // 終了・エンディング系
   /配信終了/,
   /枠終了/,
   /本編終了/,
   /(?:^|[\s【（(])終了(?:$|[\s】）)])/,
+  /^(?:閉幕|おわり|終わり)$/,
   /^ed$/i,
   /エンディング/,
   /おやすみ/,
   /バイバイ/,
   /またね/,
+  // 定型進行・汎用プレースホルダー系
+  /スパチャ読み/,
+  /スーパーチャット読み/,
+  /メンバー(?:シップ)?読み/,
+  /^[（(【\[]?見どころ[）)】\]]?$/,
 ];
 
 function isExcludedBoundaryLabel(label: string): boolean {
@@ -319,13 +333,58 @@ export function getJstDateKey(now = new Date()): string {
   return formatter.format(now);
 }
 
-function hashDateString(dateStr: string): number {
+function hashString32(input: string): number {
   let hash = 2166136261;
-  for (let i = 0; i < dateStr.length; i++) {
-    hash ^= dateStr.charCodeAt(i);
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
     hash = Math.imul(hash, 16777619);
   }
   return hash >>> 0;
+}
+
+/**
+ * Rendezvous Hashing (HRW):
+ * 配列の長さ（% length）や並び順に依存せず、(dateKey, videoId) のペアごとの
+ * 決定論的ハッシュスコア最大値を選ぶため、アーカイブが増減しても当日の選出がブレない。
+ */
+function selectDailyArchiveStable(
+  pool: EligibleArchive[],
+  dateKey: string
+): EligibleArchive | null {
+  if (pool.length === 0) return null;
+
+  // 当日（JST）に新規公開された配信は翌日以降の候補に回し、日中の自動同期による変動をゼロにする
+  const beforeToday = pool.filter(
+    (arch) => arch.publishedDateJst !== null && arch.publishedDateJst < dateKey
+  );
+  const stablePool = beforeToday.length > 0 ? beforeToday : pool;
+
+  let winner = stablePool[0];
+  let bestScore = hashString32(`ichiniko:v2:${dateKey}:${winner.videoId}`);
+
+  for (let i = 1; i < stablePool.length; i++) {
+    const candidate = stablePool[i];
+    const score = hashString32(`ichiniko:v2:${dateKey}:${candidate.videoId}`);
+    if (
+      score > bestScore ||
+      (score === bestScore && candidate.videoId < winner.videoId)
+    ) {
+      bestScore = score;
+      winner = candidate;
+    }
+  }
+
+  return winner;
+}
+
+export function getSecondsUntilJstMidnight(now = new Date()): number {
+  const jstMs = now.getTime() + 9 * 60 * 60 * 1000;
+  const jstDate = new Date(jstMs);
+  const elapsedSec =
+    jstDate.getUTCHours() * 3600 +
+    jstDate.getUTCMinutes() * 60 +
+    jstDate.getUTCSeconds();
+  return Math.max(1, 86400 - elapsedSec);
 }
 
 function measureChatAroundSeconds(
@@ -469,9 +528,18 @@ export async function getIchinikoData(): Promise<IchinikoResultPayload> {
         filteredCandidates.length > 0 ? filteredCandidates : allCandidates;
       if (activeCandidates.length === 0) continue;
 
+      let publishedDateJst: string | null = null;
+      if (typeof detail.publishedAt === 'string' && detail.publishedAt.trim()) {
+        const parsedPub = new Date(detail.publishedAt);
+        if (!Number.isNaN(parsedPub.getTime())) {
+          publishedDateJst = getJstDateKey(parsedPub);
+        }
+      }
+
       const entry: EligibleArchive = {
         videoId,
         videoTitle,
+        publishedDateJst,
         totalChatCount,
         candidates: activeCandidates,
       };
@@ -494,7 +562,10 @@ export async function getIchinikoData(): Promise<IchinikoResultPayload> {
     return { date: dateKey, item: null };
   }
 
-  const selectedArchive = archivePool[hashDateString(dateKey) % archivePool.length];
+  const selectedArchive = selectDailyArchiveStable(archivePool, dateKey);
+  if (!selectedArchive) {
+    return { date: dateKey, item: null };
+  }
   const picked = pickBestCandidateInArchive(selectedArchive);
 
   const payload: IchinikoResultPayload = {
