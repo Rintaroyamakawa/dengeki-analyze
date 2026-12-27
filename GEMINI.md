@@ -64,8 +64,8 @@
 ```css
 :root {
   --bg-base: #FFFFFF;      /* ベース：白（R255 G255 B255） */
-  --color-main: #FDE9CE;   /* メイン：薄い黄色（R253 G233 B206） */
-  --color-sub: #FCE883;    /* サブ：穏やかで明るい黄色（R252 G232 B131） */
+  --color-main: #FFF6E8;   /* メイン：淡いクリームイエロー（R255 G246 B232） */
+  --color-sub: #F9DC5C;    /* サブ：明るく穏やかな黄色（R249 G220 B92） */
   --accent-navy: #352C4E;  /* アクセント（引き締め）：深い紺色（R53 G44 B78） */
   --accent-coral: #FF7C60; /* アクセント（強調）：コーラル（R255 G124 B96） */
   --accent-teal: #1E6D85;  /* アクセント（操作）：深緑/ティール（R30 G109 B133） */
