@@ -222,9 +222,15 @@ export default function IchinikoCard({
           <button
             type="button"
             onClick={handlePlayClick}
-            className="bg-nico-coral hover:bg-nico-coral/90 text-nico-navy text-xs font-extrabold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+            className="group/play nico-btn-play bg-nico-coral hover:bg-[#FF886E] text-nico-navy text-xs font-extrabold px-3.5 py-2 rounded-xl cursor-pointer inline-flex items-center gap-1"
           >
-            ▶ 再生する
+            <span
+              className="inline-block transition-transform duration-200 group-hover/play:translate-x-0.5 group-hover/play:scale-110"
+              aria-hidden="true"
+            >
+              ▶
+            </span>
+            <span>再生する</span>
           </button>
           {onOpenArchive && (
             <button

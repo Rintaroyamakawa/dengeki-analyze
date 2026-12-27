@@ -281,9 +281,15 @@ export default function IchinikoView({
               <button
                 type="button"
                 onClick={() => handlePlayItem(pickup)}
-                className="nico-btn-cta bg-nico-coral hover:bg-nico-coral/95 text-nico-navy text-xs sm:text-sm font-extrabold px-4 py-2 rounded-lg cursor-pointer"
+                className="group/play nico-btn-play bg-nico-coral hover:bg-[#FF886E] text-nico-navy text-xs sm:text-sm font-extrabold px-5 py-2.5 rounded-xl cursor-pointer inline-flex items-center gap-1.5"
               >
-                ▶ 再生する
+                <span
+                  className="inline-block transition-transform duration-200 group-hover/play:translate-x-0.5 group-hover/play:scale-110"
+                  aria-hidden="true"
+                >
+                  ▶
+                </span>
+                <span>再生する</span>
               </button>
               {onOpenArchive && (
                 <button
