@@ -46,6 +46,7 @@ import type {
 
 const AuthModal = dynamic(() => import('@/components/AuthModal'), { ssr: false });
 const ContactModal = dynamic(() => import('@/components/ContactModal'), { ssr: false });
+const CreditModal = dynamic(() => import('@/components/CreditModal'), { ssr: false });
 
 export type { ArchiveItem };
 
@@ -95,6 +96,7 @@ export default function ArchiveExplorer({
     DEFAULT_EXPLORER_SITE_SETTINGS
   );
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
+  const [isCreditModalOpen, setIsCreditModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
   const [analyzing, setAnalyzing] = useState(false);
@@ -524,7 +526,7 @@ export default function ArchiveExplorer({
             </span>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 sm:gap-2">
             <span className="text-[10px] sm:text-[11px] font-mono text-gray-400 hidden md:inline">
               最終反映: {lastUpdatedTime}
             </span>
@@ -544,6 +546,15 @@ export default function ArchiveExplorer({
             >
               <span>✉️</span>
               <span>お問い合わせ</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsCreditModalOpen(true)}
+              className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full border transition-colors flex items-center gap-1 shrink-0 bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200 cursor-pointer"
+            >
+              <span>📜</span>
+              <span>クレジット</span>
             </button>
 
             {!bookmarks.isAuthReady ? (
@@ -750,6 +761,13 @@ export default function ArchiveExplorer({
         <ContactModal
           isOpen={isContactModalOpen}
           onClose={() => setIsContactModalOpen(false)}
+        />
+      )}
+
+      {isCreditModalOpen && (
+        <CreditModal
+          isOpen={isCreditModalOpen}
+          onClose={() => setIsCreditModalOpen(false)}
         />
       )}
 
