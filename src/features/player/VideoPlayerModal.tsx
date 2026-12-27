@@ -207,16 +207,16 @@ export default function VideoPlayerModal({
 
   return (
     <div
-      className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-3 sm:p-4"
+      className="fixed inset-0 bg-nico-navy/65 backdrop-blur-[1px] flex items-center justify-center z-50 p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-lg shadow-2xl w-full max-w-xl overflow-hidden animate-fadeIn"
+        className="bg-nico-base rounded-xl shadow-2xl w-full max-w-xl overflow-hidden animate-fadeIn border border-nico-navy/25"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex justify-between items-center bg-gray-900 text-white px-3.5 sm:px-4 py-2.5 sm:py-3 gap-2">
+        <div className="flex justify-between items-center bg-nico-navy text-white px-3.5 sm:px-4 py-2.5 sm:py-3 gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="font-mono text-blue-400 font-bold text-xs sm:text-sm shrink-0">
+            <span className="font-mono text-nico-sub font-bold text-xs sm:text-sm shrink-0">
               {activeItem.time}
             </span>
             <span className="text-xs sm:text-sm truncate" title={videoTitle}>
@@ -229,8 +229,8 @@ export default function VideoPlayerModal({
               onClick={handleCopyShareUrl}
               className={`text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1 ${
                 copiedShareUrl
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-gray-800 hover:bg-gray-700 text-gray-100'
+                  ? 'bg-nico-sub text-nico-navy'
+                  : 'bg-white/15 hover:bg-white/25 text-white'
               }`}
               title="この見どころの共有URLをコピー"
             >
@@ -240,7 +240,7 @@ export default function VideoPlayerModal({
             <button
               type="button"
               onClick={onClose}
-              className="text-gray-400 hover:text-white text-lg sm:text-xl font-bold px-2 py-0.5 rounded hover:bg-gray-800 transition-colors cursor-pointer"
+              className="text-white/75 hover:text-white text-lg sm:text-xl font-bold px-2 py-0.5 rounded hover:bg-white/15 transition-colors cursor-pointer"
               aria-label="閉じる"
             >
               ✕
@@ -248,10 +248,10 @@ export default function VideoPlayerModal({
           </div>
         </div>
 
-        <div className="aspect-video bg-black relative">
+        <div className="aspect-video bg-nico-navy relative">
           {!isVideoLoaded && (
-            <div className="absolute inset-0 bg-gray-900 flex flex-col items-center justify-center text-white z-10 gap-3">
-              <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+            <div className="absolute inset-0 bg-nico-navy flex flex-col items-center justify-center text-white z-10 gap-3">
+              <div className="w-8 h-8 border-4 border-nico-sub border-t-transparent rounded-full animate-spin" />
               <p className="text-xs sm:text-sm font-bold tracking-wide">
                 もうすぐ再生されるよ！待っててね！
               </p>
@@ -268,12 +268,12 @@ export default function VideoPlayerModal({
           />
         </div>
 
-        <div className="bg-gray-900 text-white px-3 sm:px-4 py-2.5 border-t border-gray-800 space-y-1.5 text-xs">
+        <div className="bg-nico-navy text-white px-3 sm:px-4 py-2.5 border-t border-white/15 space-y-1.5 text-xs">
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={handleRewindToTimestampStart}
-              className="bg-gray-800 hover:bg-gray-700 active:scale-95 text-gray-100 font-bold px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 shrink-0"
+              className="bg-white/15 hover:bg-white/25 active:scale-95 text-white font-bold px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 shrink-0"
               title={`開始位置（${activeItem.time}）へ巻き戻し (R)`}
             >
               <span>⏮</span>
@@ -284,20 +284,20 @@ export default function VideoPlayerModal({
               <button
                 type="button"
                 onClick={() => handleSeekRelative(-5)}
-                className="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold px-3 py-1.5 rounded-lg transition-all cursor-pointer"
+                className="bg-nico-teal hover:bg-nico-teal/90 active:scale-95 text-white font-bold px-3 py-1.5 rounded-lg transition-all cursor-pointer"
                 title="5秒戻る (←)"
               >
                 ⏪ -5秒
               </button>
 
-              <span className="font-mono text-[11px] sm:text-xs text-gray-300 px-1.5 min-w-[54px] text-center">
+              <span className="font-mono text-[11px] sm:text-xs text-nico-main px-1.5 min-w-[54px] text-center">
                 {formatSecondsToTimestamp(displayPlayerSeconds)}
               </span>
 
               <button
                 type="button"
                 onClick={() => handleSeekRelative(5)}
-                className="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold px-3 py-1.5 rounded-lg transition-all cursor-pointer"
+                className="bg-nico-teal hover:bg-nico-teal/90 active:scale-95 text-white font-bold px-3 py-1.5 rounded-lg transition-all cursor-pointer"
                 title="5秒進む (→)"
               >
                 +5秒 ⏩
@@ -311,7 +311,7 @@ export default function VideoPlayerModal({
             </div>
           </div>
 
-          <div className="hidden sm:flex items-center justify-end gap-3 text-[10px] text-gray-400 font-mono">
+          <div className="hidden sm:flex items-center justify-end gap-3 text-[10px] text-white/70 font-mono">
             <span>⌨️ ← / → : ±5秒</span>
             <span>R : 初めへ</span>
             <span>B : スタンプ</span>

@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "電撃ニコ（ぽけぶい）の配信アーカイブから見どころ・チャット熱量・タイムスタンプを一覧で探せる非公式ファンサイト",
     start_url: "/",
     display: "standalone",
-    background_color: "#f9fafb",
-    theme_color: "#aab8ff",
+    background_color: "#FFFFFF",
+    theme_color: "#FFCF5A",
     icons: [
       {
         src: "/icon-48.png",

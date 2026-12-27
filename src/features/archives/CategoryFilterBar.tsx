@@ -27,15 +27,15 @@ export default function CategoryFilterBar({
   onToggleMenu,
 }: CategoryFilterBarProps) {
   return (
-    <div className="bg-white border rounded-xl p-3.5 sm:p-4 shadow-sm space-y-3">
-      <div className="text-xs font-bold text-gray-500 flex items-center justify-between gap-2">
+    <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-3.5 sm:p-4 shadow-xs space-y-3">
+      <div className="text-xs font-bold text-nico-navy/75 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onToggleMenu}
-          className="flex items-center gap-1.5 text-left hover:text-gray-800 transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 text-left hover:text-nico-navy transition-colors cursor-pointer"
         >
           <span>📂 カテゴリ・シリーズで絞り込み</span>
-          <span className="hidden sm:inline text-[11px] font-normal text-gray-400">
+          <span className="hidden sm:inline text-[11px] font-normal text-nico-navy/50">
             （{isMenuOpen ? 'クリックで閉じる' : 'クリックで開く'}）
           </span>
         </button>
@@ -45,7 +45,7 @@ export default function CategoryFilterBar({
             <button
               type="button"
               onClick={() => onSelectCategory('all')}
-              className="text-blue-600 hover:underline text-xs cursor-pointer"
+              className="text-nico-teal hover:underline text-xs cursor-pointer"
             >
               ✕ 解除
             </button>
@@ -53,7 +53,7 @@ export default function CategoryFilterBar({
           <button
             type="button"
             onClick={onToggleMenu}
-            className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-[11px] px-2.5 py-1 rounded-md transition-colors cursor-pointer"
+            className="bg-nico-main/60 hover:bg-nico-main text-nico-navy font-bold text-[11px] px-2.5 py-1 rounded-md transition-colors cursor-pointer"
           >
             {isMenuOpen ? '▲ 閉じる' : '▼ 一覧を開く'}
           </button>
@@ -66,8 +66,8 @@ export default function CategoryFilterBar({
           onClick={() => onSelectCategory('all')}
           className={`text-xs font-bold px-3 py-1.5 rounded-full transition-all cursor-pointer ${
             selectedCategory === 'all'
-              ? 'bg-blue-600 text-white shadow'
-              : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+              ? 'bg-nico-teal text-white shadow-xs'
+              : 'bg-nico-main/45 hover:bg-nico-main text-nico-navy'
           }`}
         >
           すべて ({totalArchiveCount})
@@ -78,8 +78,8 @@ export default function CategoryFilterBar({
           onClick={() => onSelectCategory('bookmarks')}
           className={`text-xs font-bold px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
             selectedCategory === 'bookmarks'
-              ? 'bg-amber-500 text-white shadow'
-              : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
+              ? 'bg-nico-sub text-nico-navy shadow-xs ring-1 ring-nico-navy/20'
+              : 'bg-nico-main/70 hover:bg-nico-sub/55 text-nico-navy border border-nico-sub'
           }`}
         >
           <img
@@ -93,12 +93,12 @@ export default function CategoryFilterBar({
         {!isMenuOpen &&
           selectedCategory !== 'all' &&
           selectedCategory !== 'bookmarks' && (
-            <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-blue-600 text-white shadow flex items-center gap-1.5">
+            <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-nico-teal text-white shadow-xs flex items-center gap-1.5">
               <span>選択中: {selectedCategory}</span>
               <button
                 type="button"
                 onClick={() => onSelectCategory('all')}
-                className="hover:text-blue-200 cursor-pointer"
+                className="hover:text-nico-main cursor-pointer"
                 aria-label="絞り込み解除"
               >
                 ✕
@@ -108,15 +108,15 @@ export default function CategoryFilterBar({
       </div>
 
       {isMenuOpen && (
-        <div className="space-y-3.5 pt-2 border-t border-gray-100">
+        <div className="space-y-3.5 pt-2 border-t border-nico-navy/10">
           {groupedSections.map((group) => {
             if (group.categories.length === 0) return null;
 
             return (
               <div key={group.title} className="space-y-1.5">
-                <div className="flex items-center gap-2 text-[11px] font-extrabold text-gray-600">
+                <div className="flex items-center gap-2 text-[11px] font-extrabold text-nico-navy/75">
                   <span className="shrink-0">{group.title}</span>
-                  <span className="h-[1px] flex-1 bg-gray-200" />
+                  <span className="h-[1px] flex-1 bg-nico-navy/15" />
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {group.categories.map((cat) => {
@@ -128,8 +128,8 @@ export default function CategoryFilterBar({
                         onClick={() => onSelectCategory(cat)}
                         className={`text-xs font-bold px-3 py-1.5 rounded-full transition-all cursor-pointer ${
                           selectedCategory === cat
-                            ? 'bg-blue-600 text-white shadow'
-                            : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                            ? 'bg-nico-teal text-white shadow-xs'
+                            : 'bg-nico-main/45 hover:bg-nico-main text-nico-navy'
                         }`}
                       >
                         {cat} ({count})

@@ -107,14 +107,14 @@ export default function BookmarkSection({
   return (
     <>
       {isAuthReady && !currentUser && (
-        <div className="bg-blue-50 border border-blue-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
-          <p className="text-blue-900">
+        <div className="bg-nico-teal/10 border border-nico-teal/30 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+          <p className="text-nico-navy">
             💡 現在は<strong>このブラウザ内のみ</strong>に保存されています。Googleまたはメールアドレスでログインすると、スマホとPCでデータを統一できます。
           </p>
           <button
             type="button"
             onClick={onOpenAuthModal}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
+            className="bg-nico-teal hover:bg-nico-teal/90 text-white font-bold px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
           >
             ☁️ ログインして同期する
           </button>
@@ -123,16 +123,16 @@ export default function BookmarkSection({
 
       {myBookmarks.length > 0 && (
         <>
-          <div className="bg-amber-50/60 border border-amber-200 rounded-xl p-3 shadow-sm space-y-2.5 text-xs">
+          <div className="bg-nico-main/55 border border-nico-sub rounded-xl p-3 shadow-xs space-y-2.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-bold text-amber-900">
+              <span className="font-bold text-nico-navy">
                 📁 ファイル一覧（自分で作成・整理）
               </span>
               {!isCreatingFolder && (
                 <button
                   type="button"
                   onClick={() => setIsCreatingFolder(true)}
-                  className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-1 rounded-lg transition-colors cursor-pointer shrink-0"
+                  className="bg-nico-sub hover:bg-nico-sub/85 text-nico-navy font-extrabold px-3 py-1 rounded-lg transition-colors cursor-pointer shrink-0"
                 >
                   ＋ ファイルを新規作成
                 </button>
@@ -143,35 +143,35 @@ export default function BookmarkSection({
               <div
                 className={
                   isClosingFolder
-                    ? 'fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-300 ease-in bg-black/0 opacity-0 pointer-events-none'
-                    : 'fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-200 ease-out bg-black/40 backdrop-blur-[1px] opacity-100'
+                    ? 'fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-300 ease-in bg-nico-navy/0 opacity-0 pointer-events-none'
+                    : 'fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-200 ease-out bg-nico-navy/50 backdrop-blur-[1px] opacity-100'
                 }
                 onClick={triggerCloseFolderModal}
               >
                 <div
                   className={
                     isClosingFolder
-                      ? 'bg-white border border-amber-200 rounded-2xl shadow-xl w-full max-w-md p-4 space-y-3 text-xs transition-all duration-300 ease-in opacity-0 translate-y-8'
-                      : 'bg-white border border-amber-200 rounded-2xl shadow-xl w-full max-w-md p-4 space-y-3 text-xs transition-all duration-200 ease-out opacity-100 translate-y-0'
+                      ? 'bg-nico-base border border-nico-sub rounded-2xl shadow-xl w-full max-w-md p-4 space-y-3 text-xs transition-all duration-300 ease-in opacity-0 translate-y-8'
+                      : 'bg-nico-base border border-nico-sub rounded-2xl shadow-xl w-full max-w-md p-4 space-y-3 text-xs transition-all duration-200 ease-out opacity-100 translate-y-0'
                   }
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <div className="flex items-center justify-between border-b border-gray-100 pb-2">
-                    <span className="font-bold text-sm text-amber-900">
+                  <div className="flex items-center justify-between border-b border-nico-navy/10 pb-2">
+                    <span className="font-bold text-sm text-nico-navy">
                       📁 新しいファイルを作成
                     </span>
                     <button
                       type="button"
                       onClick={triggerCloseFolderModal}
                       aria-label="閉じる"
-                      className="text-gray-400 hover:text-gray-700 font-bold px-1.5 py-0.5 rounded cursor-pointer"
+                      className="text-nico-navy/60 hover:text-nico-navy font-bold px-1.5 py-0.5 rounded cursor-pointer"
                     >
                       ✕
                     </button>
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block font-bold text-gray-700">ファイルタイトル</label>
+                    <label className="block font-bold text-nico-navy">ファイルタイトル</label>
                     <input
                       type="text"
                       value={newFolderName}
@@ -183,19 +183,19 @@ export default function BookmarkSection({
                         }
                       }}
                       placeholder="例：神リアクション集、切り抜き候補A"
-                      className="w-full border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
+                      className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-nico-teal"
                       autoFocus
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block font-bold text-gray-700">説明文（任意）</label>
+                    <label className="block font-bold text-nico-navy">説明文（任意）</label>
                     <textarea
                       rows={2}
                       value={newFolderDesc}
                       onChange={(e) => setNewFolderDesc(e.target.value)}
                       placeholder="このファイルの用途やメモを書いてね"
-                      className="w-full border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
+                      className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-nico-teal"
                     />
                   </div>
 
@@ -203,7 +203,7 @@ export default function BookmarkSection({
                     <button
                       type="button"
                       onClick={triggerCloseFolderModal}
-                      className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                      className="bg-nico-main/60 hover:bg-nico-main text-nico-navy font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                     >
                       キャンセル
                     </button>
@@ -211,7 +211,7 @@ export default function BookmarkSection({
                       type="button"
                       onClick={handleSubmitNewFolder}
                       disabled={!newFolderName.trim() || isClosingFolder}
-                      className="bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white font-bold px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+                      className="bg-nico-teal hover:bg-nico-teal/90 disabled:opacity-40 text-white font-bold px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer"
                     >
                       作成する
                     </button>
@@ -226,8 +226,8 @@ export default function BookmarkSection({
                 onClick={() => onSelectFolder('all')}
                 className={
                   selectedBookmarkFolder === 'all'
-                    ? 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-amber-500 text-white'
-                    : 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-white hover:bg-amber-100 text-gray-700 border border-gray-200'
+                    ? 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-nico-sub text-nico-navy ring-1 ring-nico-navy/20'
+                    : 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-nico-base hover:bg-nico-sub/40 text-nico-navy border border-nico-navy/15'
                 }
               >
                 すべて ({myBookmarks.length})
@@ -237,8 +237,8 @@ export default function BookmarkSection({
                   key={folderName}
                   className={
                     selectedBookmarkFolder === folderName
-                      ? 'inline-flex items-center gap-1 rounded-full font-bold transition-colors bg-amber-500 text-white'
-                      : 'inline-flex items-center gap-1 rounded-full font-bold transition-colors bg-white hover:bg-amber-100 text-amber-900 border border-amber-200'
+                      ? 'inline-flex items-center gap-1 rounded-full font-bold transition-colors bg-nico-sub text-nico-navy ring-1 ring-nico-navy/20'
+                      : 'inline-flex items-center gap-1 rounded-full font-bold transition-colors bg-nico-base hover:bg-nico-sub/40 text-nico-navy border border-nico-navy/15'
                   }
                 >
                   <button
@@ -265,21 +265,21 @@ export default function BookmarkSection({
             </div>
 
             {selectedBookmarkFolder !== 'all' && folderDescriptions[selectedBookmarkFolder] && (
-              <p className="text-[11px] text-amber-900/90 bg-white/80 border border-amber-200/70 rounded-lg px-2.5 py-1.5">
+              <p className="text-[11px] text-nico-navy bg-nico-base/90 border border-nico-navy/15 rounded-lg px-2.5 py-1.5">
                 {folderDescriptions[selectedBookmarkFolder]}
               </p>
             )}
           </div>
 
-          <div className="bg-white border rounded-xl p-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-            <label className="flex items-center gap-2 cursor-pointer font-bold text-gray-700 select-none">
+          <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-3 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <label className="flex items-center gap-2 cursor-pointer font-bold text-nico-navy select-none">
               <input
                 type="checkbox"
                 checked={
                   selectedBookmarkIds.length === myBookmarks.length && myBookmarks.length > 0
                 }
                 onChange={onToggleSelectAll}
-                className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer"
+                className="w-4 h-4 accent-[#1E6D85] rounded border-nico-navy/30 cursor-pointer"
               />
               すべて選択 ({selectedBookmarkIds.length} / {myBookmarks.length}件 選択中)
             </label>
@@ -288,7 +288,7 @@ export default function BookmarkSection({
               type="button"
               disabled={selectedBookmarkIds.length === 0}
               onClick={onBulkRemove}
-              className="bg-red-50 hover:bg-red-100 text-red-600 font-bold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-1"
+              className="bg-nico-coral/15 hover:bg-nico-coral/25 text-nico-navy border border-nico-coral/40 font-bold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-1"
             >
               🗑️ 選択した項目を一括削除 ({selectedBookmarkIds.length}件)
             </button>
@@ -297,9 +297,9 @@ export default function BookmarkSection({
       )}
 
       {myBookmarks.length === 0 ? (
-        <div className="bg-white border rounded-xl p-10 sm:p-12 text-center text-gray-500 text-sm space-y-2">
-          <p className="font-bold text-base">⭐ マイ切り抜きポイントはまだありません</p>
-          <p className="text-xs text-gray-400">
+        <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-10 sm:p-12 text-center text-nico-navy/70 text-sm space-y-2">
+          <p className="font-bold text-base text-nico-navy">⭐ マイ切り抜きポイントはまだありません</p>
+          <p className="text-xs text-nico-navy/60">
             配信を解析したときに、タイムスタンプの横にある切り抜きポイントボタンを押すとここに保存されます！
           </p>
         </div>
@@ -311,12 +311,12 @@ export default function BookmarkSection({
             return (
               <div
                 key={clip.id}
-                className={`bg-white border rounded-xl shadow-sm p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 transition-all duration-300 ease-out ${
+                className={`bg-nico-base border border-nico-navy/15 rounded-xl shadow-xs p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 transition-all duration-300 ease-out ${
                   isDismissing
                     ? 'opacity-0 -translate-y-4 pointer-events-none'
                     : isChecked
-                    ? 'opacity-100 translate-y-0 bg-blue-50/40'
-                    : 'opacity-100 translate-y-0 hover:bg-amber-50/50'
+                    ? 'opacity-100 translate-y-0 bg-nico-teal/10 border-nico-teal/40'
+                    : 'opacity-100 translate-y-0 hover:bg-nico-main/35'
                 }`}
               >
                 <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
@@ -324,14 +324,14 @@ export default function BookmarkSection({
                     type="checkbox"
                     checked={isChecked}
                     onChange={() => onToggleSelectBookmark(clip.id)}
-                    className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer mt-1 sm:mt-0 shrink-0"
+                    className="w-4 h-4 accent-[#1E6D85] rounded border-nico-navy/30 cursor-pointer mt-1 sm:mt-0 shrink-0"
                   />
 
                   <img
                     src={`https://i.ytimg.com/vi/${clip.videoId}/mqdefault.jpg`}
                     alt={clip.videoTitle}
                     loading="lazy"
-                    className="w-24 sm:w-28 aspect-video object-cover rounded shrink-0 bg-gray-900 cursor-pointer"
+                    className="w-24 sm:w-28 aspect-video object-cover rounded shrink-0 bg-nico-navy cursor-pointer"
                     onClick={() => onSelectArchive(clip.videoId, clip.videoTitle)}
                   />
                   <div className="space-y-1 min-w-0 flex-1">
@@ -346,16 +346,16 @@ export default function BookmarkSection({
                             label: clip.label,
                           })
                         }
-                        className="font-mono font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded cursor-pointer hover:underline text-xs"
+                        className="font-mono font-bold text-nico-teal bg-nico-teal/10 px-2 py-0.5 rounded cursor-pointer hover:underline text-xs"
                       >
                         ▶ {clip.time} から再生
                       </span>
-                      <span className="text-[10px] text-gray-400">{clip.createdAt}</span>
+                      <span className="text-[10px] text-nico-navy/55">{clip.createdAt}</span>
                     </div>
-                    <h4 className="text-xs font-extrabold text-gray-800 line-clamp-1">
+                    <h4 className="text-xs font-extrabold text-nico-navy line-clamp-1">
                       {clip.label}
                     </h4>
-                    <p className="text-[11px] text-gray-500 line-clamp-1">
+                    <p className="text-[11px] text-nico-navy/65 line-clamp-1">
                       動画: {clip.videoTitle}
                     </p>
                     <div className="pt-1 flex flex-wrap items-center gap-2">
@@ -364,7 +364,7 @@ export default function BookmarkSection({
                         onChange={(e) =>
                           onUpdateBookmarkMeta(clip.id, { folder: e.target.value })
                         }
-                        className="border border-gray-200 bg-gray-50 rounded-md px-2 py-0.5 text-[11px] font-bold text-gray-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-400"
+                        className="border border-nico-navy/20 bg-nico-main/35 rounded-md px-2 py-0.5 text-[11px] font-bold text-nico-navy cursor-pointer focus:outline-none focus:ring-2 focus:ring-nico-teal"
                         aria-label="所属ファイル"
                       >
                         <option value="">📁 未分類</option>
@@ -381,7 +381,7 @@ export default function BookmarkSection({
                             setOpenMemoId(clip.id);
                             setMemoDraft(clip.memo || '');
                           }}
-                          className="text-[11px] text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200/80 rounded px-2 py-0.5 truncate max-w-full cursor-pointer transition-colors"
+                          className="text-[11px] text-nico-navy bg-nico-main/60 hover:bg-nico-main border border-nico-sub rounded px-2 py-0.5 truncate max-w-full cursor-pointer transition-colors"
                         >
                           {clip.memo ? `📝 ${clip.memo}` : '📝 メモを追加'}
                         </button>
@@ -400,7 +400,7 @@ export default function BookmarkSection({
                             }
                           }}
                           placeholder="説明メモを入力（例：神リアクション、切り抜き冒頭で使う）"
-                          className="flex-1 border border-gray-300 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
+                          className="flex-1 border border-nico-navy/25 rounded-lg px-2.5 py-1 text-xs text-nico-navy focus:outline-none focus:ring-2 focus:ring-nico-teal"
                           autoFocus
                         />
                         <div className="flex items-center gap-1 justify-end">
@@ -410,14 +410,14 @@ export default function BookmarkSection({
                               onUpdateBookmarkMeta(clip.id, { memo: memoDraft.trim() });
                               setOpenMemoId(null);
                             }}
-                            className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                            className="bg-nico-teal hover:bg-nico-teal/90 text-white font-bold text-xs px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
                           >
                             保存
                           </button>
                           <button
                             type="button"
                             onClick={() => setOpenMemoId(null)}
-                            className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs px-2 py-1 rounded-lg transition-colors cursor-pointer"
+                            className="bg-nico-main/60 hover:bg-nico-main text-nico-navy font-bold text-xs px-2 py-1 rounded-lg transition-colors cursor-pointer"
                           >
                             キャンセル
                           </button>
@@ -433,7 +433,7 @@ export default function BookmarkSection({
                     onClick={(e) => onRemoveBookmark(clip.id, e)}
                     title="マイ切り抜きポイントから解除"
                     aria-label="マイ切り抜きポイントから解除"
-                    className="p-1.5 rounded-lg hover:bg-amber-50 transition-transform active:scale-90 cursor-pointer"
+                    className="p-1.5 rounded-lg hover:bg-nico-main/60 transition-transform active:scale-90 cursor-pointer"
                   >
                     <img
                       src="/lottie/nicosuko_bookmark_on_picture.png"

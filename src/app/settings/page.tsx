@@ -923,14 +923,14 @@ function SettingsPageContent() {
   return (
     <main
       className={`min-h-screen font-sans pb-16 transition-colors ${
-        isDarkActive ? 'bg-slate-950 text-slate-100' : 'bg-gray-50 text-gray-900'
+        isDarkActive ? 'bg-[#1B1724] text-[#F6F3FA]' : 'bg-nico-base text-nico-navy'
       }`}
     >
       <header
-        className={`border-b sticky top-0 z-30 shadow-sm transition-colors ${
+        className={`border-b-2 sticky top-0 z-30 shadow-xs transition-colors ${
           isDarkActive
-            ? 'bg-slate-900 border-slate-800'
-            : 'bg-white border-slate-200'
+            ? 'bg-[#252031] border-nico-sub/40'
+            : 'bg-nico-base/95 backdrop-blur-xs border-nico-sub'
         }`}
       >
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
@@ -938,7 +938,7 @@ function SettingsPageContent() {
             <span className="text-xl shrink-0">⚙️</span>
             <h1
               className={`text-base sm:text-lg font-extrabold tracking-tight truncate ${
-                isDarkActive ? 'text-slate-100' : 'text-gray-900'
+                isDarkActive ? 'text-[#F6F3FA]' : 'text-nico-navy'
               }`}
             >
               ニコすこ！ サイト設定
@@ -947,7 +947,7 @@ function SettingsPageContent() {
 
           <Link
             href="/"
-            className="text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-full transition-colors shrink-0"
+            className="text-xs sm:text-sm font-bold bg-nico-teal hover:bg-nico-teal/90 text-white px-3.5 py-1.5 rounded-full transition-colors shrink-0"
           >
             ← トップへ戻る
           </Link>
@@ -957,7 +957,7 @@ function SettingsPageContent() {
       <div className="max-w-3xl mx-auto px-4 pt-5 sm:pt-6 space-y-5">
         <div
           className={`grid grid-cols-3 gap-1.5 p-1.5 rounded-xl transition-colors ${
-            isDarkActive ? 'bg-slate-800' : 'bg-slate-200/80'
+            isDarkActive ? 'bg-[#2D2638]' : 'bg-nico-main/55'
           }`}
         >
           <button
@@ -966,11 +966,11 @@ function SettingsPageContent() {
             className={`py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
               activeTab === 'general'
                 ? isDarkActive
-                  ? 'bg-slate-900 text-indigo-400 shadow-sm'
-                  : 'bg-white text-indigo-700 shadow-sm'
+                  ? 'bg-[#252031] text-nico-sub shadow-xs'
+                  : 'bg-nico-base text-nico-teal shadow-xs'
                 : isDarkActive
                 ? 'text-slate-400 hover:text-slate-200'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-nico-navy/70 hover:text-nico-navy'
             }`}
           >
             🌐 全体の設定
@@ -981,11 +981,11 @@ function SettingsPageContent() {
             className={`py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
               activeTab === 'archive'
                 ? isDarkActive
-                  ? 'bg-slate-900 text-blue-400 shadow-sm'
-                  : 'bg-white text-blue-700 shadow-sm'
+                  ? 'bg-[#252031] text-nico-sub shadow-xs'
+                  : 'bg-nico-base text-nico-teal shadow-xs'
                 : isDarkActive
                 ? 'text-slate-400 hover:text-slate-200'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-nico-navy/70 hover:text-nico-navy'
             }`}
           >
             📊 アーカイブ集計所
@@ -996,11 +996,11 @@ function SettingsPageContent() {
             className={`py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
               activeTab === 'ichiniko'
                 ? isDarkActive
-                  ? 'bg-slate-900 text-amber-400 shadow-sm'
-                  : 'bg-white text-amber-700 shadow-sm'
+                  ? 'bg-[#252031] text-nico-sub shadow-xs'
+                  : 'bg-nico-base text-nico-teal shadow-xs'
                 : isDarkActive
                 ? 'text-slate-400 hover:text-slate-200'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-nico-navy/70 hover:text-nico-navy'
             }`}
           >
             ✨ 今日のいちニコ
@@ -1541,7 +1541,7 @@ function SettingsPageContent() {
                     type="button"
                     disabled={!user || syncingPush}
                     onClick={handleSendServerTestPush}
-                    className="font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 px-3 py-1 rounded-lg transition-colors cursor-pointer"
+                    className="font-bold text-white bg-nico-teal hover:bg-nico-teal/90 disabled:opacity-50 px-3 py-1 rounded-lg transition-colors cursor-pointer"
                   >
                     🔔 本番プッシュテスト
                   </button>
@@ -1549,7 +1549,7 @@ function SettingsPageContent() {
                     type="button"
                     disabled={!user}
                     onClick={handleSendTestNotification}
-                    className="font-bold text-amber-900 bg-amber-200 hover:bg-amber-300 px-3 py-1 rounded-lg transition-colors cursor-pointer"
+                    className="font-bold text-nico-navy bg-nico-sub hover:bg-nico-sub/85 px-3 py-1 rounded-lg transition-colors cursor-pointer"
                   >
                     📲 ローカルテスト
                   </button>
@@ -1589,10 +1589,10 @@ function SettingsPageContent() {
                         onClick={() => selectPresetHour(slot.hour)}
                         className={`py-2 px-2.5 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                           selected
-                            ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+                            ? 'bg-nico-teal text-white border-nico-teal shadow-xs'
                             : isDarkActive
-                            ? 'bg-slate-800/60 hover:bg-slate-800 text-slate-200 border-slate-700'
-                            : 'bg-white hover:bg-amber-50 text-slate-700 border-slate-200'
+                            ? 'bg-[#2D2638] hover:bg-[#362E44] text-slate-200 border-white/10'
+                            : 'bg-nico-base hover:bg-nico-main/50 text-nico-navy border-nico-navy/15'
                         }`}
                       >
                         <div className="text-xs font-extrabold">{slot.label}</div>
@@ -1746,8 +1746,8 @@ function SettingsPageContent() {
             onClick={resetSettings}
             className={`text-xs sm:text-sm font-bold px-3 py-2 rounded-lg transition-colors cursor-pointer ${
               isDarkActive
-                ? 'text-slate-400 hover:text-red-400 hover:bg-red-950/40'
-                : 'text-slate-500 hover:text-red-600 hover:bg-red-50'
+                ? 'text-slate-400 hover:text-nico-coral hover:bg-nico-coral/15'
+                : 'text-nico-navy/65 hover:text-nico-coral hover:bg-nico-coral/10'
             }`}
           >
             初期値に戻す
@@ -1757,8 +1757,8 @@ function SettingsPageContent() {
             href="/"
             className={`text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition-colors ${
               isDarkActive
-                ? 'bg-slate-700 hover:bg-slate-600 text-white'
-                : 'bg-slate-800 hover:bg-slate-900 text-white'
+                ? 'bg-nico-teal hover:bg-nico-teal/90 text-white'
+                : 'bg-nico-navy hover:bg-nico-navy/90 text-white'
             }`}
           >
             完了してトップへ戻る
@@ -1778,7 +1778,7 @@ export default function SettingsPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center text-sm text-gray-500">
+        <div className="min-h-screen bg-nico-base flex items-center justify-center text-sm text-nico-navy/65">
           設定を読み込み中...
         </div>
       }

@@ -418,16 +418,16 @@ export default function HighlightGraph({
   const mins = Math.floor((effectiveDuration % 3600) / 60);
 
   return (
-    <section className="bg-white border rounded-xl p-4 sm:p-5 shadow-sm">
+    <section className="bg-nico-base border border-nico-navy/15 rounded-xl p-4 sm:p-5 shadow-xs">
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-600 p-3 rounded-lg text-sm font-bold">
+        <div className="bg-nico-coral/15 border border-nico-coral/45 text-nico-navy p-3 rounded-lg text-sm font-bold">
           ⚠️ {error}
         </div>
       )}
 
       {analyzing && (
-        <div className="py-8 flex flex-col items-center justify-center text-gray-500 gap-2">
-          <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+        <div className="py-8 flex flex-col items-center justify-center text-nico-navy/70 gap-2">
+          <div className="w-8 h-8 border-4 border-nico-teal border-t-transparent rounded-full animate-spin" />
           <p className="text-sm font-bold">コメントとチャット欄から見どころを集計中...</p>
         </div>
       )}
@@ -436,17 +436,17 @@ export default function HighlightGraph({
         <div className="space-y-4 sm:space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h3 className="font-bold text-base sm:text-lg text-gray-900 leading-snug">
+              <h3 className="font-bold text-base sm:text-lg text-nico-navy leading-snug">
                 {data?.title ||
                   activeArchiveTitle ||
                   (analyzing ? '配信情報を読み込み中...' : 'タイトル不明')}
               </h3>
-              <p className="text-[11px] sm:text-xs text-gray-500 mt-1">
+              <p className="text-[11px] sm:text-xs text-nico-navy/65 mt-1">
                 {data ? (
                   <>
                     {formattedDate && <>配信日: {formattedDate} ／ </>}
                     総時間: {hours}時間{mins}分 ／ 抽出タイムスタンプ:{' '}
-                    <span className="font-bold text-blue-600">
+                    <span className="font-bold text-nico-teal">
                       {data.timestamps.length}件
                     </span>
                   </>
@@ -458,42 +458,42 @@ export default function HighlightGraph({
             <button
               type="button"
               onClick={onClose}
-              className="text-xs text-gray-400 hover:text-gray-600 self-end sm:self-center cursor-pointer shrink-0"
+              className="text-xs text-nico-navy/60 hover:text-nico-navy self-end sm:self-center cursor-pointer shrink-0"
             >
               ✕ 解析結果を閉じる
             </button>
           </div>
 
           {data && (
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 sm:p-4">
+            <div className="bg-nico-main/35 border border-nico-navy/15 rounded-lg p-3 sm:p-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-2">
-                <h4 className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-nico-navy flex items-center gap-1.5">
                   <span>📈 配信の盛り上がり推移</span>
-                  <span className="text-[10px] font-normal text-slate-500">
+                  <span className="text-[10px] font-normal text-nico-navy/65">
                     （全{allTsBars.length}件
                     {multiOverlapCount > 0 ? `／うち重複${multiOverlapCount}箇所` : ''}）
                   </span>
                 </h4>
-                <span className="text-[10px] sm:text-[11px] text-slate-400 font-normal">
+                <span className="text-[10px] sm:text-[11px] text-nico-navy/60 font-normal">
                   クリックするとその付近の動画が開きます
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-2.5 py-1.5 rounded bg-white border border-slate-200 text-[10px] sm:text-[11px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-2.5 py-1.5 rounded bg-nico-base border border-nico-navy/15 text-[10px] sm:text-[11px]">
                 <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                   <button
                     type="button"
                     onClick={onToggleTsLine}
                     className={`flex items-center gap-1.5 px-2 py-0.5 rounded border transition-opacity cursor-pointer ${
                       showTsLine
-                        ? 'border-red-200 bg-red-50/70 text-slate-800 opacity-100'
-                        : 'border-slate-200 bg-slate-50 text-slate-400 opacity-50'
+                        ? 'border-nico-coral/50 bg-nico-coral/15 text-nico-navy opacity-100'
+                        : 'border-nico-navy/15 bg-nico-main/30 text-nico-navy/45 opacity-55'
                     }`}
                     title="クリックでタイムスタンプ棒グラフの表示/非表示を切り替え"
                   >
-                    <span className="w-2.5 h-3 rounded-[2px] bg-[#DC2626] inline-block" />
+                    <span className="w-2.5 h-3 rounded-[2px] bg-nico-coral inline-block" />
                     <span className="font-bold">赤棒：全タイムスタンプ</span>
-                    <span className="text-slate-500 hidden md:inline">
+                    <span className="text-nico-navy/65 hidden md:inline">
                       （1件はやや薄め・重複は濃く高く）
                     </span>
                   </button>
@@ -503,53 +503,53 @@ export default function HighlightGraph({
                     onClick={onToggleChatLine}
                     className={`flex items-center gap-1.5 px-2 py-0.5 rounded border transition-opacity cursor-pointer ${
                       showChatLine
-                        ? 'border-sky-200 bg-sky-50/60 text-slate-700 opacity-100'
-                        : 'border-slate-200 bg-slate-50 text-slate-400 opacity-50'
+                        ? 'border-nico-teal/40 bg-nico-teal/10 text-nico-navy opacity-100'
+                        : 'border-nico-navy/15 bg-nico-main/30 text-nico-navy/45 opacity-55'
                     }`}
                     title="クリックでライブチャット量線の表示/非表示を切り替え"
                   >
-                    <span className="w-3 h-[2.5px] rounded-full bg-[#38BDF8] inline-block" />
+                    <span className="w-3 h-[2.5px] rounded-full bg-nico-teal inline-block" />
                     <span className="font-bold">青線：ライブチャット量（毎分）</span>
-                    <span className="text-slate-500 hidden md:inline">
+                    <span className="text-nico-navy/65 hidden md:inline">
                       {hasChatData ? '（チャット速度・個/sec.）' : '（データなし）'}
                     </span>
                   </button>
                 </div>
 
-                <span className="text-[10px] text-slate-400 hidden sm:inline">
+                <span className="text-[10px] text-nico-navy/60 hidden sm:inline">
                   凡例をクリックで表示ON/OFF
                 </span>
               </div>
 
-              <div className="min-h-[26px] mb-1.5 px-2.5 py-1 rounded bg-white border border-slate-200 text-[11px] flex items-center justify-between gap-2">
+              <div className="min-h-[26px] mb-1.5 px-2.5 py-1 rounded bg-nico-base border border-nico-navy/15 text-[11px] flex items-center justify-between gap-2">
                 {hoverPreview ? (
                   <>
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono font-bold text-[#DC2626] shrink-0">
+                      <span className="font-mono font-bold text-nico-coral shrink-0">
                         {hoverPreview.displayTime}
                       </span>
-                      <span className="font-bold text-slate-800 truncate">
+                      <span className="font-bold text-nico-navy truncate">
                         {hoverPreview.targetLabel}
                       </span>
                       {hoverPreview.overlapCount >= 2 && (
-                        <span className="bg-orange-100 text-orange-700 text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0">
+                        <span className="bg-nico-coral/20 text-nico-navy border border-nico-coral/40 text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0">
                           🔥 {hoverPreview.overlapCount}人が設定
                         </span>
                       )}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {hasChatData && hoverPreview.maxChatNearPerSec > 0 && (
-                        <span className="text-[10px] text-slate-500 hidden sm:inline font-mono">
+                        <span className="text-[10px] text-nico-navy/65 hidden sm:inline font-mono">
                           チャット {hoverPreview.maxChatNearPerSec.toFixed(1)}個/sec.
                         </span>
                       )}
-                      <span className="text-[10px] text-[#DC2626] font-bold">
+                      <span className="text-[10px] text-nico-teal font-bold">
                         クリックで再生 ↗
                       </span>
                     </div>
                   </>
                 ) : (
-                  <span className="text-slate-400">
+                  <span className="text-nico-navy/55">
                     グラフの上をなぞるかタップするとシーン名が表示され、クリックで動画を再生できます
                   </span>
                 )}
@@ -557,7 +557,7 @@ export default function HighlightGraph({
 
               <div className="flex items-stretch gap-1.5">
                 {showTsLine && allTsBars.length > 0 && (
-                  <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-[#DC2626]/80 py-0.5 select-none shrink-0 text-right w-8 sm:w-9">
+                  <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-nico-coral py-0.5 select-none shrink-0 text-right w-8 sm:w-9">
                     <span>{maxOverlapCount}人</span>
                     <span>
                       {maxOverlapCount > 1 ? Math.max(1, Math.round(maxOverlapCount / 2)) : 1}人
@@ -566,8 +566,8 @@ export default function HighlightGraph({
                   </div>
                 )}
 
-                <div className="relative flex-1 h-24 sm:h-28 bg-white border border-slate-200 rounded overflow-visible select-none">
-                  <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-slate-100 pointer-events-none" />
+                <div className="relative flex-1 h-24 sm:h-28 bg-nico-base border border-nico-navy/15 rounded overflow-visible select-none">
+                  <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-nico-navy/10 pointer-events-none" />
 
                   <svg
                     viewBox="0 0 1000 100"
@@ -576,12 +576,12 @@ export default function HighlightGraph({
                   >
                     {showChatLine && wavePoints.length > 0 && (
                       <>
-                        <path d={chatAreaPath} fill="rgba(56, 189, 248, 0.10)" />
+                        <path d={chatAreaPath} fill="rgba(30, 109, 133, 0.12)" />
                         <path
                           d={chatLinePath}
                           fill="none"
-                          stroke="rgb(56, 189, 248)"
-                          strokeWidth="1.5"
+                          stroke="#1E6D85"
+                          strokeWidth="1.6"
                         />
                       </>
                     )}
@@ -606,7 +606,7 @@ export default function HighlightGraph({
                                 y={0}
                                 width={barWidth}
                                 height={100}
-                                fill="rgba(255, 0, 0, 0.16)"
+                                fill="rgba(255, 124, 96, 0.22)"
                               />
                             )}
                             <rect
@@ -617,10 +617,10 @@ export default function HighlightGraph({
                               rx="1"
                               fill={
                                 isHovered
-                                  ? '#FF0000'
+                                  ? '#FF7C60'
                                   : isMulti
-                                  ? 'rgba(220, 38, 38, 0.90)'
-                                  : 'rgba(220, 38, 38, 0.72)'
+                                  ? 'rgba(255, 124, 96, 0.96)'
+                                  : 'rgba(255, 124, 96, 0.72)'
                               }
                             />
                           </g>
@@ -743,7 +743,7 @@ export default function HighlightGraph({
                 </div>
 
                 {showChatLine && hasChatData && (
-                  <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-[#0EA5E9]/75 py-0.5 select-none shrink-0 text-left w-12 sm:w-14">
+                  <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-nico-teal py-0.5 select-none shrink-0 text-left w-12 sm:w-14">
                     <span>{maxChatPerSec.toFixed(1)}/s</span>
                     <span>{(maxChatPerSec / 2).toFixed(1)}/s</span>
                     <span>0個/s</span>
@@ -751,7 +751,7 @@ export default function HighlightGraph({
                 )}
               </div>
 
-              <div className="flex justify-between text-[10px] sm:text-[11px] text-slate-400 mt-1 px-1 font-mono">
+              <div className="flex justify-between text-[10px] sm:text-[11px] text-nico-navy/55 mt-1 px-1 font-mono">
                 <span>0:00</span>
                 <span>{formatDurationAxisLabel(effectiveDurationSeconds / 2)}</span>
                 <span>{formatDurationAxisLabel(effectiveDurationSeconds)}</span>
@@ -760,9 +760,9 @@ export default function HighlightGraph({
           )}
 
           {data && (
-            <div className="border rounded-lg divide-y bg-white max-h-[340px] sm:max-h-[380px] overflow-y-auto">
+            <div className="border border-nico-navy/15 rounded-lg divide-y divide-nico-navy/10 bg-nico-base max-h-[340px] sm:max-h-[380px] overflow-y-auto">
               {data.timestamps.length === 0 ? (
-                <p className="p-4 text-sm text-gray-500">
+                <p className="p-4 text-sm text-nico-navy/65">
                   タイムスタンプが見つかりませんでした
                 </p>
               ) : (
@@ -774,21 +774,21 @@ export default function HighlightGraph({
                   return (
                     <div
                       key={`${item.seconds}_${idx}`}
-                      className="p-2.5 sm:p-3 flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm hover:bg-blue-50 transition-colors"
+                      className="p-2.5 sm:p-3 flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm hover:bg-nico-main/40 transition-colors"
                     >
                       <span
                         onClick={() => onPlayTimestamp(item)}
-                        className="font-mono font-bold text-blue-600 w-14 sm:w-16 shrink-0 cursor-pointer hover:underline"
+                        className="font-mono font-bold text-nico-teal w-14 sm:w-16 shrink-0 cursor-pointer hover:underline"
                       >
                         {item.time}
                       </span>
                       <span
                         onClick={() => onPlayTimestamp(item)}
-                        className="flex-1 flex flex-wrap items-center gap-1.5 sm:gap-2 cursor-pointer"
+                        className="flex-1 flex flex-wrap items-center gap-1.5 sm:gap-2 cursor-pointer text-nico-navy"
                       >
                         <span>{item.label}</span>
                         {count > 1 && (
-                          <span className="bg-orange-100 text-orange-700 text-[11px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-full font-bold shrink-0">
+                          <span className="bg-nico-coral/20 text-nico-navy border border-nico-coral/40 text-[11px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-full font-bold shrink-0">
                             🔥 {count}人が設定
                           </span>
                         )}
@@ -803,7 +803,7 @@ export default function HighlightGraph({
                           />
                         </div>
                       )}
-                      <span className="text-xs text-gray-400 shrink-0 hidden sm:inline">
+                      <span className="text-xs text-nico-navy/50 shrink-0 hidden sm:inline">
                         [{item.source}: {authorName}{' '}
                         {otherCount > 0 ? `他${otherCount}人` : ''}]
                       </span>

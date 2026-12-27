@@ -78,24 +78,24 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
   return (
     <div
-      className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-3 sm:p-4"
+      className="fixed inset-0 bg-nico-navy/55 backdrop-blur-xs flex items-center justify-center z-50 p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-gray-200"
+        className="bg-nico-base rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-nico-navy/15 text-nico-navy"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b bg-gray-50">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-nico-navy/15 bg-nico-main/45">
           <div className="flex items-center gap-2">
             <span className="text-lg">☁️</span>
-            <h3 className="font-extrabold text-sm sm:text-base text-gray-900">
+            <h3 className="font-extrabold text-sm sm:text-base text-nico-navy">
               マイ切り抜きポイントのクラウド同期
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-700 text-lg font-bold px-2 py-0.5 rounded cursor-pointer"
+            className="text-nico-navy/60 hover:text-nico-navy text-lg font-bold px-2 py-0.5 rounded cursor-pointer"
             aria-label="閉じる"
           >
             ✕
@@ -103,18 +103,18 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
         </div>
 
         <div className="p-5 space-y-4">
-          <p className="text-xs text-gray-600 leading-relaxed">
+          <p className="text-xs text-nico-navy/75 leading-relaxed">
             Googleアカウントまたはメールアドレスでログインすると、<strong>スマホとPCの切り抜きポイントが自動で統一</strong>されます（今この端末で保存しているデータも自動で引き継がれます）。
           </p>
 
           {!isFirebaseConfigured ? (
-            <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs p-3 rounded-lg">
+            <div className="bg-nico-main/70 border border-nico-sub text-nico-navy text-xs p-3 rounded-lg">
               ⚠️ Firebase の環境変数がまだ設定されていません。`.env.local` に設定するとログイン機能が有効になります。
             </div>
           ) : (
             <>
               {errorMsg && (
-                <div className="bg-red-50 border border-red-200 text-red-600 text-xs font-bold p-3 rounded-lg">
+                <div className="bg-nico-coral/15 border border-nico-coral/45 text-nico-navy text-xs font-bold p-3 rounded-lg">
                   ⚠️ {errorMsg}
                 </div>
               )}
@@ -123,7 +123,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                 type="button"
                 disabled={loading}
                 onClick={handleGoogleLogin}
-                className="w-full flex items-center justify-center gap-2.5 bg-white hover:bg-gray-50 text-gray-800 font-bold text-xs sm:text-sm py-2.5 px-4 border border-gray-300 rounded-xl shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+                className="w-full flex items-center justify-center gap-2.5 bg-nico-base hover:bg-nico-main/40 text-nico-navy font-bold text-xs sm:text-sm py-2.5 px-4 border border-nico-navy/25 rounded-xl shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24">
                   <path
@@ -146,13 +146,13 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                 <span>Google アカウントで続ける</span>
               </button>
 
-              <div className="flex items-center gap-3 text-[11px] text-gray-400">
-                <span className="h-[1px] flex-1 bg-gray-200" />
+              <div className="flex items-center gap-3 text-[11px] text-nico-navy/50">
+                <span className="h-[1px] flex-1 bg-nico-navy/15" />
                 <span>またはメールアドレスで</span>
-                <span className="h-[1px] flex-1 bg-gray-200" />
+                <span className="h-[1px] flex-1 bg-nico-navy/15" />
               </div>
 
-              <div className="grid grid-cols-2 bg-gray-100 p-1 rounded-lg text-xs font-bold">
+              <div className="grid grid-cols-2 bg-nico-main/55 p-1 rounded-lg text-xs font-bold">
                 <button
                   type="button"
                   onClick={() => {
@@ -161,8 +161,8 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                   }}
                   className={`py-1.5 rounded-md transition-colors cursor-pointer ${
                     mode === 'login'
-                      ? 'bg-white text-gray-900 shadow-sm'
-                      : 'text-gray-500 hover:text-gray-700'
+                      ? 'bg-nico-base text-nico-navy shadow-xs'
+                      : 'text-nico-navy/65 hover:text-nico-navy'
                   }`}
                 >
                   ログイン
@@ -175,8 +175,8 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                   }}
                   className={`py-1.5 rounded-md transition-colors cursor-pointer ${
                     mode === 'signup'
-                      ? 'bg-white text-gray-900 shadow-sm'
-                      : 'text-gray-500 hover:text-gray-700'
+                      ? 'bg-nico-base text-nico-navy shadow-xs'
+                      : 'text-nico-navy/65 hover:text-nico-navy'
                   }`}
                 >
                   新規登録
@@ -185,7 +185,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
               <form onSubmit={handleEmailSubmit} className="space-y-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-gray-700 mb-1">
+                  <label className="block text-[11px] font-bold text-nico-navy mb-1">
                     メールアドレス
                   </label>
                   <input
@@ -194,11 +194,11 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="example@gmail.com"
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nico-teal"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-gray-700 mb-1">
+                  <label className="block text-[11px] font-bold text-nico-navy mb-1">
                     パスワード（6文字以上）
                   </label>
                   <input
@@ -208,13 +208,13 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••"
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nico-teal"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm py-2.5 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
+                  className="w-full bg-nico-teal hover:bg-nico-teal/90 text-white font-bold text-xs sm:text-sm py-2.5 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {loading
                     ? '処理中...'

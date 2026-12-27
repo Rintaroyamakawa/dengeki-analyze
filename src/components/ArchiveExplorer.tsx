@@ -770,29 +770,29 @@ export default function ArchiveExplorer({
   }, [archives, data]);
 
   return (
-    <main className="min-h-screen bg-gray-50 text-gray-900 font-sans pb-16">
-      <header className="bg-white border-b sticky top-0 z-30 shadow-sm">
+    <main className="min-h-screen bg-nico-base text-nico-navy font-sans pb-16">
+      <header className="bg-nico-base/95 backdrop-blur-xs border-b-2 border-nico-sub sticky top-0 z-30 shadow-xs">
         <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
           <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0">
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               <span className="text-xl sm:text-2xl shrink-0">⚡</span>
-              <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-gray-900 truncate">
+              <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-nico-navy truncate">
                 ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
               </h1>
             </div>
-            <span className="bg-yellow-100 text-yellow-800 text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-full shrink-0">
+            <span className="bg-nico-sub text-nico-navy text-[11px] sm:text-xs font-extrabold px-2.5 py-0.5 rounded-full shrink-0">
               {archives.length}件収録
             </span>
           </div>
 
           <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 sm:gap-2">
-            <span className="text-[10px] sm:text-[11px] font-mono text-gray-400 hidden md:inline">
+            <span className="text-[10px] sm:text-[11px] font-mono text-nico-navy/60 hidden md:inline">
               最終反映: {lastUpdatedTime}
             </span>
 
             <Link
               href="/settings"
-              className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full border transition-colors flex items-center gap-1 shrink-0 bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200"
+              className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full border transition-colors flex items-center gap-1 shrink-0 bg-nico-main/55 hover:bg-nico-main text-nico-navy border-nico-navy/15"
             >
               <span>⚙️</span>
               <span>サイト設定</span>
@@ -801,7 +801,7 @@ export default function ArchiveExplorer({
             <button
               type="button"
               onClick={() => setIsContactModalOpen(true)}
-              className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full border transition-colors flex items-center gap-1 shrink-0 bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200 cursor-pointer"
+              className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full border transition-colors flex items-center gap-1 shrink-0 bg-nico-main/55 hover:bg-nico-main text-nico-navy border-nico-navy/15 cursor-pointer"
             >
               <span>✉️</span>
               <span>お問い合わせ</span>
@@ -810,17 +810,17 @@ export default function ArchiveExplorer({
             <button
               type="button"
               onClick={() => setIsCreditModalOpen(true)}
-              className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full border transition-colors flex items-center gap-1 shrink-0 bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200 cursor-pointer"
+              className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full border transition-colors flex items-center gap-1 shrink-0 bg-nico-main/55 hover:bg-nico-main text-nico-navy border-nico-navy/15 cursor-pointer"
             >
               <span>📜</span>
               <span>クレジット</span>
             </button>
 
             {!bookmarks.isAuthReady ? (
-              <div className="h-6 w-28 bg-gray-100 rounded-full animate-pulse shrink-0" />
+              <div className="h-6 w-28 bg-nico-main/60 rounded-full animate-pulse shrink-0" />
             ) : bookmarks.currentUser ? (
-              <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full text-[11px]">
-                <span className="text-emerald-700 font-bold truncate max-w-[140px] sm:max-w-[180px]">
+              <div className="flex items-center gap-2 bg-nico-teal/10 border border-nico-teal/30 px-2.5 py-1 rounded-full text-[11px]">
+                <span className="text-nico-teal font-bold truncate max-w-[140px] sm:max-w-[180px]">
                   {bookmarks.syncingBookmarks
                     ? '🔄 同期中...'
                     : `☁️ ${bookmarks.currentUser.displayName || bookmarks.currentUser.email}`}
@@ -828,7 +828,7 @@ export default function ArchiveExplorer({
                 <button
                   type="button"
                   onClick={bookmarks.handleLogout}
-                  className="text-gray-500 hover:text-red-600 font-bold underline cursor-pointer shrink-0"
+                  className="text-nico-navy/70 hover:text-nico-coral font-bold underline cursor-pointer shrink-0"
                 >
                   ログアウト
                 </button>
@@ -837,7 +837,7 @@ export default function ArchiveExplorer({
               <button
                 type="button"
                 onClick={() => setIsAuthModalOpen(true)}
-                className="text-[11px] sm:text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 sm:px-3 py-1 rounded-full transition-colors cursor-pointer shrink-0"
+                className="text-[11px] sm:text-xs font-bold bg-nico-teal hover:bg-nico-teal/90 text-white px-2.5 sm:px-3 py-1 rounded-full transition-colors cursor-pointer shrink-0"
               >
                 ☁️ ログインして同期
               </button>
@@ -846,7 +846,7 @@ export default function ArchiveExplorer({
             {isLocal && (
               <Link
                 href="/admin"
-                className="text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded transition-colors"
+                className="text-xs font-bold bg-nico-navy/10 hover:bg-nico-navy/15 text-nico-navy px-3 py-1.5 rounded transition-colors"
               >
                 ⚙️ データ管理 (/admin)
               </Link>
@@ -904,14 +904,14 @@ export default function ArchiveExplorer({
 
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
-            <h2 className="text-base font-extrabold text-gray-800 flex items-center gap-2">
+            <h2 className="text-base font-extrabold text-nico-navy flex items-center gap-2">
               <span>🎬</span>
               <span>
                 {selectedCategory === 'bookmarks'
                   ? '⭐ マイ切り抜きポイント一覧'
                   : 'アーカイブ一覧'}
               </span>
-              <span className="text-xs font-normal text-gray-500">
+              <span className="text-xs font-normal text-nico-navy/60">
                 {selectedCategory === 'bookmarks'
                   ? `${bookmarks.myBookmarks.length}件保存中`
                   : `${filteredArchives.length}件表示中`}
@@ -921,7 +921,7 @@ export default function ArchiveExplorer({
             {selectedCategory !== 'bookmarks' && (
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
                 <div className="relative w-full sm:w-80">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs pointer-events-none">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-nico-navy/50 text-xs pointer-events-none">
                     🔍
                   </span>
                   <input
@@ -933,14 +933,14 @@ export default function ArchiveExplorer({
                       setTimestampQuery(e.target.value);
                     }}
                     placeholder="気になるワードを検索... (神プレー/悲鳴/🌴🌴)"
-                    className="border border-gray-300 bg-white pl-8 pr-8 py-2 sm:py-1.5 rounded-lg text-sm w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="border border-nico-navy/25 bg-nico-base text-nico-navy pl-8 pr-8 py-2 sm:py-1.5 rounded-lg text-sm w-full focus:outline-none focus:ring-2 focus:ring-nico-teal"
                   />
                   {timestampQuery && (
                     <button
                       type="button"
                       onClick={() => setTimestampQuery('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs cursor-pointer"
-                      aria-label="検索クリア"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-nico-navy/50 hover:text-nico-navy text-xs cursor-pointer"
+                      aria-label="検索をクリア"
                     >
                       ✕
                     </button>
@@ -951,7 +951,7 @@ export default function ArchiveExplorer({
                   onChange={(e) =>
                     setSortOrder(e.target.value as 'newest' | 'oldest' | 'timestamps')
                   }
-                  className="border border-gray-300 bg-white px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-bold text-gray-700 shrink-0"
+                  className="border border-nico-navy/25 bg-nico-base px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-bold text-nico-navy shrink-0 focus:outline-none focus:ring-2 focus:ring-nico-teal"
                 >
                   <option value="newest">新しい順</option>
                   <option value="oldest">古い順</option>
@@ -1007,11 +1007,11 @@ export default function ArchiveExplorer({
               onPlayClip={handlePlayIchinikoClip}
             />
           ) : loadingArchives ? (
-            <div className="text-center py-12 text-gray-400 text-sm">
+            <div className="text-center py-12 text-nico-navy/50 text-sm">
               アーカイブを読み込み中...
             </div>
           ) : filteredArchives.length === 0 ? (
-            <div className="bg-white border rounded-xl p-8 text-center text-gray-500 text-sm">
+            <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-8 text-center text-nico-navy/70 text-sm">
               該当するアーカイブが見つかりませんでした。
             </div>
           ) : (

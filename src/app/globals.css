@@ -3,27 +3,40 @@
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --bg-base: #FFFFFF;      /* ベース：白（R255 G255 B255） */
+  --color-main: #FDE9CE;   /* メイン：薄い黄色（R253 G233 B206） */
+  --color-sub: #FFCF5A;    /* サブ：黄色（R255 G207 B90） */
+  --accent-navy: #4F475E;  /* アクセント（引き締め）：紺色（R79 G71 B94） */
+  --accent-coral: #FF7C60; /* アクセント（強調）：コーラル（R255 G124 B96） */
+  --accent-teal: #1E6D85;  /* アクセント（操作）：深緑/ティール（R30 G109 B133） */
+
+  --background: var(--bg-base);
+  --foreground: var(--accent-navy);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-nico-base: var(--bg-base);
+  --color-nico-main: var(--color-main);
+  --color-nico-sub: var(--color-sub);
+  --color-nico-navy: var(--accent-navy);
+  --color-nico-coral: var(--accent-coral);
+  --color-nico-teal: var(--accent-teal);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 html.dark,
 html[data-theme="dark"] {
-  --background: #020617;
-  --foreground: #f1f5f9;
+  --background: #1B1724;
+  --foreground: #F6F3FA;
   color-scheme: dark;
 }
 
 html:not(.dark)[data-theme="light"] {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: var(--bg-base);
+  --foreground: var(--accent-navy);
   color-scheme: light;
 }
 
@@ -33,91 +46,144 @@ body {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
-/* サイト全体のダークモード適用 */
+/* サイト全体のダークモード適用（紺 #4F475E を基調とした暗色トーンで統一） */
 html.dark body,
 html[data-theme="dark"] body {
-  background-color: #020617;
-  color: #f1f5f9;
+  background-color: #1B1724;
+  color: #F6F3FA;
 }
 
 html.dark .bg-white,
-html[data-theme="dark"] .bg-white {
-  background-color: #0f172a !important;
-  color: #f1f5f9 !important;
+html[data-theme="dark"] .bg-white,
+html.dark .bg-nico-base,
+html[data-theme="dark"] .bg-nico-base {
+  background-color: #252031 !important;
+  color: #F6F3FA !important;
 }
 
 html.dark .bg-gray-50,
 html.dark .bg-slate-50,
 html[data-theme="dark"] .bg-gray-50,
 html[data-theme="dark"] .bg-slate-50 {
-  background-color: #020617 !important;
+  background-color: #1B1724 !important;
 }
 
 html.dark .bg-slate-100,
 html.dark .bg-gray-100,
 html[data-theme="dark"] .bg-slate-100,
 html[data-theme="dark"] .bg-gray-100 {
-  background-color: #1e293b !important;
+  background-color: #302A3E !important;
 }
 
-/* 今日のいちニコ等の淡い琥珀・黄色系カード背景をダークモードに馴染ませる */
+/* 淡い黄色系（--color-main / amber-50 / yellow-50）をダークモードに馴染ませる */
+html.dark .bg-nico-main,
+html.dark .bg-nico-main\/40,
+html.dark .bg-nico-main\/50,
+html.dark .bg-nico-main\/60,
+html.dark .bg-nico-main\/70,
+html.dark .bg-nico-main\/80,
 html.dark .bg-amber-50,
 html.dark .bg-amber-50\/80,
 html.dark .bg-amber-50\/90,
 html.dark .bg-yellow-50,
+html[data-theme="dark"] .bg-nico-main,
+html[data-theme="dark"] .bg-nico-main\/40,
+html[data-theme="dark"] .bg-nico-main\/50,
+html[data-theme="dark"] .bg-nico-main\/60,
+html[data-theme="dark"] .bg-nico-main\/70,
+html[data-theme="dark"] .bg-nico-main\/80,
 html[data-theme="dark"] .bg-amber-50,
 html[data-theme="dark"] .bg-amber-50\/80,
 html[data-theme="dark"] .bg-amber-50\/90,
 html[data-theme="dark"] .bg-yellow-50 {
-  background-color: #17171c !important;
+  background-color: #2D2638 !important;
   background-image: none !important;
-  color: #f1f5f9 !important;
+  color: #F6F3FA !important;
 }
 
+html.dark [class*="from-nico-main"],
 html.dark [class*="from-amber-50"],
 html.dark [class*="from-yellow-50"],
+html[data-theme="dark"] [class*="from-nico-main"],
 html[data-theme="dark"] [class*="from-amber-50"],
 html[data-theme="dark"] [class*="from-yellow-50"] {
-  background-color: #17171c !important;
+  background-color: #2D2638 !important;
   background-image: none !important;
-  color: #f1f5f9 !important;
+  color: #F6F3FA !important;
 }
 
+html.dark .border-nico-sub,
+html.dark .border-nico-main,
 html.dark .border-amber-200,
 html.dark .border-amber-300,
 html.dark .border-yellow-200,
+html[data-theme="dark"] .border-nico-sub,
+html[data-theme="dark"] .border-nico-main,
 html[data-theme="dark"] .border-amber-200,
 html[data-theme="dark"] .border-amber-300,
 html[data-theme="dark"] .border-yellow-200 {
-  border-color: rgba(245, 158, 11, 0.35) !important;
+  border-color: rgba(255, 207, 90, 0.38) !important;
+}
+
+html.dark .text-nico-navy,
+html[data-theme="dark"] .text-nico-navy {
+  color: #F6F3FA !important;
+}
+
+html.dark .text-nico-navy\/80,
+html.dark .text-nico-navy\/75,
+html.dark .text-nico-navy\/70,
+html[data-theme="dark"] .text-nico-navy\/80,
+html[data-theme="dark"] .text-nico-navy\/75,
+html[data-theme="dark"] .text-nico-navy\/70 {
+  color: #D7D1E3 !important;
+}
+
+html.dark .text-nico-navy\/60,
+html.dark .text-nico-navy\/50,
+html[data-theme="dark"] .text-nico-navy\/60,
+html[data-theme="dark"] .text-nico-navy\/50 {
+  color: #AEA5BF !important;
+}
+
+html.dark .text-nico-teal,
+html[data-theme="dark"] .text-nico-teal {
+  color: #6CC7DF !important;
+}
+
+html.dark .bg-nico-sub .text-nico-navy,
+html.dark .bg-nico-sub.text-nico-navy,
+html[data-theme="dark"] .bg-nico-sub .text-nico-navy,
+html[data-theme="dark"] .bg-nico-sub.text-nico-navy {
+  color: #4F475E !important;
 }
 
 html.dark .text-amber-950,
 html.dark .text-amber-900,
 html[data-theme="dark"] .text-amber-950,
 html[data-theme="dark"] .text-amber-900 {
-  color: #fef3c7 !important;
+  color: #FDE9CE !important;
 }
 
 html.dark .text-amber-800,
 html.dark .text-amber-700,
 html[data-theme="dark"] .text-amber-800,
 html[data-theme="dark"] .text-amber-700 {
-  color: #fcd34d !important;
+  color: #FFCF5A !important;
 }
 
 html.dark .text-gray-900,
 html.dark .text-slate-900,
 html[data-theme="dark"] .text-gray-900,
 html[data-theme="dark"] .text-slate-900 {
-  color: #f1f5f9 !important;
+  color: #F6F3FA !important;
 }
 
 html.dark .text-gray-800,
 html.dark .text-slate-800,
 html[data-theme="dark"] .text-gray-800,
 html[data-theme="dark"] .text-slate-800 {
-  color: #e2e8f0 !important;
+  color: #E8E3F0 !important;
 }
 
 html.dark .text-gray-700,
@@ -128,7 +194,7 @@ html[data-theme="dark"] .text-gray-700,
 html[data-theme="dark"] .text-gray-600,
 html[data-theme="dark"] .text-slate-700,
 html[data-theme="dark"] .text-slate-600 {
-  color: #cbd5e1 !important;
+  color: #D0C9DD !important;
 }
 
 html.dark .text-gray-500,
@@ -137,19 +203,27 @@ html.dark .text-slate-400,
 html[data-theme="dark"] .text-gray-500,
 html[data-theme="dark"] .text-slate-500,
 html[data-theme="dark"] .text-slate-400 {
-  color: #94a3b8 !important;
+  color: #A79EB8 !important;
 }
 
+html.dark .border-nico-navy\/15,
+html.dark .border-nico-navy\/20,
+html.dark .border-nico-navy\/25,
 html.dark .border-gray-200,
 html.dark .border-slate-200,
+html[data-theme="dark"] .border-nico-navy\/15,
+html[data-theme="dark"] .border-nico-navy\/20,
+html[data-theme="dark"] .border-nico-navy\/25,
 html[data-theme="dark"] .border-gray-200,
 html[data-theme="dark"] .border-slate-200 {
-  border-color: #1e293b !important;
+  border-color: rgba(215, 209, 227, 0.16) !important;
 }
 
+html.dark .border-nico-navy\/10,
 html.dark .border-slate-100,
+html[data-theme="dark"] .border-nico-navy\/10,
 html[data-theme="dark"] .border-slate-100 {
-  border-color: #1e293b !important;
+  border-color: rgba(215, 209, 227, 0.1) !important;
 }
 
 html.dark input:not([type="checkbox"]):not([type="radio"]),
@@ -158,9 +232,9 @@ html.dark textarea,
 html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
 html[data-theme="dark"] select,
 html[data-theme="dark"] textarea {
-  background-color: #0f172a;
-  color: #f1f5f9;
-  border-color: #334155;
+  background-color: #252031;
+  color: #F6F3FA;
+  border-color: rgba(215, 209, 227, 0.25);
 }
 
 /* =========================================================

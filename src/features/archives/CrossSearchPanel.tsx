@@ -124,36 +124,36 @@ export default function CrossSearchPanel({
   if (!rawQuery.trim()) return null;
 
   return (
-    <div className="bg-white border-2 border-blue-200 rounded-xl p-3.5 sm:p-4 shadow-sm space-y-3">
+    <div className="bg-nico-base border-2 border-nico-teal/40 rounded-xl p-3.5 sm:p-4 shadow-xs space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="font-bold text-gray-800 flex flex-wrap items-center gap-1.5">
+        <div className="font-bold text-nico-navy flex flex-wrap items-center gap-1.5">
           <span>🔎</span>
           <span>「{rawQuery.trim()}」の検索結果</span>
-          <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-extrabold">
+          <span className="bg-nico-sub text-nico-navy px-2 py-0.5 rounded-full font-extrabold">
             {totalHits}件ヒット
           </span>
         </div>
-        <span className="text-[11px] text-gray-400 font-mono">
+        <span className="text-[11px] text-nico-navy/60 font-mono">
           {isLoadingIndex ? '検索データを読み込み中...' : `対象: ${entries.length}配信`}
         </span>
       </div>
 
       {isLoadingIndex && entries.length === 0 ? (
-        <p className="text-xs text-gray-500 py-3">
+        <p className="text-xs text-nico-navy/70 py-3">
           検索インデックスを読み込んでいます...
         </p>
       ) : hits.length === 0 ? (
-        <p className="text-xs text-gray-500 py-3">
+        <p className="text-xs text-nico-navy/70 py-3">
           該当するタイムスタンプは見つかりませんでした。
         </p>
       ) : (
         <>
           {totalHits > hits.length && (
-            <p className="text-[11px] text-gray-400">
+            <p className="text-[11px] text-nico-navy/60">
               件数が多いため上位{hits.length}件を表示しています。
             </p>
           )}
-          <div className="divide-y border rounded-lg max-h-[340px] overflow-y-auto">
+          <div className="divide-y divide-nico-navy/10 border border-nico-navy/15 rounded-lg max-h-[340px] overflow-y-auto">
             {hits.map((hit, idx) => {
               const segments = getHighlightSegments(hit.item.label, deferredQuery);
               const dateLabel = formatPublishedDate(hit.publishedAt);
@@ -161,20 +161,20 @@ export default function CrossSearchPanel({
                 <div
                   key={`${hit.videoId}_${hit.item.seconds}_${idx}`}
                   onClick={() => onSelectHit(hit)}
-                  className="p-2.5 sm:p-3 hover:bg-blue-50 transition-colors cursor-pointer flex items-start sm:items-center justify-between gap-2.5 sm:gap-3 text-xs sm:text-sm"
+                  className="p-2.5 sm:p-3 hover:bg-nico-main/40 transition-colors cursor-pointer flex items-start sm:items-center justify-between gap-2.5 sm:gap-3 text-xs sm:text-sm"
                 >
                   <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                    <span className="font-mono font-bold text-blue-600 shrink-0">
+                    <span className="font-mono font-bold text-nico-teal shrink-0">
                       ▶ {hit.item.time}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold text-gray-900 break-words flex flex-wrap items-center gap-1.5">
+                      <div className="font-bold text-nico-navy break-words flex flex-wrap items-center gap-1.5">
                         <span>
                           {segments.map((seg, i) =>
                             seg.highlighted ? (
                               <mark
                                 key={i}
-                                className="bg-yellow-200 text-gray-900 font-extrabold px-1 rounded"
+                                className="bg-nico-sub text-nico-navy font-extrabold px-1 rounded"
                               >
                                 {seg.text}
                               </mark>
@@ -184,22 +184,22 @@ export default function CrossSearchPanel({
                           )}
                         </span>
                         {(hit.item.count || 1) > 1 && (
-                          <span className="bg-orange-100 text-orange-700 text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full font-bold">
+                          <span className="bg-nico-coral/20 text-nico-navy border border-nico-coral/40 text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full font-bold">
                             🔥 {hit.item.count}人が設定
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] text-gray-500 truncate mt-0.5">
+                      <div className="text-[11px] text-nico-navy/70 truncate mt-0.5">
                         {hit.videoTitle}
                         {dateLabel && (
-                          <span className="ml-2 font-mono text-gray-400">
+                          <span className="ml-2 font-mono text-nico-navy/50">
                             ({dateLabel})
                           </span>
                         )}
                       </div>
                     </div>
                   </div>
-                  <span className="text-xs font-bold text-blue-600 shrink-0">
+                  <span className="text-xs font-bold text-nico-teal shrink-0">
                     再生 ↗
                   </span>
                 </div>

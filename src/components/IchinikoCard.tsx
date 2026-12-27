@@ -130,10 +130,10 @@ export default function IchinikoCard({
     return (
       <section
         id="ichiniko-card-section"
-        className="bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 border border-amber-200/80 rounded-xl p-4 shadow-sm"
+        className="bg-nico-main/70 border border-nico-sub rounded-xl p-4 shadow-xs"
       >
-        <div className="h-5 w-40 bg-amber-100 rounded animate-pulse mb-2" />
-        <div className="h-4 w-3/4 bg-amber-100/80 rounded animate-pulse" />
+        <div className="h-5 w-40 bg-nico-sub/40 rounded animate-pulse mb-2" />
+        <div className="h-4 w-3/4 bg-nico-sub/25 rounded animate-pulse" />
       </section>
     );
   }
@@ -167,46 +167,46 @@ export default function IchinikoCard({
   return (
     <section
       id="ichiniko-card-section"
-      className="bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 border border-amber-200 rounded-xl p-3.5 sm:p-4 shadow-sm"
+      className="bg-gradient-to-r from-nico-main via-nico-main/80 to-nico-sub/35 border border-nico-sub rounded-xl p-3.5 sm:p-4 shadow-xs"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
         <div
           onClick={handlePlayClick}
           className="flex items-start sm:items-center gap-3 min-w-0 flex-1 cursor-pointer group"
         >
-          <div className="w-24 sm:w-28 aspect-video rounded-lg overflow-hidden bg-gray-900 shrink-0 relative border border-amber-200/70">
+          <div className="w-24 sm:w-28 aspect-video rounded-lg overflow-hidden bg-nico-navy shrink-0 relative border border-nico-navy/15">
             <img
               src={`https://i.ytimg.com/vi/${pickup.videoId}/mqdefault.jpg`}
               alt={videoTitle}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
             />
-            <span className="absolute bottom-1 right-1 bg-black/80 text-white text-[10px] font-mono font-bold px-1.5 py-0.5 rounded">
+            <span className="absolute bottom-1 right-1 bg-nico-navy/90 text-white text-[10px] font-mono font-bold px-1.5 py-0.5 rounded">
               {formattedTime}
             </span>
           </div>
 
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="bg-amber-500 text-white text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-full">
+              <span className="bg-nico-sub text-nico-navy text-[10px] sm:text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
                 ✨ 今日のいちニコ
               </span>
               {dateLabel && (
-                <span className="text-[10px] font-mono text-amber-800/70">
+                <span className="text-[10px] font-mono text-nico-navy/70">
                   {dateLabel}
                 </span>
               )}
               {(pickup.count ?? 1) > 1 && (
-                <span className="bg-orange-100 text-orange-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                <span className="bg-nico-coral/20 text-nico-navy border border-nico-coral/40 text-[10px] font-bold px-2 py-0.5 rounded-full">
                   🔥 {pickup.count}人が設定
                 </span>
               )}
             </div>
 
-            <p className="text-xs sm:text-sm font-extrabold text-gray-900 group-hover:text-amber-700 transition-colors line-clamp-2">
+            <p className="text-xs sm:text-sm font-extrabold text-nico-navy group-hover:text-nico-teal transition-colors line-clamp-2">
               {pickup.label}
             </p>
 
-            <p className="text-[11px] text-gray-500 truncate">
+            <p className="text-[11px] text-nico-navy/70 truncate">
               {videoTitle}
             </p>
           </div>
@@ -222,7 +222,7 @@ export default function IchinikoCard({
           <button
             type="button"
             onClick={handlePlayClick}
-            className="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+            className="bg-nico-teal hover:bg-nico-teal/90 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
           >
             ▶ 再生する
           </button>
@@ -230,7 +230,7 @@ export default function IchinikoCard({
             <button
               type="button"
               onClick={() => onOpenArchive(pickup.videoId, videoTitle)}
-              className="bg-white hover:bg-amber-100/70 text-amber-900 border border-amber-300 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+              className="bg-nico-base hover:bg-nico-sub/35 text-nico-navy border border-nico-navy/25 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
             >
               📊 配信を解析
             </button>
