@@ -65,18 +65,36 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* サイト全体のダークモード適用（紺 #4F475E を基調とした暗色トーンで統一） */
+/* サイト全体のダークモード適用（深い紺 #352C4E を基調とした暗色トーンで統一） */
 html.dark body,
 html[data-theme="dark"] body {
   background-color: #1B1724;
   color: #F6F3FA;
 }
 
+html.dark main.bg-nico-base,
+html[data-theme="dark"] main.bg-nico-base {
+  background-color: #1B1724 !important;
+  color: #F6F3FA !important;
+}
+
 html.dark .bg-white,
 html[data-theme="dark"] .bg-white,
 html.dark .bg-nico-base,
-html[data-theme="dark"] .bg-nico-base {
+html[data-theme="dark"] .bg-nico-base,
+html.dark .bg-nico-base\/95,
+html[data-theme="dark"] .bg-nico-base\/95,
+html.dark .bg-nico-base\/90,
+html[data-theme="dark"] .bg-nico-base\/90,
+html.dark .bg-nico-base\/80,
+html[data-theme="dark"] .bg-nico-base\/80 {
   background-color: #252031 !important;
+  color: #F6F3FA !important;
+}
+
+html.dark header.bg-nico-base\/95,
+html[data-theme="dark"] header.bg-nico-base\/95 {
+  background-color: rgba(31, 26, 42, 0.94) !important;
   color: #F6F3FA !important;
 }
 
@@ -89,15 +107,25 @@ html[data-theme="dark"] .bg-slate-50 {
 
 html.dark .bg-slate-100,
 html.dark .bg-gray-100,
+html.dark .bg-nico-navy\/5,
+html.dark .bg-nico-navy\/12,
+html.dark .bg-nico-navy\/15,
 html[data-theme="dark"] .bg-slate-100,
-html[data-theme="dark"] .bg-gray-100 {
+html[data-theme="dark"] .bg-gray-100,
+html[data-theme="dark"] .bg-nico-navy\/5,
+html[data-theme="dark"] .bg-nico-navy\/12,
+html[data-theme="dark"] .bg-nico-navy\/15 {
   background-color: #302A3E !important;
 }
 
 /* 淡い黄色系（--color-main / amber-50 / yellow-50）をダークモードに馴染ませる */
 html.dark .bg-nico-main,
+html.dark .bg-nico-main\/30,
+html.dark .bg-nico-main\/35,
 html.dark .bg-nico-main\/40,
+html.dark .bg-nico-main\/45,
 html.dark .bg-nico-main\/50,
+html.dark .bg-nico-main\/55,
 html.dark .bg-nico-main\/60,
 html.dark .bg-nico-main\/70,
 html.dark .bg-nico-main\/80,
@@ -106,8 +134,12 @@ html.dark .bg-amber-50\/80,
 html.dark .bg-amber-50\/90,
 html.dark .bg-yellow-50,
 html[data-theme="dark"] .bg-nico-main,
+html[data-theme="dark"] .bg-nico-main\/30,
+html[data-theme="dark"] .bg-nico-main\/35,
 html[data-theme="dark"] .bg-nico-main\/40,
+html[data-theme="dark"] .bg-nico-main\/45,
 html[data-theme="dark"] .bg-nico-main\/50,
+html[data-theme="dark"] .bg-nico-main\/55,
 html[data-theme="dark"] .bg-nico-main\/60,
 html[data-theme="dark"] .bg-nico-main\/70,
 html[data-theme="dark"] .bg-nico-main\/80,
@@ -115,9 +147,28 @@ html[data-theme="dark"] .bg-amber-50,
 html[data-theme="dark"] .bg-amber-50\/80,
 html[data-theme="dark"] .bg-amber-50\/90,
 html[data-theme="dark"] .bg-yellow-50 {
-  background-color: #2D2638 !important;
+  background-color: #2E273B !important;
   background-image: none !important;
   color: #F6F3FA !important;
+}
+
+html.dark .hover\:bg-nico-main:hover,
+html.dark .hover\:bg-nico-main\/35:hover,
+html.dark .hover\:bg-nico-main\/40:hover,
+html.dark .hover\:bg-nico-main\/45:hover,
+html.dark .hover\:bg-nico-main\/50:hover,
+html.dark .hover\:bg-nico-main\/60:hover,
+html.dark .hover\:bg-nico-main\/70:hover,
+html.dark .hover\:bg-nico-main\/80:hover,
+html[data-theme="dark"] .hover\:bg-nico-main:hover,
+html[data-theme="dark"] .hover\:bg-nico-main\/35:hover,
+html[data-theme="dark"] .hover\:bg-nico-main\/40:hover,
+html[data-theme="dark"] .hover\:bg-nico-main\/45:hover,
+html[data-theme="dark"] .hover\:bg-nico-main\/50:hover,
+html[data-theme="dark"] .hover\:bg-nico-main\/60:hover,
+html[data-theme="dark"] .hover\:bg-nico-main\/70:hover,
+html[data-theme="dark"] .hover\:bg-nico-main\/80:hover {
+  background-color: #39314A !important;
 }
 
 html.dark [class*="from-nico-main"],
@@ -144,8 +195,35 @@ html[data-theme="dark"] .border-yellow-200 {
   border-color: rgba(242, 212, 126, 0.44) !important;
 }
 
+html.dark .border-nico-navy\/10,
+html.dark .border-nico-navy\/15,
+html[data-theme="dark"] .border-nico-navy\/10,
+html[data-theme="dark"] .border-nico-navy\/15 {
+  border-color: rgba(246, 243, 250, 0.13) !important;
+}
+
+html.dark .border-nico-navy\/20,
+html.dark .border-nico-navy\/25,
+html.dark .border-nico-navy\/30,
+html[data-theme="dark"] .border-nico-navy\/20,
+html[data-theme="dark"] .border-nico-navy\/25,
+html[data-theme="dark"] .border-nico-navy\/30 {
+  border-color: rgba(246, 243, 250, 0.22) !important;
+}
+
+html.dark .divide-nico-navy\/10 > :not(:first-child),
+html[data-theme="dark"] .divide-nico-navy\/10 > :not(:first-child) {
+  border-color: rgba(246, 243, 250, 0.12) !important;
+}
+
 html.dark .text-nico-navy,
-html[data-theme="dark"] .text-nico-navy {
+html.dark .text-nico-navy\/90,
+html.dark .text-nico-navy\/85,
+html.dark .hover\:text-nico-navy:hover,
+html[data-theme="dark"] .text-nico-navy,
+html[data-theme="dark"] .text-nico-navy\/90,
+html[data-theme="dark"] .text-nico-navy\/85,
+html[data-theme="dark"] .hover\:text-nico-navy:hover {
   color: #F6F3FA !important;
 }
 
@@ -155,14 +233,20 @@ html.dark .text-nico-navy\/70,
 html[data-theme="dark"] .text-nico-navy\/80,
 html[data-theme="dark"] .text-nico-navy\/75,
 html[data-theme="dark"] .text-nico-navy\/70 {
-  color: #D7D1E3 !important;
+  color: #DCD6E8 !important;
 }
 
+html.dark .text-nico-navy\/65,
 html.dark .text-nico-navy\/60,
+html.dark .text-nico-navy\/55,
 html.dark .text-nico-navy\/50,
+html.dark .text-nico-navy\/45,
+html[data-theme="dark"] .text-nico-navy\/65,
 html[data-theme="dark"] .text-nico-navy\/60,
-html[data-theme="dark"] .text-nico-navy\/50 {
-  color: #AEA5BF !important;
+html[data-theme="dark"] .text-nico-navy\/55,
+html[data-theme="dark"] .text-nico-navy\/50,
+html[data-theme="dark"] .text-nico-navy\/45 {
+  color: #B9B0CA !important;
 }
 
 html.dark .text-nico-teal,
@@ -170,15 +254,49 @@ html[data-theme="dark"] .text-nico-teal {
   color: #6CC7DF !important;
 }
 
+html.dark .text-\[\#D44E32\],
+html.dark .group:hover .group-hover\:text-\[\#D44E32\],
+html[data-theme="dark"] .text-\[\#D44E32\],
+html[data-theme="dark"] .group:hover .group-hover\:text-\[\#D44E32\] {
+  color: #FF9A82 !important;
+}
+
+/* 濃い黄色・コーラルボタン上の文字はダークモードでも必ず暗い紺色で高コントラスト維持 */
+html.dark .bg-nico-sub,
 html.dark .bg-nico-sub .text-nico-navy,
 html.dark .bg-nico-sub.text-nico-navy,
+html.dark .bg-nico-sub .nico-nav-cursor,
+html.dark .bg-nico-coral,
 html.dark .bg-nico-coral .text-nico-navy,
 html.dark .bg-nico-coral.text-nico-navy,
+html[data-theme="dark"] .bg-nico-sub,
 html[data-theme="dark"] .bg-nico-sub .text-nico-navy,
 html[data-theme="dark"] .bg-nico-sub.text-nico-navy,
+html[data-theme="dark"] .bg-nico-sub .nico-nav-cursor,
+html[data-theme="dark"] .bg-nico-coral,
 html[data-theme="dark"] .bg-nico-coral .text-nico-navy,
 html[data-theme="dark"] .bg-nico-coral.text-nico-navy {
   color: #352C4E !important;
+}
+
+/* 選択中の黄色ピル内にある件数バッジ（bg-nico-main）は暗背景＋白文字で見やすく保つ */
+html.dark .bg-nico-sub .bg-nico-main,
+html[data-theme="dark"] .bg-nico-sub .bg-nico-main {
+  background-color: #352C4E !important;
+  color: #F6F3FA !important;
+}
+
+html.dark select option,
+html[data-theme="dark"] select option {
+  background-color: #252031;
+  color: #F6F3FA;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder,
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #9E94B2 !important;
 }
 
 html.dark .text-amber-950,
