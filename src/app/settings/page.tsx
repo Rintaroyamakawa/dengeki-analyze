@@ -23,6 +23,7 @@ import {
   normalizeUiStyle,
   type UiStyle,
 } from '@/lib/settings';
+import { formatUserDisplayLabel } from '@/lib/nicknameAuth';
 import AuthModal from '@/components/AuthModal';
 
 type SettingsTab = 'general' | 'archive' | 'ichiniko';
@@ -302,6 +303,7 @@ function SettingsPageContent() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const isWritingRemoteRef = useRef(false);
+  const backupFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setActiveTab(parseTabParam(searchParams.get('tab')));
@@ -432,10 +434,17 @@ function SettingsPageContent() {
         } else if (!res.ok) {
           showSavedFeedback('ローカル設定は保存しました（端末のPush購読は未完了です）');
         } else {
+          const isLinked = Boolean(
+            targetUid !== undefined ? targetUid : user?.uid
+          );
           showSavedFeedback(
             enabled
-              ? `通知設定（${formatTimeHHMM(safeHour, safeMinute)} JST）を全同期端末へ保存しました`
-              : '通知をオフにしました（同期端末にも反映）'
+              ? isLinked
+                ? `通知設定（${formatTimeHHMM(safeHour, safeMinute)} JST）を全同期端末へ保存しました`
+                : `通知設定（${formatTimeHHMM(safeHour, safeMinute)} JST）をこの端末に保存しました`
+              : isLinked
+              ? '通知をオフにしました（同期端末にも反映）'
+              : '通知をオフにしました'
           );
         }
       } catch (err) {
@@ -497,21 +506,10 @@ function SettingsPageContent() {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setAuthLoading(false);
-
-      if (!currentUser) {
-        setSettings((prev) => {
-          const resetState: SiteSettings = {
-            ...prev,
-            ichinikoNotifyEnabled: false,
-          };
-          persistLocalSettings(resetState);
-          return resetState;
-        });
-      }
     });
 
     return () => unsubscribe();
-  }, [persistLocalSettings]);
+  }, []);
 
   useEffect(() => {
     if (!user || !db) return;
@@ -660,10 +658,6 @@ function SettingsPageContent() {
 
   const toggleNotifyEnabled = async (nextEnabled: boolean) => {
     if (typeof window === 'undefined') return;
-    if (!user) {
-      setAuthModalOpen(true);
-      return;
-    }
 
     if (nextEnabled) {
       if (!('Notification' in window)) {
@@ -696,10 +690,12 @@ function SettingsPageContent() {
     };
     setSettings(nextSettings);
     persistLocalSettings(nextSettings);
-    try {
-      await persistUserIchinikoSettings(user.uid, nextSettings);
-    } catch (err) {
-      console.error('Firestoreへの設定保存に失敗しました:', err);
+    if (user) {
+      try {
+        await persistUserIchinikoSettings(user.uid, nextSettings);
+      } catch (err) {
+        console.error('Firestoreへの設定保存に失敗しました:', err);
+      }
     }
 
     if (!nextEnabled || Notification.permission === 'granted') {
@@ -707,7 +703,7 @@ function SettingsPageContent() {
         nextEnabled,
         nextSettings.ichinikoNotifyHour,
         nextSettings.ichinikoNotifyMinute,
-        user.uid
+        user?.uid ?? null
       );
     } else {
       showSavedFeedback('設定を保存しました');
@@ -715,11 +711,6 @@ function SettingsPageContent() {
   };
 
   const selectPresetHour = async (hour: number) => {
-    if (!user) {
-      setAuthModalOpen(true);
-      return;
-    }
-
     const safeHour = clampHour(hour);
     const nextSettings: SiteSettings = {
       ...settings,
@@ -729,25 +720,22 @@ function SettingsPageContent() {
     };
     setSettings(nextSettings);
     persistLocalSettings(nextSettings);
-    try {
-      await persistUserIchinikoSettings(user.uid, nextSettings);
-    } catch (err) {
-      console.error('Firestoreへの設定保存に失敗しました:', err);
+    if (user) {
+      try {
+        await persistUserIchinikoSettings(user.uid, nextSettings);
+      } catch (err) {
+        console.error('Firestoreへの設定保存に失敗しました:', err);
+      }
     }
 
     if (settings.ichinikoNotifyEnabled) {
-      await runSubscriptionSync(true, safeHour, 0, user.uid);
+      await runSubscriptionSync(true, safeHour, 0, user?.uid ?? null);
     } else {
       showSavedFeedback(`通知時刻を ${formatTimeHHMM(safeHour, 0)} に設定しました`);
     }
   };
 
   const toggleCustomTime = async (enabled: boolean) => {
-    if (!user) {
-      setAuthModalOpen(true);
-      return;
-    }
-
     const nextMinute = enabled ? settings.ichinikoNotifyMinute : 0;
     const nextSettings: SiteSettings = {
       ...settings,
@@ -756,14 +744,21 @@ function SettingsPageContent() {
     };
     setSettings(nextSettings);
     persistLocalSettings(nextSettings);
-    try {
-      await persistUserIchinikoSettings(user.uid, nextSettings);
-    } catch (err) {
-      console.error('Firestoreへの設定保存に失敗しました:', err);
+    if (user) {
+      try {
+        await persistUserIchinikoSettings(user.uid, nextSettings);
+      } catch (err) {
+        console.error('Firestoreへの設定保存に失敗しました:', err);
+      }
     }
 
     if (settings.ichinikoNotifyEnabled) {
-      await runSubscriptionSync(true, nextSettings.ichinikoNotifyHour, nextMinute, user.uid);
+      await runSubscriptionSync(
+        true,
+        nextSettings.ichinikoNotifyHour,
+        nextMinute,
+        user?.uid ?? null
+      );
     } else {
       showSavedFeedback(
         enabled
@@ -774,11 +769,6 @@ function SettingsPageContent() {
   };
 
   const updateCustomHourMinute = async (nextHourRaw: number, nextMinuteRaw: number) => {
-    if (!user) {
-      setAuthModalOpen(true);
-      return;
-    }
-
     const safeHour = clampHour(nextHourRaw);
     const safeMinute = clampMinute(nextMinuteRaw);
     const nextSettings: SiteSettings = {
@@ -789,14 +779,16 @@ function SettingsPageContent() {
     };
     setSettings(nextSettings);
     persistLocalSettings(nextSettings);
-    try {
-      await persistUserIchinikoSettings(user.uid, nextSettings);
-    } catch (err) {
-      console.error('Firestoreへの設定保存に失敗しました:', err);
+    if (user) {
+      try {
+        await persistUserIchinikoSettings(user.uid, nextSettings);
+      } catch (err) {
+        console.error('Firestoreへの設定保存に失敗しました:', err);
+      }
     }
 
     if (settings.ichinikoNotifyEnabled) {
-      await runSubscriptionSync(true, safeHour, safeMinute, user.uid);
+      await runSubscriptionSync(true, safeHour, safeMinute, user?.uid ?? null);
     } else {
       showSavedFeedback(`通知時刻を ${formatTimeHHMM(safeHour, safeMinute)} に設定しました`);
     }
@@ -804,10 +796,6 @@ function SettingsPageContent() {
 
   const handleSendTestNotification = async () => {
     if (typeof window === 'undefined') return;
-    if (!user) {
-      setAuthModalOpen(true);
-      return;
-    }
     if (!('Notification' in window)) {
       showSavedFeedback('このブラウザは通知に非対応です');
       return;
@@ -842,10 +830,6 @@ function SettingsPageContent() {
 
   const handleSendServerTestPush = async () => {
     if (typeof window === 'undefined') return;
-    if (!user) {
-      setAuthModalOpen(true);
-      return;
-    }
     if (!('Notification' in window)) {
       showSavedFeedback('このブラウザは通知に非対応です');
       return;
@@ -870,7 +854,7 @@ function SettingsPageContent() {
           settings.ichinikoNotifyHour,
           settings.ichinikoNotifyMinute
         ),
-        uid: user.uid,
+        uid: user?.uid ?? null,
         propagateToAllUserDevices: false,
         markScheduleUpdated: false,
       });
@@ -901,6 +885,120 @@ function SettingsPageContent() {
       showSavedFeedback('サーバーテスト通知で通信エラーが発生しました');
     } finally {
       setSyncingPush(false);
+    }
+  };
+
+  const handleExportBackup = () => {
+    if (typeof window === 'undefined') return;
+    try {
+      const safeParse = (key: string, fallback: unknown) => {
+        try {
+          const raw = window.localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      };
+
+      const backupPayload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        siteSettings: settings,
+        bookmarks: safeParse('my_clip_bookmarks', []),
+        bookmarkFolders: safeParse('nicosuko_bookmark_folders_v1', []),
+        folderDescriptions: safeParse('nicosuko_bookmark_folder_descs_v1', {}),
+      };
+
+      const blob = new Blob([JSON.stringify(backupPayload, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `nicosuko-backup-${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showSavedFeedback('バックアップ（JSON）を保存しました');
+    } catch (err) {
+      console.error('バックアップ書き出しエラー:', err);
+      showSavedFeedback('バックアップの保存に失敗しました');
+    }
+  };
+
+  const handleImportBackupFile = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || typeof window === 'undefined') return;
+
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as {
+        siteSettings?: Partial<SiteSettings>;
+        bookmarks?: unknown;
+        bookmarkFolders?: unknown;
+        folderDescriptions?: unknown;
+      };
+
+      if (!parsed || typeof parsed !== 'object') {
+        showSavedFeedback('バックアップファイルの形式が正しくありません');
+        return;
+      }
+
+      if (parsed.siteSettings && typeof parsed.siteSettings === 'object') {
+        const nextTheme = normalizeThemeMode(parsed.siteSettings.themeMode);
+        const nextVision = normalizeColorVision(parsed.siteSettings.colorVision);
+        const nextStyle = normalizeUiStyle(parsed.siteSettings.uiStyle);
+        const restored: SiteSettings = {
+          ...settings,
+          ...parsed.siteSettings,
+          themeMode: nextTheme,
+          colorVision: nextVision,
+          uiStyle: nextStyle,
+          ichinikoNotifyHour: clampHour(
+            parsed.siteSettings.ichinikoNotifyHour ?? settings.ichinikoNotifyHour
+          ),
+          ichinikoNotifyMinute: clampMinute(
+            parsed.siteSettings.ichinikoNotifyMinute ??
+              settings.ichinikoNotifyMinute
+          ),
+        };
+        setSettings(restored);
+        persistLocalSettings(restored);
+        setIsDarkActive(applyAppearanceToDocument(nextTheme, nextVision, nextStyle));
+        if (user) {
+          await persistUserIchinikoSettings(user.uid, restored).catch(console.error);
+        }
+      }
+
+      if (Array.isArray(parsed.bookmarks)) {
+        window.localStorage.setItem(
+          'my_clip_bookmarks',
+          JSON.stringify(parsed.bookmarks)
+        );
+        window.localStorage.setItem('nicosuko_guest_bookmarks_dirty_v1', '1');
+      }
+      if (Array.isArray(parsed.bookmarkFolders)) {
+        window.localStorage.setItem(
+          'nicosuko_bookmark_folders_v1',
+          JSON.stringify(parsed.bookmarkFolders)
+        );
+      }
+      if (parsed.folderDescriptions && typeof parsed.folderDescriptions === 'object') {
+        window.localStorage.setItem(
+          'nicosuko_bookmark_folder_descs_v1',
+          JSON.stringify(parsed.folderDescriptions)
+        );
+      }
+
+      showSavedFeedback('バックアップから設定とマイ切り抜きを復元しました！');
+    } catch (err) {
+      console.error('バックアップ読み込みエラー:', err);
+      showSavedFeedback('JSONの読み込みに失敗しました');
     }
   };
 
@@ -1347,6 +1445,89 @@ function SettingsPageContent() {
                 </div>
               </div>
             </div>
+
+            {/* マルチ端末連携＆バックアップ（任意） */}
+            <div
+              className={`space-y-3 pt-5 border-t ${
+                isDarkActive ? 'border-white/10' : 'border-nico-navy/10'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span
+                    className={`text-sm font-bold ${
+                      isDarkActive ? 'text-[#F6F3FA]' : 'text-nico-navy'
+                    }`}
+                  >
+                    マルチ端末連携・バックアップ（任意）
+                  </span>
+                  <p
+                    className={`text-xs mt-0.5 ${
+                      isDarkActive ? 'text-slate-400' : 'text-nico-navy/65'
+                    }`}
+                  >
+                    連携なしでも全機能使えます。PC・スマホ同期や機種変更時のデータ保護にお使いください。
+                  </p>
+                </div>
+              </div>
+
+              <div
+                className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
+                  isDarkActive
+                    ? 'bg-[#2D2638] border-white/10'
+                    : 'bg-nico-main/45 border-nico-navy/15'
+                }`}
+              >
+                <div className="space-y-0.5 min-w-0">
+                  <div className="font-extrabold">
+                    {user
+                      ? `マルチ端末連携中: ${formatUserDisplayLabel(user)}`
+                      : '現在は未連携（このブラウザ内のみ保存）'}
+                  </div>
+                  <div
+                    className={
+                      isDarkActive ? 'text-slate-400' : 'text-nico-navy/65'
+                    }
+                  >
+                    ニックネーム＋パスワード（メアド不要）または Google アカウントで他端末と同期できます。
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAuthModalOpen(true)}
+                  className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 text-nico-navy font-extrabold px-3.5 py-2 rounded-lg cursor-pointer shrink-0 inline-flex items-center gap-1"
+                >
+                  <span className="nico-emoji" aria-hidden="true">☁️</span>
+                  <span>{user ? '連携状態を確認' : 'マルチ端末連携を開く'}</span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportBackup}
+                  className="nico-btn-soft bg-nico-base hover:bg-nico-main/60 text-nico-navy border border-nico-navy/20 text-xs font-bold px-3.5 py-2 rounded-lg cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <span className="nico-emoji" aria-hidden="true">💾</span>
+                  <span>バックアップを保存（JSON）</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => backupFileInputRef.current?.click()}
+                  className="nico-btn-soft bg-nico-base hover:bg-nico-main/60 text-nico-navy border border-nico-navy/20 text-xs font-bold px-3.5 py-2 rounded-lg cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <span className="nico-emoji" aria-hidden="true">📂</span>
+                  <span>バックアップから復元</span>
+                </button>
+                <input
+                  ref={backupFileInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={handleImportBackupFile}
+                  className="hidden"
+                />
+              </div>
+            </div>
           </section>
         ) : activeTab === 'archive' ? (
           <section
@@ -1529,25 +1710,22 @@ function SettingsPageContent() {
               </div>
             ) : !user ? (
               <div
-                className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                className={`px-3.5 py-2.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs ${
                   isDarkActive
-                    ? 'bg-amber-950/40 border-amber-800'
-                    : 'bg-amber-50/90 border-amber-200'
+                    ? 'bg-[#2D2638] border-white/10 text-[#DCD6E8]'
+                    : 'bg-nico-main/50 border-nico-navy/15 text-nico-navy'
                 }`}
               >
-                <div
-                  className={`text-xs sm:text-sm font-bold ${
-                    isDarkActive ? 'text-amber-200' : 'text-amber-950'
-                  }`}
-                >
-                  この機能を使うにはログインしてください
+                <div className="leading-relaxed">
+                  <strong>ログインなしでもこの端末で通知を受け取れます。</strong>
+                  PCとスマホの通知時刻を揃えたい場合のみ「マルチ端末連携」をご利用ください。
                 </div>
                 <button
                   type="button"
                   onClick={() => setAuthModalOpen(true)}
-                  className="nico-btn-sub text-xs sm:text-sm font-extrabold bg-nico-sub hover:bg-nico-sub/90 text-nico-navy px-4 py-2 rounded-xl cursor-pointer shrink-0"
+                  className="nico-btn-soft text-xs font-bold bg-nico-base hover:bg-nico-main/60 text-nico-navy border border-nico-navy/20 px-3 py-1.5 rounded-lg cursor-pointer shrink-0"
                 >
-                  ログイン
+                  マルチ端末連携
                 </button>
               </div>
             ) : (
@@ -1555,17 +1733,17 @@ function SettingsPageContent() {
                 className={`px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-2 text-xs ${
                   isDarkActive
                     ? 'bg-[#2D2638] border-white/10'
-                    : 'bg-slate-50 border-slate-200'
+                    : 'bg-nico-main/45 border-nico-navy/15'
                 }`}
               >
                 <div
                   className={`font-bold truncate ${
-                    isDarkActive ? 'text-slate-300' : 'text-slate-700'
+                    isDarkActive ? 'text-slate-300' : 'text-nico-navy/80'
                   }`}
                 >
-                  ログイン中:{' '}
-                  <span className={isDarkActive ? 'text-white' : 'text-slate-900'}>
-                    {user.displayName || user.email || 'アカウント'}
+                  マルチ端末連携中:{' '}
+                  <span className={isDarkActive ? 'text-white' : 'text-nico-navy'}>
+                    {formatUserDisplayLabel(user)}
                   </span>
                 </div>
                 <button
@@ -1574,18 +1752,18 @@ function SettingsPageContent() {
                   className={`font-bold underline cursor-pointer shrink-0 ${
                     isDarkActive
                       ? 'text-slate-400 hover:text-slate-200'
-                      : 'text-slate-500 hover:text-slate-800'
+                      : 'text-nico-navy/65 hover:text-nico-navy'
                   }`}
                 >
-                  ログアウト
+                  解除（ログアウト）
                 </button>
               </div>
             )}
 
             <div
               className={`space-y-4 pt-3 border-t ${
-                isDarkActive ? 'border-slate-800' : 'border-slate-100'
-              } ${!user ? 'opacity-50 pointer-events-none select-none' : ''}`}
+                isDarkActive ? 'border-white/10' : 'border-nico-navy/10'
+              }`}
             >
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -1594,7 +1772,7 @@ function SettingsPageContent() {
                       isDarkActive ? 'text-slate-100' : 'text-slate-900'
                     }`}
                   >
-                    <span>🔔</span>
+                    <span className="nico-emoji" aria-hidden="true">🔔</span>
                     <span>「今日のいちニコ」通知</span>
                   </div>
                   <div
@@ -1602,13 +1780,12 @@ function SettingsPageContent() {
                       isDarkActive ? 'text-slate-400' : 'text-slate-500'
                     }`}
                   >
-                    1日1回、指定した時刻に通知が届くようにします（デフォルト 21:00）
+                    1日1回、指定した時刻に通知が届くようにします（デフォルト 21:00・登録不要）
                   </div>
                 </div>
 
                 <input
                   type="checkbox"
-                  disabled={!user}
                   checked={settings.ichinikoNotifyEnabled}
                   onChange={(e) => toggleNotifyEnabled(e.target.checked)}
                   aria-label="今日のいちニコ通知をオンにする"
@@ -1657,7 +1834,7 @@ function SettingsPageContent() {
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
-                    disabled={!user || syncingPush}
+                    disabled={syncingPush}
                     onClick={handleSendServerTestPush}
                     className="nico-btn-sub font-extrabold text-nico-navy bg-nico-sub hover:bg-nico-sub/90 ring-1 ring-nico-navy/15 disabled:opacity-50 px-3 py-1 rounded-lg cursor-pointer inline-flex items-center gap-1"
                   >
@@ -1666,7 +1843,6 @@ function SettingsPageContent() {
                   </button>
                   <button
                     type="button"
-                    disabled={!user}
                     onClick={handleSendTestNotification}
                     className="nico-btn-soft font-bold text-nico-navy bg-nico-main hover:bg-nico-sub/45 border border-nico-navy/15 px-3 py-1 rounded-lg cursor-pointer inline-flex items-center gap-1"
                   >
@@ -1705,7 +1881,7 @@ function SettingsPageContent() {
                       <button
                         key={slot.hour}
                         type="button"
-                        disabled={!user || !settings.ichinikoNotifyEnabled}
+                        disabled={!settings.ichinikoNotifyEnabled}
                         onClick={() => selectPresetHour(slot.hour)}
                         className={`py-2 px-2.5 rounded-xl border text-left cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                           selected
@@ -1762,7 +1938,7 @@ function SettingsPageContent() {
                     </div>
                     <input
                       type="checkbox"
-                      disabled={!user || !settings.ichinikoNotifyEnabled}
+                      disabled={!settings.ichinikoNotifyEnabled}
                       checked={settings.ichinikoCustomTimeEnabled}
                       onChange={(e) => toggleCustomTime(e.target.checked)}
                       className="w-4 h-4 text-amber-500 rounded border-slate-300 cursor-pointer shrink-0"
@@ -1772,7 +1948,7 @@ function SettingsPageContent() {
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <select
                       aria-label="通知する時"
-                      disabled={!user || !settings.ichinikoNotifyEnabled}
+                      disabled={!settings.ichinikoNotifyEnabled}
                       value={settings.ichinikoNotifyHour}
                       onChange={(e) =>
                         updateCustomHourMinute(
@@ -1803,7 +1979,7 @@ function SettingsPageContent() {
 
                     <select
                       aria-label="通知する分"
-                      disabled={!user || !settings.ichinikoNotifyEnabled}
+                      disabled={!settings.ichinikoNotifyEnabled}
                       value={settings.ichinikoNotifyMinute}
                       onChange={(e) =>
                         updateCustomHourMinute(

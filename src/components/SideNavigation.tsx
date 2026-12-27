@@ -9,10 +9,12 @@ export type NavigationSharedProps = {
   isBookmarksSelected: boolean;
   bookmarkCount: number;
   isLocal: boolean;
+  isSynced: boolean;
   lastUpdatedTime: string;
   onSelectArchives: () => void;
   onSelectIchiniko: () => void;
   onSelectBookmarks: () => void;
+  onOpenSyncModal: () => void;
   onOpenContact: () => void;
   onOpenCredit: () => void;
 };
@@ -27,10 +29,12 @@ function NavContent({
   isBookmarksSelected,
   bookmarkCount,
   isLocal,
+  isSynced,
   lastUpdatedTime,
   onSelectArchives,
   onSelectIchiniko,
   onSelectBookmarks,
+  onOpenSyncModal,
   onOpenContact,
   onOpenCredit,
   onAfterNavigate,
@@ -143,6 +147,25 @@ function NavContent({
         <button
           type="button"
           onClick={() => {
+            onOpenSyncModal();
+            onAfterNavigate?.();
+          }}
+          className="w-full flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg text-xs font-bold text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy whitespace-nowrap transition-colors cursor-pointer text-left"
+        >
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
+            <span className="nico-emoji shrink-0" aria-hidden="true">☁️</span>
+            <span>マルチ端末連携</span>
+          </span>
+          {isSynced && (
+            <span className="text-[9px] font-extrabold bg-nico-teal/15 text-nico-teal border border-nico-teal/35 px-1.5 py-0.2 rounded-full shrink-0">
+              連携中
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
             onOpenContact();
             onAfterNavigate?.();
           }}
@@ -196,9 +219,11 @@ export function MobileTopNavigation({
   isBookmarksSelected,
   bookmarkCount,
   isLocal,
+  isSynced,
   onSelectArchives,
   onSelectIchiniko,
   onSelectBookmarks,
+  onOpenSyncModal,
   onOpenContact,
   onOpenCredit,
 }: Omit<NavigationSharedProps, 'lastUpdatedTime'>) {
@@ -268,6 +293,20 @@ export function MobileTopNavigation({
           <span className="nico-emoji" aria-hidden="true">⚙️</span>
           <span>設定</span>
         </Link>
+
+        <button
+          type="button"
+          onClick={onOpenSyncModal}
+          className={pillClass(false)}
+        >
+          <span className="nico-emoji" aria-hidden="true">☁️</span>
+          <span>マルチ端末連携</span>
+          {isSynced && (
+            <span className="text-[9px] font-extrabold bg-nico-teal/15 text-nico-teal px-1.5 py-0.2 rounded-full">
+              連携中
+            </span>
+          )}
+        </button>
 
         <button
           type="button"

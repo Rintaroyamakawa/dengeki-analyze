@@ -109,15 +109,15 @@ export default function BookmarkSection({
       {isAuthReady && !currentUser && (
         <div className="bg-nico-teal/10 border border-nico-teal/30 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
           <p className="text-nico-navy">
-            <span className="nico-emoji mr-1" aria-hidden="true">💡</span>現在は<strong>このブラウザ内のみ</strong>に保存されています。Googleまたはメールアドレスでログインすると、スマホとPCでデータを統一できます。
+            <span className="nico-emoji mr-1" aria-hidden="true">💡</span>そのまま<strong>このブラウザ内に保存</strong>されています。PCとスマホで切り抜きを揃えたい場合のみ、ニックネームまたはGoogleで連携できます。
           </p>
           <button
             type="button"
             onClick={onOpenAuthModal}
-            className="bg-nico-sub hover:bg-nico-sub/85 text-nico-navy ring-1 ring-nico-navy/15 font-extrabold px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1"
+            className="nico-btn-soft bg-nico-sub hover:bg-nico-sub/85 text-nico-navy ring-1 ring-nico-navy/15 font-extrabold px-3.5 py-1.5 rounded-lg cursor-pointer shrink-0 inline-flex items-center gap-1"
           >
             <span className="nico-emoji" aria-hidden="true">☁️</span>
-            <span>ログインして同期する</span>
+            <span>マルチ端末連携（任意）</span>
           </button>
         </div>
       )}
