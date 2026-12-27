@@ -88,7 +88,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
         <div className="flex items-center justify-between px-5 py-4 border-b border-nico-navy/15 bg-nico-main/45">
           <div className="flex items-center gap-2">
             <span className="text-lg">☁️</span>
-            <h3 className="font-extrabold text-sm sm:text-base text-nico-navy">
+            <h3 className="font-heading font-normal text-sm sm:text-base text-nico-navy">
               マイ切り抜きポイントのクラウド同期
             </h3>
           </div>

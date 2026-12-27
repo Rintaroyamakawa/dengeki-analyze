@@ -77,7 +77,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
         <div className="flex items-center justify-between border-b border-nico-navy/15 pb-3">
           <div className="flex items-center gap-2">
             <span className="text-lg">✉️</span>
-            <h2 className="text-base sm:text-lg font-extrabold text-nico-navy">
+            <h2 className="font-heading font-normal text-base sm:text-lg text-nico-navy">
               お問い合わせ・バグ報告
             </h2>
           </div>

@@ -187,7 +187,7 @@ export default function IchinikoCard({
 
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="bg-nico-sub text-nico-navy text-[10px] sm:text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
+              <span className="bg-nico-sub text-nico-navy font-heading font-normal text-[11px] sm:text-xs px-2.5 py-0.5 rounded-full">
                 ✨ 今日のいちニコ
               </span>
               {dateLabel && (

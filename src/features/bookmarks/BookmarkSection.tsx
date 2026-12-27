@@ -157,7 +157,7 @@ export default function BookmarkSection({
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="flex items-center justify-between border-b border-nico-navy/10 pb-2">
-                    <span className="font-bold text-sm text-nico-navy">
+                    <span className="font-heading font-normal text-sm text-nico-navy">
                       📁 新しいファイルを作成
                     </span>
                     <button
@@ -298,7 +298,7 @@ export default function BookmarkSection({
 
       {myBookmarks.length === 0 ? (
         <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-10 sm:p-12 text-center text-nico-navy/70 text-sm space-y-2">
-          <p className="font-bold text-base text-nico-navy">⭐ マイ切り抜きポイントはまだありません</p>
+          <p className="font-heading font-normal text-base text-nico-navy">⭐ マイ切り抜きポイントはまだありません</p>
           <p className="text-xs text-nico-navy/60">
             配信を解析したときに、タイムスタンプの横にある切り抜きポイントボタンを押すとここに保存されます！
           </p>

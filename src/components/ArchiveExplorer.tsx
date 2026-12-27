@@ -776,7 +776,7 @@ export default function ArchiveExplorer({
           <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0">
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               <span className="text-xl sm:text-2xl shrink-0">⚡</span>
-              <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-nico-navy truncate">
+              <h1 className="font-heading font-normal text-base sm:text-lg tracking-wide text-nico-navy truncate">
                 ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
               </h1>
             </div>
@@ -904,14 +904,14 @@ export default function ArchiveExplorer({
 
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
-            <h2 className="text-base font-extrabold text-nico-navy flex items-center gap-2">
+            <h2 className="font-heading font-normal text-base sm:text-lg text-nico-navy flex items-center gap-2">
               <span>🎬</span>
               <span>
                 {selectedCategory === 'bookmarks'
                   ? '⭐ マイ切り抜きポイント一覧'
                   : 'アーカイブ一覧'}
               </span>
-              <span className="text-xs font-normal text-nico-navy/60">
+              <span className="font-sans text-xs font-normal text-nico-navy/60">
                 {selectedCategory === 'bookmarks'
                   ? `${bookmarks.myBookmarks.length}件保存中`
                   : `${filteredArchives.length}件表示中`}

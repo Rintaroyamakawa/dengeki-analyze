@@ -467,9 +467,9 @@ export default function HighlightGraph({
           {data && (
             <div className="bg-nico-main/35 border border-nico-navy/15 rounded-lg p-3 sm:p-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-2">
-                <h4 className="text-xs font-bold text-nico-navy flex items-center gap-1.5">
+                <h4 className="font-heading font-normal text-xs sm:text-sm text-nico-navy flex items-center gap-1.5">
                   <span>📈 配信の盛り上がり推移</span>
-                  <span className="text-[10px] font-normal text-nico-navy/65">
+                  <span className="font-sans text-[10px] font-normal text-nico-navy/65">
                     （全{allTsBars.length}件
                     {multiOverlapCount > 0 ? `／うち重複${multiOverlapCount}箇所` : ''}）
                   </span>

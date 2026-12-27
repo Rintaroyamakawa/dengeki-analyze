@@ -937,7 +937,7 @@ function SettingsPageContent() {
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-xl shrink-0">⚙️</span>
             <h1
-              className={`text-base sm:text-lg font-extrabold tracking-tight truncate ${
+              className={`font-heading font-normal text-base sm:text-lg tracking-wide truncate ${
                 isDarkActive ? 'text-[#F6F3FA]' : 'text-nico-navy'
               }`}
             >
@@ -1033,7 +1033,7 @@ function SettingsPageContent() {
               }`}
             >
               <h2
-                className={`text-base font-extrabold flex items-center gap-2 ${
+                className={`font-heading font-normal text-base flex items-center gap-2 ${
                   isDarkActive ? 'text-slate-100' : 'text-slate-900'
                 }`}
               >
@@ -1244,7 +1244,7 @@ function SettingsPageContent() {
               }`}
             >
               <h2
-                className={`text-base font-extrabold flex items-center gap-2 ${
+                className={`font-heading font-normal text-base flex items-center gap-2 ${
                   isDarkActive ? 'text-slate-100' : 'text-slate-900'
                 }`}
               >
@@ -1350,7 +1350,7 @@ function SettingsPageContent() {
               }`}
             >
               <h2
-                className={`text-base font-extrabold flex items-center gap-2 ${
+                className={`font-heading font-normal text-base flex items-center gap-2 ${
                   isDarkActive ? 'text-slate-100' : 'text-slate-900'
                 }`}
               >

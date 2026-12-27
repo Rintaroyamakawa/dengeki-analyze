@@ -12,6 +12,12 @@
 
   --background: var(--bg-base);
   --foreground: var(--accent-navy);
+
+  /* シェイプ（角丸）トークン：ポップなピル × シャープな解析パネル */
+  --radius-panel: 0.75rem;   /* 12px: カード・解析パネル */
+  --radius-control: 0.5rem;  /* 8px: ボタン・入力欄・内側コンテナ */
+  --radius-modal: 1rem;      /* 16px: モーダル */
+  --radius-pill: 9999px;     /* バッジ・カテゴリ・タグ */
 }
 
 @theme inline {
@@ -23,8 +29,9 @@
   --color-nico-navy: var(--accent-navy);
   --color-nico-coral: var(--accent-coral);
   --color-nico-teal: var(--accent-teal);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), var(--font-noto-sans-jp), "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  --font-heading: var(--font-keifont), var(--font-noto-sans-jp), "Hiragino Maru Gothic ProN", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 html.dark,
@@ -43,7 +50,19 @@ html:not(.dark)[data-theme="light"] {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), var(--font-noto-sans-jp), "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+}
+
+/* 見出し用「けいふぉんと」：元が太めのポップ書体のため疑似ボールドを抑えて輪郭をシャープに保つ */
+.font-heading {
+  font-family: var(--font-keifont), var(--font-noto-sans-jp), "Hiragino Maru Gothic ProN", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+/* 解析データ・タイムスタンプは等幅＋数字幅揃え（tabular-nums）でシャープに整列 */
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 /* サイト全体のダークモード適用（紺 #4F475E を基調とした暗色トーンで統一） */

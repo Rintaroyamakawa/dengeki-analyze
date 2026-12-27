@@ -47,7 +47,7 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
         <div className="flex items-center justify-between border-b border-nico-navy/15 pb-3">
           <div className="flex items-center gap-2">
             <span className="text-lg">📜</span>
-            <h2 className="text-base sm:text-lg font-extrabold text-nico-navy">
+            <h2 className="font-heading font-normal text-base sm:text-lg text-nico-navy">
               クレジット・このサイトについて
             </h2>
           </div>
@@ -126,6 +126,9 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
           </p>
           <p className="text-[11px] text-nico-navy/60">
             主な技術構成：Next.js / TypeScript / Firebase / Vercel / YouTube Data API
+          </p>
+          <p className="text-[11px] text-nico-navy/60">
+            見出しフォント：けいふぉんと！（すもももじ様 / Apache License 2.0）
           </p>
         </section>
 
