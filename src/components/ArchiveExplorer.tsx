@@ -926,8 +926,8 @@ export default function ArchiveExplorer({
   }, [archives, data]);
 
   return (
-    <main className="min-h-screen bg-nico-base text-nico-navy font-sans pb-16">
-      <header className="bg-nico-base/95 backdrop-blur-xs border-b-2 border-nico-sub sticky top-0 z-30 shadow-xs">
+    <main className="nico-page-bg min-h-screen bg-nico-base text-nico-navy font-sans pb-16">
+      <header className="nico-header bg-nico-base/95 backdrop-blur-xs border-b-2 border-nico-sub sticky top-0 z-30 shadow-xs">
         <div className="max-w-[1800px] mx-auto px-2 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <button
@@ -1078,7 +1078,7 @@ export default function ArchiveExplorer({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
                   <h2 className="font-heading font-normal text-base sm:text-lg text-nico-navy flex items-center gap-2">
                     <span>🎬</span>
-                    <span>
+                    <span className="nico-heading-accent">
                       {selectedCategory === 'bookmarks'
                         ? '⭐ マイ切り抜きポイント一覧'
                         : 'アーカイブ一覧'}

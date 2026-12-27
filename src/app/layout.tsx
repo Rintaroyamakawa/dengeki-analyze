@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Noto_Sans_JP } from "next/font/google";
+import { DotGothic16, Geist, Geist_Mono, Noto_Sans_JP } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { ThemeSync } from "./ThemeSync";
@@ -33,6 +33,14 @@ const keifont = localFont({
   fallback: ["Hiragino Maru Gothic ProN", "Yu Gothic UI", "sans-serif"],
 });
 
+const dotGothic16 = DotGothic16({
+  variable: "--font-dotgothic",
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+  preload: false,
+});
+
 const SITE_URL = "https://dengeki-analyze-bn51.vercel.app";
 const SITE_TITLE = "ニコすこ！⚡｜電撃ニコ 見どころアーカイブ解析所";
 const SITE_DESCRIPTION =
@@ -44,6 +52,7 @@ const THEME_INIT_SCRIPT = `
     const raw = window.localStorage.getItem("nicosuko_site_settings_v1");
     let mode = "system";
     let vision = "standard";
+    let uiStyle = "normal";
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && (parsed.themeMode === "light" || parsed.themeMode === "dark" || parsed.themeMode === "system")) {
@@ -54,6 +63,9 @@ const THEME_INIT_SCRIPT = `
       } else if (parsed && parsed.colorVision === "cud") {
         vision = "strong";
       }
+      if (parsed && (parsed.uiStyle === "normal" || parsed.uiStyle === "famicom" || parsed.uiStyle === "hyperpop" || parsed.uiStyle === "contemporary" || parsed.uiStyle === "guidebook")) {
+        uiStyle = parsed.uiStyle;
+      }
     }
     const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
     const isDark = mode === "dark" || (mode === "system" && prefersDark);
@@ -63,6 +75,7 @@ const THEME_INIT_SCRIPT = `
     root.dataset.theme = isDark ? "dark" : "light";
     root.dataset.themeMode = mode;
     root.dataset.colorVision = vision;
+    root.dataset.uiStyle = uiStyle;
     root.style.colorScheme = isDark ? "dark" : "light";
   } catch (_) {}
 })();
@@ -158,7 +171,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="ja"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${notoSansJp.variable} ${geistMono.variable} ${keifont.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${notoSansJp.variable} ${geistMono.variable} ${keifont.variable} ${dotGothic16.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

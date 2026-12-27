@@ -5,12 +5,14 @@ import { onAuthStateChanged } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { syncPushSubscription } from "@/lib/pushSubscription";
+import { DEFAULT_UI_STYLE, normalizeUiStyle, type UiStyle } from "@/lib/settings";
 
 const STORAGE_KEY = "nicosuko_site_settings_v1";
 
 type RemoteSettingsDoc = {
   themeMode?: unknown;
   colorVision?: unknown;
+  uiStyle?: unknown;
   defaultSortOrder?: unknown;
   defaultShowTsLine?: unknown;
   defaultShowChatLine?: unknown;
@@ -27,6 +29,7 @@ function applyGlobalTheme() {
 
   let mode: "system" | "light" | "dark" = "system";
   let vision: "standard" | "mild" | "strong" = "standard";
+  let uiStyle: UiStyle = DEFAULT_UI_STYLE;
 
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -34,6 +37,7 @@ function applyGlobalTheme() {
       const parsed = JSON.parse(raw) as {
         themeMode?: unknown;
         colorVision?: unknown;
+        uiStyle?: unknown;
       };
       if (
         parsed.themeMode === "light" ||
@@ -51,6 +55,9 @@ function applyGlobalTheme() {
       } else if (parsed.colorVision === "cud") {
         vision = "strong";
       }
+      if (parsed.uiStyle !== undefined) {
+        uiStyle = normalizeUiStyle(parsed.uiStyle);
+      }
     }
   } catch {
     // 読み込み失敗時はデフォルト維持
@@ -66,6 +73,7 @@ function applyGlobalTheme() {
   root.dataset.theme = isDark ? "dark" : "light";
   root.dataset.themeMode = mode;
   root.dataset.colorVision = vision;
+  root.dataset.uiStyle = uiStyle;
   root.style.colorScheme = isDark ? "dark" : "light";
 }
 
@@ -105,6 +113,9 @@ function mergeRemoteSettingsIntoLocalStorage(remote: RemoteSettingsDoc): {
     next.colorVision = remote.colorVision;
   } else if (remote.colorVision === "cud") {
     next.colorVision = "strong";
+  }
+  if (remote.uiStyle !== undefined) {
+    next.uiStyle = normalizeUiStyle(remote.uiStyle);
   }
   if (
     remote.defaultSortOrder === "newest" ||

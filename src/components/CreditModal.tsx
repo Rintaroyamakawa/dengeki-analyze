@@ -128,7 +128,7 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
             主な技術構成：Next.js / TypeScript / Firebase / Vercel / YouTube Data API
           </p>
           <p className="text-[11px] text-nico-navy/60">
-            見出しフォント：けいふぉんと！（すもももじ様 / Apache License 2.0）
+            フォント：けいふぉんと！（すもももじ様 / Apache License 2.0）・DotGothic16（SIL OFL 1.1）
           </p>
         </section>
 

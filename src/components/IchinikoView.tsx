@@ -226,7 +226,7 @@ export default function IchinikoView({
       {/* 今日のいちニコ（メインピックアップ） */}
       <section
         id="ichiniko-card-section"
-        className="bg-gradient-to-br from-nico-main via-nico-main/85 to-nico-sub/35 border border-nico-sub rounded-xl p-4 sm:p-5 shadow-xs space-y-4"
+        className="nico-panel bg-gradient-to-br from-nico-main via-nico-main/85 to-nico-sub/35 border border-nico-sub rounded-xl p-4 sm:p-5 shadow-xs space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -316,7 +316,7 @@ export default function IchinikoView({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-heading font-normal text-base sm:text-lg text-nico-navy flex items-center gap-2">
             <span>🗓️</span>
-            <span>これまでのいちニコ</span>
+            <span className="nico-heading-accent">これまでのいちニコ</span>
             <span className="font-sans text-xs font-normal text-nico-navy/60">
               直近1か月（過去{history.length}日分）
             </span>

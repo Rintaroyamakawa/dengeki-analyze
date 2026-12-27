@@ -2,6 +2,72 @@ import type { ExplorerSiteSettings } from '@/types/archive';
 
 export const SITE_SETTINGS_STORAGE_KEY = 'nicosuko_site_settings_v1';
 
+export type UiStyle =
+  | 'normal'
+  | 'famicom'
+  | 'hyperpop'
+  | 'contemporary'
+  | 'guidebook';
+
+export const DEFAULT_UI_STYLE: UiStyle = 'normal';
+
+export const UI_STYLE_OPTIONS: Array<{
+  id: UiStyle;
+  icon: string;
+  label: string;
+  badge: string;
+  desc: string;
+}> = [
+  {
+    id: 'normal',
+    icon: '🎮',
+    label: 'ノーマルゲーム風',
+    badge: '少し8bit',
+    desc: 'ぷっくり立体ボタンとさりげないドット感・ゲームカーソルを組み合わせた標準スタイル',
+  },
+  {
+    id: 'famicom',
+    icon: '👾',
+    label: 'ファミコン風',
+    badge: '8bitレトロ',
+    desc: '角丸なしのドット枠・RPG風二重ウィンドウ・ドット文字と点滅カーソルで懐かしく表示',
+  },
+  {
+    id: 'hyperpop',
+    icon: '⚡',
+    label: 'ハイパーポップ風',
+    badge: '弾むポップ',
+    desc: '斜めストライプや虹色ライン・弾むバウンス演出で元気いっぱいに盛り上げるスタイル',
+  },
+  {
+    id: 'contemporary',
+    icon: '◻️',
+    label: 'コンテンポラリ風',
+    badge: 'ミニマル',
+    desc: '立体影や装飾を引き算した、余白と読みやすさ重視のシンプルで洗練されたスタイル',
+  },
+  {
+    id: 'guidebook',
+    icon: '📖',
+    label: '攻略本風',
+    badge: '方眼＆太枠',
+    desc: '方眼ノート紙面・くっきり太枠＆ベタ影・蛍光マーカー見出しのゲーム攻略本スタイル',
+  },
+];
+
+export function normalizeUiStyle(value: unknown): UiStyle {
+  if (
+    value === 'normal' ||
+    value === 'famicom' ||
+    value === 'hyperpop' ||
+    value === 'contemporary' ||
+    value === 'guidebook'
+  ) {
+    return value;
+  }
+  return DEFAULT_UI_STYLE;
+}
+
 export const DEFAULT_EXPLORER_SITE_SETTINGS: ExplorerSiteSettings = {
   defaultSortOrder: 'newest',
   defaultShowTsLine: true,

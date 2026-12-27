@@ -17,6 +17,12 @@ import {
   registerServiceWorker,
   syncPushSubscription,
 } from '@/lib/pushSubscription';
+import {
+  DEFAULT_UI_STYLE,
+  UI_STYLE_OPTIONS,
+  normalizeUiStyle,
+  type UiStyle,
+} from '@/lib/settings';
 import AuthModal from '@/components/AuthModal';
 
 type SettingsTab = 'general' | 'archive' | 'ichiniko';
@@ -26,6 +32,7 @@ type ColorVisionMode = 'standard' | 'mild' | 'strong';
 type SiteSettings = {
   themeMode: ThemeMode;
   colorVision: ColorVisionMode;
+  uiStyle: UiStyle;
   defaultSortOrder: 'newest' | 'oldest' | 'timestamps';
   defaultShowTsLine: boolean;
   defaultShowChatLine: boolean;
@@ -39,6 +46,7 @@ type SiteSettings = {
 type IchinikoDocData = {
   themeMode?: ThemeMode;
   colorVision?: ColorVisionMode | 'cud';
+  uiStyle?: UiStyle;
   defaultSortOrder?: 'newest' | 'oldest' | 'timestamps';
   defaultShowTsLine?: boolean;
   defaultShowChatLine?: boolean;
@@ -56,6 +64,7 @@ const DEFAULT_NOTIFY_MINUTE = 0;
 const DEFAULT_SITE_SETTINGS: SiteSettings = {
   themeMode: 'system',
   colorVision: 'standard',
+  uiStyle: DEFAULT_UI_STYLE,
   defaultSortOrder: 'newest',
   defaultShowTsLine: true,
   defaultShowChatLine: true,
@@ -170,7 +179,8 @@ const resolveIsDark = (mode: ThemeMode): boolean => {
 
 const applyAppearanceToDocument = (
   mode: ThemeMode,
-  vision: ColorVisionMode
+  vision: ColorVisionMode,
+  uiStyle: UiStyle
 ): boolean => {
   const isDark = resolveIsDark(mode);
   if (typeof document !== 'undefined') {
@@ -180,6 +190,7 @@ const applyAppearanceToDocument = (
     root.dataset.theme = isDark ? 'dark' : 'light';
     root.dataset.themeMode = mode;
     root.dataset.colorVision = vision;
+    root.dataset.uiStyle = uiStyle;
     root.style.colorScheme = isDark ? 'dark' : 'light';
   }
   if (typeof window !== 'undefined') {
@@ -243,6 +254,10 @@ function mergeIchinikoDocIntoSettings(
       data.colorVision !== undefined
         ? normalizeColorVision(data.colorVision)
         : prev.colorVision,
+    uiStyle:
+      data.uiStyle !== undefined
+        ? normalizeUiStyle(data.uiStyle)
+        : prev.uiStyle,
     defaultSortOrder:
       data.defaultSortOrder === 'newest' ||
       data.defaultSortOrder === 'oldest' ||
@@ -316,11 +331,13 @@ function SettingsPageContent() {
           : undefined;
         const nextTheme = normalizeThemeMode(parsed.themeMode);
         const nextVision = normalizeColorVision(parsed.colorVision);
+        const nextStyle = normalizeUiStyle(parsed.uiStyle);
         setSettings({
           ...DEFAULT_SITE_SETTINGS,
           ...parsed,
           themeMode: nextTheme,
           colorVision: nextVision,
+          uiStyle: nextStyle,
           ichinikoNotifyHour: clampHour(
             parsed.ichinikoNotifyHour ?? legacyHour ?? DEFAULT_NOTIFY_HOUR
           ),
@@ -329,13 +346,14 @@ function SettingsPageContent() {
           ),
           ichinikoCustomTimeEnabled: Boolean(parsed.ichinikoCustomTimeEnabled),
         });
-        setIsDarkActive(applyAppearanceToDocument(nextTheme, nextVision));
+        setIsDarkActive(applyAppearanceToDocument(nextTheme, nextVision, nextStyle));
       } catch (e) {
         console.error('サイト設定の読み込みに失敗しました:', e);
         setIsDarkActive(
           applyAppearanceToDocument(
             DEFAULT_SITE_SETTINGS.themeMode,
-            DEFAULT_SITE_SETTINGS.colorVision
+            DEFAULT_SITE_SETTINGS.colorVision,
+            DEFAULT_SITE_SETTINGS.uiStyle
           )
         );
       }
@@ -343,7 +361,8 @@ function SettingsPageContent() {
       setIsDarkActive(
         applyAppearanceToDocument(
           DEFAULT_SITE_SETTINGS.themeMode,
-          DEFAULT_SITE_SETTINGS.colorVision
+          DEFAULT_SITE_SETTINGS.colorVision,
+          DEFAULT_SITE_SETTINGS.uiStyle
         )
       );
     }
@@ -352,17 +371,23 @@ function SettingsPageContent() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     setIsDarkActive(
-      applyAppearanceToDocument(settings.themeMode, settings.colorVision)
+      applyAppearanceToDocument(
+        settings.themeMode,
+        settings.colorVision,
+        settings.uiStyle
+      )
     );
 
     if (settings.themeMode !== 'system' || !window.matchMedia) return;
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     const handleChange = () => {
-      setIsDarkActive(applyAppearanceToDocument('system', settings.colorVision));
+      setIsDarkActive(
+        applyAppearanceToDocument('system', settings.colorVision, settings.uiStyle)
+      );
     };
     mediaQuery.addEventListener('change', handleChange);
     return () => mediaQuery.removeEventListener('change', handleChange);
-  }, [settings.themeMode, settings.colorVision]);
+  }, [settings.themeMode, settings.colorVision, settings.uiStyle]);
 
   const showSavedFeedback = useCallback((text = '設定を保存しました') => {
     setSavedNotice(text);
@@ -439,6 +464,7 @@ function SettingsPageContent() {
           {
             themeMode: next.themeMode,
             colorVision: next.colorVision,
+            uiStyle: next.uiStyle,
             defaultSortOrder: next.defaultSortOrder,
             defaultShowTsLine: next.defaultShowTsLine,
             defaultShowChatLine: next.defaultShowChatLine,
@@ -581,7 +607,9 @@ function SettingsPageContent() {
     const next: SiteSettings = { ...settings, themeMode: mode };
     setSettings(next);
     persistLocalSettings(next);
-    setIsDarkActive(applyAppearanceToDocument(mode, next.colorVision));
+    setIsDarkActive(
+      applyAppearanceToDocument(mode, next.colorVision, next.uiStyle)
+    );
     if (user) {
       try {
         await persistUserIchinikoSettings(user.uid, next);
@@ -598,7 +626,9 @@ function SettingsPageContent() {
     const next: SiteSettings = { ...settings, colorVision: vision };
     setSettings(next);
     persistLocalSettings(next);
-    setIsDarkActive(applyAppearanceToDocument(next.themeMode, vision));
+    setIsDarkActive(
+      applyAppearanceToDocument(next.themeMode, vision, next.uiStyle)
+    );
     if (user) {
       try {
         await persistUserIchinikoSettings(user.uid, next);
@@ -607,6 +637,25 @@ function SettingsPageContent() {
       }
     }
     showSavedFeedback(`色覚サポートを「${label}」に変更しました`);
+  };
+
+  const selectUiStyle = async (style: UiStyle) => {
+    const label =
+      UI_STYLE_OPTIONS.find((opt) => opt.id === style)?.label ?? 'UIスタイル';
+    const next: SiteSettings = { ...settings, uiStyle: style };
+    setSettings(next);
+    persistLocalSettings(next);
+    setIsDarkActive(
+      applyAppearanceToDocument(next.themeMode, next.colorVision, style)
+    );
+    if (user) {
+      try {
+        await persistUserIchinikoSettings(user.uid, next);
+      } catch (err) {
+        console.error('UIスタイル設定のクラウド保存に失敗しました:', err);
+      }
+    }
+    showSavedFeedback(`UIスタイルを「${label}」に変更しました`);
   };
 
   const toggleNotifyEnabled = async (nextEnabled: boolean) => {
@@ -878,7 +927,8 @@ function SettingsPageContent() {
     setIsDarkActive(
       applyAppearanceToDocument(
         DEFAULT_SITE_SETTINGS.themeMode,
-        DEFAULT_SITE_SETTINGS.colorVision
+        DEFAULT_SITE_SETTINGS.colorVision,
+        DEFAULT_SITE_SETTINGS.uiStyle
       )
     );
     if (typeof window !== 'undefined') {
@@ -921,14 +971,18 @@ function SettingsPageContent() {
       ? '控えめ補正'
       : '標準配色';
 
+  const uiStyleStatusLabel =
+    UI_STYLE_OPTIONS.find((opt) => opt.id === settings.uiStyle)?.label ??
+    'ノーマルゲーム風';
+
   return (
     <main
-      className={`min-h-screen font-sans pb-16 transition-colors ${
+      className={`nico-page-bg min-h-screen font-sans pb-16 transition-colors ${
         isDarkActive ? 'bg-[#1B1724] text-[#F6F3FA]' : 'bg-nico-base text-nico-navy'
       }`}
     >
       <header
-        className={`border-b-2 sticky top-0 z-30 shadow-xs transition-colors ${
+        className={`nico-header border-b-2 sticky top-0 z-30 shadow-xs transition-colors ${
           isDarkActive
             ? 'bg-[#252031] border-nico-sub/40'
             : 'bg-nico-base/95 backdrop-blur-xs border-nico-sub'
@@ -1022,7 +1076,7 @@ function SettingsPageContent() {
 
         {activeTab === 'general' ? (
           <section
-            className={`border rounded-2xl p-4 sm:p-6 shadow-sm space-y-6 transition-colors ${
+            className={`nico-panel border rounded-2xl p-4 sm:p-6 shadow-sm space-y-6 transition-colors ${
               isDarkActive
                 ? 'bg-slate-900 border-slate-800'
                 : 'bg-white border-slate-200'
@@ -1039,19 +1093,99 @@ function SettingsPageContent() {
                 }`}
               >
                 <span>🌐</span>
-                <span>全体の設定</span>
+                <span className="nico-heading-accent">全体の設定</span>
               </h2>
               <p
                 className={`text-xs mt-1 ${
                   isDarkActive ? 'text-slate-400' : 'text-slate-500'
                 }`}
               >
-                サイト全体に適用される表示テーマや色覚サポートの設定を管理します。
+                UIスタイル（着せ替え）・外観テーマ・色覚サポートをまとめて管理できます。
               </p>
             </div>
 
-            {/* 外観テーマ */}
+            {/* UIスタイル（ゲーム風デザイン着せ替え） */}
             <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={`text-sm font-bold ${
+                    isDarkActive ? 'text-slate-200' : 'text-slate-800'
+                  }`}
+                >
+                  UIスタイル（サイトのデザイン着せ替え）
+                </span>
+                <span
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                    isDarkActive
+                      ? 'bg-slate-800 text-slate-300'
+                      : 'bg-nico-main text-nico-navy'
+                  }`}
+                >
+                  現在: {uiStyleStatusLabel}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {UI_STYLE_OPTIONS.map((opt) => {
+                  const selected = settings.uiStyle === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => selectUiStyle(opt.id)}
+                      className={`p-3.5 rounded-xl border text-left cursor-pointer ${
+                        selected
+                          ? 'nico-btn-sub bg-nico-sub text-nico-navy border-nico-navy/25'
+                          : isDarkActive
+                          ? 'nico-btn-soft bg-[#2D2638] border-white/10 text-slate-200 hover:bg-[#362E44]'
+                          : 'nico-btn-soft bg-nico-base border-nico-navy/15 text-nico-navy hover:bg-nico-main/45'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-base">{opt.icon}</span>
+                          <span
+                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                              selected
+                                ? 'bg-nico-navy/12 text-nico-navy'
+                                : isDarkActive
+                                ? 'bg-white/10 text-slate-300'
+                                : 'bg-nico-main text-nico-navy/80'
+                            }`}
+                          >
+                            {opt.badge}
+                          </span>
+                        </div>
+                        {selected && (
+                          <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-nico-navy text-white">
+                            選択中
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs font-extrabold mt-2">{opt.label}</div>
+                      <div
+                        className={`text-[11px] mt-1 leading-snug ${
+                          selected
+                            ? 'text-nico-navy/85'
+                            : isDarkActive
+                            ? 'text-slate-400'
+                            : 'text-nico-navy/70'
+                        }`}
+                      >
+                        {opt.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 外観テーマ */}
+            <div
+              className={`space-y-2.5 pt-5 border-t ${
+                isDarkActive ? 'border-slate-800' : 'border-slate-100'
+              }`}
+            >
               <div className="flex items-center justify-between gap-2">
                 <span
                   className={`text-sm font-bold ${

@@ -65,6 +65,11 @@ function NavContent({
           aria-current={isArchivesActive ? 'page' : undefined}
         >
           <span className="flex items-center gap-1.5 whitespace-nowrap">
+            {isArchivesActive && (
+              <span className="nico-nav-cursor" aria-hidden="true">
+                ▶
+              </span>
+            )}
             <span className="shrink-0">🎬</span>
             <span>アーカイブ解析所</span>
           </span>
@@ -80,6 +85,11 @@ function NavContent({
           aria-current={isIchinikoActive ? 'page' : undefined}
         >
           <span className="flex items-center gap-1.5 whitespace-nowrap">
+            {isIchinikoActive && (
+              <span className="nico-nav-cursor" aria-hidden="true">
+                ▶
+              </span>
+            )}
             <span className="shrink-0">✨</span>
             <span>今日のいちニコ</span>
           </span>
@@ -95,6 +105,11 @@ function NavContent({
           aria-current={isBookmarksActive ? 'page' : undefined}
         >
           <span className="flex items-center gap-1.5 whitespace-nowrap">
+            {isBookmarksActive && (
+              <span className="nico-nav-cursor" aria-hidden="true">
+                ▶
+              </span>
+            )}
             <img
               src="/lottie/nicosuko_bookmark_on_picture.png"
               alt=""
@@ -301,7 +316,7 @@ export default function SideNavigation(props: SideNavigationProps) {
     <>
       {/* PC（lg以上）：文字が省略されない最小幅（max-content）で左端に固定表示 */}
       <aside className="hidden lg:block sticky top-16 self-start">
-        <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-1.5 shadow-xs">
+        <div className="nico-panel bg-nico-base border border-nico-navy/15 rounded-xl p-1.5 shadow-xs">
           <NavContent {...props} />
         </div>
       </aside>

@@ -27,7 +27,7 @@ export default function CategoryFilterBar({
   onToggleMenu,
 }: CategoryFilterBarProps) {
   return (
-    <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-3.5 sm:p-4 shadow-xs space-y-3">
+    <div className="nico-panel bg-nico-base border border-nico-navy/15 rounded-xl p-3.5 sm:p-4 shadow-xs space-y-3">
       <div className="text-xs font-bold text-nico-navy/75 flex items-center justify-between gap-2">
         <button
           type="button"

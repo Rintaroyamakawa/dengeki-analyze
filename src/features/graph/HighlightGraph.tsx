@@ -72,6 +72,7 @@ type HighlightGraphProps = {
     status: 'idle' | 'checking' | 'updated' | 'up_to_date';
     addedCount: number;
   } | null;
+  onRefreshLiveComments?: () => void;
 };
 
 export default function HighlightGraph({
@@ -89,6 +90,7 @@ export default function HighlightGraph({
   bookmarkedIdSet,
   onToggleBookmark,
   liveCommentNotice,
+  onRefreshLiveComments,
 }: HighlightGraphProps) {
   const [hoverState, setHoverState] = useState<{
     videoId: string;
@@ -423,7 +425,7 @@ export default function HighlightGraph({
   const mins = Math.floor((effectiveDuration % 3600) / 60);
 
   return (
-    <section className="bg-nico-base border border-nico-navy/15 rounded-xl p-4 sm:p-5 shadow-xs">
+    <section className="nico-panel bg-nico-base border border-nico-navy/15 rounded-xl p-4 sm:p-5 shadow-xs">
       {error && (
         <div className="bg-nico-teal/12 border border-nico-teal/35 text-nico-navy p-3 rounded-lg text-sm font-bold">
           ⚠️ {error}
@@ -461,18 +463,31 @@ export default function HighlightGraph({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 self-end sm:self-center shrink-0">
-              {liveCommentNotice?.status === 'checking' && (
-                <span className="text-[11px] font-bold text-nico-navy/60">
-                  🔄 最新コメントを自動確認中...
-                </span>
-              )}
               {liveCommentNotice?.status === 'updated' && (
                 <span className="text-[11px] font-bold bg-nico-sub text-nico-navy px-2.5 py-0.5 rounded-full">
                   ✨ 最新コメントから
                   {liveCommentNotice.addedCount > 0
-                    ? ` +${liveCommentNotice.addedCount}件を自動反映`
-                    : '更新を自動反映'}
+                    ? ` +${liveCommentNotice.addedCount}件反映`
+                    : '更新を反映'}
                 </span>
+              )}
+              {liveCommentNotice?.status === 'up_to_date' && (
+                <span className="text-[11px] font-bold bg-nico-main/70 text-nico-navy/80 px-2.5 py-0.5 rounded-full">
+                  ✅ 最新です
+                </span>
+              )}
+              {onRefreshLiveComments && (
+                <button
+                  type="button"
+                  disabled={liveCommentNotice?.status === 'checking'}
+                  onClick={onRefreshLiveComments}
+                  className="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-nico-navy/20 bg-nico-main/45 hover:bg-nico-main text-nico-navy disabled:opacity-55 transition-colors cursor-pointer"
+                  title="YouTubeの最新コメントを確認して新規タイムスタンプを取り込む"
+                >
+                  {liveCommentNotice?.status === 'checking'
+                    ? '🔄 確認中...'
+                    : '🔄 最新コメントを確認'}
+                </button>
               )}
               <button
                 type="button"
