@@ -41,16 +41,16 @@ function NavContent({
   const isBookmarksActive = activeSection === 'archives' && isBookmarksSelected;
 
   const itemClass = (active: boolean) =>
-    `w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs sm:text-[13px] transition-colors cursor-pointer text-left ${
+    `w-full flex items-center justify-between gap-1.5 px-1.5 py-1.5 rounded-lg text-[11px] xl:text-xs transition-colors cursor-pointer text-left ${
       active
         ? 'bg-nico-sub text-nico-navy font-extrabold ring-1 ring-nico-navy/15 shadow-xs'
         : 'text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy font-bold'
     }`;
 
   return (
-    <nav aria-label="サイトメニュー" className="space-y-3">
-      <div className="space-y-1">
-        <div className="px-2.5 pb-0.5 text-[10px] font-extrabold tracking-wider text-nico-navy/50">
+    <nav aria-label="サイトメニュー" className="space-y-2.5">
+      <div className="space-y-0.5">
+        <div className="px-1.5 pb-0.5 text-[10px] font-extrabold tracking-wider text-nico-navy/50">
           メイン
         </div>
 
@@ -63,7 +63,7 @@ function NavContent({
           className={itemClass(isArchivesActive)}
           aria-current={isArchivesActive ? 'page' : undefined}
         >
-          <span className="flex items-center gap-2 min-w-0">
+          <span className="flex items-center gap-1.5 min-w-0">
             <span className="shrink-0">🎬</span>
             <span className="truncate">アーカイブ解析所</span>
           </span>
@@ -81,7 +81,7 @@ function NavContent({
           className={itemClass(isIchinikoActive)}
           aria-current={isIchinikoActive ? 'page' : undefined}
         >
-          <span className="flex items-center gap-2 min-w-0">
+          <span className="flex items-center gap-1.5 min-w-0">
             <span className="shrink-0">✨</span>
             <span className="truncate">今日のいちニコ</span>
           </span>
@@ -96,7 +96,7 @@ function NavContent({
           className={itemClass(isBookmarksActive)}
           aria-current={isBookmarksActive ? 'page' : undefined}
         >
-          <span className="flex items-center gap-2 min-w-0">
+          <span className="flex items-center gap-1.5 min-w-0">
             <span className="shrink-0">⚡</span>
             <span className="truncate">マイ切り抜き</span>
           </span>
@@ -108,18 +108,18 @@ function NavContent({
         </button>
       </div>
 
-      <div className="border-t border-nico-navy/10 pt-3 space-y-1">
-        <div className="px-2.5 pb-0.5 text-[10px] font-extrabold tracking-wider text-nico-navy/50">
+      <div className="border-t border-nico-navy/10 pt-2.5 space-y-0.5">
+        <div className="px-1.5 pb-0.5 text-[10px] font-extrabold tracking-wider text-nico-navy/50">
           設定・サポート
         </div>
 
         <Link
           href="/settings"
           onClick={() => onAfterNavigate?.()}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-[13px] font-bold text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy transition-colors"
+          className="w-full flex items-center gap-1.5 px-1.5 py-1.5 rounded-lg text-[11px] xl:text-xs font-bold text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy transition-colors"
         >
           <span className="shrink-0">⚙️</span>
-          <span>設定</span>
+          <span className="truncate">設定</span>
         </Link>
 
         <button
@@ -128,10 +128,10 @@ function NavContent({
             onOpenContact();
             onAfterNavigate?.();
           }}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-[13px] font-bold text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy transition-colors cursor-pointer text-left"
+          className="w-full flex items-center gap-1.5 px-1.5 py-1.5 rounded-lg text-[11px] xl:text-xs font-bold text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy transition-colors cursor-pointer text-left"
         >
           <span className="shrink-0">✉️</span>
-          <span>お問い合わせ</span>
+          <span className="truncate">お問い合わせ</span>
         </button>
 
         <button
@@ -140,26 +140,26 @@ function NavContent({
             onOpenCredit();
             onAfterNavigate?.();
           }}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-[13px] font-bold text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy transition-colors cursor-pointer text-left"
+          className="w-full flex items-center gap-1.5 px-1.5 py-1.5 rounded-lg text-[11px] xl:text-xs font-bold text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy transition-colors cursor-pointer text-left"
         >
           <span className="shrink-0">📜</span>
-          <span>クレジット</span>
+          <span className="truncate">クレジット</span>
         </button>
 
         {isLocal && (
           <Link
             href="/admin"
             onClick={() => onAfterNavigate?.()}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-[13px] font-bold text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy transition-colors"
+            className="w-full flex items-center gap-1.5 px-1.5 py-1.5 rounded-lg text-[11px] xl:text-xs font-bold text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy transition-colors"
           >
             <span className="shrink-0">🛠️</span>
-            <span>データ管理</span>
+            <span className="truncate">データ管理</span>
           </Link>
         )}
       </div>
 
-      <div className="border-t border-nico-navy/10 pt-2.5 px-2.5">
-        <p className="text-[10px] font-mono text-nico-navy/55">
+      <div className="border-t border-nico-navy/10 pt-2 px-1.5">
+        <p className="text-[10px] font-mono text-nico-navy/55 truncate">
           最終反映: {lastUpdatedTime}
         </p>
       </div>
@@ -183,9 +183,9 @@ export default function SideNavigation(props: SideNavigationProps) {
 
   return (
     <>
-      {/* PC（lg以上）：2:8グリッドの左2列に常時表示の固定サイドバー */}
-      <aside className="hidden lg:block lg:col-span-2 sticky top-20 self-start min-w-0">
-        <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-2.5 shadow-xs">
+      {/* PC（lg以上）：1:9グリッドの左に常時表示のスリムな固定サイドバー */}
+      <aside className="hidden lg:block sticky top-16 self-start min-w-0">
+        <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-1.5 shadow-xs">
           <NavContent {...props} />
         </div>
       </aside>
