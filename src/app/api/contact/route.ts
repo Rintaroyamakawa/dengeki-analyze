@@ -80,7 +80,7 @@ export async function POST(request: Request) {
 
     const textBody = [
       `■ 種別: ${categoryLabel}`,
-      `■ お名前: ${name || '未記入（匿名）'}`,
+      `■ お名前: ${name || '未記入（匿名エレメイト）'}`,
       `■ 返信先メール: ${replyEmail || '未記入'}`,
       `■ 送信元ページ: ${pageUrl || '不明'}`,
       `■ 端末・ブラウザ: ${userAgent || '不明'}`,

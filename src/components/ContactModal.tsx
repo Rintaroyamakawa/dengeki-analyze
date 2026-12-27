@@ -152,7 +152,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="例：匿名ファン"
+                  placeholder="例：匿名エレメイト"
                   maxLength={50}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm"
                 />
