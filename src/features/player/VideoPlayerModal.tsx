@@ -211,7 +211,7 @@ export default function VideoPlayerModal({
       onClick={onClose}
     >
       <div
-        className="bg-nico-navy rounded-2xl shadow-2xl w-[min(94vw,calc((100dvh-136px)*16/9))] sm:w-[min(86vw,calc((100dvh-146px)*16/9))] lg:w-[min(80vw,1200px,calc((100dvh-146px)*16/9))] overflow-hidden animate-fadeIn border border-white/15"
+        className="bg-nico-navy rounded-2xl shadow-2xl w-[min(92vw,calc((100dvh-160px)*16/9))] sm:w-[min(76vw,calc((100dvh-190px)*16/9))] lg:w-[min(66vw,920px,calc((100dvh-210px)*16/9))] overflow-hidden animate-fadeIn border border-white/15"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-center bg-nico-navy text-white px-3.5 sm:px-5 py-2.5 sm:py-3 gap-2 border-b border-white/10">
