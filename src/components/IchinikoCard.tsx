@@ -197,7 +197,7 @@ export default function IchinikoCard({
               )}
               {(pickup.count ?? 1) > 1 && (
                 <span className="bg-orange-100 text-orange-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                  🔥 {pickup.count}人設定
+                  🔥 {pickup.count}人が設定
                 </span>
               )}
             </div>
@@ -232,7 +232,7 @@ export default function IchinikoCard({
               onClick={() => onOpenArchive(pickup.videoId, videoTitle)}
               className="bg-white hover:bg-amber-100/70 text-amber-900 border border-amber-300 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
             >
-              📊 配信解析
+              📊 配信を解析
             </button>
           )}
         </div>

@@ -134,7 +134,7 @@ export default function CrossSearchPanel({
           </span>
         </div>
         <span className="text-[11px] text-gray-400 font-mono">
-          {isLoadingIndex ? '検索インデックス読込中...' : `読込済: ${entries.length}配信`}
+          {isLoadingIndex ? '検索データを読み込み中...' : `対象: ${entries.length}配信`}
         </span>
       </div>
 
@@ -185,7 +185,7 @@ export default function CrossSearchPanel({
                         </span>
                         {(hit.item.count || 1) > 1 && (
                           <span className="bg-orange-100 text-orange-700 text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full font-bold">
-                            🔥 {hit.item.count}人設定
+                            🔥 {hit.item.count}人が設定
                           </span>
                         )}
                       </div>

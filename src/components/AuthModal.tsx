@@ -220,7 +220,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                     ? '処理中...'
                     : mode === 'login'
                     ? 'メールアドレスでログイン'
-                    : '新規登録して同期開始'}
+                    : '新規登録して同期を開始'}
                 </button>
               </form>
             </>

@@ -1256,7 +1256,7 @@ function SettingsPageContent() {
                   isDarkActive ? 'text-slate-400' : 'text-slate-500'
                 }`}
               >
-                配信解析グラフの初期表示を設定します。
+                配信の解析グラフの初期表示を設定します。
               </p>
             </div>
 
@@ -1266,7 +1266,7 @@ function SettingsPageContent() {
                   isDarkActive ? 'text-slate-200' : 'text-slate-800'
                 }`}
               >
-                配信盛り上がりグラフの初期表示
+                配信の盛り上がりグラフの初期表示
               </div>
 
               <label
@@ -1422,7 +1422,7 @@ function SettingsPageContent() {
                     isDarkActive ? 'text-amber-200' : 'text-amber-950'
                   }`}
                 >
-                  この機能を使うにはログインをしてください
+                  この機能を使うにはログインしてください
                 </div>
                 <button
                   type="button"

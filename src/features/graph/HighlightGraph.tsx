@@ -517,7 +517,7 @@ export default function HighlightGraph({
                 </div>
 
                 <span className="text-[10px] text-slate-400 hidden sm:inline">
-                  凡例クリックで表示ON/OFF
+                  凡例をクリックで表示ON/OFF
                 </span>
               </div>
 
@@ -533,7 +533,7 @@ export default function HighlightGraph({
                       </span>
                       {hoverPreview.overlapCount >= 2 && (
                         <span className="bg-orange-100 text-orange-700 text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0">
-                          🔥 {hoverPreview.overlapCount}人設定
+                          🔥 {hoverPreview.overlapCount}人が設定
                         </span>
                       )}
                     </div>
@@ -550,7 +550,7 @@ export default function HighlightGraph({
                   </>
                 ) : (
                   <span className="text-slate-400">
-                    グラフの上をなぞるかタップするとシーン名が出て、クリックで動画再生できます
+                    グラフの上をなぞるかタップするとシーン名が表示され、クリックで動画を再生できます
                   </span>
                 )}
               </div>
@@ -789,7 +789,7 @@ export default function HighlightGraph({
                         <span>{item.label}</span>
                         {count > 1 && (
                           <span className="bg-orange-100 text-orange-700 text-[11px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-full font-bold shrink-0">
-                            🔥 {count}人設定
+                            🔥 {count}人が設定
                           </span>
                         )}
                       </span>

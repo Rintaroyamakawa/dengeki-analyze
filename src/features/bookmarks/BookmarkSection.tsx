@@ -134,7 +134,7 @@ export default function BookmarkSection({
                   onClick={() => setIsCreatingFolder(true)}
                   className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-1 rounded-lg transition-colors cursor-pointer shrink-0"
                 >
-                  ＋ ファイル新規作成
+                  ＋ ファイルを新規作成
                 </button>
               )}
             </div>
