@@ -184,23 +184,45 @@ function main() {
   );
 
   const generatedAt = new Date().toISOString();
-  const indexJson = JSON.stringify({
-    generatedAt,
-    count: archives.length,
-    archives,
-  });
-  const searchJson = JSON.stringify({
-    generatedAt,
-    count: searchItems.length,
-    items: searchItems,
-  });
 
-  fs.writeFileSync(INDEX_PATH, indexJson, 'utf-8');
-  fs.writeFileSync(SEARCH_INDEX_PATH, searchJson, 'utf-8');
+  function writeIfDataChanged(filePath, dataKey, nextData, count) {
+    let existing = null;
+    try {
+      if (fs.existsSync(filePath)) {
+        existing = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+      }
+    } catch {
+      existing = null;
+    }
+
+    if (
+      existing &&
+      existing.count === count &&
+      JSON.stringify(existing[dataKey]) === JSON.stringify(nextData)
+    ) {
+      return { written: false, sizeBytes: fs.statSync(filePath).size };
+    }
+
+    const serialized = JSON.stringify({
+      generatedAt,
+      count,
+      [dataKey]: nextData,
+    });
+    fs.writeFileSync(filePath, serialized, 'utf-8');
+    return { written: true, sizeBytes: serialized.length };
+  }
+
+  const idxRes = writeIfDataChanged(INDEX_PATH, 'archives', archives, archives.length);
+  const searchRes = writeIfDataChanged(
+    SEARCH_INDEX_PATH,
+    'items',
+    searchItems,
+    searchItems.length
+  );
 
   console.log(
-    `Built indexes: index.json (${archives.length} archives, ${(indexJson.length / 1024).toFixed(1)} KB), ` +
-      `search-index.json (${searchItems.length} videos, ${(searchJson.length / 1024).toFixed(1)} KB)`
+    `Built indexes: index.json (${archives.length} archives, ${(idxRes.sizeBytes / 1024).toFixed(1)} KB${idxRes.written ? '' : ', unchanged'}), ` +
+      `search-index.json (${searchItems.length} videos, ${(searchRes.sizeBytes / 1024).toFixed(1)} KB${searchRes.written ? '' : ', unchanged'})`
   );
 }
 

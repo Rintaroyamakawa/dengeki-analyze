@@ -1,4 +1,11 @@
 import { NextResponse } from 'next/server';
+import {
+  fetchMembersOnlyVideoIdSet,
+  fetchPlaylistVideoIds,
+  getChannelPlaylistId,
+  isEligiblePublicLiveStream,
+  type YouTubeVideoResource,
+} from '@/lib/youtubeFilter';
 
 export async function POST(request: Request) {
   try {
@@ -12,7 +19,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const input = channelInput.trim();
+    const input = String(channelInput || '').trim();
     let channelId = '';
 
     if (input.startsWith('UC')) {
@@ -28,7 +35,7 @@ export async function POST(request: Request) {
       }
 
       const handleRes = await fetch(
-        `https://www.googleapis.com/youtube/v3/channels?part=contentDetails&forHandle=${encodeURIComponent(handle)}&key=${apiKey}`
+        `https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=${encodeURIComponent(handle)}&key=${apiKey}`
       );
       const handleData = await handleRes.json();
 
@@ -51,57 +58,22 @@ export async function POST(request: Request) {
       );
     }
 
-    // 1. チャンネルの uploads プレイリストIDを取得
-    const channelRes = await fetch(
-      `https://www.googleapis.com/youtube/v3/channels?part=contentDetails&id=${channelId}&key=${apiKey}`
-    );
-    const channelData = await channelRes.json();
-
-    if (channelData.error) {
+    // 1. 公開ライブ配信専用プレイリスト（UULV）とメンバー限定（UUMO）を並列取得
+    const uulvPlaylistId = getChannelPlaylistId(channelId, 'UULV');
+    if (!uulvPlaylistId) {
       return NextResponse.json(
-        { error: `YouTube APIエラー: ${channelData.error.message}` },
+        { error: `チャンネルIDの形式が不正です: ${channelId}` },
         { status: 400 }
       );
     }
 
-    if (!channelData.items || channelData.items.length === 0) {
-      return NextResponse.json(
-        { error: `チャンネル情報が見つかりませんでした。(指定ID: ${channelId})` },
-        { status: 404 }
-      );
-    }
+    const [candidateIds, membersOnlyIds] = await Promise.all([
+      fetchPlaylistVideoIds(uulvPlaylistId, apiKey, 20),
+      fetchMembersOnlyVideoIdSet(channelId, apiKey),
+    ]);
+    const publicLiveIdSet = new Set(candidateIds);
 
-    const uploadsPlaylistId = channelData.items[0].contentDetails.relatedPlaylists.uploads;
-
-    // 2. プレイリストから全動画のIDを一旦取得
-    const candidateIds: string[] = [];
-    let pageToken = '';
-
-    do {
-      const playlistUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50${pageToken ? `&pageToken=${pageToken}` : ''}&key=${apiKey}`;
-      const playlistRes = await fetch(playlistUrl);
-      const playlistData = await playlistRes.json();
-
-      if (playlistData.error) {
-        return NextResponse.json(
-          { error: `動画一覧の取得エラー: ${playlistData.error.message}` },
-          { status: 400 }
-        );
-      }
-
-      if (!playlistData.items) break;
-
-      for (const item of playlistData.items) {
-        const snippet = item.snippet;
-        if (snippet.title && snippet.title !== 'Private video' && snippet.title !== 'Deleted video') {
-          candidateIds.push(snippet.resourceId.videoId);
-        }
-      }
-
-      pageToken = playlistData.nextPageToken || '';
-    } while (pageToken);
-
-    // 3. 50件ずつ詳細情報を取得して、より厳密な除外条件を適用
+    // 2. 50件ずつ詳細情報を取得し、公開ライブ配信アーカイブのみ厳密フィルタリング
     const filteredVideos: { videoId: string; title: string; publishedAt: string }[] = [];
 
     for (let i = 0; i < candidateIds.length; i += 50) {
@@ -117,57 +89,28 @@ export async function POST(request: Request) {
         );
       }
 
-      if (!detailsData.items) continue;
+      const items: YouTubeVideoResource[] = Array.isArray(detailsData.items)
+        ? detailsData.items
+        : [];
 
-      for (const video of detailsData.items) {
-        const title: string = video.snippet?.title || '';
-        const description: string = video.snippet?.description || '';
-        const privacyStatus: string = video.status?.privacyStatus || '';
-        const liveDetails = video.liveStreamingDetails;
-        const duration: string = video.contentDetails?.duration || ''; // ISO 8601形式 (例: PT1H2M10S)
-
-        // --- 除外フィルター ---
-
-        // 条件1: タイトルに「スケジュール」または「発売中」が含まれるもの
-        if (title.includes('スケジュール') || title.includes('発売中')) {
-          continue;
-        }
-
-        // 条件2 & 3: 「動画」「ショート」および通常の投稿動画（歌ってみた等）の除外
-        // ・liveDetails（ライブ配信データ）がないものは一律で除外
-        // ・実際の配信終了時刻（actualEndTime）がないもの（未配信の待機所など）も除外
-        if (!liveDetails || !liveDetails.actualEndTime) {
-          continue;
-        }
-
-        // 追加：歌ってみた、Cover、MV、ショート等のキーワードや、明らかに通常の投稿動画っぽいものを弾く
-        const lowerTitle = title.toLowerCase();
+      for (const video of items) {
         if (
-          lowerTitle.includes('歌ってみた') ||
-          lowerTitle.includes('cover') ||
-          lowerTitle.includes('mv') ||
-          lowerTitle.includes('shorts') ||
-          lowerTitle.includes('#shorts')
+          !isEligiblePublicLiveStream(video, {
+            membersOnlyIds,
+            publicLiveIds: publicLiveIdSet,
+          })
         ) {
           continue;
         }
 
-        // 条件5: メンバー限定配信・非公開を除外
-        if (privacyStatus !== 'public') {
-          continue;
-        }
-        if (
-          title.includes('メンバー限定') ||
-          title.includes('メン限') ||
-          description.includes('メンバー限定')
-        ) {
-          continue;
-        }
-
+        const videoId = video.id || '';
         filteredVideos.push({
-          videoId: video.id,
-          title,
-          publishedAt: liveDetails.actualStartTime || video.snippet.publishedAt,
+          videoId,
+          title: video.snippet?.title || videoId,
+          publishedAt:
+            video.liveStreamingDetails?.actualStartTime ||
+            video.snippet?.publishedAt ||
+            '',
         });
       }
     }

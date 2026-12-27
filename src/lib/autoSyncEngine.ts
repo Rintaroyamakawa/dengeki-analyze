@@ -6,6 +6,14 @@ import {
   isVideoArchiveJsonFile,
   rebuildArchiveIndexes,
 } from '@/lib/archives.server';
+import {
+  fetchMembersOnlyVideoIdSet,
+  fetchPlaylistVideoIds,
+  getChannelPlaylistId,
+  isEligiblePublicLiveStream,
+  parseIsoDurationToSeconds,
+  type YouTubeVideoResource,
+} from '@/lib/youtubeFilter';
 
 export type SyncedVideoCandidate = {
   videoId: string;
@@ -92,16 +100,6 @@ export function saveArchiveDetail(detail: ArchiveDetailPayload): void {
   ensureArchiveDataDir();
   const detailPath = path.join(DATA_DIR, `${detail.videoId}.json`);
   fs.writeFileSync(detailPath, JSON.stringify(detail, null, 2), 'utf-8');
-}
-
-function parseIsoDurationToSeconds(iso?: string): number {
-  if (!iso) return 0;
-  const match = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
-  if (!match) return 0;
-  const hours = Number(match[1] || 0);
-  const minutes = Number(match[2] || 0);
-  const seconds = Number(match[3] || 0);
-  return hours * 3600 + minutes * 60 + seconds;
 }
 
 function formatSeconds(totalSec: number): string {
@@ -199,58 +197,67 @@ export async function fetchChannelVideos(
   }
 
   const channelId = await resolveChannelId(channelInput, apiKey);
-  const searchUrl = new URL('https://www.googleapis.com/youtube/v3/search');
-  searchUrl.searchParams.set('part', 'snippet');
-  searchUrl.searchParams.set('channelId', channelId);
-  searchUrl.searchParams.set('type', 'video');
-  searchUrl.searchParams.set('order', 'date');
-  searchUrl.searchParams.set('maxResults', String(Math.min(50, Math.max(1, maxResults))));
-  searchUrl.searchParams.set('key', apiKey);
 
-  const searchRes = await fetch(searchUrl.toString());
-  if (!searchRes.ok) {
-    throw new Error(`動画一覧の取得に失敗しました (${searchRes.status})`);
+  // 公開ライブ配信専用プレイリスト（UULV）とメンバー限定プレイリスト（UUMO）を並列取得
+  const uulvId = getChannelPlaylistId(channelId, 'UULV');
+  if (!uulvId) {
+    throw new Error(`チャンネルIDの形式が不正です: ${channelId}`);
   }
-  const searchJson = await searchRes.json();
-  const items = Array.isArray(searchJson?.items) ? searchJson.items : [];
 
-  const videoIds: string[] = items
-    .map((it: { id?: { videoId?: string } }) => it?.id?.videoId)
-    .filter((id: unknown): id is string => typeof id === 'string' && id.length > 0);
+  const maxPages = Math.max(1, Math.ceil(maxResults / 50));
+  const [livePlaylistIds, membersOnlyIds] = await Promise.all([
+    fetchPlaylistVideoIds(uulvId, apiKey, maxPages),
+    fetchMembersOnlyVideoIdSet(channelId, apiKey),
+  ]);
 
-  if (videoIds.length === 0) {
+  const targetIds = livePlaylistIds.slice(0, Math.max(1, maxResults));
+  if (targetIds.length === 0) {
     return [];
   }
 
-  const detailsUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
-  detailsUrl.searchParams.set('part', 'snippet,contentDetails');
-  detailsUrl.searchParams.set('id', videoIds.join(','));
-  detailsUrl.searchParams.set('key', apiKey);
+  const publicLiveIdSet = new Set(livePlaylistIds);
+  const candidates: SyncedVideoCandidate[] = [];
 
-  const detailsRes = await fetch(detailsUrl.toString());
-  const detailsJson = detailsRes.ok ? await detailsRes.json() : { items: [] };
-  const durationMap = new Map<string, number>();
+  for (let i = 0; i < targetIds.length; i += 50) {
+    const batchIds = targetIds.slice(i, i + 50).join(',');
+    const detailsUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
+    detailsUrl.searchParams.set('part', 'snippet,liveStreamingDetails,status,contentDetails');
+    detailsUrl.searchParams.set('id', batchIds);
+    detailsUrl.searchParams.set('key', apiKey);
 
-  for (const v of Array.isArray(detailsJson?.items) ? detailsJson.items : []) {
-    if (v?.id) {
-      durationMap.set(v.id, parseIsoDurationToSeconds(v?.contentDetails?.duration));
+    const detailsRes = await fetch(detailsUrl.toString());
+    if (!detailsRes.ok) {
+      throw new Error(`動画詳細の取得に失敗しました (${detailsRes.status})`);
+    }
+    const detailsJson = await detailsRes.json();
+    const videos: YouTubeVideoResource[] = Array.isArray(detailsJson?.items)
+      ? detailsJson.items
+      : [];
+
+    for (const video of videos) {
+      if (
+        !isEligiblePublicLiveStream(video, {
+          membersOnlyIds,
+          publicLiveIds: publicLiveIdSet,
+        })
+      ) {
+        continue;
+      }
+
+      const vid = video.id || '';
+      candidates.push({
+        videoId: vid,
+        title: video.snippet?.title || vid,
+        publishedAt:
+          video.liveStreamingDetails?.actualStartTime ||
+          video.snippet?.publishedAt ||
+          null,
+        durationSeconds: parseIsoDurationToSeconds(video.contentDetails?.duration),
+      });
     }
   }
 
-  return items.map(
-    (it: {
-      id?: { videoId?: string };
-      snippet?: { title?: string; publishedAt?: string };
-    }) => {
-      const vid = it?.id?.videoId || '';
-      return {
-        videoId: vid,
-        title: it?.snippet?.title || vid,
-        publishedAt: it?.snippet?.publishedAt || null,
-        durationSeconds: durationMap.get(vid) ?? 0,
-      };
-    }
-  );
+  return candidates;
 }
 
 export async function analyzeVideoHighlights(
