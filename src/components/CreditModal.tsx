@@ -74,7 +74,7 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
             href="https://www.youtube.com/@DengekiNico"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-nico-teal hover:underline pt-0.5"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D44E32] hover:underline pt-0.5"
           >
             <span>▶ 電撃ニコ 公式 YouTube チャンネル</span>
             <span aria-hidden="true">↗</span>
@@ -96,20 +96,20 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2.5 p-2.5 rounded-xl border border-nico-navy/15 bg-nico-main/40 hover:bg-nico-main/80 hover:border-nico-teal transition-colors group"
+                className="flex items-center gap-2.5 p-2.5 rounded-xl border border-nico-navy/15 bg-nico-main/40 hover:bg-nico-main/80 hover:border-nico-coral transition-colors group"
               >
                 <span className="text-base shrink-0 w-6 text-center">
                   {item.icon}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-extrabold text-nico-navy group-hover:text-nico-teal truncate">
+                  <div className="text-xs font-extrabold text-nico-navy group-hover:text-[#D44E32] truncate">
                     {item.label}
                   </div>
                   <div className="text-[10px] text-nico-navy/60 truncate font-mono">
                     {item.sub}
                   </div>
                 </div>
-                <span className="text-[11px] text-nico-navy/50 group-hover:text-nico-teal shrink-0">
+                <span className="text-[11px] text-nico-navy/50 group-hover:text-[#D44E32] shrink-0">
                   ↗
                 </span>
               </a>

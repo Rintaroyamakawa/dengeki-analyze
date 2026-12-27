@@ -103,7 +103,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
             <button
               type="button"
               onClick={handleClose}
-              className="text-xs sm:text-sm font-extrabold bg-nico-teal hover:bg-nico-teal/90 text-white px-5 py-2.5 rounded-xl transition-colors cursor-pointer"
+              className="text-xs sm:text-sm font-extrabold bg-nico-coral hover:bg-nico-coral/90 text-nico-navy px-5 py-2.5 rounded-xl transition-colors cursor-pointer"
             >
               画面に戻る
             </button>
@@ -132,7 +132,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
                       onClick={() => setCategory(item.id as ContactCategory)}
                       className={`py-2 px-2 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer ${
                         active
-                          ? 'bg-nico-teal text-white border-nico-teal'
+                          ? 'bg-nico-coral text-nico-navy border-nico-coral'
                           : 'bg-nico-base text-nico-navy border-nico-navy/20 hover:bg-nico-main/50'
                       }`}
                     >
@@ -154,7 +154,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="例：匿名エレメイト"
                   maxLength={50}
-                  className="w-full rounded-xl border border-nico-navy/25 bg-nico-base text-nico-navy px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-nico-teal"
+                  className="w-full rounded-xl border border-nico-navy/25 bg-nico-base text-nico-navy px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-nico-coral"
                 />
               </div>
 
@@ -168,14 +168,14 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="返信が必要な場合のみ"
                   maxLength={120}
-                  className="w-full rounded-xl border border-nico-navy/25 bg-nico-base text-nico-navy px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-nico-teal"
+                  className="w-full rounded-xl border border-nico-navy/25 bg-nico-base text-nico-navy px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-nico-coral"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
               <label className="block text-xs font-extrabold text-nico-navy">
-                内容 <span className="text-nico-coral">*</span>
+                内容 <span className="text-nico-teal">*</span>
               </label>
               <textarea
                 required
@@ -184,12 +184,12 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="起きた状況やページ名、追加してほしい機能などを自由にご記入ください"
                 maxLength={4000}
-                className="w-full rounded-xl border border-nico-navy/25 bg-nico-base text-nico-navy px-3 py-2 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-nico-teal"
+                className="w-full rounded-xl border border-nico-navy/25 bg-nico-base text-nico-navy px-3 py-2 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-nico-coral"
               />
             </div>
 
             {errorText && (
-              <div className="rounded-xl border border-nico-coral/45 bg-nico-coral/15 px-3 py-2 text-xs font-bold text-nico-navy">
+              <div className="rounded-xl border border-nico-teal/35 bg-nico-teal/10 px-3 py-2 text-xs font-bold text-nico-navy">
                 ⚠️ {errorText}
               </div>
             )}
@@ -205,7 +205,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
               <button
                 type="submit"
                 disabled={submitting}
-                className="text-xs sm:text-sm font-extrabold bg-nico-teal hover:bg-nico-teal/90 disabled:opacity-50 text-white px-5 py-2 rounded-xl transition-colors cursor-pointer"
+                className="text-xs sm:text-sm font-extrabold bg-nico-coral hover:bg-nico-coral/90 disabled:opacity-50 text-nico-navy px-5 py-2 rounded-xl transition-colors cursor-pointer"
               >
                 {submitting ? '送信中...' : '送信する'}
               </button>

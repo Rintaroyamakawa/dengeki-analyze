@@ -114,7 +114,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
           ) : (
             <>
               {errorMsg && (
-                <div className="bg-nico-coral/15 border border-nico-coral/45 text-nico-navy text-xs font-bold p-3 rounded-lg">
+                <div className="bg-nico-teal/10 border border-nico-teal/35 text-nico-navy text-xs font-bold p-3 rounded-lg">
                   ⚠️ {errorMsg}
                 </div>
               )}
@@ -194,7 +194,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="example@gmail.com"
-                    className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nico-teal"
+                    className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nico-coral"
                   />
                 </div>
                 <div>
@@ -208,13 +208,13 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••"
-                    className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nico-teal"
+                    className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nico-coral"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-nico-teal hover:bg-nico-teal/90 text-white font-bold text-xs sm:text-sm py-2.5 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
+                  className="w-full bg-nico-coral hover:bg-nico-coral/90 text-nico-navy font-extrabold text-xs sm:text-sm py-2.5 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {loading
                     ? '処理中...'

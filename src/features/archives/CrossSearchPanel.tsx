@@ -124,7 +124,7 @@ export default function CrossSearchPanel({
   if (!rawQuery.trim()) return null;
 
   return (
-    <div className="bg-nico-base border-2 border-nico-teal/40 rounded-xl p-3.5 sm:p-4 shadow-xs space-y-3">
+    <div className="bg-nico-base border-2 border-nico-coral/45 rounded-xl p-3.5 sm:p-4 shadow-xs space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="font-bold text-nico-navy flex flex-wrap items-center gap-1.5">
           <span>🔎</span>
@@ -164,7 +164,7 @@ export default function CrossSearchPanel({
                   className="p-2.5 sm:p-3 hover:bg-nico-main/40 transition-colors cursor-pointer flex items-start sm:items-center justify-between gap-2.5 sm:gap-3 text-xs sm:text-sm"
                 >
                   <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                    <span className="font-mono font-bold text-nico-teal shrink-0">
+                    <span className="font-mono font-bold text-[#D44E32] shrink-0">
                       ▶ {hit.item.time}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -184,7 +184,7 @@ export default function CrossSearchPanel({
                           )}
                         </span>
                         {(hit.item.count || 1) > 1 && (
-                          <span className="bg-nico-coral/20 text-nico-navy border border-nico-coral/40 text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full font-bold">
+                          <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full font-bold">
                             🔥 {hit.item.count}人が設定
                           </span>
                         )}
@@ -199,7 +199,7 @@ export default function CrossSearchPanel({
                       </div>
                     </div>
                   </div>
-                  <span className="text-xs font-bold text-nico-teal shrink-0">
+                  <span className="text-xs font-bold text-[#D44E32] shrink-0">
                     再生 ↗
                   </span>
                 </div>

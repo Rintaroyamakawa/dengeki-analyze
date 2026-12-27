@@ -922,7 +922,7 @@ export default function ArchiveExplorer({
                 <button
                   type="button"
                   onClick={bookmarks.handleLogout}
-                  className="text-nico-navy/70 hover:text-nico-coral font-bold underline cursor-pointer shrink-0"
+                  className="text-nico-navy/70 hover:text-nico-teal font-bold underline cursor-pointer shrink-0"
                 >
                   ログアウト
                 </button>
@@ -931,7 +931,7 @@ export default function ArchiveExplorer({
               <button
                 type="button"
                 onClick={() => setIsAuthModalOpen(true)}
-                className="text-[11px] sm:text-xs font-bold bg-nico-teal hover:bg-nico-teal/90 text-white px-2.5 sm:px-3 py-1 rounded-full transition-colors cursor-pointer shrink-0"
+                className="text-[11px] sm:text-xs font-bold bg-nico-coral hover:bg-nico-coral/90 text-nico-navy px-2.5 sm:px-3 py-1 rounded-full transition-colors cursor-pointer shrink-0"
               >
                 ☁️ ログインして同期
               </button>
@@ -1037,7 +1037,7 @@ export default function ArchiveExplorer({
                       setTimestampQuery(e.target.value);
                     }}
                     placeholder="気になるワードを検索... (神プレー/悲鳴/🌴🌴)"
-                    className="border border-nico-navy/25 bg-nico-base text-nico-navy pl-8 pr-8 py-2 sm:py-1.5 rounded-lg text-sm w-full focus:outline-none focus:ring-2 focus:ring-nico-teal"
+                    className="border border-nico-navy/25 bg-nico-base text-nico-navy pl-8 pr-8 py-2 sm:py-1.5 rounded-lg text-sm w-full focus:outline-none focus:ring-2 focus:ring-nico-coral"
                   />
                   {timestampQuery && (
                     <button
@@ -1055,7 +1055,7 @@ export default function ArchiveExplorer({
                   onChange={(e) =>
                     setSortOrder(e.target.value as 'newest' | 'oldest' | 'timestamps')
                   }
-                  className="border border-nico-navy/25 bg-nico-base px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-bold text-nico-navy shrink-0 focus:outline-none focus:ring-2 focus:ring-nico-teal"
+                  className="border border-nico-navy/25 bg-nico-base px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-bold text-nico-navy shrink-0 focus:outline-none focus:ring-2 focus:ring-nico-coral"
                 >
                   <option value="newest">新しい順</option>
                   <option value="oldest">古い順</option>

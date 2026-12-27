@@ -427,14 +427,14 @@ export default function HighlightGraph({
   return (
     <section className="bg-nico-base border border-nico-navy/15 rounded-xl p-4 sm:p-5 shadow-xs">
       {error && (
-        <div className="bg-nico-coral/15 border border-nico-coral/45 text-nico-navy p-3 rounded-lg text-sm font-bold">
+        <div className="bg-nico-teal/12 border border-nico-teal/35 text-nico-navy p-3 rounded-lg text-sm font-bold">
           ⚠️ {error}
         </div>
       )}
 
       {analyzing && (
         <div className="py-8 flex flex-col items-center justify-center text-nico-navy/70 gap-2">
-          <div className="w-8 h-8 border-4 border-nico-teal border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-4 border-nico-coral border-t-transparent rounded-full animate-spin" />
           <p className="text-sm font-bold">コメントとチャット欄から見どころを集計中...</p>
         </div>
       )}
@@ -567,7 +567,7 @@ export default function HighlightGraph({
                         {hoverPreview.targetLabel}
                       </span>
                       {hoverPreview.overlapCount >= 2 && (
-                        <span className="bg-nico-coral/20 text-nico-navy border border-nico-coral/40 text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0">
+                        <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0">
                           🔥 {hoverPreview.overlapCount}人が設定
                         </span>
                       )}
@@ -578,7 +578,7 @@ export default function HighlightGraph({
                           チャット {hoverPreview.maxChatNearPerSec.toFixed(1)}個/sec.
                         </span>
                       )}
-                      <span className="text-[10px] text-nico-teal font-bold">
+                      <span className="text-[10px] text-[#D44E32] font-bold">
                         クリックで再生 ↗
                       </span>
                     </div>
@@ -813,7 +813,7 @@ export default function HighlightGraph({
                     >
                       <span
                         onClick={() => onPlayTimestamp(item)}
-                        className="font-mono font-bold text-nico-teal w-14 sm:w-16 shrink-0 cursor-pointer hover:underline"
+                        className="font-mono font-bold text-[#D44E32] w-14 sm:w-16 shrink-0 cursor-pointer hover:underline"
                       >
                         {item.time}
                       </span>
@@ -823,7 +823,7 @@ export default function HighlightGraph({
                       >
                         <span>{item.label}</span>
                         {count > 1 && (
-                          <span className="bg-nico-coral/20 text-nico-navy border border-nico-coral/40 text-[11px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-full font-bold shrink-0">
+                          <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[11px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-full font-bold shrink-0">
                             🔥 {count}人が設定
                           </span>
                         )}

@@ -947,7 +947,7 @@ function SettingsPageContent() {
 
           <Link
             href="/"
-            className="text-xs sm:text-sm font-bold bg-nico-teal hover:bg-nico-teal/90 text-white px-3.5 py-1.5 rounded-full transition-colors shrink-0"
+            className="text-xs sm:text-sm font-extrabold bg-nico-coral hover:bg-nico-coral/90 text-nico-navy px-3.5 py-1.5 rounded-full transition-colors shrink-0"
           >
             ← トップへ戻る
           </Link>
@@ -967,7 +967,7 @@ function SettingsPageContent() {
               activeTab === 'general'
                 ? isDarkActive
                   ? 'bg-[#252031] text-nico-sub shadow-xs'
-                  : 'bg-nico-base text-nico-teal shadow-xs'
+                  : 'bg-nico-base text-[#D44E32] shadow-xs'
                 : isDarkActive
                 ? 'text-slate-400 hover:text-slate-200'
                 : 'text-nico-navy/70 hover:text-nico-navy'
@@ -982,7 +982,7 @@ function SettingsPageContent() {
               activeTab === 'archive'
                 ? isDarkActive
                   ? 'bg-[#252031] text-nico-sub shadow-xs'
-                  : 'bg-nico-base text-nico-teal shadow-xs'
+                  : 'bg-nico-base text-[#D44E32] shadow-xs'
                 : isDarkActive
                 ? 'text-slate-400 hover:text-slate-200'
                 : 'text-nico-navy/70 hover:text-nico-navy'
@@ -997,7 +997,7 @@ function SettingsPageContent() {
               activeTab === 'ichiniko'
                 ? isDarkActive
                   ? 'bg-[#252031] text-nico-sub shadow-xs'
-                  : 'bg-nico-base text-nico-teal shadow-xs'
+                  : 'bg-nico-base text-[#D44E32] shadow-xs'
                 : isDarkActive
                 ? 'text-slate-400 hover:text-slate-200'
                 : 'text-nico-navy/70 hover:text-nico-navy'
@@ -1541,7 +1541,7 @@ function SettingsPageContent() {
                     type="button"
                     disabled={!user || syncingPush}
                     onClick={handleSendServerTestPush}
-                    className="font-bold text-white bg-nico-teal hover:bg-nico-teal/90 disabled:opacity-50 px-3 py-1 rounded-lg transition-colors cursor-pointer"
+                    className="font-extrabold text-nico-navy bg-nico-coral hover:bg-nico-coral/90 disabled:opacity-50 px-3 py-1 rounded-lg transition-colors cursor-pointer"
                   >
                     🔔 本番プッシュテスト
                   </button>
@@ -1589,7 +1589,7 @@ function SettingsPageContent() {
                         onClick={() => selectPresetHour(slot.hour)}
                         className={`py-2 px-2.5 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                           selected
-                            ? 'bg-nico-teal text-white border-nico-teal shadow-xs'
+                            ? 'bg-nico-coral text-nico-navy border-nico-coral shadow-xs'
                             : isDarkActive
                             ? 'bg-[#2D2638] hover:bg-[#362E44] text-slate-200 border-white/10'
                             : 'bg-nico-base hover:bg-nico-main/50 text-nico-navy border-nico-navy/15'
@@ -1746,8 +1746,8 @@ function SettingsPageContent() {
             onClick={resetSettings}
             className={`text-xs sm:text-sm font-bold px-3 py-2 rounded-lg transition-colors cursor-pointer ${
               isDarkActive
-                ? 'text-slate-400 hover:text-nico-coral hover:bg-nico-coral/15'
-                : 'text-nico-navy/65 hover:text-nico-coral hover:bg-nico-coral/10'
+                ? 'text-slate-400 hover:text-nico-teal hover:bg-nico-teal/15'
+                : 'text-nico-navy/65 hover:text-nico-teal hover:bg-nico-teal/10'
             }`}
           >
             初期値に戻す
@@ -1755,10 +1755,10 @@ function SettingsPageContent() {
 
           <Link
             href="/"
-            className={`text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition-colors ${
+            className={`text-xs sm:text-sm font-extrabold px-5 py-2.5 rounded-xl transition-colors ${
               isDarkActive
-                ? 'bg-nico-teal hover:bg-nico-teal/90 text-white'
-                : 'bg-nico-navy hover:bg-nico-navy/90 text-white'
+                ? 'bg-nico-coral hover:bg-nico-coral/90 text-nico-navy'
+                : 'bg-nico-coral hover:bg-nico-coral/90 text-nico-navy'
             }`}
           >
             完了してトップへ戻る

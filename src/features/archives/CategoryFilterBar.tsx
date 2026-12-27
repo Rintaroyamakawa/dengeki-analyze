@@ -45,7 +45,7 @@ export default function CategoryFilterBar({
             <button
               type="button"
               onClick={() => onSelectCategory('all')}
-              className="text-nico-teal hover:underline text-xs cursor-pointer"
+              className="text-[#D44E32] hover:underline text-xs cursor-pointer"
             >
               ✕ 解除
             </button>
@@ -66,7 +66,7 @@ export default function CategoryFilterBar({
           onClick={() => onSelectCategory('all')}
           className={`text-xs font-bold px-3 py-1.5 rounded-full transition-all cursor-pointer ${
             selectedCategory === 'all'
-              ? 'bg-nico-teal text-white shadow-xs'
+              ? 'bg-nico-coral text-nico-navy shadow-xs'
               : 'bg-nico-main/45 hover:bg-nico-main text-nico-navy'
           }`}
         >
@@ -93,12 +93,12 @@ export default function CategoryFilterBar({
         {!isMenuOpen &&
           selectedCategory !== 'all' &&
           selectedCategory !== 'bookmarks' && (
-            <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-nico-teal text-white shadow-xs flex items-center gap-1.5">
+            <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-nico-coral text-nico-navy shadow-xs flex items-center gap-1.5">
               <span>選択中: {selectedCategory}</span>
               <button
                 type="button"
                 onClick={() => onSelectCategory('all')}
-                className="hover:text-nico-main cursor-pointer"
+                className="hover:opacity-70 cursor-pointer"
                 aria-label="絞り込み解除"
               >
                 ✕
@@ -128,7 +128,7 @@ export default function CategoryFilterBar({
                         onClick={() => onSelectCategory(cat)}
                         className={`text-xs font-bold px-3 py-1.5 rounded-full transition-all cursor-pointer ${
                           selectedCategory === cat
-                            ? 'bg-nico-teal text-white shadow-xs'
+                            ? 'bg-nico-coral text-nico-navy shadow-xs'
                             : 'bg-nico-main/45 hover:bg-nico-main text-nico-navy'
                         }`}
                       >

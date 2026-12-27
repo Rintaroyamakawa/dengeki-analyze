@@ -196,13 +196,13 @@ export default function IchinikoCard({
                 </span>
               )}
               {(pickup.count ?? 1) > 1 && (
-                <span className="bg-nico-coral/20 text-nico-navy border border-nico-coral/40 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[10px] font-bold px-2 py-0.5 rounded-full">
                   🔥 {pickup.count}人が設定
                 </span>
               )}
             </div>
 
-            <p className="text-xs sm:text-sm font-extrabold text-nico-navy group-hover:text-nico-teal transition-colors line-clamp-2">
+            <p className="text-xs sm:text-sm font-extrabold text-nico-navy group-hover:text-[#D44E32] transition-colors line-clamp-2">
               {pickup.label}
             </p>
 
@@ -222,7 +222,7 @@ export default function IchinikoCard({
           <button
             type="button"
             onClick={handlePlayClick}
-            className="bg-nico-teal hover:bg-nico-teal/90 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+            className="bg-nico-coral hover:bg-nico-coral/90 text-nico-navy text-xs font-extrabold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
           >
             ▶ 再生する
           </button>
