@@ -34,6 +34,13 @@ import {
   DEFAULT_EXPLORER_SITE_SETTINGS,
   loadExplorerSiteSettings,
 } from '@/lib/settings';
+import {
+  createSettingsSnapshot,
+  loadPersistedExplorerViewState,
+  loadPersistedScrollY,
+  savePersistedExplorerViewState,
+  savePersistedScrollY,
+} from '@/lib/viewState';
 import type {
   ArchiveDetail,
   ArchiveItem,
@@ -84,6 +91,9 @@ export default function ArchiveExplorer({
   const searchIndexRequestedRef = useRef(false);
   const detailCacheRef = useRef<Map<string, ArchiveDetail>>(new Map());
   const handledDeepLinkRef = useRef(false);
+  const hasRestoredViewStateRef = useRef(false);
+  const pendingOpenVideoIdRef = useRef<string>('');
+  const pendingScrollYRef = useRef<number | null>(null);
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState<boolean>(true);
@@ -114,6 +124,60 @@ export default function ArchiveExplorer({
 
   const bookmarks = useBookmarks();
 
+  // 検索欄にフォーカス／入力されたときだけ軽量検索インデックスを1回だけ取得
+  const ensureSearchIndexLoaded = useCallback(async () => {
+    if (searchIndexRequestedRef.current) return;
+    searchIndexRequestedRef.current = true;
+    setIsLoadingSearchIndex(true);
+
+    try {
+      const res = await fetch('/data/search-index.json');
+      if (res.ok) {
+        const payload = (await res.json()) as SearchIndexPayload;
+        if (Array.isArray(payload.items)) {
+          setSearchEntries(prepareSearchIndexEntries(payload.items));
+          return;
+        }
+      }
+    } catch (e) {
+      console.error('検索インデックスの読み込みに失敗しました:', e);
+      searchIndexRequestedRef.current = false;
+    } finally {
+      setIsLoadingSearchIndex(false);
+    }
+  }, []);
+
+  const fetchArchiveDetail = useCallback(async (videoId: string): Promise<ArchiveDetail | null> => {
+    const cached = detailCacheRef.current.get(videoId);
+    if (cached) return cached;
+
+    // 1. 静的ファイル（CDN配信）を優先取得
+    try {
+      const staticRes = await fetch(`/data/${encodeURIComponent(videoId)}.json`);
+      if (staticRes.ok) {
+        const json = (await staticRes.json()) as ArchiveDetail;
+        detailCacheRef.current.set(videoId, json);
+        return json;
+      }
+    } catch {
+      // フォールバックへ
+    }
+
+    // 2. API フォールバック
+    try {
+      const apiRes = await fetch(`/api/data?videoId=${encodeURIComponent(videoId)}`);
+      if (apiRes.ok) {
+        const json = (await apiRes.json()) as ArchiveDetail;
+        detailCacheRef.current.set(videoId, json);
+        return json;
+      }
+    } catch {
+      // 解析APIへ
+    }
+
+    return null;
+  }, []);
+
   // 初回クライアント設定読込（SSRで初期データがある場合は /api/data の二重取得をスキップ）
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -121,7 +185,16 @@ export default function ArchiveExplorer({
 
     const hydrateClient = async () => {
       if (cancelled) return;
-      if (window.innerWidth < 640) {
+      const savedView = loadPersistedExplorerViewState();
+      const savedScrollY = loadPersistedScrollY();
+      const urlParams = new URLSearchParams(window.location.search);
+      const hasDeepLinkVideo = /^[A-Za-z0-9_-]{6,20}$/.test(
+        urlParams.get('v')?.trim() ?? ''
+      );
+
+      if (savedView) {
+        setIsCategoryMenuOpen(savedView.isCategoryMenuOpen);
+      } else if (window.innerWidth < 640) {
         setIsCategoryMenuOpen(false);
       }
 
@@ -131,9 +204,61 @@ export default function ArchiveExplorer({
 
       const loadedSettings = loadExplorerSiteSettings();
       setSiteSettings(loadedSettings);
-      setSortOrder(loadedSettings.defaultSortOrder);
-      setShowTsLine(loadedSettings.defaultShowTsLine);
-      setShowChatLine(loadedSettings.defaultShowChatLine);
+
+      if (savedView) {
+        setSelectedCategory(savedView.selectedCategory);
+        bookmarks.setSelectedBookmarkFolder(savedView.selectedBookmarkFolder);
+        setTimestampQuery(savedView.timestampQuery);
+        if (savedView.timestampQuery.trim()) {
+          ensureSearchIndexLoaded();
+        }
+
+        // /settings でデフォルト値自体が変更された場合は新しい設定を優先、未変更なら直前画面の状態を維持
+        const sortDefaultUnchanged =
+          loadedSettings.defaultSortOrder ===
+          savedView.settingsSnapshot.defaultSortOrder;
+        const tsDefaultUnchanged =
+          loadedSettings.defaultShowTsLine ===
+          savedView.settingsSnapshot.defaultShowTsLine;
+        const chatDefaultUnchanged =
+          loadedSettings.defaultShowChatLine ===
+          savedView.settingsSnapshot.defaultShowChatLine;
+
+        setSortOrder(
+          sortDefaultUnchanged ? savedView.sortOrder : loadedSettings.defaultSortOrder
+        );
+        setShowTsLine(
+          tsDefaultUnchanged ? savedView.showTsLine : loadedSettings.defaultShowTsLine
+        );
+        setShowChatLine(
+          chatDefaultUnchanged
+            ? savedView.showChatLine
+            : loadedSettings.defaultShowChatLine
+        );
+
+        if (!hasDeepLinkVideo) {
+          if (savedView.openVideoId) {
+            pendingOpenVideoIdRef.current = savedView.openVideoId;
+            if (savedView.openVideoTitle) {
+              setActiveArchiveTitle(savedView.openVideoTitle);
+            }
+          }
+          if (savedView.activeModal) {
+            setModalVideoId(savedView.activeModal.videoId);
+            setModalVideoTitle(savedView.activeModal.videoTitle);
+            setActiveItem(savedView.activeModal.item);
+          }
+          if (savedScrollY !== null && savedScrollY > 0) {
+            pendingScrollYRef.current = savedScrollY;
+          }
+        }
+      } else {
+        setSortOrder(loadedSettings.defaultSortOrder);
+        setShowTsLine(loadedSettings.defaultShowTsLine);
+        setShowChatLine(loadedSettings.defaultShowChatLine);
+      }
+
+      hasRestoredViewStateRef.current = true;
 
       // ローカル開発時のみ localStorage のカスタムカテゴリ編集をマージ
       if (runningLocal) {
@@ -184,8 +309,45 @@ export default function ArchiveExplorer({
 
       const needArchives = safeInitialArchives.length === 0;
       const needConfig = !initialCategoryConfig || runningLocal;
+      const videoIdToRestore = pendingOpenVideoIdRef.current;
+
+      const restoreOpenArchive = async () => {
+        if (!videoIdToRestore) return;
+        setAnalyzing(true);
+        try {
+          const detail = await fetchArchiveDetail(videoIdToRestore);
+          if (cancelled) return;
+          if (detail) {
+            setData(detail);
+            if (detail.title) setActiveArchiveTitle(detail.title);
+          }
+        } catch (e) {
+          console.error('直前のアーカイブ復元に失敗しました:', e);
+        } finally {
+          if (!cancelled) {
+            pendingOpenVideoIdRef.current = '';
+            setAnalyzing(false);
+          }
+        }
+      };
+
+      const restoreScrollPosition = () => {
+        const targetY = pendingScrollYRef.current;
+        if (targetY === null || targetY <= 0) return;
+        pendingScrollYRef.current = null;
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            if (!cancelled) {
+              window.scrollTo({ top: targetY, behavior: 'auto' });
+            }
+          });
+        });
+      };
+
       if (!needArchives && !needConfig) {
         setLoadingArchives(false);
+        await restoreOpenArchive();
+        if (!cancelled) restoreScrollPosition();
         return;
       }
 
@@ -193,6 +355,7 @@ export default function ArchiveExplorer({
         const [dataRes, cfgRes] = await Promise.all([
           needArchives ? fetch('/api/data') : Promise.resolve(null),
           needConfig ? fetch('/api/category-config') : Promise.resolve(null),
+          restoreOpenArchive(),
         ]);
         if (cancelled) return;
 
@@ -244,6 +407,7 @@ export default function ArchiveExplorer({
       } finally {
         if (!cancelled) {
           setLoadingArchives(false);
+          restoreScrollPosition();
         }
       }
     };
@@ -265,29 +429,6 @@ export default function ArchiveExplorer({
       window.removeEventListener('nicosuko-settings-change', handleSettingsChange);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // 検索欄にフォーカス／入力されたときだけ軽量検索インデックスを1回だけ取得
-  const ensureSearchIndexLoaded = useCallback(async () => {
-    if (searchIndexRequestedRef.current) return;
-    searchIndexRequestedRef.current = true;
-    setIsLoadingSearchIndex(true);
-
-    try {
-      const res = await fetch('/data/search-index.json');
-      if (res.ok) {
-        const payload = (await res.json()) as SearchIndexPayload;
-        if (Array.isArray(payload.items)) {
-          setSearchEntries(prepareSearchIndexEntries(payload.items));
-          return;
-        }
-      }
-    } catch (e) {
-      console.error('検索インデックスの読み込みに失敗しました:', e);
-      searchIndexRequestedRef.current = false;
-    } finally {
-      setIsLoadingSearchIndex(false);
-    }
   }, []);
 
   // コンパイル済みカテゴリ判定関数（設定変更時のみ再構築）
@@ -379,37 +520,6 @@ export default function ArchiveExplorer({
 
     return result;
   }, [archives, selectedCategory, sortOrder, categoryByVideoId]);
-
-  const fetchArchiveDetail = useCallback(async (videoId: string): Promise<ArchiveDetail | null> => {
-    const cached = detailCacheRef.current.get(videoId);
-    if (cached) return cached;
-
-    // 1. 静的ファイル（CDN配信）を優先取得
-    try {
-      const staticRes = await fetch(`/data/${encodeURIComponent(videoId)}.json`);
-      if (staticRes.ok) {
-        const json = (await staticRes.json()) as ArchiveDetail;
-        detailCacheRef.current.set(videoId, json);
-        return json;
-      }
-    } catch {
-      // フォールバックへ
-    }
-
-    // 2. API フォールバック
-    try {
-      const apiRes = await fetch(`/api/data?videoId=${encodeURIComponent(videoId)}`);
-      if (apiRes.ok) {
-        const json = (await apiRes.json()) as ArchiveDetail;
-        detailCacheRef.current.set(videoId, json);
-        return json;
-      }
-    } catch {
-      // 解析APIへ
-    }
-
-    return null;
-  }, []);
 
   const handleSelectArchive = useCallback(
     async (videoId: string, title?: string) => {
@@ -577,6 +687,83 @@ export default function ArchiveExplorer({
       bookmarks.bookmarkedIdSet.has(`${currentModalVideoId}_${activeItem.seconds}`)
   );
 
+  // 直前の表示状態（開いていたグラフ・モーダル・カテゴリ・フォルダ・検索語など）をタブ内セッションへ保存
+  useEffect(() => {
+    if (!hasRestoredViewStateRef.current) return;
+    const openVideoId = data?.videoId || pendingOpenVideoIdRef.current || '';
+    const openVideoTitle = data?.title || activeArchiveTitle || '';
+    const activeModal =
+      activeItem && currentModalVideoId
+        ? {
+            videoId: currentModalVideoId,
+            videoTitle: currentModalVideoTitle,
+            item: activeItem,
+          }
+        : null;
+
+    savePersistedExplorerViewState({
+      selectedCategory,
+      selectedBookmarkFolder: bookmarks.selectedBookmarkFolder,
+      isCategoryMenuOpen,
+      timestampQuery,
+      sortOrder,
+      showTsLine,
+      showChatLine,
+      openVideoId,
+      openVideoTitle,
+      activeModal,
+      settingsSnapshot: createSettingsSnapshot(siteSettings),
+    });
+  }, [
+    selectedCategory,
+    bookmarks.selectedBookmarkFolder,
+    isCategoryMenuOpen,
+    timestampQuery,
+    sortOrder,
+    showTsLine,
+    showChatLine,
+    data?.videoId,
+    data?.title,
+    activeArchiveTitle,
+    activeItem,
+    currentModalVideoId,
+    currentModalVideoTitle,
+    siteSettings,
+  ]);
+
+  // スクロール位置をスロットリング保存し、リロード後も同じ位置を維持する
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let timerId: number | null = null;
+
+    const persistNow = () => {
+      if (!hasRestoredViewStateRef.current || pendingScrollYRef.current !== null) return;
+      savePersistedScrollY(window.scrollY);
+    };
+
+    const handleScroll = () => {
+      if (timerId !== null) return;
+      timerId = window.setTimeout(() => {
+        timerId = null;
+        persistNow();
+      }, 150);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('pagehide', persistNow);
+    window.addEventListener('beforeunload', persistNow);
+
+    return () => {
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
+      persistNow();
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('pagehide', persistNow);
+      window.removeEventListener('beforeunload', persistNow);
+    };
+  }, []);
+
   const fallbackPublishedAtForData = useMemo(() => {
     if (!data?.videoId) return null;
     return archives.find((a) => a.videoId === data.videoId)?.publishedAt ?? null;
@@ -694,7 +881,11 @@ export default function ArchiveExplorer({
           showChatLine={showChatLine}
           onToggleTsLine={() => setShowTsLine((prev) => !prev)}
           onToggleChatLine={() => setShowChatLine((prev) => !prev)}
-          onClose={() => setData(null)}
+          onClose={() => {
+            pendingOpenVideoIdRef.current = '';
+            setData(null);
+            setActiveArchiveTitle('');
+          }}
           onPlayTimestamp={handleOpenModalFromGraph}
           bookmarkedIdSet={bookmarks.bookmarkedIdSet}
           onToggleBookmark={(item) => {
