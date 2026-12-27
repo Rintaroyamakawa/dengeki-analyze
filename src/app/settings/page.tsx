@@ -948,7 +948,7 @@ function SettingsPageContent() {
 
           <Link
             href="/"
-            className="text-xs sm:text-sm font-extrabold bg-nico-sub hover:bg-nico-sub/85 text-nico-navy ring-1 ring-nico-navy/15 px-3.5 py-1.5 rounded-full transition-colors shrink-0"
+            className="nico-btn-sub text-xs sm:text-sm font-extrabold bg-nico-sub hover:bg-nico-sub/90 text-nico-navy ring-1 ring-nico-navy/15 px-3.5 py-1.5 rounded-full shrink-0"
           >
             ← トップへ戻る
           </Link>
@@ -1542,7 +1542,7 @@ function SettingsPageContent() {
                     type="button"
                     disabled={!user || syncingPush}
                     onClick={handleSendServerTestPush}
-                    className="font-extrabold text-nico-navy bg-nico-sub hover:bg-nico-sub/85 ring-1 ring-nico-navy/15 disabled:opacity-50 px-3 py-1 rounded-lg transition-colors cursor-pointer"
+                    className="nico-btn-sub font-extrabold text-nico-navy bg-nico-sub hover:bg-nico-sub/90 ring-1 ring-nico-navy/15 disabled:opacity-50 px-3 py-1 rounded-lg cursor-pointer"
                   >
                     🔔 本番プッシュテスト
                   </button>
@@ -1550,7 +1550,7 @@ function SettingsPageContent() {
                     type="button"
                     disabled={!user}
                     onClick={handleSendTestNotification}
-                    className="font-bold text-nico-navy bg-nico-main hover:bg-nico-sub/45 border border-nico-navy/15 px-3 py-1 rounded-lg transition-colors cursor-pointer"
+                    className="nico-btn-soft font-bold text-nico-navy bg-nico-main hover:bg-nico-sub/45 border border-nico-navy/15 px-3 py-1 rounded-lg cursor-pointer"
                   >
                     📲 ローカルテスト
                   </button>
@@ -1588,12 +1588,12 @@ function SettingsPageContent() {
                         type="button"
                         disabled={!user || !settings.ichinikoNotifyEnabled}
                         onClick={() => selectPresetHour(slot.hour)}
-                        className={`py-2 px-2.5 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                        className={`py-2 px-2.5 rounded-xl border text-left cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                           selected
-                            ? 'bg-nico-sub text-nico-navy border-nico-navy/25 shadow-xs'
+                            ? 'nico-btn-sub bg-nico-sub text-nico-navy border-nico-navy/25'
                             : isDarkActive
-                            ? 'bg-[#2D2638] hover:bg-[#362E44] text-slate-200 border-white/10'
-                            : 'bg-nico-base hover:bg-nico-main/50 text-nico-navy border-nico-navy/15'
+                            ? 'nico-btn-soft bg-[#2D2638] hover:bg-[#362E44] text-slate-200 border-white/10'
+                            : 'nico-btn-soft bg-nico-base hover:bg-nico-main/50 text-nico-navy border-nico-navy/15'
                         }`}
                       >
                         <div className="text-xs font-extrabold">{slot.label}</div>
@@ -1756,11 +1756,7 @@ function SettingsPageContent() {
 
           <Link
             href="/"
-            className={`text-xs sm:text-sm font-extrabold px-5 py-2.5 rounded-xl transition-colors ${
-              isDarkActive
-                ? 'bg-nico-coral hover:bg-nico-coral/90 text-nico-navy'
-                : 'bg-nico-coral hover:bg-nico-coral/90 text-nico-navy'
-            }`}
+            className="nico-btn-cta text-xs sm:text-sm font-extrabold px-5 py-2.5 rounded-xl bg-nico-coral hover:bg-nico-coral/95 text-nico-navy"
           >
             完了してトップへ戻る
           </Link>

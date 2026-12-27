@@ -346,3 +346,134 @@ html.dark[data-color-vision="mild"] .text-red-600,
 html.dark[data-color-vision="mild"] .text-rose-400 {
   color: #fdba74 !important;
 }
+
+/* =========================================================
+   カジュアル・タクタイル（押し心地・浮き上がりマイクロインタラクション）
+   ========================================================= */
+.nico-btn-cta,
+.nico-btn-sub,
+.nico-btn-soft,
+.nico-card-lift {
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+/* 最重要CTA（コーラル）用：ぷっくり立体＋押すと沈む */
+.nico-btn-cta {
+  box-shadow:
+    0 3px 0 #c94e34,
+    0 6px 14px -4px rgba(53, 44, 78, 0.2);
+}
+
+.nico-btn-cta:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 4px 0 #c94e34,
+    0 8px 18px -4px rgba(53, 44, 78, 0.24);
+}
+
+.nico-btn-cta:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 #c94e34,
+    0 2px 6px -2px rgba(53, 44, 78, 0.16);
+}
+
+/* 選択状態・主要操作（濃い黄色）用：ハニー立体ボタン */
+.nico-btn-sub {
+  box-shadow:
+    0 3px 0 #caa54b,
+    0 4px 10px -4px rgba(53, 44, 78, 0.14);
+}
+
+.nico-btn-sub:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 4px 0 #caa54b,
+    0 6px 14px -4px rgba(53, 44, 78, 0.18);
+}
+
+.nico-btn-sub:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #caa54b;
+}
+
+/* サブボタン・未選択ピル（白／クリーム）用：軽やかな押し心地 */
+.nico-btn-soft {
+  box-shadow: 0 2px 0 rgba(53, 44, 78, 0.14);
+}
+
+.nico-btn-soft:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 3px 0 rgba(53, 44, 78, 0.18),
+    0 4px 10px -4px rgba(53, 44, 78, 0.12);
+}
+
+.nico-btn-soft:active:not(:disabled) {
+  transform: translateY(1.5px);
+  box-shadow: 0 0.5px 0 rgba(53, 44, 78, 0.14);
+}
+
+/* カード（アーカイブ・いちニコ履歴）：ホバーでふわっと浮き上がり、クリックで沈む */
+.nico-card-lift {
+  box-shadow:
+    0 3px 0 rgba(53, 44, 78, 0.08),
+    0 4px 12px -4px rgba(53, 44, 78, 0.08);
+}
+
+.nico-card-lift:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 6px 0 rgba(242, 212, 126, 0.72),
+    0 12px 22px -6px rgba(53, 44, 78, 0.16);
+}
+
+.nico-card-lift:active {
+  transform: translateY(1px);
+  box-shadow:
+    0 1px 0 rgba(53, 44, 78, 0.12),
+    0 2px 6px -2px rgba(53, 44, 78, 0.1);
+}
+
+/* ダークモード時の立体影調整 */
+html.dark .nico-btn-soft,
+html[data-theme="dark"] .nico-btn-soft {
+  box-shadow: 0 2px 0 rgba(12, 9, 18, 0.55);
+}
+
+html.dark .nico-btn-soft:hover:not(:disabled),
+html[data-theme="dark"] .nico-btn-soft:hover:not(:disabled) {
+  box-shadow: 0 3px 0 rgba(12, 9, 18, 0.65);
+}
+
+html.dark .nico-card-lift,
+html[data-theme="dark"] .nico-card-lift {
+  box-shadow:
+    0 3px 0 rgba(12, 9, 18, 0.45),
+    0 6px 14px -4px rgba(12, 9, 18, 0.45);
+}
+
+html.dark .nico-card-lift:hover,
+html[data-theme="dark"] .nico-card-lift:hover {
+  box-shadow:
+    0 6px 0 rgba(242, 212, 126, 0.45),
+    0 14px 24px -6px rgba(12, 9, 18, 0.65);
+}
+
+/* 動きを抑えるOS設定への配慮 */
+@media (prefers-reduced-motion: reduce) {
+  .nico-btn-cta:hover,
+  .nico-btn-cta:active,
+  .nico-btn-sub:hover,
+  .nico-btn-sub:active,
+  .nico-btn-soft:hover,
+  .nico-btn-soft:active,
+  .nico-card-lift:hover,
+  .nico-card-lift:active {
+    transform: none !important;
+  }
+}

@@ -21,7 +21,7 @@ const ArchiveCard = memo(function ArchiveCard({
   return (
     <div
       onClick={() => onSelect(item.videoId, item.title)}
-      className={`group bg-nico-base border rounded-xl overflow-hidden shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col ${
+      className={`group nico-card-lift bg-nico-base border rounded-xl overflow-hidden cursor-pointer flex flex-col ${
         isSelected
           ? 'ring-2 ring-nico-sub border-nico-sub'
           : 'border-nico-navy/15 hover:border-nico-sub'

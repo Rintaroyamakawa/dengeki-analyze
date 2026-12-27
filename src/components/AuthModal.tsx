@@ -214,7 +214,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-nico-coral hover:bg-nico-coral/90 text-nico-navy font-extrabold text-xs sm:text-sm py-2.5 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
+                  className="nico-btn-cta w-full bg-nico-coral hover:bg-nico-coral/95 text-nico-navy font-extrabold text-xs sm:text-sm py-2.5 rounded-xl disabled:opacity-50 cursor-pointer"
                 >
                   {loading
                     ? '処理中...'

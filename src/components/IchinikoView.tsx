@@ -281,7 +281,7 @@ export default function IchinikoView({
               <button
                 type="button"
                 onClick={() => handlePlayItem(pickup)}
-                className="bg-nico-coral hover:bg-nico-coral/90 text-nico-navy text-xs sm:text-sm font-extrabold px-4 py-2 rounded-lg transition-colors cursor-pointer"
+                className="nico-btn-cta bg-nico-coral hover:bg-nico-coral/95 text-nico-navy text-xs sm:text-sm font-extrabold px-4 py-2 rounded-lg cursor-pointer"
               >
                 ▶ 再生する
               </button>
@@ -289,7 +289,7 @@ export default function IchinikoView({
                 <button
                   type="button"
                   onClick={() => onOpenArchive(todayPayload.videoId, todayPayload.videoTitle)}
-                  className="bg-nico-base hover:bg-nico-sub/35 text-nico-navy border border-nico-navy/25 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg transition-colors cursor-pointer"
+                  className="nico-btn-soft bg-nico-base hover:bg-nico-sub/35 text-nico-navy border border-nico-navy/25 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg cursor-pointer"
                 >
                   📊 配信を解析
                 </button>
@@ -332,7 +332,7 @@ export default function IchinikoView({
               return (
                 <article
                   key={`${entry.date}_${entry.item.videoId}_${entry.item.seconds}`}
-                  className="bg-nico-base border border-nico-navy/15 hover:border-nico-sub rounded-xl p-3 shadow-xs hover:shadow-sm transition-all flex flex-col justify-between gap-2.5"
+                  className="nico-card-lift bg-nico-base border border-nico-navy/15 hover:border-nico-sub rounded-xl p-3 flex flex-col justify-between gap-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 min-w-0">
@@ -388,7 +388,7 @@ export default function IchinikoView({
                     <button
                       type="button"
                       onClick={() => handlePlayItem(entry.item)}
-                      className="bg-nico-sub hover:bg-nico-sub/85 text-nico-navy ring-1 ring-nico-navy/15 text-[11px] sm:text-xs font-extrabold px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                      className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 text-nico-navy ring-1 ring-nico-navy/15 text-[11px] sm:text-xs font-extrabold px-2.5 py-1 rounded-lg cursor-pointer"
                     >
                       ▶ 再生
                     </button>
@@ -396,7 +396,7 @@ export default function IchinikoView({
                       <button
                         type="button"
                         onClick={() => onOpenArchive(payload.videoId, payload.videoTitle)}
-                        className="bg-nico-base hover:bg-nico-main/60 text-nico-navy border border-nico-navy/20 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                        className="nico-btn-soft bg-nico-base hover:bg-nico-main/60 text-nico-navy border border-nico-navy/20 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-lg cursor-pointer"
                       >
                         📊 解析
                       </button>

@@ -103,7 +103,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
             <button
               type="button"
               onClick={handleClose}
-              className="text-xs sm:text-sm font-extrabold bg-nico-coral hover:bg-nico-coral/90 text-nico-navy px-5 py-2.5 rounded-xl transition-colors cursor-pointer"
+              className="nico-btn-cta text-xs sm:text-sm font-extrabold bg-nico-coral hover:bg-nico-coral/95 text-nico-navy px-5 py-2.5 rounded-xl cursor-pointer"
             >
               画面に戻る
             </button>
@@ -130,10 +130,10 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
                       key={item.id}
                       type="button"
                       onClick={() => setCategory(item.id as ContactCategory)}
-                      className={`py-2 px-2 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer ${
+                      className={`py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer ${
                         active
-                          ? 'bg-nico-sub text-nico-navy border-nico-navy/25 shadow-xs'
-                          : 'bg-nico-base text-nico-navy border-nico-navy/20 hover:bg-nico-main/50'
+                          ? 'nico-btn-sub bg-nico-sub text-nico-navy border-nico-navy/25'
+                          : 'nico-btn-soft bg-nico-base text-nico-navy border-nico-navy/20 hover:bg-nico-main/50'
                       }`}
                     >
                       {item.label}
@@ -205,7 +205,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
               <button
                 type="submit"
                 disabled={submitting}
-                className="text-xs sm:text-sm font-extrabold bg-nico-coral hover:bg-nico-coral/90 disabled:opacity-50 text-nico-navy px-5 py-2 rounded-xl transition-colors cursor-pointer"
+                className="nico-btn-cta text-xs sm:text-sm font-extrabold bg-nico-coral hover:bg-nico-coral/95 disabled:opacity-50 text-nico-navy px-5 py-2 rounded-xl cursor-pointer"
               >
                 {submitting ? '送信中...' : '送信する'}
               </button>

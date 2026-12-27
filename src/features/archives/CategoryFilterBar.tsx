@@ -53,7 +53,7 @@ export default function CategoryFilterBar({
           <button
             type="button"
             onClick={onToggleMenu}
-            className="bg-nico-main/60 hover:bg-nico-main text-nico-navy font-bold text-[11px] px-2.5 py-1 rounded-md transition-colors cursor-pointer"
+            className="nico-btn-soft bg-nico-main/70 hover:bg-nico-main text-nico-navy font-bold text-[11px] px-2.5 py-1 rounded-lg cursor-pointer"
           >
             {isMenuOpen ? '▲ 閉じる' : '▼ 一覧を開く'}
           </button>
@@ -64,10 +64,10 @@ export default function CategoryFilterBar({
         <button
           type="button"
           onClick={() => onSelectCategory('all')}
-          className={`text-xs font-bold px-3 py-1.5 rounded-full transition-all cursor-pointer ${
+          className={`text-xs font-bold px-3 py-1.5 rounded-full cursor-pointer ${
             selectedCategory === 'all'
-              ? 'bg-nico-sub text-nico-navy shadow-xs ring-1 ring-nico-navy/20'
-              : 'bg-nico-main/45 hover:bg-nico-main text-nico-navy'
+              ? 'nico-btn-sub bg-nico-sub text-nico-navy ring-1 ring-nico-navy/15'
+              : 'nico-btn-soft bg-nico-main/55 hover:bg-nico-main text-nico-navy'
           }`}
         >
           すべて ({totalArchiveCount})
@@ -76,10 +76,10 @@ export default function CategoryFilterBar({
         <button
           type="button"
           onClick={() => onSelectCategory('bookmarks')}
-          className={`text-xs font-bold px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
+          className={`text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 cursor-pointer ${
             selectedCategory === 'bookmarks'
-              ? 'bg-nico-sub text-nico-navy shadow-xs ring-1 ring-nico-navy/20'
-              : 'bg-nico-main/70 hover:bg-nico-sub/55 text-nico-navy border border-nico-sub'
+              ? 'nico-btn-sub bg-nico-sub text-nico-navy ring-1 ring-nico-navy/15'
+              : 'nico-btn-soft bg-nico-main/70 hover:bg-nico-sub/55 text-nico-navy border border-nico-sub'
           }`}
         >
           <img
@@ -126,10 +126,10 @@ export default function CategoryFilterBar({
                         key={cat}
                         type="button"
                         onClick={() => onSelectCategory(cat)}
-                        className={`text-xs font-bold px-3 py-1.5 rounded-full transition-all cursor-pointer ${
+                        className={`text-xs font-bold px-3 py-1.5 rounded-full cursor-pointer ${
                           selectedCategory === cat
-                            ? 'bg-nico-sub text-nico-navy shadow-xs ring-1 ring-nico-navy/20'
-                            : 'bg-nico-main/45 hover:bg-nico-main text-nico-navy'
+                            ? 'nico-btn-sub bg-nico-sub text-nico-navy ring-1 ring-nico-navy/15'
+                            : 'nico-btn-soft bg-nico-main/50 hover:bg-nico-main text-nico-navy'
                         }`}
                       >
                         {cat} ({count})

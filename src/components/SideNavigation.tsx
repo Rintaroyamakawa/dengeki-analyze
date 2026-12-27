@@ -42,10 +42,10 @@ function NavContent({
   const isBookmarksActive = activeSection === 'archives' && isBookmarksSelected;
 
   const itemClass = (active: boolean) =>
-    `w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs whitespace-nowrap transition-colors cursor-pointer text-left ${
+    `w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs whitespace-nowrap cursor-pointer text-left ${
       active
-        ? 'bg-nico-sub text-nico-navy font-extrabold ring-1 ring-nico-navy/15 shadow-xs'
-        : 'text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy font-bold'
+        ? 'nico-btn-sub bg-nico-sub text-nico-navy font-extrabold ring-1 ring-nico-navy/15'
+        : 'text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy font-bold transition-colors'
     }`;
 
   return (
@@ -192,10 +192,10 @@ export function MobileTopNavigation({
   const isBookmarksActive = activeSection === 'archives' && isBookmarksSelected;
 
   const pillClass = (active: boolean) =>
-    `inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+    `inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs whitespace-nowrap shrink-0 cursor-pointer ${
       active
-        ? 'bg-nico-sub text-nico-navy font-extrabold ring-1 ring-nico-navy/15 shadow-xs'
-        : 'bg-nico-main/55 hover:bg-nico-main text-nico-navy/90 font-bold border border-nico-navy/10'
+        ? 'nico-btn-sub bg-nico-sub text-nico-navy font-extrabold ring-1 ring-nico-navy/15'
+        : 'nico-btn-soft bg-nico-main/55 hover:bg-nico-main text-nico-navy/90 font-bold border border-nico-navy/10'
     }`;
 
   return (

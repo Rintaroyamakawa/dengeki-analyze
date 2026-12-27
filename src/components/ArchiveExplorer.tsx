@@ -92,7 +92,7 @@ export default function ArchiveExplorer({
   const [isLoadingSearchIndex, setIsLoadingSearchIndex] = useState(false);
   const searchIndexRequestedRef = useRef(false);
   const detailCacheRef = useRef<Map<string, ArchiveDetail>>(new Map());
-  const lastLiveCommentCheckAtRef = useRef<Map<string, number>>(new Map());
+  const checkedLiveCommentsRef = useRef<Set<string>>(new Set());
   const handledDeepLinkRef = useRef(false);
   const hasRestoredViewStateRef = useRef(false);
   const pendingOpenVideoIdRef = useRef<string>('');
@@ -189,20 +189,19 @@ export default function ArchiveExplorer({
     return null;
   }, []);
 
-  // 閲覧中アーカイブの最新YouTubeコメントを裏で自動取得し、新しく増えたタイムスタンプを即座にマージ反映
+  // 閲覧中アーカイブの最新YouTubeコメントを裏で取得し、新しく増えたタイムスタンプを即座にマージ反映
   const refreshLiveCommentsForVideo = useCallback(
-    async (videoId: string) => {
+    async (videoId: string, force = false) => {
       if (!videoId) return;
-      const nowMs = Date.now();
-      const lastCheckedAt = lastLiveCommentCheckAtRef.current.get(videoId) ?? 0;
-      // 同一動画は5分以内なら再通信しない（API側の5分キャッシュと揃えて軽量化）
-      if (nowMs - lastCheckedAt < 5 * 60 * 1000) return;
-      lastLiveCommentCheckAtRef.current.set(videoId, nowMs);
+      if (!force && checkedLiveCommentsRef.current.has(videoId)) return;
+      checkedLiveCommentsRef.current.add(videoId);
 
       setLiveCommentNotice({ videoId, status: 'checking', addedCount: 0 });
       try {
         const res = await fetch(
-          `/api/data/live-comments?videoId=${encodeURIComponent(videoId)}`
+          `/api/data/live-comments?videoId=${encodeURIComponent(videoId)}${
+            force ? '&force=1' : ''
+          }`
         );
         if (!res.ok) {
           setLiveCommentNotice((prev) =>
@@ -253,9 +252,11 @@ export default function ArchiveExplorer({
             addedCount: payload.addedCount ?? 0,
           });
         } else {
-          setLiveCommentNotice((prev) =>
-            prev?.videoId === videoId ? { videoId, status: 'idle', addedCount: 0 } : prev
-          );
+          setLiveCommentNotice({
+            videoId,
+            status: force ? 'up_to_date' : 'idle',
+            addedCount: 0,
+          });
         }
       } catch {
         setLiveCommentNotice((prev) =>
@@ -768,31 +769,14 @@ export default function ArchiveExplorer({
     };
   }, [archives, fetchArchiveDetail]);
 
-  // アーカイブ詳細を開いた直後＆閲覧中（5分ごと・タブ復帰時）に裏で最新コメントを自動確認し、新規タイムスタンプを即反映する
+  // アーカイブ詳細が開かれたら裏で最新コメントを確認し、新規タイムスタンプを即反映する
   const currentOpenVideoId = data?.videoId ?? '';
   useEffect(() => {
     if (!currentOpenVideoId) return;
-
-    const triggerCheck = () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
-        return;
-      }
-      refreshLiveCommentsForVideo(currentOpenVideoId);
-    };
-
-    Promise.resolve().then(triggerCheck);
-    const intervalId = window.setInterval(triggerCheck, 5 * 60 * 1000);
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        triggerCheck();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      window.clearInterval(intervalId);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
+    if (checkedLiveCommentsRef.current.has(currentOpenVideoId)) return;
+    Promise.resolve().then(() => {
+      refreshLiveCommentsForVideo(currentOpenVideoId, false);
+    });
   }, [currentOpenVideoId, refreshLiveCommentsForVideo]);
 
   const handleOpenModalFromGraph = useCallback(
@@ -983,7 +967,7 @@ export default function ArchiveExplorer({
               <button
                 type="button"
                 onClick={() => setIsAuthModalOpen(true)}
-                className="text-[11px] sm:text-xs font-bold bg-nico-sub hover:bg-nico-sub/85 text-nico-navy ring-1 ring-nico-navy/15 px-2.5 sm:px-3 py-1 rounded-full transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                className="nico-btn-sub text-[11px] sm:text-xs font-bold bg-nico-sub hover:bg-nico-sub/90 text-nico-navy ring-1 ring-nico-navy/15 px-2.5 sm:px-3 py-1 rounded-full cursor-pointer shrink-0 whitespace-nowrap"
               >
                 ☁️ ログインして同期
               </button>
@@ -1071,6 +1055,11 @@ export default function ArchiveExplorer({
                   data?.videoId && liveCommentNotice?.videoId === data.videoId
                     ? liveCommentNotice
                     : null
+                }
+                onRefreshLiveComments={
+                  data?.videoId
+                    ? () => refreshLiveCommentsForVideo(data.videoId, true)
+                    : undefined
                 }
               />
 
