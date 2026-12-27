@@ -66,9 +66,16 @@ export const metadata: Metadata = {
     "VTuber",
   ],
   icons: {
-    icon: "/icon.png",
-    shortcut: "/icon.png",
-    apple: "/icon.png",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
   },
   alternates: {
     canonical: SITE_URL,
@@ -92,7 +99,7 @@ export const metadata: Metadata = {
     locale: "ja_JP",
     images: [
       {
-        url: "/lottie/nicosuko_bookmark_on_picture.png",
+        url: "/icon-512.png",
         width: 512,
         height: 512,
         alt: "ニコすこ！⚡ 電撃ニコ 見どころアーカイブ解析所",
@@ -103,7 +110,7 @@ export const metadata: Metadata = {
     card: "summary",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: ["/lottie/nicosuko_bookmark_on_picture.png"],
+    images: ["/icon-512.png"],
   },
 };
 
@@ -115,6 +122,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     alternateName: ["ニコすこ", "電撃ニコ 見どころアーカイブ解析所"],
     url: SITE_URL,
     description: SITE_DESCRIPTION,
+    image: `${SITE_URL}/icon-512.png`,
+    publisher: {
+      "@type": "Organization",
+      name: "ニコすこ！⚡",
+      logo: {
+        "@type": "ImageObject",
+        url: `${SITE_URL}/icon-512.png`,
+      },
+    },
     inLanguage: "ja",
   };
 
