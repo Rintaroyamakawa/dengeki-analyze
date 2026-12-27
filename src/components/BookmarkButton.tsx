@@ -8,12 +8,15 @@ type BookmarkButtonProps = {
   /** 後方互換用（bookmarked 未指定時はこちらを現在値として追従） */
   initialBookmarked?: boolean;
   onToggle?: (nextBookmarked: boolean) => void;
+  /** 濃い紺などのダーク背景上で使う場合のホバー色切替 */
+  darkSurface?: boolean;
 };
 
 export default function BookmarkButton({
   bookmarked,
   initialBookmarked = false,
   onToggle,
+  darkSurface = false,
 }: BookmarkButtonProps) {
   const isBookmarked = bookmarked !== undefined ? bookmarked : initialBookmarked;
   const [videoKey, setVideoKey] = useState(0);
@@ -43,7 +46,9 @@ export default function BookmarkButton({
     <button
       type="button"
       onClick={handleClick}
-      className="relative flex items-center justify-center w-11 h-11 rounded-full hover:bg-gray-100/80 transition-transform active:scale-90 focus:outline-none cursor-pointer"
+      className={`relative flex items-center justify-center w-11 h-11 rounded-full transition-transform active:scale-90 focus:outline-none cursor-pointer ${
+        darkSurface ? 'hover:bg-white/15' : 'hover:bg-nico-main/70'
+      }`}
       aria-label="切り抜きポイント"
       aria-pressed={isBookmarked}
       title={isBookmarked ? '切り抜きポイント解除' : '切り抜きポイントに追加'}

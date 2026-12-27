@@ -207,19 +207,22 @@ export default function VideoPlayerModal({
 
   return (
     <div
-      className="fixed inset-0 bg-nico-navy/65 backdrop-blur-[1px] flex items-center justify-center z-50 p-3 sm:p-4"
+      className="fixed inset-0 bg-nico-navy/80 backdrop-blur-[2px] flex items-center justify-center z-50 p-2.5 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-nico-base rounded-xl shadow-2xl w-full max-w-xl overflow-hidden animate-fadeIn border border-nico-navy/25"
+        className="bg-nico-navy rounded-2xl shadow-2xl w-[min(94vw,calc((100dvh-136px)*16/9))] sm:w-[min(86vw,calc((100dvh-146px)*16/9))] lg:w-[min(80vw,1200px,calc((100dvh-146px)*16/9))] overflow-hidden animate-fadeIn border border-white/15"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex justify-between items-center bg-nico-navy text-white px-3.5 sm:px-4 py-2.5 sm:py-3 gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="font-mono text-nico-sub font-bold text-xs sm:text-sm shrink-0">
+        <div className="flex justify-between items-center bg-nico-navy text-white px-3.5 sm:px-5 py-2.5 sm:py-3 gap-2 border-b border-white/10">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="font-mono tabular-nums text-nico-main/90 font-bold text-xs sm:text-sm shrink-0">
               {activeItem.time}
             </span>
-            <span className="text-xs sm:text-sm truncate" title={videoTitle}>
+            <span
+              className="text-xs sm:text-sm font-bold text-white/95 truncate"
+              title={videoTitle}
+            >
               {activeItem.label}
             </span>
           </div>
@@ -227,31 +230,69 @@ export default function VideoPlayerModal({
             <button
               type="button"
               onClick={handleCopyShareUrl}
-              className={`text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1 ${
+              className={`text-[11px] sm:text-xs font-bold px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer flex items-center gap-1.5 ${
                 copiedShareUrl
-                  ? 'bg-nico-sub text-nico-navy'
-                  : 'bg-white/15 hover:bg-white/25 text-white'
+                  ? 'bg-white/25 text-white border-white/30'
+                  : 'bg-white/10 hover:bg-white/20 text-white/90 border-white/15'
               }`}
               title="この見どころの共有URLをコピー"
             >
-              <span>{copiedShareUrl ? '✅' : '🔗'}</span>
+              {copiedShareUrl ? (
+                <svg
+                  className="w-3.5 h-3.5 shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              ) : (
+                <svg
+                  className="w-3.5 h-3.5 shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+              )}
               <span>{copiedShareUrl ? 'コピー済' : '共有'}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="text-white/75 hover:text-white text-lg sm:text-xl font-bold px-2 py-0.5 rounded hover:bg-white/15 transition-colors cursor-pointer"
+              className="text-white/65 hover:text-white w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/15 transition-colors cursor-pointer"
               aria-label="閉じる"
             >
-              ✕
+              <svg
+                className="w-4 h-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
             </button>
           </div>
         </div>
 
         <div className="aspect-video bg-nico-navy relative">
           {!isVideoLoaded && (
-            <div className="absolute inset-0 bg-nico-navy flex flex-col items-center justify-center text-white z-10 gap-3">
-              <div className="w-8 h-8 border-4 border-nico-sub border-t-transparent rounded-full animate-spin" />
+            <div className="absolute inset-0 bg-nico-navy flex flex-col items-center justify-center text-white/85 z-10 gap-3">
+              <div className="w-8 h-8 border-4 border-white/30 border-t-white rounded-full animate-spin" />
               <p className="text-xs sm:text-sm font-bold tracking-wide">
                 もうすぐ再生されるよ！待っててね！
               </p>
@@ -268,51 +309,90 @@ export default function VideoPlayerModal({
           />
         </div>
 
-        <div className="bg-nico-navy text-white px-3 sm:px-4 py-2.5 border-t border-white/15 space-y-1.5 text-xs">
+        <div className="bg-nico-navy text-white px-3.5 sm:px-5 py-2.5 border-t border-white/10 space-y-1.5 text-xs">
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={handleRewindToTimestampStart}
-              className="bg-white/15 hover:bg-white/25 active:scale-95 text-white font-bold px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 shrink-0"
+              className="bg-white/10 hover:bg-white/20 active:scale-95 text-white/90 border border-white/15 font-bold px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
               title={`開始位置（${activeItem.time}）へ巻き戻し (R)`}
             >
-              <span>⏮</span>
-              <span>初めへ ({activeItem.time})</span>
+              <svg
+                className="w-3.5 h-3.5 shrink-0"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="6" y1="5" x2="6" y2="19" />
+                <polygon points="18 6 9 12 18 18 18 6" fill="currentColor" />
+              </svg>
+              <span className="font-mono tabular-nums">初めへ ({activeItem.time})</span>
             </button>
 
             <div className="flex items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => handleSeekRelative(-5)}
-                className="bg-nico-sub hover:bg-nico-sub/85 active:scale-95 text-nico-navy font-extrabold px-3 py-1.5 rounded-lg transition-all cursor-pointer"
+                className="bg-white/12 hover:bg-white/22 active:scale-95 text-white border border-white/15 font-bold px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1"
                 title="5秒戻る (←)"
               >
-                ⏪ -5秒
+                <svg
+                  className="w-3.5 h-3.5 shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="11 17 6 12 11 7" />
+                  <polyline points="18 17 13 12 18 7" />
+                </svg>
+                <span className="font-mono tabular-nums">-5秒</span>
               </button>
 
-              <span className="font-mono text-[11px] sm:text-xs text-nico-main px-1.5 min-w-[54px] text-center">
+              <span className="font-mono tabular-nums text-[11px] sm:text-xs text-white/75 px-1.5 min-w-[56px] text-center">
                 {formatSecondsToTimestamp(displayPlayerSeconds)}
               </span>
 
               <button
                 type="button"
                 onClick={() => handleSeekRelative(5)}
-                className="bg-nico-sub hover:bg-nico-sub/85 active:scale-95 text-nico-navy font-extrabold px-3 py-1.5 rounded-lg transition-all cursor-pointer"
+                className="bg-white/12 hover:bg-white/22 active:scale-95 text-white border border-white/15 font-bold px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1"
                 title="5秒進む (→)"
               >
-                +5秒 ⏩
+                <span className="font-mono tabular-nums">+5秒</span>
+                <svg
+                  className="w-3.5 h-3.5 shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="13 17 18 12 13 7" />
+                  <polyline points="6 17 11 12 6 7" />
+                </svg>
               </button>
 
               <BookmarkButton
                 key={`bottom_${videoId}_${activeItem.seconds}`}
                 bookmarked={isBookmarked}
                 onToggle={onToggleBookmark}
+                darkSurface
               />
             </div>
           </div>
 
-          <div className="hidden sm:flex items-center justify-end gap-3 text-[10px] text-white/70 font-mono">
-            <span>⌨️ ← / → : ±5秒</span>
+          <div className="hidden sm:flex items-center justify-end gap-3 text-[10px] text-white/45 font-mono">
+            <span>← / → : ±5秒</span>
             <span>R : 初めへ</span>
             <span>B : スタンプ</span>
             <span>Esc : 閉じる</span>
