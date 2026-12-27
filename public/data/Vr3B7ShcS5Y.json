@@ -1,8 +1,10 @@
 {
   "videoId": "Vr3B7ShcS5Y",
   "title": "【クリスマス謝罪配信】やらかしました…【電撃ニコ / ぽけぶい】",
-  "duration": 4528,
-  "publishedAt": "2026-12-25T02:58:01.000Z",
+  "publishedAt": "2026-12-25T02:58:01Z",
+  "updatedAt": "2026-12-27T23:22:11.727Z",
+  "collectedAt": "2026-12-26T08:50:59.281Z",
+  "duration": 4529,
   "timestamps": [
     {
       "time": "3:57",
@@ -777,6 +779,5 @@
       "count": 6
     }
   ],
-  "maxCount": 64,
-  "collectedAt": "2026-12-26T08:50:59.281Z"
+  "maxCount": 1
 }

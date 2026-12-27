@@ -1,8 +1,10 @@
 {
   "videoId": "Zy0MASDsVC8",
   "title": "【ポケモンブラック2/ BW2】#2 完全初見プレイ！2個目のバッジGETしにいく！【電撃ニコ / ぽけぶい】【ホワイト2】",
-  "duration": 18504,
-  "publishedAt": "2026-12-23T02:56:47.000Z",
+  "publishedAt": "2026-12-23T02:56:47Z",
+  "updatedAt": "2026-12-27T23:22:16.431Z",
+  "collectedAt": "2026-12-26T08:51:53.260Z",
+  "duration": 18505,
   "timestamps": [
     {
       "time": "6:10",
@@ -723,6 +725,16 @@
         "@凪ちゃん-nagi"
       ],
       "count": 2
+    },
+    {
+      "time": "5:04:10",
+      "seconds": 18250,
+      "label": "いい曲だよね〜BGMマジで",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
     },
     {
       "time": "5:05:00",
@@ -2282,6 +2294,5 @@
       "count": 2
     }
   ],
-  "maxCount": 53,
-  "collectedAt": "2026-12-26T08:51:53.260Z"
+  "maxCount": 2
 }

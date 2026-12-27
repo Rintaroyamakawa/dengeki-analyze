@@ -1,8 +1,10 @@
 {
   "videoId": "PaXvswRfFik",
   "title": "【スーパーマリオ オデッセイ】#5 完全初見プレイ！【電撃ニコ / ぽけぶい】【switch2】",
-  "duration": 17917,
-  "publishedAt": "2026-12-23T10:55:25.000Z",
+  "publishedAt": "2026-12-23T10:55:25Z",
+  "updatedAt": "2026-12-27T23:22:14.931Z",
+  "collectedAt": "2026-12-26T08:51:36.183Z",
+  "duration": 17918,
   "timestamps": [
     {
       "time": "5:08",
@@ -455,6 +457,16 @@
       "count": 2
     },
     {
+      "time": "1:28:48",
+      "seconds": 5328,
+      "label": "パワームーンゲット🌙",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
+    },
+    {
       "time": "1:30:03",
       "seconds": 5403,
       "label": "ピーチからパワームーンゲット🌙",
@@ -483,6 +495,16 @@
         "@凪ちゃん-nagi"
       ],
       "count": 2
+    },
+    {
+      "time": "1:40:01",
+      "seconds": 6001,
+      "label": "パワームーンゲット🌙",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
     },
     {
       "time": "1:42:05",
@@ -713,6 +735,16 @@
         "@凪ちゃん-nagi"
       ],
       "count": 2
+    },
+    {
+      "time": "2:26:10",
+      "seconds": 8770,
+      "label": "パワームーンゲット🌙",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
     },
     {
       "time": "2:28:01",
@@ -963,6 +995,16 @@
         "@凪ちゃん-nagi"
       ],
       "count": 2
+    },
+    {
+      "time": "3:36:43",
+      "seconds": 13003,
+      "label": "囁き「なんか叡智だね」",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
     },
     {
       "time": "3:38:50",
@@ -2752,6 +2794,5 @@
       "count": 18
     }
   ],
-  "maxCount": 24,
-  "collectedAt": "2026-12-26T08:51:36.183Z"
+  "maxCount": 2
 }

@@ -1,8 +1,10 @@
 {
   "videoId": "rtFWidZ5cD8",
   "title": "【クリスマス歌枠】風邪で声枯れてるけどクリスマスっぽい歌をうたう！！告知もあり🎄【電撃ニコ / ぽけぶい】",
-  "duration": 4863,
-  "publishedAt": "2026-12-25T13:00:05.000Z",
+  "publishedAt": "2026-12-25T13:00:05Z",
+  "updatedAt": "2026-12-27T23:22:10.038Z",
+  "collectedAt": "2026-12-26T08:50:42.182Z",
+  "duration": 4864,
   "timestamps": [
     {
       "time": "3:52",
@@ -143,6 +145,16 @@
         "@凪ちゃん-nagi"
       ],
       "count": 2
+    },
+    {
+      "time": "56:34",
+      "seconds": 3394,
+      "label": "メンシプ用スタンプを6個追加🎉",
+      "source": "コメント",
+      "authors": [
+        "@凪ちゃん-nagi"
+      ],
+      "count": 1
     },
     {
       "time": "57:50",
@@ -647,6 +659,5 @@
       "count": 1
     }
   ],
-  "maxCount": 56,
-  "collectedAt": "2026-12-26T08:50:42.182Z"
+  "maxCount": 2
 }
