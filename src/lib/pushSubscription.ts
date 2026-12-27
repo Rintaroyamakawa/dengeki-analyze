@@ -44,6 +44,19 @@ function subscriptionToDocId(endpoint: string): string {
   return `sub_${Math.abs(hash)}`;
 }
 
+function getClientJstDateKey(now = new Date()): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Tokyo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
+  } catch {
+    return '';
+  }
+}
+
 export async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null> {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
     return null;
@@ -157,9 +170,19 @@ export async function syncPushSubscription(params: {
     if (existingSub) {
       currentDocId = subscriptionToDocId(existingSub.endpoint);
       if (db) {
-        await deleteDoc(doc(db, 'push_subscriptions', currentDocId)).catch(console.error);
+        // ドキュメントを削除せず enabled: false のみ記録することで、
+        // OFF→ON 切り替え時に当日の lastSentDate（送信済み履歴）が消えて再送されるのを防ぐ
+        const nowMs = Date.now();
+        await setDoc(
+          doc(db, 'push_subscriptions', currentDocId),
+          {
+            enabled: false,
+            updatedAtMs: nowMs,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        ).catch(console.error);
       }
-      await existingSub.unsubscribe().catch(console.error);
     }
     if (resolvedUid && shouldPropagate) {
       await syncAllUserPushSubscriptions({
@@ -238,6 +261,34 @@ export async function syncPushSubscription(params: {
     const nowMs = Date.now();
     const shouldMarkScheduleUpdated =
       params.markScheduleUpdated !== false || isNewlyCreatedSubscription;
+
+    // 新規購読（ブラウザ側のエンドポイント再発行等）でも、同一アカウントの他端末が
+    // 当日すでに受信済みなら lastSentDate を引き継いで同日2回目の誤送を防ぐ
+    if (isNewlyCreatedSubscription && !preservedSentMeta.lastSentDate && resolvedUid) {
+      try {
+        const todayJst = getClientJstDateKey();
+        const siblingSnap = await getDocs(
+          query(collection(db, 'push_subscriptions'), where('uid', '==', resolvedUid))
+        );
+        for (const sibling of siblingSnap.docs) {
+          const sData = sibling.data();
+          if (todayJst && sData.lastSentDate === todayJst) {
+            preservedSentMeta = {
+              lastSentDate: todayJst,
+              ...(typeof sData.lastSentSchedule === 'string'
+                ? { lastSentSchedule: sData.lastSentSchedule }
+                : {}),
+              ...(typeof sData.lastSentAtMs === 'number'
+                ? { lastSentAtMs: sData.lastSentAtMs }
+                : {}),
+            };
+            break;
+          }
+        }
+      } catch (err) {
+        console.error('同アカウント送信履歴の確認に失敗しました:', err);
+      }
+    }
 
     await setDoc(
       doc(db, 'push_subscriptions', docId),

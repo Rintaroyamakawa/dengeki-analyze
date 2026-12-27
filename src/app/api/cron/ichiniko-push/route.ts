@@ -46,8 +46,8 @@ type PushSendErrorDetail = {
 };
 
 const PUSH_CONCURRENCY = 15;
-// 毎分実行（cron-job.org）前提：設定時刻から0〜2分以内のみ送信し、数分後・数時間後の遅延誤爆を完全防止
-const DELIVERY_GRACE_WINDOW_MINUTES = 2;
+// 毎分実行（cron-job.org）前提：設定時刻〜+1分以内のみ送信（遅延誤爆を完全防止）
+const DELIVERY_GRACE_WINDOW_MINUTES = 1;
 
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, max-age=0',
@@ -211,9 +211,24 @@ export async function GET(req: NextRequest) {
       scheduleTimeKey: string;
     }> = [];
 
+    // 同一アカウント（uid）のいずれかの端末で本日すでに送信済みなら、
+    // 端末の再購読や新規ブラウザ追加で lastSentDate が消えていても当日中の再送をブロックする
+    const sentUidsToday = new Set<string>();
+    for (const docSnap of snap.docs) {
+      const data = docSnap.data() as SubscriptionDoc;
+      if (data.lastSentDate === todayJst && typeof data.uid === 'string' && data.uid) {
+        sentUidsToday.add(data.uid);
+      }
+    }
+
     for (const docSnap of snap.docs) {
       const data = docSnap.data() as SubscriptionDoc;
       if (!data.enabled || !data.endpoint || !data.keys?.p256dh || !data.keys?.auth) {
+        skipped += 1;
+        continue;
+      }
+
+      if (!forceSend && typeof data.uid === 'string' && data.uid && sentUidsToday.has(data.uid)) {
         skipped += 1;
         continue;
       }

@@ -1,8 +1,7 @@
 name: Ichiniko Push Notification Backup
 
 on:
-  schedule:
-    - cron: '*/15 * * * *'
+  # cron-job.org（毎分）と Vercel Schedules に一元化したため、重複呼び出しを防ぐ目的で手動実行のみに変更
   workflow_dispatch:
 
 jobs:
