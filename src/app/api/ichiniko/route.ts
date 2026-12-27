@@ -1,13 +1,22 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import {
   getIchinikoData,
+  getIchinikoHistory,
   getJstDateKey,
   getSecondsUntilJstMidnight,
 } from '@/lib/archives.server';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    const payload = await getIchinikoData();
+    const historyParam = req.nextUrl.searchParams.get('history');
+    const historyDays =
+      historyParam !== null ? Number.parseInt(historyParam, 10) : NaN;
+    const includeHistory = Number.isFinite(historyDays) && historyDays > 1;
+
+    const payload = includeHistory
+      ? await getIchinikoHistory(historyDays)
+      : await getIchinikoData();
+
     const untilMidnight = getSecondsUntilJstMidnight();
     const sMaxAge = Math.max(60, Math.min(3600, untilMidnight));
 
@@ -17,10 +26,17 @@ export async function GET() {
         'Cache-Control': `public, s-maxage=${sMaxAge}, stale-while-revalidate=60`,
       },
     });
-  } catch (err) {
+  } catch (err: unknown) {
+    const digest =
+      typeof err === 'object' && err !== null && 'digest' in err
+        ? (err as { digest?: unknown }).digest
+        : undefined;
+    if (digest === 'NEXT_PRERENDER_INTERRUPTED') {
+      throw err;
+    }
     console.error('/api/ichiniko error:', err);
     return NextResponse.json(
-      { date: getJstDateKey(), item: null },
+      { date: getJstDateKey(), item: null, history: [] },
       { status: 200 }
     );
   }

@@ -4,6 +4,7 @@ const VIEW_STATE_KEY = 'nicosuko_explorer_view_state_v1';
 const SCROLL_Y_KEY = 'nicosuko_explorer_scroll_y_v1';
 
 export type ExplorerSortOrder = 'newest' | 'oldest' | 'timestamps';
+export type ExplorerSection = 'archives' | 'ichiniko';
 
 export type PersistedModalState = {
   videoId: string;
@@ -12,6 +13,7 @@ export type PersistedModalState = {
 };
 
 export type PersistedExplorerViewState = {
+  activeSection: ExplorerSection;
   selectedCategory: string;
   selectedBookmarkFolder: string;
   isCategoryMenuOpen: boolean;
@@ -31,6 +33,10 @@ export type PersistedExplorerViewState = {
 
 function isValidSortOrder(v: unknown): v is ExplorerSortOrder {
   return v === 'newest' || v === 'oldest' || v === 'timestamps';
+}
+
+function isValidSection(v: unknown): v is ExplorerSection {
+  return v === 'archives' || v === 'ichiniko';
 }
 
 function isValidTimestampItem(v: unknown): v is TimestampItem {
@@ -85,6 +91,9 @@ export function loadPersistedExplorerViewState(): PersistedExplorerViewState | n
     }
 
     return {
+      activeSection: isValidSection(parsed.activeSection)
+        ? parsed.activeSection
+        : 'archives',
       selectedCategory:
         typeof parsed.selectedCategory === 'string' && parsed.selectedCategory.trim()
           ? parsed.selectedCategory

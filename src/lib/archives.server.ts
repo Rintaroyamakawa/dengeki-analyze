@@ -262,19 +262,32 @@ type EligibleArchive = {
   candidates: IchinikoCandidate[];
 };
 
+export type IchinikoItemPayload = {
+  id: string;
+  videoId: string;
+  videoTitle: string;
+  time: string;
+  seconds: number;
+  label: string;
+  source: string;
+  authors: string[];
+  count: number;
+};
+
 export type IchinikoResultPayload = {
   date: string;
-  item: {
-    id: string;
-    videoId: string;
-    videoTitle: string;
-    time: string;
-    seconds: number;
-    label: string;
-    source: string;
-    authors: string[];
-    count: number;
-  } | null;
+  item: IchinikoItemPayload | null;
+};
+
+export type IchinikoHistoryEntry = {
+  date: string;
+  item: IchinikoItemPayload;
+};
+
+export type IchinikoHistoryPayload = {
+  date: string;
+  item: IchinikoItemPayload | null;
+  history: IchinikoHistoryEntry[];
 };
 
 const MIN_ARCHIVE_CANDIDATES = 3;
@@ -289,6 +302,11 @@ export function getJstDateKey(now = new Date()): string {
     day: '2-digit',
   });
   return formatter.format(now);
+}
+
+export function getJstDateKeyDaysAgo(daysAgo: number, now = new Date()): string {
+  const safeDays = Math.max(0, Math.floor(daysAgo));
+  return getJstDateKey(new Date(now.getTime() - safeDays * 86_400_000));
 }
 
 function hashString32(input: string): number {
@@ -393,12 +411,13 @@ async function readJsonSafeAsync<T>(filePath: string): Promise<T | null> {
   }
 }
 
+let ichinikoPoolCache: { dateKey: string; pool: EligibleArchive[] } | null = null;
 let ichinikoMemoryCache: { dateKey: string; payload: IchinikoResultPayload } | null = null;
+let ichinikoHistoryCache: { cacheKey: string; payload: IchinikoHistoryPayload } | null = null;
 
-export async function getIchinikoData(): Promise<IchinikoResultPayload> {
-  const dateKey = getJstDateKey();
-  if (ichinikoMemoryCache && ichinikoMemoryCache.dateKey === dateKey) {
-    return ichinikoMemoryCache.payload;
+async function loadEligibleIchinikoPool(dateKey: string): Promise<EligibleArchive[]> {
+  if (ichinikoPoolCache && ichinikoPoolCache.dateKey === dateKey) {
+    return ichinikoPoolCache.pool;
   }
 
   let fileNames: string[] = [];
@@ -406,7 +425,7 @@ export async function getIchinikoData(): Promise<IchinikoResultPayload> {
     const entries = await fsp.readdir(ARCHIVE_DATA_DIR);
     fileNames = entries.filter(isVideoArchiveJsonFile).sort();
   } catch {
-    return { date: dateKey, item: null };
+    return [];
   }
 
   const qualifiedArchives: EligibleArchive[] = [];
@@ -516,33 +535,75 @@ export async function getIchinikoData(): Promise<IchinikoResultPayload> {
 
   const archivePool =
     qualifiedArchives.length > 0 ? qualifiedArchives : fallbackArchives;
-  if (archivePool.length === 0) {
-    return { date: dateKey, item: null };
-  }
+  ichinikoPoolCache = { dateKey, pool: archivePool };
+  return archivePool;
+}
 
+function pickIchinikoItemForDate(
+  archivePool: EligibleArchive[],
+  dateKey: string
+): IchinikoItemPayload | null {
+  if (archivePool.length === 0) return null;
   const selectedArchive = selectDailyArchiveStable(archivePool, dateKey);
-  if (!selectedArchive) {
-    return { date: dateKey, item: null };
-  }
+  if (!selectedArchive) return null;
   const picked = pickBestCandidateInArchive(selectedArchive);
+  if (!picked) return null;
 
-  const payload: IchinikoResultPayload = {
-    date: dateKey,
-    item: picked
-      ? {
-          id: `${dateKey}_${picked.videoId}_${picked.seconds}`,
-          videoId: picked.videoId,
-          videoTitle: picked.videoTitle,
-          time: picked.time,
-          seconds: picked.seconds,
-          label: picked.label,
-          source: picked.source,
-          authors: picked.authors,
-          count: picked.count,
-        }
-      : null,
+  return {
+    id: `${dateKey}_${picked.videoId}_${picked.seconds}`,
+    videoId: picked.videoId,
+    videoTitle: picked.videoTitle,
+    time: picked.time,
+    seconds: picked.seconds,
+    label: picked.label,
+    source: picked.source,
+    authors: picked.authors,
+    count: picked.count,
   };
+}
+
+export async function getIchinikoData(): Promise<IchinikoResultPayload> {
+  const dateKey = getJstDateKey();
+  if (ichinikoMemoryCache && ichinikoMemoryCache.dateKey === dateKey) {
+    return ichinikoMemoryCache.payload;
+  }
+
+  const archivePool = await loadEligibleIchinikoPool(dateKey);
+  const item = pickIchinikoItemForDate(archivePool, dateKey);
+  const payload: IchinikoResultPayload = { date: dateKey, item };
 
   ichinikoMemoryCache = { dateKey, payload };
+  return payload;
+}
+
+export async function getIchinikoHistory(days = 30): Promise<IchinikoHistoryPayload> {
+  const safeDays = Math.min(31, Math.max(1, Math.floor(days)));
+  const now = new Date();
+  const todayKey = getJstDateKey(now);
+  const cacheKey = `${todayKey}:${safeDays}`;
+
+  if (ichinikoHistoryCache && ichinikoHistoryCache.cacheKey === cacheKey) {
+    return ichinikoHistoryCache.payload;
+  }
+
+  const archivePool = await loadEligibleIchinikoPool(todayKey);
+  const todayItem = pickIchinikoItemForDate(archivePool, todayKey);
+
+  const history: IchinikoHistoryEntry[] = [];
+  for (let offset = 1; offset < safeDays; offset += 1) {
+    const pastDateKey = getJstDateKeyDaysAgo(offset, now);
+    const pastItem = pickIchinikoItemForDate(archivePool, pastDateKey);
+    if (pastItem) {
+      history.push({ date: pastDateKey, item: pastItem });
+    }
+  }
+
+  const payload: IchinikoHistoryPayload = {
+    date: todayKey,
+    item: todayItem,
+    history,
+  };
+
+  ichinikoHistoryCache = { cacheKey, payload };
   return payload;
 }

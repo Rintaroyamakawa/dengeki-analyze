@@ -8,9 +8,10 @@ import {
   useDeferredValue,
   useRef,
 } from 'react';
-import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import IchinikoCard, { type IchinikoPlayPayload } from '@/components/IchinikoCard';
+import type { IchinikoPlayPayload } from '@/components/IchinikoCard';
+import IchinikoView from '@/components/IchinikoView';
+import SideNavigation from '@/components/SideNavigation';
 import HighlightGraph from '@/features/graph/HighlightGraph';
 import VideoPlayerModal from '@/features/player/VideoPlayerModal';
 import BookmarkSection from '@/features/bookmarks/BookmarkSection';
@@ -40,6 +41,7 @@ import {
   loadPersistedScrollY,
   savePersistedExplorerViewState,
   savePersistedScrollY,
+  type ExplorerSection,
 } from '@/lib/viewState';
 import type {
   ArchiveDetail,
@@ -96,6 +98,9 @@ export default function ArchiveExplorer({
   const pendingOpenVideoIdRef = useRef<string>('');
   const pendingScrollYRef = useRef<number | null>(null);
 
+  const [activeSection, setActiveSection] = useState<ExplorerSection>('archives');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
+  const [autoPlayIchinikoToday, setAutoPlayIchinikoToday] = useState<boolean>(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState<boolean>(true);
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'timestamps'>('newest');
@@ -275,6 +280,8 @@ export default function ArchiveExplorer({
       const hasDeepLinkVideo = /^[A-Za-z0-9_-]{6,20}$/.test(
         urlParams.get('v')?.trim() ?? ''
       );
+      const hasIchinikoLink = urlParams.get('ichiniko') === '1';
+      const hasIchinikoAutoPlay = hasIchinikoLink && urlParams.get('play') === '1';
 
       if (savedView) {
         setIsCategoryMenuOpen(savedView.isCategoryMenuOpen);
@@ -288,6 +295,17 @@ export default function ArchiveExplorer({
 
       const loadedSettings = loadExplorerSiteSettings();
       setSiteSettings(loadedSettings);
+
+      if (hasIchinikoLink) {
+        setActiveSection('ichiniko');
+        if (hasIchinikoAutoPlay) {
+          setAutoPlayIchinikoToday(true);
+        }
+      } else if (hasDeepLinkVideo) {
+        setActiveSection('archives');
+      } else if (savedView) {
+        setActiveSection(savedView.activeSection);
+      }
 
       if (savedView) {
         setSelectedCategory(savedView.selectedCategory);
@@ -796,6 +814,7 @@ export default function ArchiveExplorer({
         : null;
 
     savePersistedExplorerViewState({
+      activeSection,
       selectedCategory,
       selectedBookmarkFolder: bookmarks.selectedBookmarkFolder,
       isCategoryMenuOpen,
@@ -809,6 +828,7 @@ export default function ArchiveExplorer({
       settingsSnapshot: createSettingsSnapshot(siteSettings),
     });
   }, [
+    activeSection,
     selectedCategory,
     bookmarks.selectedBookmarkFolder,
     isCategoryMenuOpen,
@@ -858,6 +878,32 @@ export default function ArchiveExplorer({
     };
   }, []);
 
+  const handleOpenArchiveFromIchiniko = useCallback(
+    (videoId: string, title?: string) => {
+      setActiveSection('archives');
+      setSelectedCategory((prev) => (prev === 'bookmarks' ? 'all' : prev));
+      handleSelectArchive(videoId, title);
+    },
+    [handleSelectArchive]
+  );
+
+  const handleSelectArchivesNav = useCallback(() => {
+    setActiveSection('archives');
+    setSelectedCategory((prev) => (prev === 'bookmarks' ? 'all' : prev));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleSelectIchinikoNav = useCallback(() => {
+    setActiveSection('ichiniko');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleSelectBookmarksNav = useCallback(() => {
+    setActiveSection('archives');
+    setSelectedCategory('bookmarks');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   const fallbackPublishedAtForData = useMemo(() => {
     if (!data?.videoId) return null;
     return archives.find((a) => a.videoId === data.videoId)?.publishedAt ?? null;
@@ -866,55 +912,42 @@ export default function ArchiveExplorer({
   return (
     <main className="min-h-screen bg-nico-base text-nico-navy font-sans pb-16">
       <header className="bg-nico-base/95 backdrop-blur-xs border-b-2 border-nico-sub sticky top-0 z-30 shadow-xs">
-        <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
-          <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0">
-            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+        <div className="max-w-[1320px] mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="メニューを開く"
+              aria-expanded={isMobileMenuOpen}
+              className="lg:hidden w-9 h-9 rounded-lg border border-nico-navy/15 bg-nico-main/60 hover:bg-nico-main text-nico-navy flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+            >
+              <span className="text-base leading-none font-bold" aria-hidden="true">
+                ☰
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSelectArchivesNav}
+              className="flex items-center gap-1.5 sm:gap-2 min-w-0 text-left cursor-pointer group"
+            >
               <span className="text-xl sm:text-2xl shrink-0">⚡</span>
-              <h1 className="font-heading font-normal text-base sm:text-lg tracking-wide text-nico-navy truncate">
+              <h1 className="font-heading font-normal text-sm sm:text-lg tracking-wide text-nico-navy truncate">
                 ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
               </h1>
-            </div>
-            <span className="bg-nico-sub text-nico-navy text-[11px] sm:text-xs font-extrabold px-2.5 py-0.5 rounded-full shrink-0">
+            </button>
+
+            <span className="hidden sm:inline-flex bg-nico-sub text-nico-navy text-[11px] sm:text-xs font-extrabold px-2.5 py-0.5 rounded-full shrink-0 font-mono tabular-nums">
               {archives.length}件収録
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 sm:gap-2">
-            <span className="text-[10px] sm:text-[11px] font-mono text-nico-navy/60 hidden md:inline">
-              最終反映: {lastUpdatedTime}
-            </span>
-
-            <Link
-              href="/settings"
-              className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full border transition-colors flex items-center gap-1 shrink-0 bg-nico-main/55 hover:bg-nico-main text-nico-navy border-nico-navy/15"
-            >
-              <span>⚙️</span>
-              <span>サイト設定</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => setIsContactModalOpen(true)}
-              className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full border transition-colors flex items-center gap-1 shrink-0 bg-nico-main/55 hover:bg-nico-main text-nico-navy border-nico-navy/15 cursor-pointer"
-            >
-              <span>✉️</span>
-              <span>お問い合わせ</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsCreditModalOpen(true)}
-              className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full border transition-colors flex items-center gap-1 shrink-0 bg-nico-main/55 hover:bg-nico-main text-nico-navy border-nico-navy/15 cursor-pointer"
-            >
-              <span>📜</span>
-              <span>クレジット</span>
-            </button>
-
+          <div className="flex items-center gap-2 shrink-0">
             {!bookmarks.isAuthReady ? (
-              <div className="h-6 w-28 bg-nico-main/60 rounded-full animate-pulse shrink-0" />
+              <div className="h-6 w-24 sm:w-28 bg-nico-main/60 rounded-full animate-pulse shrink-0" />
             ) : bookmarks.currentUser ? (
-              <div className="flex items-center gap-2 bg-nico-teal/10 border border-nico-teal/30 px-2.5 py-1 rounded-full text-[11px]">
-                <span className="text-nico-teal font-bold truncate max-w-[140px] sm:max-w-[180px]">
+              <div className="flex items-center gap-1.5 sm:gap-2 bg-nico-teal/10 border border-nico-teal/30 px-2.5 py-1 rounded-full text-[11px]">
+                <span className="text-nico-teal font-bold truncate max-w-[96px] sm:max-w-[180px]">
                   {bookmarks.syncingBookmarks
                     ? '🔄 同期中...'
                     : `☁️ ${bookmarks.currentUser.displayName || bookmarks.currentUser.email}`}
@@ -936,201 +969,214 @@ export default function ArchiveExplorer({
                 ☁️ ログインして同期
               </button>
             )}
-
-            {isLocal && (
-              <Link
-                href="/admin"
-                className="text-xs font-bold bg-nico-navy/10 hover:bg-nico-navy/15 text-nico-navy px-3 py-1.5 rounded transition-colors"
-              >
-                ⚙️ データ管理 (/admin)
-              </Link>
-            )}
           </div>
         </div>
       </header>
 
-      <div className="max-w-5xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 space-y-6 sm:space-y-8">
-        {siteSettings.showIchinikoCard && (
-          <IchinikoCard
-            onPlayTimestamp={handlePlayIchinikoClip}
-            onOpenArchive={handleSelectArchive}
-            bookmarkedClipIds={bookmarks.bookmarkedClipIds}
-            onToggleBookmark={(payload) =>
-              bookmarks.toggleBookmarkForTarget(payload.videoId, payload.videoTitle, {
-                time: payload.time,
-                seconds: payload.seconds,
-                label: payload.label,
-              })
-            }
-          />
-        )}
-
-        <HighlightGraph
-          data={data}
-          analyzing={analyzing}
-          error={error}
-          activeArchiveTitle={activeArchiveTitle}
-          fallbackPublishedAt={fallbackPublishedAtForData}
-          showTsLine={showTsLine}
-          showChatLine={showChatLine}
-          onToggleTsLine={() => setShowTsLine((prev) => !prev)}
-          onToggleChatLine={() => setShowChatLine((prev) => !prev)}
-          onClose={() => {
-            pendingOpenVideoIdRef.current = '';
-            setData(null);
-            setActiveArchiveTitle('');
-          }}
-          onPlayTimestamp={handleOpenModalFromGraph}
-          bookmarkedIdSet={bookmarks.bookmarkedIdSet}
-          onToggleBookmark={(item) => {
-            if (!data?.videoId) return;
-            bookmarks.toggleBookmarkForTarget(
-              data.videoId,
-              data.title || activeArchiveTitle,
-              {
-                time: item.time,
-                seconds: item.seconds,
-                label: item.label,
-              }
-            );
-          }}
-          liveCommentNotice={
-            data?.videoId && liveCommentNotice?.videoId === data.videoId
-              ? liveCommentNotice
-              : null
-          }
-          onRefreshLiveComments={
-            data?.videoId
-              ? () => refreshLiveCommentsForVideo(data.videoId, true)
-              : undefined
-          }
+      <div className="max-w-[1320px] mx-auto px-3 sm:px-4 pt-4 sm:pt-6 lg:flex lg:items-start lg:gap-5 xl:gap-6">
+        <SideNavigation
+          activeSection={activeSection}
+          isBookmarksSelected={selectedCategory === 'bookmarks'}
+          archiveCount={archives.length}
+          bookmarkCount={bookmarks.myBookmarks.length}
+          isLocal={isLocal}
+          lastUpdatedTime={lastUpdatedTime}
+          isMobileOpen={isMobileMenuOpen}
+          onCloseMobile={() => setIsMobileMenuOpen(false)}
+          onSelectArchives={handleSelectArchivesNav}
+          onSelectIchiniko={handleSelectIchinikoNav}
+          onSelectBookmarks={handleSelectBookmarksNav}
+          onOpenContact={() => setIsContactModalOpen(true)}
+          onOpenCredit={() => setIsCreditModalOpen(true)}
         />
 
-        <section className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
-            <h2 className="font-heading font-normal text-base sm:text-lg text-nico-navy flex items-center gap-2">
-              <span>🎬</span>
-              <span>
-                {selectedCategory === 'bookmarks'
-                  ? '⭐ マイ切り抜きポイント一覧'
-                  : 'アーカイブ一覧'}
-              </span>
-              <span className="font-sans text-xs font-normal text-nico-navy/60">
-                {selectedCategory === 'bookmarks'
-                  ? `${bookmarks.myBookmarks.length}件保存中`
-                  : `${filteredArchives.length}件表示中`}
-              </span>
-            </h2>
+        <div className="flex-1 min-w-0 max-w-5xl mx-auto lg:mx-0 space-y-6 sm:space-y-8">
+          {activeSection === 'ichiniko' ? (
+            <IchinikoView
+              onPlayTimestamp={handlePlayIchinikoClip}
+              onOpenArchive={handleOpenArchiveFromIchiniko}
+              bookmarkedClipIds={bookmarks.bookmarkedClipIds}
+              onToggleBookmark={(payload) =>
+                bookmarks.toggleBookmarkForTarget(payload.videoId, payload.videoTitle, {
+                  time: payload.time,
+                  seconds: payload.seconds,
+                  label: payload.label,
+                })
+              }
+              autoPlayToday={autoPlayIchinikoToday}
+              onAutoPlayHandled={() => setAutoPlayIchinikoToday(false)}
+            />
+          ) : (
+            <>
+              <HighlightGraph
+                data={data}
+                analyzing={analyzing}
+                error={error}
+                activeArchiveTitle={activeArchiveTitle}
+                fallbackPublishedAt={fallbackPublishedAtForData}
+                showTsLine={showTsLine}
+                showChatLine={showChatLine}
+                onToggleTsLine={() => setShowTsLine((prev) => !prev)}
+                onToggleChatLine={() => setShowChatLine((prev) => !prev)}
+                onClose={() => {
+                  pendingOpenVideoIdRef.current = '';
+                  setData(null);
+                  setActiveArchiveTitle('');
+                }}
+                onPlayTimestamp={handleOpenModalFromGraph}
+                bookmarkedIdSet={bookmarks.bookmarkedIdSet}
+                onToggleBookmark={(item) => {
+                  if (!data?.videoId) return;
+                  bookmarks.toggleBookmarkForTarget(
+                    data.videoId,
+                    data.title || activeArchiveTitle,
+                    {
+                      time: item.time,
+                      seconds: item.seconds,
+                      label: item.label,
+                    }
+                  );
+                }}
+                liveCommentNotice={
+                  data?.videoId && liveCommentNotice?.videoId === data.videoId
+                    ? liveCommentNotice
+                    : null
+                }
+                onRefreshLiveComments={
+                  data?.videoId
+                    ? () => refreshLiveCommentsForVideo(data.videoId, true)
+                    : undefined
+                }
+              />
 
-            {selectedCategory !== 'bookmarks' && (
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                <div className="relative w-full sm:w-80">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-nico-navy/50 text-xs pointer-events-none">
-                    🔍
-                  </span>
-                  <input
-                    type="text"
-                    value={timestampQuery}
-                    onFocus={ensureSearchIndexLoaded}
-                    onChange={(e) => {
-                      ensureSearchIndexLoaded();
-                      setTimestampQuery(e.target.value);
-                    }}
-                    placeholder="気になるワードを検索... (神プレー/悲鳴/🌴🌴)"
-                    className="border border-nico-navy/25 bg-nico-base text-nico-navy pl-8 pr-8 py-2 sm:py-1.5 rounded-lg text-sm w-full focus:outline-none focus:ring-2 focus:ring-nico-sub"
-                  />
-                  {timestampQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setTimestampQuery('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-nico-navy/50 hover:text-nico-navy text-xs cursor-pointer"
-                      aria-label="検索をクリア"
-                    >
-                      ✕
-                    </button>
+              <section className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+                  <h2 className="font-heading font-normal text-base sm:text-lg text-nico-navy flex items-center gap-2">
+                    <span>🎬</span>
+                    <span>
+                      {selectedCategory === 'bookmarks'
+                        ? '⭐ マイ切り抜きポイント一覧'
+                        : 'アーカイブ一覧'}
+                    </span>
+                    <span className="font-sans text-xs font-normal text-nico-navy/60">
+                      {selectedCategory === 'bookmarks'
+                        ? `${bookmarks.myBookmarks.length}件保存中`
+                        : `${filteredArchives.length}件表示中`}
+                    </span>
+                  </h2>
+
+                  {selectedCategory !== 'bookmarks' && (
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                      <div className="relative w-full sm:w-80">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-nico-navy/50 text-xs pointer-events-none">
+                          🔍
+                        </span>
+                        <input
+                          type="text"
+                          value={timestampQuery}
+                          onFocus={ensureSearchIndexLoaded}
+                          onChange={(e) => {
+                            ensureSearchIndexLoaded();
+                            setTimestampQuery(e.target.value);
+                          }}
+                          placeholder="気になるワードを検索... (神プレー/悲鳴/🌴🌴)"
+                          className="border border-nico-navy/25 bg-nico-base text-nico-navy pl-8 pr-8 py-2 sm:py-1.5 rounded-lg text-sm w-full focus:outline-none focus:ring-2 focus:ring-nico-sub"
+                        />
+                        {timestampQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setTimestampQuery('')}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-nico-navy/50 hover:text-nico-navy text-xs cursor-pointer"
+                            aria-label="検索をクリア"
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </div>
+                      <select
+                        value={sortOrder}
+                        onChange={(e) =>
+                          setSortOrder(e.target.value as 'newest' | 'oldest' | 'timestamps')
+                        }
+                        className="border border-nico-navy/25 bg-nico-base px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-bold text-nico-navy shrink-0 focus:outline-none focus:ring-2 focus:ring-nico-sub"
+                      >
+                        <option value="newest">新しい順</option>
+                        <option value="oldest">古い順</option>
+                        <option value="timestamps">タイムスタンプが多い順</option>
+                      </select>
+                    </div>
                   )}
                 </div>
-                <select
-                  value={sortOrder}
-                  onChange={(e) =>
-                    setSortOrder(e.target.value as 'newest' | 'oldest' | 'timestamps')
-                  }
-                  className="border border-nico-navy/25 bg-nico-base px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-bold text-nico-navy shrink-0 focus:outline-none focus:ring-2 focus:ring-nico-sub"
-                >
-                  <option value="newest">新しい順</option>
-                  <option value="oldest">古い順</option>
-                  <option value="timestamps">タイムスタンプが多い順</option>
-                </select>
-              </div>
-            )}
-          </div>
 
-          {selectedCategory !== 'bookmarks' && (
-            <CrossSearchPanel
-              rawQuery={timestampQuery}
-              deferredQuery={deferredQuery}
-              sortOrder={sortOrder}
-              entries={searchEntries}
-              isLoadingIndex={isLoadingSearchIndex}
-              onSelectHit={handleOpenCrossHit}
-            />
-          )}
+                {selectedCategory !== 'bookmarks' && (
+                  <CrossSearchPanel
+                    rawQuery={timestampQuery}
+                    deferredQuery={deferredQuery}
+                    sortOrder={sortOrder}
+                    entries={searchEntries}
+                    isLoadingIndex={isLoadingSearchIndex}
+                    onSelectHit={handleOpenCrossHit}
+                  />
+                )}
 
-          <CategoryFilterBar
-            totalArchiveCount={archives.length}
-            bookmarkCount={bookmarks.myBookmarks.length}
-            selectedCategory={selectedCategory}
-            isMenuOpen={isCategoryMenuOpen}
-            groupedSections={groupedCategorySections}
-            categoryCounts={categoryCounts}
-            onSelectCategory={setSelectedCategory}
-            onToggleMenu={() => setIsCategoryMenuOpen((prev) => !prev)}
-          />
-
-          {selectedCategory === 'bookmarks' ? (
-            <BookmarkSection
-              isAuthReady={bookmarks.isAuthReady}
-              currentUser={bookmarks.currentUser}
-              myBookmarks={bookmarks.myBookmarks}
-              visibleBookmarks={bookmarks.visibleBookmarks}
-              bookmarkFolders={bookmarks.bookmarkFolders}
-              selectedBookmarkFolder={bookmarks.selectedBookmarkFolder}
-              folderDescriptions={bookmarks.folderDescriptions}
-              selectedBookmarkIds={bookmarks.selectedBookmarkIds}
-              dismissingBookmarkIds={bookmarks.dismissingBookmarkIds}
-              onOpenAuthModal={() => setIsAuthModalOpen(true)}
-              onSelectFolder={bookmarks.setSelectedBookmarkFolder}
-              onAddFolder={bookmarks.addBookmarkFolder}
-              onDeleteFolder={bookmarks.deleteBookmarkFolder}
-              onToggleSelectBookmark={bookmarks.toggleSelectBookmark}
-              onToggleSelectAll={bookmarks.toggleSelectAllBookmarks}
-              onBulkRemove={bookmarks.handleBulkRemoveBookmarks}
-              onRemoveBookmark={bookmarks.removeBookmark}
-              onUpdateBookmarkMeta={bookmarks.updateBookmarkMeta}
-              onSelectArchive={handleSelectArchive}
-              onPlayClip={handlePlayIchinikoClip}
-            />
-          ) : loadingArchives ? (
-            <div className="text-center py-12 text-nico-navy/50 text-sm">
-              アーカイブを読み込み中...
-            </div>
-          ) : filteredArchives.length === 0 ? (
-            <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-8 text-center text-nico-navy/70 text-sm">
-              該当するアーカイブが見つかりませんでした。
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
-              {filteredArchives.map((item) => (
-                <ArchiveCard
-                  key={item.videoId}
-                  item={item}
-                  isSelected={data?.videoId === item.videoId}
-                  onSelect={handleSelectArchive}
+                <CategoryFilterBar
+                  totalArchiveCount={archives.length}
+                  bookmarkCount={bookmarks.myBookmarks.length}
+                  selectedCategory={selectedCategory}
+                  isMenuOpen={isCategoryMenuOpen}
+                  groupedSections={groupedCategorySections}
+                  categoryCounts={categoryCounts}
+                  onSelectCategory={setSelectedCategory}
+                  onToggleMenu={() => setIsCategoryMenuOpen((prev) => !prev)}
                 />
-              ))}
-            </div>
+
+                {selectedCategory === 'bookmarks' ? (
+                  <BookmarkSection
+                    isAuthReady={bookmarks.isAuthReady}
+                    currentUser={bookmarks.currentUser}
+                    myBookmarks={bookmarks.myBookmarks}
+                    visibleBookmarks={bookmarks.visibleBookmarks}
+                    bookmarkFolders={bookmarks.bookmarkFolders}
+                    selectedBookmarkFolder={bookmarks.selectedBookmarkFolder}
+                    folderDescriptions={bookmarks.folderDescriptions}
+                    selectedBookmarkIds={bookmarks.selectedBookmarkIds}
+                    dismissingBookmarkIds={bookmarks.dismissingBookmarkIds}
+                    onOpenAuthModal={() => setIsAuthModalOpen(true)}
+                    onSelectFolder={bookmarks.setSelectedBookmarkFolder}
+                    onAddFolder={bookmarks.addBookmarkFolder}
+                    onDeleteFolder={bookmarks.deleteBookmarkFolder}
+                    onToggleSelectBookmark={bookmarks.toggleSelectBookmark}
+                    onToggleSelectAll={bookmarks.toggleSelectAllBookmarks}
+                    onBulkRemove={bookmarks.handleBulkRemoveBookmarks}
+                    onRemoveBookmark={bookmarks.removeBookmark}
+                    onUpdateBookmarkMeta={bookmarks.updateBookmarkMeta}
+                    onSelectArchive={handleSelectArchive}
+                    onPlayClip={handlePlayIchinikoClip}
+                  />
+                ) : loadingArchives ? (
+                  <div className="text-center py-12 text-nico-navy/50 text-sm">
+                    アーカイブを読み込み中...
+                  </div>
+                ) : filteredArchives.length === 0 ? (
+                  <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-8 text-center text-nico-navy/70 text-sm">
+                    該当するアーカイブが見つかりませんでした。
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
+                    {filteredArchives.map((item) => (
+                      <ArchiveCard
+                        key={item.videoId}
+                        item={item}
+                        isSelected={data?.videoId === item.videoId}
+                        onSelect={handleSelectArchive}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
           )}
-        </section>
+        </div>
       </div>
 
       {isAuthModalOpen && (
