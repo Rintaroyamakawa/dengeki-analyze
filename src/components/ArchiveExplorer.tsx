@@ -11,7 +11,7 @@ import {
 import dynamic from 'next/dynamic';
 import type { IchinikoPlayPayload } from '@/components/IchinikoCard';
 import IchinikoView from '@/components/IchinikoView';
-import SideNavigation from '@/components/SideNavigation';
+import SideNavigation, { MobileTopNavigation } from '@/components/SideNavigation';
 import HighlightGraph from '@/features/graph/HighlightGraph';
 import VideoPlayerModal from '@/features/player/VideoPlayerModal';
 import BookmarkSection from '@/features/bookmarks/BookmarkSection';
@@ -912,16 +912,16 @@ export default function ArchiveExplorer({
   return (
     <main className="min-h-screen bg-nico-base text-nico-navy font-sans pb-16">
       <header className="bg-nico-base/95 backdrop-blur-xs border-b-2 border-nico-sub sticky top-0 z-30 shadow-xs">
-        <div className="max-w-[1800px] mx-auto px-2 sm:px-3 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="max-w-[1800px] mx-auto px-2 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
               aria-label="メニューを開く"
               aria-expanded={isMobileMenuOpen}
-              className="lg:hidden w-9 h-9 rounded-lg border border-nico-navy/15 bg-nico-main/60 hover:bg-nico-main text-nico-navy flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              className="lg:hidden w-8 h-8 rounded-lg border border-nico-navy/15 bg-nico-main/60 hover:bg-nico-main text-nico-navy flex items-center justify-center shrink-0 transition-colors cursor-pointer"
             >
-              <span className="text-base leading-none font-bold" aria-hidden="true">
+              <span className="text-sm leading-none font-bold" aria-hidden="true">
                 ☰
               </span>
             </button>
@@ -931,13 +931,16 @@ export default function ArchiveExplorer({
               onClick={handleSelectArchivesNav}
               className="flex items-center gap-1.5 sm:gap-2 min-w-0 text-left cursor-pointer group"
             >
-              <span className="text-xl sm:text-2xl shrink-0">⚡</span>
-              <h1 className="font-heading font-normal text-sm sm:text-lg tracking-wide text-nico-navy truncate">
-                ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
+              <span className="text-lg sm:text-2xl shrink-0">⚡</span>
+              <h1 className="font-heading font-normal text-sm sm:text-lg tracking-wide text-nico-navy whitespace-nowrap">
+                <span className="sm:hidden">ニコすこ！</span>
+                <span className="hidden sm:inline">
+                  ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
+                </span>
               </h1>
             </button>
 
-            <span className="hidden sm:inline-flex bg-nico-sub text-nico-navy text-[11px] sm:text-xs font-extrabold px-2.5 py-0.5 rounded-full shrink-0 font-mono tabular-nums">
+            <span className="inline-flex bg-nico-sub text-nico-navy text-[10px] sm:text-xs font-extrabold px-2 sm:px-2.5 py-0.5 rounded-full shrink-0 font-mono tabular-nums whitespace-nowrap">
               {archives.length}件収録
             </span>
           </div>
@@ -955,7 +958,7 @@ export default function ArchiveExplorer({
                 <button
                   type="button"
                   onClick={bookmarks.handleLogout}
-                  className="text-nico-navy/70 hover:text-nico-teal font-bold underline cursor-pointer shrink-0"
+                  className="text-nico-navy/70 hover:text-nico-teal font-bold underline cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   ログアウト
                 </button>
@@ -964,20 +967,31 @@ export default function ArchiveExplorer({
               <button
                 type="button"
                 onClick={() => setIsAuthModalOpen(true)}
-                className="text-[11px] sm:text-xs font-bold bg-nico-sub hover:bg-nico-sub/85 text-nico-navy ring-1 ring-nico-navy/15 px-2.5 sm:px-3 py-1 rounded-full transition-colors cursor-pointer shrink-0"
+                className="text-[11px] sm:text-xs font-bold bg-nico-sub hover:bg-nico-sub/85 text-nico-navy ring-1 ring-nico-navy/15 px-2.5 sm:px-3 py-1 rounded-full transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
                 ☁️ ログインして同期
               </button>
             )}
           </div>
         </div>
+
+        <MobileTopNavigation
+          activeSection={activeSection}
+          isBookmarksSelected={selectedCategory === 'bookmarks'}
+          bookmarkCount={bookmarks.myBookmarks.length}
+          isLocal={isLocal}
+          onSelectArchives={handleSelectArchivesNav}
+          onSelectIchiniko={handleSelectIchinikoNav}
+          onSelectBookmarks={handleSelectBookmarksNav}
+          onOpenContact={() => setIsContactModalOpen(true)}
+          onOpenCredit={() => setIsCreditModalOpen(true)}
+        />
       </header>
 
-      <div className="max-w-[1800px] mx-auto px-2 sm:px-3 pt-3 sm:pt-4 lg:grid lg:grid-cols-[minmax(148px,1fr)_9fr] lg:items-start lg:gap-3 xl:gap-4">
+      <div className="max-w-[1800px] mx-auto px-2 sm:px-3 pt-3 sm:pt-4 lg:grid lg:grid-cols-[max-content_minmax(0,1fr)] lg:items-start lg:gap-3 xl:gap-4">
         <SideNavigation
           activeSection={activeSection}
           isBookmarksSelected={selectedCategory === 'bookmarks'}
-          archiveCount={archives.length}
           bookmarkCount={bookmarks.myBookmarks.length}
           isLocal={isLocal}
           lastUpdatedTime={lastUpdatedTime}
