@@ -955,10 +955,6 @@ export default function ArchiveExplorer({
                 </span>
               </h1>
             </button>
-
-            <span className="inline-flex bg-nico-sub text-nico-navy text-[10px] sm:text-xs font-extrabold px-2 sm:px-2.5 py-0.5 rounded-full shrink-0 font-mono tabular-nums whitespace-nowrap">
-              {archives.length}件収録
-            </span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
