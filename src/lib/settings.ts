@@ -44,7 +44,7 @@ export const UI_STYLE_OPTIONS: Array<{
     icon: '◻️',
     label: 'コンテンポラリ風',
     badge: 'ミニマル',
-    desc: '立体影や装飾を引き算した、余白と読みやすさ重視のシンプルで洗練されたスタイル',
+    desc: 'グラフ以外を白と黄色で統一し、装飾や影を引き算したシンプルで洗練されたスタイル',
   },
   {
     id: 'guidebook',

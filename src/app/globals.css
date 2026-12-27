@@ -813,8 +813,13 @@ html[data-ui-style="hyperpop"] .nico-heading-accent {
 }
 
 /* ---------------------------------------------------------
-   4. コンテンポラリ風（シンプル・ミニマル・装飾引き算）
+   4. コンテンポラリ風（グラフ以外を白と黄色で統一したミニマル）
    --------------------------------------------------------- */
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) {
+  --bg-base: #ffffff;
+  --color-main: #ffffff;
+}
+
 html[data-ui-style="contemporary"] .nico-page-bg {
   background-image: none !important;
 }
@@ -825,6 +830,92 @@ html[data-ui-style="contemporary"] .nico-nav-cursor {
 
 html[data-ui-style="contemporary"] .nico-heading-accent {
   background-image: none !important;
+}
+
+/* グラフ領域以外のコーラル系ボタン・装飾を黄色へ統一 */
+html[data-ui-style="contemporary"] .bg-nico-coral:not(.nico-graph-zone):not(.nico-graph-zone *) {
+  background-color: var(--color-sub) !important;
+  color: var(--accent-navy) !important;
+}
+
+html[data-ui-style="contemporary"] .bg-nico-coral:not(.nico-graph-zone):not(.nico-graph-zone *):hover {
+  background-color: #ebd070 !important;
+}
+
+html[data-ui-style="contemporary"] .text-\[\#D44E32\]:not(.nico-graph-zone):not(.nico-graph-zone *) {
+  color: var(--accent-navy) !important;
+}
+
+html[data-ui-style="contemporary"] .group:hover .group-hover\:text-\[\#D44E32\]:not(.nico-graph-zone):not(.nico-graph-zone *) {
+  color: var(--accent-navy) !important;
+  text-decoration: underline;
+  text-decoration-color: var(--color-sub);
+  text-underline-offset: 3px;
+}
+
+/* グラフ領域以外のティール系バッジ・枠・文字を白×黄色へ統一 */
+html[data-ui-style="contemporary"] .bg-nico-teal\/10:not(.nico-graph-zone):not(.nico-graph-zone *),
+html[data-ui-style="contemporary"] .bg-nico-teal\/12:not(.nico-graph-zone):not(.nico-graph-zone *),
+html[data-ui-style="contemporary"] .bg-nico-teal\/15:not(.nico-graph-zone):not(.nico-graph-zone *) {
+  background-color: rgba(242, 212, 126, 0.28) !important;
+}
+
+html[data-ui-style="contemporary"] .border-nico-teal\/30:not(.nico-graph-zone):not(.nico-graph-zone *),
+html[data-ui-style="contemporary"] .border-nico-teal\/35:not(.nico-graph-zone):not(.nico-graph-zone *) {
+  border-color: var(--color-sub) !important;
+}
+
+html[data-ui-style="contemporary"] .text-nico-teal:not(.nico-graph-zone):not(.nico-graph-zone *) {
+  color: var(--accent-navy) !important;
+}
+
+/* 今日のいちニコのグラデーションも白地＋黄色枠のミニマル構成に */
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) #ichiniko-card-section {
+  background-image: none !important;
+  background-color: #ffffff !important;
+  border-color: var(--color-sub) !important;
+}
+
+/* 設定ページのインディゴ／エメラルド系カードも白×黄色へ統一 */
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-indigo-50,
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-emerald-50 {
+  background-color: rgba(242, 212, 126, 0.25) !important;
+  border-color: var(--color-sub) !important;
+  color: var(--accent-navy) !important;
+}
+
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-indigo-600 {
+  background-color: var(--color-sub) !important;
+  color: var(--accent-navy) !important;
+}
+
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .text-indigo-950,
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .text-indigo-800,
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .text-emerald-800 {
+  color: var(--accent-navy) !important;
+}
+
+/* 未選択の白ピル・ボタンが白背景に溶け込まないよう極細の枠を維持 */
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .nico-btn-soft {
+  background-color: #ffffff !important;
+  border: 1px solid rgba(53, 44, 78, 0.14) !important;
+}
+
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .nico-btn-soft:hover:not(:disabled) {
+  background-color: rgba(242, 212, 126, 0.25) !important;
+  border-color: var(--color-sub) !important;
+}
+
+/* ダークモード時のコンテンポラリ風 */
+html.dark[data-ui-style="contemporary"] .text-nico-teal:not(.nico-graph-zone):not(.nico-graph-zone *),
+html[data-theme="dark"][data-ui-style="contemporary"] .text-nico-teal:not(.nico-graph-zone):not(.nico-graph-zone *) {
+  color: var(--color-sub) !important;
+}
+
+html.dark[data-ui-style="contemporary"] .bg-nico-coral:not(.nico-graph-zone):not(.nico-graph-zone *),
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-coral:not(.nico-graph-zone):not(.nico-graph-zone *) {
+  background-color: var(--color-sub) !important;
+  color: #352c4e !important;
 }
 
 html[data-ui-style="contemporary"] .nico-btn-cta,

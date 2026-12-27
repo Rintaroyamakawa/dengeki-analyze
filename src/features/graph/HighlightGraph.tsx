@@ -500,7 +500,7 @@ export default function HighlightGraph({
           </div>
 
           {data && (
-            <div className="bg-nico-main/35 border border-nico-navy/15 rounded-lg p-3 sm:p-4">
+            <div className="nico-graph-zone bg-nico-main/35 border border-nico-navy/15 rounded-lg p-3 sm:p-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-2">
                 <h4 className="font-heading font-normal text-xs sm:text-sm text-nico-navy flex items-center gap-1.5">
                   <span>📈 配信の盛り上がり推移</span>
