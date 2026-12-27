@@ -21,16 +21,12 @@ type AuthModalProps = {
   onClose: () => void;
 };
 
-type AuthMethod = 'nickname' | 'email';
-
 export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const [currentUser, setCurrentUser] = useState<User | null>(
     () => auth?.currentUser ?? null
   );
-  const [method, setMethod] = useState<AuthMethod>('nickname');
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [nickname, setNickname] = useState('');
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -42,23 +38,16 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
   if (!isOpen) return null;
 
-  const formatAuthError = (code?: string, activeMethod: AuthMethod = method) => {
-    const isNick = activeMethod === 'nickname';
+  const formatAuthError = (code?: string) => {
     switch (code) {
       case 'auth/invalid-email':
-        return isNick
-          ? 'ニックネームの形式が正しくありません。'
-          : 'メールアドレスの形式が正しくありません。';
+        return 'ニックネームの形式が正しくありません。';
       case 'auth/user-not-found':
       case 'auth/wrong-password':
       case 'auth/invalid-credential':
-        return isNick
-          ? 'ニックネームまたはパスワードが一致しません。'
-          : 'メールアドレスまたはパスワードが一致しません。';
+        return 'ニックネームまたはパスワードが一致しません。';
       case 'auth/email-already-in-use':
-        return isNick
-          ? 'このニックネームは既に使われています。別の名前をお試しください（ご自身のものなら「ログイン」をお選びください）。'
-          : 'このメールアドレスは既に登録されています。「ログイン」をお試しください。';
+        return 'このニックネームは既に使われています。別の名前をお試しください（ご自身のものなら「連携する（ログイン）」をお選びください）。';
       case 'auth/weak-password':
         return 'パスワードは6文字以上で入力してください。';
       case 'auth/popup-closed-by-user':
@@ -80,20 +69,18 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
         typeof err === 'object' && err !== null && 'code' in err
           ? String((err as { code?: unknown }).code)
           : undefined;
-      setErrorMsg(formatAuthError(code, 'email'));
+      setErrorMsg(formatAuthError(code));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleCredentialSubmit = async (e: React.FormEvent) => {
+  const handleNicknameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth) return;
 
     const trimmedNickname = nickname.trim();
-    const trimmedEmail = email.trim();
-
-    if (method === 'nickname' && trimmedNickname.length < 2) {
+    if (trimmedNickname.length < 2) {
       setErrorMsg('ニックネームは2文字以上で入力してください。');
       return;
     }
@@ -101,14 +88,11 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
     setLoading(true);
     setErrorMsg('');
     try {
-      const targetEmail =
-        method === 'nickname'
-          ? nicknameToVirtualEmail(trimmedNickname)
-          : trimmedEmail;
+      const targetEmail = nicknameToVirtualEmail(trimmedNickname);
 
       if (mode === 'login') {
         const cred = await signInWithEmailAndPassword(auth, targetEmail, password);
-        if (method === 'nickname' && !cred.user.displayName && trimmedNickname) {
+        if (!cred.user.displayName && trimmedNickname) {
           await updateProfile(cred.user, { displayName: trimmedNickname }).catch(
             console.error
           );
@@ -119,14 +103,13 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
           targetEmail,
           password
         );
-        if (method === 'nickname' && trimmedNickname) {
+        if (trimmedNickname) {
           await updateProfile(cred.user, { displayName: trimmedNickname }).catch(
             console.error
           );
         }
       }
       setNickname('');
-      setEmail('');
       setPassword('');
       onClose();
     } catch (err: unknown) {
@@ -134,7 +117,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
         typeof err === 'object' && err !== null && 'code' in err
           ? String((err as { code?: unknown }).code)
           : undefined;
-      setErrorMsg(formatAuthError(code, method));
+      setErrorMsg(formatAuthError(code));
     } finally {
       setLoading(false);
     }
@@ -240,28 +223,10 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                     </div>
                   )}
 
-                  {/* メイン：ニックネーム＋パスワード（メアド不要） */}
+                  {/* ニックネーム＋パスワード（メアド不要） */}
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold text-nico-navy">
-                        {method === 'nickname'
-                          ? 'ニックネーム＋パスワード（メアド不要）'
-                          : 'メールアドレス＋パスワード'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMethod((prev) =>
-                            prev === 'nickname' ? 'email' : 'nickname'
-                          );
-                          setErrorMsg('');
-                        }}
-                        className="text-[11px] font-bold text-nico-teal hover:underline cursor-pointer shrink-0"
-                      >
-                        {method === 'nickname'
-                          ? 'メアドの方はこちら'
-                          : 'ニックネームへ戻す'}
-                      </button>
+                    <div className="text-xs font-extrabold text-nico-navy">
+                      ニックネーム＋パスワード（メアド不要）
                     </div>
 
                     <div className="grid grid-cols-2 bg-nico-main/55 p-1 rounded-lg text-xs font-bold">
@@ -295,50 +260,28 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                       </button>
                     </div>
 
-                    <form onSubmit={handleCredentialSubmit} className="space-y-3">
-                      {method === 'nickname' ? (
-                        <div>
-                          <label
-                            htmlFor="nico-auth-nickname"
-                            className="block text-[11px] font-bold text-nico-navy mb-1"
-                          >
-                            ニックネーム（2〜24文字・日本語OK）
-                          </label>
-                          <input
-                            id="nico-auth-nickname"
-                            name="username"
-                            type="text"
-                            autoComplete="username"
-                            required
-                            minLength={2}
-                            maxLength={24}
-                            value={nickname}
-                            onChange={(e) => setNickname(e.target.value)}
-                            placeholder="例：エレメイト01"
-                            className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nico-sub"
-                          />
-                        </div>
-                      ) : (
-                        <div>
-                          <label
-                            htmlFor="nico-auth-email"
-                            className="block text-[11px] font-bold text-nico-navy mb-1"
-                          >
-                            メールアドレス
-                          </label>
-                          <input
-                            id="nico-auth-email"
-                            name="email"
-                            type="email"
-                            autoComplete="email"
-                            required
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            placeholder="example@gmail.com"
-                            className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nico-sub"
-                          />
-                        </div>
-                      )}
+                    <form onSubmit={handleNicknameSubmit} className="space-y-3">
+                      <div>
+                        <label
+                          htmlFor="nico-auth-nickname"
+                          className="block text-[11px] font-bold text-nico-navy mb-1"
+                        >
+                          ニックネーム（2〜24文字・日本語OK）
+                        </label>
+                        <input
+                          id="nico-auth-nickname"
+                          name="username"
+                          type="text"
+                          autoComplete="username"
+                          required
+                          minLength={2}
+                          maxLength={24}
+                          value={nickname}
+                          onChange={(e) => setNickname(e.target.value)}
+                          placeholder="例：エレメイト01"
+                          className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nico-sub"
+                        />
+                      </div>
 
                       <div>
                         <label
@@ -361,11 +304,9 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                           placeholder="••••••"
                           className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nico-sub"
                         />
-                        {method === 'nickname' && (
-                          <p className="text-[10px] text-nico-navy/60 mt-1 leading-relaxed">
-                            ※他サイトとは別の専用パスワードにしてください（メアド不要のため忘れた場合の再発行不可／ブラウザの自動保存推奨）。
-                          </p>
-                        )}
+                        <p className="text-[10px] text-nico-navy/60 mt-1 leading-relaxed">
+                          ※他サイトとは別の専用パスワードにしてください（メアド不要のため忘れた場合の再発行不可／ブラウザの自動保存推奨）。
+                        </p>
                       </div>
 
                       <button
