@@ -245,6 +245,7 @@ export function ThemeSync() {
                 notifyTime: `${hh}:${mm}`,
                 uid: user.uid,
                 propagateToAllUserDevices: false,
+                markScheduleUpdated: false,
               }).catch((err) =>
                 console.error("バックグラウンドPush購読同期エラー:", err)
               );

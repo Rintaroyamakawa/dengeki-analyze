@@ -3,6 +3,7 @@
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
   query,
   setDoc,
@@ -113,6 +114,8 @@ export async function syncPushSubscription(params: {
   forceResubscribe?: boolean;
   /** true のとき同一 uid の他端末購読も一括更新する（ログアウト時は false） */
   propagateToAllUserDevices?: boolean;
+  /** true（デフォルト）のとき scheduleUpdatedAtMs を更新。ページリロード時の受動同期は false */
+  markScheduleUpdated?: boolean;
 }): Promise<{ ok: boolean; reason?: string }> {
   if (typeof window === 'undefined') {
     return { ok: false, reason: 'window unavailable' };
@@ -186,15 +189,41 @@ export async function syncPushSubscription(params: {
     existingKeyBytes !== null &&
     !uint8ArraysEqual(existingKeyBytes, targetAppServerKey);
 
+  let preservedSentMeta: {
+    lastSentDate?: string;
+    lastSentSchedule?: string;
+    lastSentAtMs?: number;
+  } = {};
+
   if (subscription && (params.forceResubscribe || keyMismatch)) {
     if (db) {
       const oldDocId = subscriptionToDocId(subscription.endpoint);
+      try {
+        const oldSnap = await getDoc(doc(db, 'push_subscriptions', oldDocId));
+        if (oldSnap.exists()) {
+          const oldData = oldSnap.data();
+          if (typeof oldData.lastSentDate === 'string') {
+            preservedSentMeta = {
+              lastSentDate: oldData.lastSentDate,
+              ...(typeof oldData.lastSentSchedule === 'string'
+                ? { lastSentSchedule: oldData.lastSentSchedule }
+                : {}),
+              ...(typeof oldData.lastSentAtMs === 'number'
+                ? { lastSentAtMs: oldData.lastSentAtMs }
+                : {}),
+            };
+          }
+        }
+      } catch (err) {
+        console.error('既存Push購読の送信履歴引き継ぎに失敗しました:', err);
+      }
       await deleteDoc(doc(db, 'push_subscriptions', oldDocId)).catch(console.error);
     }
     await subscription.unsubscribe().catch(console.error);
     subscription = null;
   }
 
+  const isNewlyCreatedSubscription = !subscription;
   if (!subscription) {
     subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
@@ -207,6 +236,8 @@ export async function syncPushSubscription(params: {
   if (db) {
     const jsonSub = subscription.toJSON();
     const nowMs = Date.now();
+    const shouldMarkScheduleUpdated =
+      params.markScheduleUpdated !== false || isNewlyCreatedSubscription;
 
     await setDoc(
       doc(db, 'push_subscriptions', docId),
@@ -219,7 +250,8 @@ export async function syncPushSubscription(params: {
         uid: resolvedUid,
         userAgent: navigator.userAgent,
         tz: 'Asia/Tokyo',
-        scheduleUpdatedAtMs: nowMs,
+        ...(shouldMarkScheduleUpdated ? { scheduleUpdatedAtMs: nowMs } : {}),
+        ...preservedSentMeta,
         updatedAtMs: nowMs,
         updatedAt: serverTimestamp(),
       },

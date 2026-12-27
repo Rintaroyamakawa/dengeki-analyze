@@ -46,8 +46,8 @@ type PushSendErrorDetail = {
 };
 
 const PUSH_CONCURRENCY = 15;
-// 設定時刻からこの分数以内であれば遅延実行時でも確実に届ける（過去時刻を後から設定した際の誤爆を防ぐ）
-const DELIVERY_GRACE_WINDOW_MINUTES = 180;
+// 毎分実行（cron-job.org）前提：設定時刻から0〜2分以内のみ送信し、数分後・数時間後の遅延誤爆を完全防止
+const DELIVERY_GRACE_WINDOW_MINUTES = 2;
 
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, max-age=0',
@@ -120,27 +120,28 @@ function shouldSendNow(params: {
     return { send: true, timeKey: schedule.timeKey };
   }
 
-  // 当日すでに送信済みかチェック（同じ時刻なら重複送信しない）
+  // 1日1回厳守：当日すでに送信済みなら、時刻変更や再同期があっても絶対に再送しない
   if (params.data.lastSentDate === params.todayJst) {
-    if (params.data.lastSentSchedule === schedule.timeKey) {
-      return { send: false, timeKey: schedule.timeKey };
-    }
-    const updatedAfterLastSend =
-      typeof params.data.scheduleUpdatedAtMs === 'number' &&
-      typeof params.data.lastSentAtMs === 'number' &&
-      params.data.scheduleUpdatedAtMs > params.data.lastSentAtMs;
-    if (!updatedAfterLastSend) {
-      return { send: false, timeKey: schedule.timeKey };
-    }
+    return { send: false, timeKey: schedule.timeKey };
   }
 
-  // 設定時刻に到達しており、かつ許容ウィンドウ（0〜180分以内）なら送信
+  // 設定時刻に到達しており、かつ許容ウィンドウ（0〜2分以内）のみ送信
   const elapsedMinutes = params.nowTotalMinutes - schedule.totalMinutes;
-  if (elapsedMinutes >= 0 && elapsedMinutes <= DELIVERY_GRACE_WINDOW_MINUTES) {
-    return { send: true, timeKey: schedule.timeKey };
+  if (elapsedMinutes < 0 || elapsedMinutes > DELIVERY_GRACE_WINDOW_MINUTES) {
+    return { send: false, timeKey: schedule.timeKey };
   }
 
-  return { send: false, timeKey: schedule.timeKey };
+  // 設定時刻の「分」を過ぎてから新規購読・時刻変更した場合は当日分を後追い送信せず翌日から送信
+  const scheduledAtMs = Date.parse(`${params.todayJst}T${schedule.timeKey}:00+09:00`);
+  if (
+    Number.isFinite(scheduledAtMs) &&
+    typeof params.data.scheduleUpdatedAtMs === 'number' &&
+    params.data.scheduleUpdatedAtMs > scheduledAtMs + 59_999
+  ) {
+    return { send: false, timeKey: schedule.timeKey };
+  }
+
+  return { send: true, timeKey: schedule.timeKey };
 }
 
 export async function GET(req: NextRequest) {

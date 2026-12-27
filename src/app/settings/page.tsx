@@ -823,6 +823,7 @@ function SettingsPageContent() {
         ),
         uid: user.uid,
         propagateToAllUserDevices: false,
+        markScheduleUpdated: false,
       });
 
       const subPayload = await getCurrentPushSubscriptionPayload();
