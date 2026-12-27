@@ -1,10 +1,10 @@
 {
   "videoId": "AS6gQH3ya-A",
   "title": "【ポケモンブラック2/ BW2】#4 ジーニアス担当によるポケモンプレイ！ルカリオと旅をする！【電撃ニコ / ぽけぶい】【ホワイト2】",
-  "publishedAt": "2026-12-26T17:44:41Z",
-  "updatedAt": "2026-12-26T18:26:07.538Z",
+  "publishedAt": "2026-12-26T06:56:48Z",
+  "updatedAt": "2026-12-27T10:59:26.757Z",
   "collectedAt": "2026-12-26T18:26:07.538Z",
-  "duration": 21815,
+  "duration": 21840,
   "timestamps": [
     {
       "time": "5:14",
@@ -991,2551 +991,1823 @@
   "heatmapData": [
     {
       "minute": 0,
-      "timeLabel": "0:00",
-      "count": 0,
-      "targetSeconds": 0,
-      "targetLabel": "0:00 付近の配信シーン"
+      "timeLabel": "0m",
+      "count": 5
     },
     {
       "minute": 1,
-      "timeLabel": "1:00",
-      "count": 0,
-      "targetSeconds": 60,
-      "targetLabel": "1:00 付近の配信シーン"
+      "timeLabel": "1m",
+      "count": 6
     },
     {
       "minute": 2,
-      "timeLabel": "2:00",
-      "count": 0,
-      "targetSeconds": 120,
-      "targetLabel": "2:00 付近の配信シーン"
+      "timeLabel": "2m",
+      "count": 2
     },
     {
       "minute": 3,
-      "timeLabel": "3:00",
-      "count": 0,
-      "targetSeconds": 180,
-      "targetLabel": "3:00 付近の配信シーン"
+      "timeLabel": "3m",
+      "count": 4
     },
     {
       "minute": 4,
-      "timeLabel": "4:00",
-      "count": 0,
-      "targetSeconds": 240,
-      "targetLabel": "4:00 付近の配信シーン"
+      "timeLabel": "4m",
+      "count": 3
     },
     {
       "minute": 5,
-      "timeLabel": "5:00",
-      "count": 1,
-      "targetSeconds": 300,
-      "targetLabel": "5:00 付近の配信シーン"
+      "timeLabel": "5m",
+      "count": 31
     },
     {
       "minute": 6,
-      "timeLabel": "6:00",
-      "count": 0,
-      "targetSeconds": 360,
-      "targetLabel": "6:00 付近の配信シーン"
+      "timeLabel": "6m",
+      "count": 25
     },
     {
       "minute": 7,
-      "timeLabel": "7:00",
-      "count": 1,
-      "targetSeconds": 420,
-      "targetLabel": "7:00 付近の配信シーン"
+      "timeLabel": "7m",
+      "count": 23
     },
     {
       "minute": 8,
-      "timeLabel": "8:00",
-      "count": 0,
-      "targetSeconds": 480,
-      "targetLabel": "8:00 付近の配信シーン"
+      "timeLabel": "8m",
+      "count": 16
     },
     {
       "minute": 9,
-      "timeLabel": "9:00",
-      "count": 0,
-      "targetSeconds": 540,
-      "targetLabel": "9:00 付近の配信シーン"
+      "timeLabel": "9m",
+      "count": 10
     },
     {
       "minute": 10,
-      "timeLabel": "10:00",
-      "count": 1,
-      "targetSeconds": 600,
-      "targetLabel": "10:00 付近の配信シーン"
+      "timeLabel": "10m",
+      "count": 6
     },
     {
       "minute": 11,
-      "timeLabel": "11:00",
-      "count": 0,
-      "targetSeconds": 660,
-      "targetLabel": "11:00 付近の配信シーン"
+      "timeLabel": "11m",
+      "count": 15
     },
     {
       "minute": 12,
-      "timeLabel": "12:00",
-      "count": 1,
-      "targetSeconds": 720,
-      "targetLabel": "12:00 付近の配信シーン"
+      "timeLabel": "12m",
+      "count": 11
     },
     {
       "minute": 13,
-      "timeLabel": "13:00",
-      "count": 0,
-      "targetSeconds": 780,
-      "targetLabel": "13:00 付近の配信シーン"
+      "timeLabel": "13m",
+      "count": 10
     },
     {
       "minute": 14,
-      "timeLabel": "14:00",
-      "count": 1,
-      "targetSeconds": 840,
-      "targetLabel": "14:00 付近の配信シーン"
+      "timeLabel": "14m",
+      "count": 14
     },
     {
       "minute": 15,
-      "timeLabel": "15:00",
-      "count": 0,
-      "targetSeconds": 900,
-      "targetLabel": "15:00 付近の配信シーン"
+      "timeLabel": "15m",
+      "count": 9
     },
     {
       "minute": 16,
-      "timeLabel": "16:00",
-      "count": 0,
-      "targetSeconds": 960,
-      "targetLabel": "16:00 付近の配信シーン"
+      "timeLabel": "16m",
+      "count": 8
     },
     {
       "minute": 17,
-      "timeLabel": "17:00",
-      "count": 0,
-      "targetSeconds": 1020,
-      "targetLabel": "17:00 付近の配信シーン"
+      "timeLabel": "17m",
+      "count": 6
     },
     {
       "minute": 18,
-      "timeLabel": "18:00",
-      "count": 0,
-      "targetSeconds": 1080,
-      "targetLabel": "18:00 付近の配信シーン"
+      "timeLabel": "18m",
+      "count": 5
     },
     {
       "minute": 19,
-      "timeLabel": "19:00",
-      "count": 1,
-      "targetSeconds": 1140,
-      "targetLabel": "19:00 付近の配信シーン"
+      "timeLabel": "19m",
+      "count": 6
     },
     {
       "minute": 20,
-      "timeLabel": "20:00",
-      "count": 1,
-      "targetSeconds": 1200,
-      "targetLabel": "20:00 付近の配信シーン"
+      "timeLabel": "20m",
+      "count": 7
     },
     {
       "minute": 21,
-      "timeLabel": "21:00",
-      "count": 0,
-      "targetSeconds": 1260,
-      "targetLabel": "21:00 付近の配信シーン"
+      "timeLabel": "21m",
+      "count": 6
     },
     {
       "minute": 22,
-      "timeLabel": "22:00",
-      "count": 1,
-      "targetSeconds": 1320,
-      "targetLabel": "22:00 付近の配信シーン"
+      "timeLabel": "22m",
+      "count": 9
     },
     {
       "minute": 23,
-      "timeLabel": "23:00",
-      "count": 1,
-      "targetSeconds": 1380,
-      "targetLabel": "23:00 付近の配信シーン"
+      "timeLabel": "23m",
+      "count": 15
     },
     {
       "minute": 24,
-      "timeLabel": "24:00",
-      "count": 0,
-      "targetSeconds": 1440,
-      "targetLabel": "24:00 付近の配信シーン"
+      "timeLabel": "24m",
+      "count": 13
     },
     {
       "minute": 25,
-      "timeLabel": "25:00",
-      "count": 0,
-      "targetSeconds": 1500,
-      "targetLabel": "25:00 付近の配信シーン"
+      "timeLabel": "25m",
+      "count": 9
     },
     {
       "minute": 26,
-      "timeLabel": "26:00",
-      "count": 0,
-      "targetSeconds": 1560,
-      "targetLabel": "26:00 付近の配信シーン"
+      "timeLabel": "26m",
+      "count": 11
     },
     {
       "minute": 27,
-      "timeLabel": "27:00",
-      "count": 0,
-      "targetSeconds": 1620,
-      "targetLabel": "27:00 付近の配信シーン"
+      "timeLabel": "27m",
+      "count": 7
     },
     {
       "minute": 28,
-      "timeLabel": "28:00",
-      "count": 0,
-      "targetSeconds": 1680,
-      "targetLabel": "28:00 付近の配信シーン"
+      "timeLabel": "28m",
+      "count": 8
     },
     {
       "minute": 29,
-      "timeLabel": "29:00",
-      "count": 0,
-      "targetSeconds": 1740,
-      "targetLabel": "29:00 付近の配信シーン"
+      "timeLabel": "29m",
+      "count": 7
     },
     {
       "minute": 30,
-      "timeLabel": "30:00",
-      "count": 0,
-      "targetSeconds": 1800,
-      "targetLabel": "30:00 付近の配信シーン"
+      "timeLabel": "30m",
+      "count": 5
     },
     {
       "minute": 31,
-      "timeLabel": "31:00",
-      "count": 0,
-      "targetSeconds": 1860,
-      "targetLabel": "31:00 付近の配信シーン"
+      "timeLabel": "31m",
+      "count": 12
     },
     {
       "minute": 32,
-      "timeLabel": "32:00",
-      "count": 0,
-      "targetSeconds": 1920,
-      "targetLabel": "32:00 付近の配信シーン"
+      "timeLabel": "32m",
+      "count": 13
     },
     {
       "minute": 33,
-      "timeLabel": "33:00",
-      "count": 0,
-      "targetSeconds": 1980,
-      "targetLabel": "33:00 付近の配信シーン"
+      "timeLabel": "33m",
+      "count": 17
     },
     {
       "minute": 34,
-      "timeLabel": "34:00",
-      "count": 1,
-      "targetSeconds": 2040,
-      "targetLabel": "34:00 付近の配信シーン"
+      "timeLabel": "34m",
+      "count": 17
     },
     {
       "minute": 35,
-      "timeLabel": "35:00",
-      "count": 0,
-      "targetSeconds": 2100,
-      "targetLabel": "35:00 付近の配信シーン"
+      "timeLabel": "35m",
+      "count": 9
     },
     {
       "minute": 36,
-      "timeLabel": "36:00",
-      "count": 0,
-      "targetSeconds": 2160,
-      "targetLabel": "36:00 付近の配信シーン"
+      "timeLabel": "36m",
+      "count": 19
     },
     {
       "minute": 37,
-      "timeLabel": "37:00",
-      "count": 0,
-      "targetSeconds": 2220,
-      "targetLabel": "37:00 付近の配信シーン"
+      "timeLabel": "37m",
+      "count": 23
     },
     {
       "minute": 38,
-      "timeLabel": "38:00",
-      "count": 0,
-      "targetSeconds": 2280,
-      "targetLabel": "38:00 付近の配信シーン"
+      "timeLabel": "38m",
+      "count": 12
     },
     {
       "minute": 39,
-      "timeLabel": "39:00",
-      "count": 0,
-      "targetSeconds": 2340,
-      "targetLabel": "39:00 付近の配信シーン"
+      "timeLabel": "39m",
+      "count": 13
     },
     {
       "minute": 40,
-      "timeLabel": "40:00",
-      "count": 0,
-      "targetSeconds": 2400,
-      "targetLabel": "40:00 付近の配信シーン"
+      "timeLabel": "40m",
+      "count": 11
     },
     {
       "minute": 41,
-      "timeLabel": "41:00",
-      "count": 1,
-      "targetSeconds": 2460,
-      "targetLabel": "41:00 付近の配信シーン"
+      "timeLabel": "41m",
+      "count": 21
     },
     {
       "minute": 42,
-      "timeLabel": "42:00",
-      "count": 0,
-      "targetSeconds": 2520,
-      "targetLabel": "42:00 付近の配信シーン"
+      "timeLabel": "42m",
+      "count": 7
     },
     {
       "minute": 43,
-      "timeLabel": "43:00",
-      "count": 0,
-      "targetSeconds": 2580,
-      "targetLabel": "43:00 付近の配信シーン"
+      "timeLabel": "43m",
+      "count": 9
     },
     {
       "minute": 44,
-      "timeLabel": "44:00",
-      "count": 0,
-      "targetSeconds": 2640,
-      "targetLabel": "44:00 付近の配信シーン"
+      "timeLabel": "44m",
+      "count": 8
     },
     {
       "minute": 45,
-      "timeLabel": "45:00",
-      "count": 0,
-      "targetSeconds": 2700,
-      "targetLabel": "45:00 付近の配信シーン"
+      "timeLabel": "45m",
+      "count": 5
     },
     {
       "minute": 46,
-      "timeLabel": "46:00",
-      "count": 0,
-      "targetSeconds": 2760,
-      "targetLabel": "46:00 付近の配信シーン"
+      "timeLabel": "46m",
+      "count": 7
     },
     {
       "minute": 47,
-      "timeLabel": "47:00",
-      "count": 0,
-      "targetSeconds": 2820,
-      "targetLabel": "47:00 付近の配信シーン"
+      "timeLabel": "47m",
+      "count": 11
     },
     {
       "minute": 48,
-      "timeLabel": "48:00",
-      "count": 0,
-      "targetSeconds": 2880,
-      "targetLabel": "48:00 付近の配信シーン"
+      "timeLabel": "48m",
+      "count": 7
     },
     {
       "minute": 49,
-      "timeLabel": "49:00",
-      "count": 1,
-      "targetSeconds": 2940,
-      "targetLabel": "49:00 付近の配信シーン"
+      "timeLabel": "49m",
+      "count": 12
     },
     {
       "minute": 50,
-      "timeLabel": "50:00",
-      "count": 0,
-      "targetSeconds": 3000,
-      "targetLabel": "50:00 付近の配信シーン"
+      "timeLabel": "50m",
+      "count": 2
     },
     {
       "minute": 51,
-      "timeLabel": "51:00",
-      "count": 0,
-      "targetSeconds": 3060,
-      "targetLabel": "51:00 付近の配信シーン"
+      "timeLabel": "51m",
+      "count": 4
     },
     {
       "minute": 52,
-      "timeLabel": "52:00",
-      "count": 0,
-      "targetSeconds": 3120,
-      "targetLabel": "52:00 付近の配信シーン"
+      "timeLabel": "52m",
+      "count": 5
     },
     {
       "minute": 53,
-      "timeLabel": "53:00",
-      "count": 0,
-      "targetSeconds": 3180,
-      "targetLabel": "53:00 付近の配信シーン"
+      "timeLabel": "53m",
+      "count": 8
     },
     {
       "minute": 54,
-      "timeLabel": "54:00",
-      "count": 0,
-      "targetSeconds": 3240,
-      "targetLabel": "54:00 付近の配信シーン"
+      "timeLabel": "54m",
+      "count": 5
     },
     {
       "minute": 55,
-      "timeLabel": "55:00",
-      "count": 1,
-      "targetSeconds": 3300,
-      "targetLabel": "55:00 付近の配信シーン"
+      "timeLabel": "55m",
+      "count": 4
     },
     {
       "minute": 56,
-      "timeLabel": "56:00",
-      "count": 0,
-      "targetSeconds": 3360,
-      "targetLabel": "56:00 付近の配信シーン"
+      "timeLabel": "56m",
+      "count": 11
     },
     {
       "minute": 57,
-      "timeLabel": "57:00",
-      "count": 0,
-      "targetSeconds": 3420,
-      "targetLabel": "57:00 付近の配信シーン"
+      "timeLabel": "57m",
+      "count": 7
     },
     {
       "minute": 58,
-      "timeLabel": "58:00",
-      "count": 0,
-      "targetSeconds": 3480,
-      "targetLabel": "58:00 付近の配信シーン"
+      "timeLabel": "58m",
+      "count": 6
     },
     {
       "minute": 59,
-      "timeLabel": "59:00",
-      "count": 0,
-      "targetSeconds": 3540,
-      "targetLabel": "59:00 付近の配信シーン"
+      "timeLabel": "59m",
+      "count": 5
     },
     {
       "minute": 60,
-      "timeLabel": "1:00:00",
-      "count": 0,
-      "targetSeconds": 3600,
-      "targetLabel": "1:00:00 付近の配信シーン"
+      "timeLabel": "1h0m",
+      "count": 8
     },
     {
       "minute": 61,
-      "timeLabel": "1:01:00",
-      "count": 0,
-      "targetSeconds": 3660,
-      "targetLabel": "1:01:00 付近の配信シーン"
+      "timeLabel": "1h1m",
+      "count": 7
     },
     {
       "minute": 62,
-      "timeLabel": "1:02:00",
-      "count": 0,
-      "targetSeconds": 3720,
-      "targetLabel": "1:02:00 付近の配信シーン"
+      "timeLabel": "1h2m",
+      "count": 6
     },
     {
       "minute": 63,
-      "timeLabel": "1:03:00",
-      "count": 0,
-      "targetSeconds": 3780,
-      "targetLabel": "1:03:00 付近の配信シーン"
+      "timeLabel": "1h3m",
+      "count": 7
     },
     {
       "minute": 64,
-      "timeLabel": "1:04:00",
-      "count": 0,
-      "targetSeconds": 3840,
-      "targetLabel": "1:04:00 付近の配信シーン"
+      "timeLabel": "1h4m",
+      "count": 8
     },
     {
       "minute": 65,
-      "timeLabel": "1:05:00",
-      "count": 0,
-      "targetSeconds": 3900,
-      "targetLabel": "1:05:00 付近の配信シーン"
+      "timeLabel": "1h5m",
+      "count": 6
     },
     {
       "minute": 66,
-      "timeLabel": "1:06:00",
-      "count": 0,
-      "targetSeconds": 3960,
-      "targetLabel": "1:06:00 付近の配信シーン"
+      "timeLabel": "1h6m",
+      "count": 14
     },
     {
       "minute": 67,
-      "timeLabel": "1:07:00",
-      "count": 1,
-      "targetSeconds": 4020,
-      "targetLabel": "1:07:00 付近の配信シーン"
+      "timeLabel": "1h7m",
+      "count": 14
     },
     {
       "minute": 68,
-      "timeLabel": "1:08:00",
-      "count": 0,
-      "targetSeconds": 4080,
-      "targetLabel": "1:08:00 付近の配信シーン"
+      "timeLabel": "1h8m",
+      "count": 12
     },
     {
       "minute": 69,
-      "timeLabel": "1:09:00",
-      "count": 0,
-      "targetSeconds": 4140,
-      "targetLabel": "1:09:00 付近の配信シーン"
+      "timeLabel": "1h9m",
+      "count": 13
     },
     {
       "minute": 70,
-      "timeLabel": "1:10:00",
-      "count": 0,
-      "targetSeconds": 4200,
-      "targetLabel": "1:10:00 付近の配信シーン"
+      "timeLabel": "1h10m",
+      "count": 11
     },
     {
       "minute": 71,
-      "timeLabel": "1:11:00",
-      "count": 0,
-      "targetSeconds": 4260,
-      "targetLabel": "1:11:00 付近の配信シーン"
+      "timeLabel": "1h11m",
+      "count": 20
     },
     {
       "minute": 72,
-      "timeLabel": "1:12:00",
-      "count": 1,
-      "targetSeconds": 4320,
-      "targetLabel": "1:12:00 付近の配信シーン"
+      "timeLabel": "1h12m",
+      "count": 9
     },
     {
       "minute": 73,
-      "timeLabel": "1:13:00",
-      "count": 0,
-      "targetSeconds": 4380,
-      "targetLabel": "1:13:00 付近の配信シーン"
+      "timeLabel": "1h13m",
+      "count": 15
     },
     {
       "minute": 74,
-      "timeLabel": "1:14:00",
-      "count": 0,
-      "targetSeconds": 4440,
-      "targetLabel": "1:14:00 付近の配信シーン"
+      "timeLabel": "1h14m",
+      "count": 8
     },
     {
       "minute": 75,
-      "timeLabel": "1:15:00",
-      "count": 0,
-      "targetSeconds": 4500,
-      "targetLabel": "1:15:00 付近の配信シーン"
+      "timeLabel": "1h15m",
+      "count": 10
     },
     {
       "minute": 76,
-      "timeLabel": "1:16:00",
-      "count": 0,
-      "targetSeconds": 4560,
-      "targetLabel": "1:16:00 付近の配信シーン"
+      "timeLabel": "1h16m",
+      "count": 8
     },
     {
       "minute": 77,
-      "timeLabel": "1:17:00",
-      "count": 1,
-      "targetSeconds": 4620,
-      "targetLabel": "1:17:00 付近の配信シーン"
+      "timeLabel": "1h17m",
+      "count": 19
     },
     {
       "minute": 78,
-      "timeLabel": "1:18:00",
-      "count": 0,
-      "targetSeconds": 4680,
-      "targetLabel": "1:18:00 付近の配信シーン"
+      "timeLabel": "1h18m",
+      "count": 9
     },
     {
       "minute": 79,
-      "timeLabel": "1:19:00",
-      "count": 1,
-      "targetSeconds": 4740,
-      "targetLabel": "1:19:00 付近の配信シーン"
+      "timeLabel": "1h19m",
+      "count": 21
     },
     {
       "minute": 80,
-      "timeLabel": "1:20:00",
-      "count": 1,
-      "targetSeconds": 4800,
-      "targetLabel": "1:20:00 付近の配信シーン"
+      "timeLabel": "1h20m",
+      "count": 14
     },
     {
       "minute": 81,
-      "timeLabel": "1:21:00",
-      "count": 0,
-      "targetSeconds": 4860,
-      "targetLabel": "1:21:00 付近の配信シーン"
+      "timeLabel": "1h21m",
+      "count": 14
     },
     {
       "minute": 82,
-      "timeLabel": "1:22:00",
-      "count": 1,
-      "targetSeconds": 4920,
-      "targetLabel": "1:22:00 付近の配信シーン"
+      "timeLabel": "1h22m",
+      "count": 11
     },
     {
       "minute": 83,
-      "timeLabel": "1:23:00",
-      "count": 1,
-      "targetSeconds": 4980,
-      "targetLabel": "1:23:00 付近の配信シーン"
+      "timeLabel": "1h23m",
+      "count": 10
     },
     {
       "minute": 84,
-      "timeLabel": "1:24:00",
-      "count": 0,
-      "targetSeconds": 5040,
-      "targetLabel": "1:24:00 付近の配信シーン"
+      "timeLabel": "1h24m",
+      "count": 4
     },
     {
       "minute": 85,
-      "timeLabel": "1:25:00",
-      "count": 0,
-      "targetSeconds": 5100,
-      "targetLabel": "1:25:00 付近の配信シーン"
+      "timeLabel": "1h25m",
+      "count": 8
     },
     {
       "minute": 86,
-      "timeLabel": "1:26:00",
-      "count": 0,
-      "targetSeconds": 5160,
-      "targetLabel": "1:26:00 付近の配信シーン"
+      "timeLabel": "1h26m",
+      "count": 4
     },
     {
       "minute": 87,
-      "timeLabel": "1:27:00",
-      "count": 0,
-      "targetSeconds": 5220,
-      "targetLabel": "1:27:00 付近の配信シーン"
+      "timeLabel": "1h27m",
+      "count": 5
     },
     {
       "minute": 88,
-      "timeLabel": "1:28:00",
-      "count": 1,
-      "targetSeconds": 5280,
-      "targetLabel": "1:28:00 付近の配信シーン"
+      "timeLabel": "1h28m",
+      "count": 8
     },
     {
       "minute": 89,
-      "timeLabel": "1:29:00",
-      "count": 0,
-      "targetSeconds": 5340,
-      "targetLabel": "1:29:00 付近の配信シーン"
+      "timeLabel": "1h29m",
+      "count": 9
     },
     {
       "minute": 90,
-      "timeLabel": "1:30:00",
-      "count": 0,
-      "targetSeconds": 5400,
-      "targetLabel": "1:30:00 付近の配信シーン"
+      "timeLabel": "1h30m",
+      "count": 14
     },
     {
       "minute": 91,
-      "timeLabel": "1:31:00",
-      "count": 1,
-      "targetSeconds": 5460,
-      "targetLabel": "1:31:00 付近の配信シーン"
+      "timeLabel": "1h31m",
+      "count": 8
     },
     {
       "minute": 92,
-      "timeLabel": "1:32:00",
-      "count": 0,
-      "targetSeconds": 5520,
-      "targetLabel": "1:32:00 付近の配信シーン"
+      "timeLabel": "1h32m",
+      "count": 5
     },
     {
       "minute": 93,
-      "timeLabel": "1:33:00",
-      "count": 0,
-      "targetSeconds": 5580,
-      "targetLabel": "1:33:00 付近の配信シーン"
+      "timeLabel": "1h33m",
+      "count": 5
     },
     {
       "minute": 94,
-      "timeLabel": "1:34:00",
-      "count": 0,
-      "targetSeconds": 5640,
-      "targetLabel": "1:34:00 付近の配信シーン"
+      "timeLabel": "1h34m",
+      "count": 9
     },
     {
       "minute": 95,
-      "timeLabel": "1:35:00",
-      "count": 1,
-      "targetSeconds": 5700,
-      "targetLabel": "1:35:00 付近の配信シーン"
+      "timeLabel": "1h35m",
+      "count": 5
     },
     {
       "minute": 96,
-      "timeLabel": "1:36:00",
-      "count": 0,
-      "targetSeconds": 5760,
-      "targetLabel": "1:36:00 付近の配信シーン"
+      "timeLabel": "1h36m",
+      "count": 9
     },
     {
       "minute": 97,
-      "timeLabel": "1:37:00",
-      "count": 0,
-      "targetSeconds": 5820,
-      "targetLabel": "1:37:00 付近の配信シーン"
+      "timeLabel": "1h37m",
+      "count": 1
     },
     {
       "minute": 98,
-      "timeLabel": "1:38:00",
-      "count": 0,
-      "targetSeconds": 5880,
-      "targetLabel": "1:38:00 付近の配信シーン"
+      "timeLabel": "1h38m",
+      "count": 2
     },
     {
       "minute": 99,
-      "timeLabel": "1:39:00",
-      "count": 0,
-      "targetSeconds": 5940,
-      "targetLabel": "1:39:00 付近の配信シーン"
+      "timeLabel": "1h39m",
+      "count": 3
     },
     {
       "minute": 100,
-      "timeLabel": "1:40:00",
-      "count": 0,
-      "targetSeconds": 6000,
-      "targetLabel": "1:40:00 付近の配信シーン"
+      "timeLabel": "1h40m",
+      "count": 3
     },
     {
       "minute": 101,
-      "timeLabel": "1:41:00",
-      "count": 0,
-      "targetSeconds": 6060,
-      "targetLabel": "1:41:00 付近の配信シーン"
+      "timeLabel": "1h41m",
+      "count": 3
     },
     {
       "minute": 102,
-      "timeLabel": "1:42:00",
-      "count": 0,
-      "targetSeconds": 6120,
-      "targetLabel": "1:42:00 付近の配信シーン"
+      "timeLabel": "1h42m",
+      "count": 4
     },
     {
       "minute": 103,
-      "timeLabel": "1:43:00",
-      "count": 0,
-      "targetSeconds": 6180,
-      "targetLabel": "1:43:00 付近の配信シーン"
+      "timeLabel": "1h43m",
+      "count": 2
     },
     {
       "minute": 104,
-      "timeLabel": "1:44:00",
-      "count": 0,
-      "targetSeconds": 6240,
-      "targetLabel": "1:44:00 付近の配信シーン"
+      "timeLabel": "1h44m",
+      "count": 7
     },
     {
       "minute": 105,
-      "timeLabel": "1:45:00",
-      "count": 0,
-      "targetSeconds": 6300,
-      "targetLabel": "1:45:00 付近の配信シーン"
+      "timeLabel": "1h45m",
+      "count": 9
     },
     {
       "minute": 106,
-      "timeLabel": "1:46:00",
-      "count": 1,
-      "targetSeconds": 6360,
-      "targetLabel": "1:46:00 付近の配信シーン"
+      "timeLabel": "1h46m",
+      "count": 12
     },
     {
       "minute": 107,
-      "timeLabel": "1:47:00",
-      "count": 0,
-      "targetSeconds": 6420,
-      "targetLabel": "1:47:00 付近の配信シーン"
+      "timeLabel": "1h47m",
+      "count": 10
     },
     {
       "minute": 108,
-      "timeLabel": "1:48:00",
-      "count": 0,
-      "targetSeconds": 6480,
-      "targetLabel": "1:48:00 付近の配信シーン"
+      "timeLabel": "1h48m",
+      "count": 6
     },
     {
       "minute": 109,
-      "timeLabel": "1:49:00",
-      "count": 0,
-      "targetSeconds": 6540,
-      "targetLabel": "1:49:00 付近の配信シーン"
+      "timeLabel": "1h49m",
+      "count": 11
     },
     {
       "minute": 110,
-      "timeLabel": "1:50:00",
-      "count": 0,
-      "targetSeconds": 6600,
-      "targetLabel": "1:50:00 付近の配信シーン"
+      "timeLabel": "1h50m",
+      "count": 4
     },
     {
       "minute": 111,
-      "timeLabel": "1:51:00",
-      "count": 0,
-      "targetSeconds": 6660,
-      "targetLabel": "1:51:00 付近の配信シーン"
+      "timeLabel": "1h51m",
+      "count": 4
     },
     {
       "minute": 112,
-      "timeLabel": "1:52:00",
-      "count": 1,
-      "targetSeconds": 6720,
-      "targetLabel": "1:52:00 付近の配信シーン"
+      "timeLabel": "1h52m",
+      "count": 1
     },
     {
       "minute": 113,
-      "timeLabel": "1:53:00",
-      "count": 0,
-      "targetSeconds": 6780,
-      "targetLabel": "1:53:00 付近の配信シーン"
+      "timeLabel": "1h53m",
+      "count": 6
     },
     {
       "minute": 114,
-      "timeLabel": "1:54:00",
-      "count": 0,
-      "targetSeconds": 6840,
-      "targetLabel": "1:54:00 付近の配信シーン"
+      "timeLabel": "1h54m",
+      "count": 6
     },
     {
       "minute": 115,
-      "timeLabel": "1:55:00",
-      "count": 0,
-      "targetSeconds": 6900,
-      "targetLabel": "1:55:00 付近の配信シーン"
+      "timeLabel": "1h55m",
+      "count": 7
     },
     {
       "minute": 116,
-      "timeLabel": "1:56:00",
-      "count": 0,
-      "targetSeconds": 6960,
-      "targetLabel": "1:56:00 付近の配信シーン"
+      "timeLabel": "1h56m",
+      "count": 9
     },
     {
       "minute": 117,
-      "timeLabel": "1:57:00",
-      "count": 0,
-      "targetSeconds": 7020,
-      "targetLabel": "1:57:00 付近の配信シーン"
+      "timeLabel": "1h57m",
+      "count": 4
     },
     {
       "minute": 118,
-      "timeLabel": "1:58:00",
-      "count": 1,
-      "targetSeconds": 7080,
-      "targetLabel": "1:58:00 付近の配信シーン"
+      "timeLabel": "1h58m",
+      "count": 10
     },
     {
       "minute": 119,
-      "timeLabel": "1:59:00",
-      "count": 0,
-      "targetSeconds": 7140,
-      "targetLabel": "1:59:00 付近の配信シーン"
+      "timeLabel": "1h59m",
+      "count": 7
     },
     {
       "minute": 120,
-      "timeLabel": "2:00:00",
-      "count": 0,
-      "targetSeconds": 7200,
-      "targetLabel": "2:00:00 付近の配信シーン"
+      "timeLabel": "2h0m",
+      "count": 6
     },
     {
       "minute": 121,
-      "timeLabel": "2:01:00",
-      "count": 0,
-      "targetSeconds": 7260,
-      "targetLabel": "2:01:00 付近の配信シーン"
+      "timeLabel": "2h1m",
+      "count": 5
     },
     {
       "minute": 122,
-      "timeLabel": "2:02:00",
-      "count": 0,
-      "targetSeconds": 7320,
-      "targetLabel": "2:02:00 付近の配信シーン"
+      "timeLabel": "2h2m",
+      "count": 3
     },
     {
       "minute": 123,
-      "timeLabel": "2:03:00",
-      "count": 0,
-      "targetSeconds": 7380,
-      "targetLabel": "2:03:00 付近の配信シーン"
+      "timeLabel": "2h3m",
+      "count": 4
     },
     {
       "minute": 124,
-      "timeLabel": "2:04:00",
-      "count": 0,
-      "targetSeconds": 7440,
-      "targetLabel": "2:04:00 付近の配信シーン"
+      "timeLabel": "2h4m",
+      "count": 8
     },
     {
       "minute": 125,
-      "timeLabel": "2:05:00",
-      "count": 1,
-      "targetSeconds": 7500,
-      "targetLabel": "2:05:00 付近の配信シーン"
+      "timeLabel": "2h5m",
+      "count": 5
     },
     {
       "minute": 126,
-      "timeLabel": "2:06:00",
-      "count": 0,
-      "targetSeconds": 7560,
-      "targetLabel": "2:06:00 付近の配信シーン"
+      "timeLabel": "2h6m",
+      "count": 7
     },
     {
       "minute": 127,
-      "timeLabel": "2:07:00",
-      "count": 0,
-      "targetSeconds": 7620,
-      "targetLabel": "2:07:00 付近の配信シーン"
+      "timeLabel": "2h7m",
+      "count": 8
     },
     {
       "minute": 128,
-      "timeLabel": "2:08:00",
-      "count": 0,
-      "targetSeconds": 7680,
-      "targetLabel": "2:08:00 付近の配信シーン"
+      "timeLabel": "2h8m",
+      "count": 5
     },
     {
       "minute": 129,
-      "timeLabel": "2:09:00",
-      "count": 1,
-      "targetSeconds": 7740,
-      "targetLabel": "2:09:00 付近の配信シーン"
+      "timeLabel": "2h9m",
+      "count": 9
     },
     {
       "minute": 130,
-      "timeLabel": "2:10:00",
-      "count": 1,
-      "targetSeconds": 7800,
-      "targetLabel": "2:10:00 付近の配信シーン"
+      "timeLabel": "2h10m",
+      "count": 2
     },
     {
       "minute": 131,
-      "timeLabel": "2:11:00",
-      "count": 0,
-      "targetSeconds": 7860,
-      "targetLabel": "2:11:00 付近の配信シーン"
+      "timeLabel": "2h11m",
+      "count": 8
     },
     {
       "minute": 132,
-      "timeLabel": "2:12:00",
-      "count": 0,
-      "targetSeconds": 7920,
-      "targetLabel": "2:12:00 付近の配信シーン"
+      "timeLabel": "2h12m",
+      "count": 11
     },
     {
       "minute": 133,
-      "timeLabel": "2:13:00",
-      "count": 1,
-      "targetSeconds": 7980,
-      "targetLabel": "2:13:00 付近の配信シーン"
+      "timeLabel": "2h13m",
+      "count": 8
     },
     {
       "minute": 134,
-      "timeLabel": "2:14:00",
-      "count": 1,
-      "targetSeconds": 8040,
-      "targetLabel": "2:14:00 付近の配信シーン"
+      "timeLabel": "2h14m",
+      "count": 8
     },
     {
       "minute": 135,
-      "timeLabel": "2:15:00",
-      "count": 0,
-      "targetSeconds": 8100,
-      "targetLabel": "2:15:00 付近の配信シーン"
+      "timeLabel": "2h15m",
+      "count": 9
     },
     {
       "minute": 136,
-      "timeLabel": "2:16:00",
-      "count": 0,
-      "targetSeconds": 8160,
-      "targetLabel": "2:16:00 付近の配信シーン"
+      "timeLabel": "2h16m",
+      "count": 4
     },
     {
       "minute": 137,
-      "timeLabel": "2:17:00",
-      "count": 1,
-      "targetSeconds": 8220,
-      "targetLabel": "2:17:00 付近の配信シーン"
+      "timeLabel": "2h17m",
+      "count": 4
     },
     {
       "minute": 138,
-      "timeLabel": "2:18:00",
-      "count": 0,
-      "targetSeconds": 8280,
-      "targetLabel": "2:18:00 付近の配信シーン"
+      "timeLabel": "2h18m",
+      "count": 3
     },
     {
       "minute": 139,
-      "timeLabel": "2:19:00",
-      "count": 0,
-      "targetSeconds": 8340,
-      "targetLabel": "2:19:00 付近の配信シーン"
+      "timeLabel": "2h19m",
+      "count": 4
     },
     {
       "minute": 140,
-      "timeLabel": "2:20:00",
-      "count": 0,
-      "targetSeconds": 8400,
-      "targetLabel": "2:20:00 付近の配信シーン"
+      "timeLabel": "2h20m",
+      "count": 5
     },
     {
       "minute": 141,
-      "timeLabel": "2:21:00",
-      "count": 0,
-      "targetSeconds": 8460,
-      "targetLabel": "2:21:00 付近の配信シーン"
+      "timeLabel": "2h21m",
+      "count": 6
     },
     {
       "minute": 142,
-      "timeLabel": "2:22:00",
-      "count": 1,
-      "targetSeconds": 8520,
-      "targetLabel": "2:22:00 付近の配信シーン"
+      "timeLabel": "2h22m",
+      "count": 14
     },
     {
       "minute": 143,
-      "timeLabel": "2:23:00",
-      "count": 1,
-      "targetSeconds": 8580,
-      "targetLabel": "2:23:00 付近の配信シーン"
+      "timeLabel": "2h23m",
+      "count": 15
     },
     {
       "minute": 144,
-      "timeLabel": "2:24:00",
-      "count": 0,
-      "targetSeconds": 8640,
-      "targetLabel": "2:24:00 付近の配信シーン"
+      "timeLabel": "2h24m",
+      "count": 4
     },
     {
       "minute": 145,
-      "timeLabel": "2:25:00",
-      "count": 1,
-      "targetSeconds": 8700,
-      "targetLabel": "2:25:00 付近の配信シーン"
+      "timeLabel": "2h25m",
+      "count": 9
     },
     {
       "minute": 146,
-      "timeLabel": "2:26:00",
-      "count": 0,
-      "targetSeconds": 8760,
-      "targetLabel": "2:26:00 付近の配信シーン"
+      "timeLabel": "2h26m",
+      "count": 1
     },
     {
       "minute": 147,
-      "timeLabel": "2:27:00",
-      "count": 2,
-      "targetSeconds": 8820,
-      "targetLabel": "2:27:00 付近の配信シーン"
+      "timeLabel": "2h27m",
+      "count": 19
     },
     {
       "minute": 148,
-      "timeLabel": "2:28:00",
-      "count": 1,
-      "targetSeconds": 8880,
-      "targetLabel": "2:28:00 付近の配信シーン"
+      "timeLabel": "2h28m",
+      "count": 7
     },
     {
       "minute": 149,
-      "timeLabel": "2:29:00",
-      "count": 0,
-      "targetSeconds": 8940,
-      "targetLabel": "2:29:00 付近の配信シーン"
+      "timeLabel": "2h29m",
+      "count": 8
     },
     {
       "minute": 150,
-      "timeLabel": "2:30:00",
-      "count": 0,
-      "targetSeconds": 9000,
-      "targetLabel": "2:30:00 付近の配信シーン"
+      "timeLabel": "2h30m",
+      "count": 13
     },
     {
       "minute": 151,
-      "timeLabel": "2:31:00",
-      "count": 0,
-      "targetSeconds": 9060,
-      "targetLabel": "2:31:00 付近の配信シーン"
+      "timeLabel": "2h31m",
+      "count": 13
     },
     {
       "minute": 152,
-      "timeLabel": "2:32:00",
-      "count": 1,
-      "targetSeconds": 9120,
-      "targetLabel": "2:32:00 付近の配信シーン"
+      "timeLabel": "2h32m",
+      "count": 2
     },
     {
       "minute": 153,
-      "timeLabel": "2:33:00",
-      "count": 0,
-      "targetSeconds": 9180,
-      "targetLabel": "2:33:00 付近の配信シーン"
+      "timeLabel": "2h33m",
+      "count": 4
     },
     {
       "minute": 154,
-      "timeLabel": "2:34:00",
-      "count": 0,
-      "targetSeconds": 9240,
-      "targetLabel": "2:34:00 付近の配信シーン"
+      "timeLabel": "2h34m",
+      "count": 2
     },
     {
       "minute": 155,
-      "timeLabel": "2:35:00",
-      "count": 0,
-      "targetSeconds": 9300,
-      "targetLabel": "2:35:00 付近の配信シーン"
+      "timeLabel": "2h35m",
+      "count": 10
     },
     {
       "minute": 156,
-      "timeLabel": "2:36:00",
-      "count": 0,
-      "targetSeconds": 9360,
-      "targetLabel": "2:36:00 付近の配信シーン"
+      "timeLabel": "2h36m",
+      "count": 4
     },
     {
       "minute": 157,
-      "timeLabel": "2:37:00",
-      "count": 0,
-      "targetSeconds": 9420,
-      "targetLabel": "2:37:00 付近の配信シーン"
+      "timeLabel": "2h37m",
+      "count": 1
     },
     {
       "minute": 158,
-      "timeLabel": "2:38:00",
-      "count": 0,
-      "targetSeconds": 9480,
-      "targetLabel": "2:38:00 付近の配信シーン"
+      "timeLabel": "2h38m",
+      "count": 9
     },
     {
       "minute": 159,
-      "timeLabel": "2:39:00",
-      "count": 0,
-      "targetSeconds": 9540,
-      "targetLabel": "2:39:00 付近の配信シーン"
+      "timeLabel": "2h39m",
+      "count": 16
     },
     {
       "minute": 160,
-      "timeLabel": "2:40:00",
-      "count": 0,
-      "targetSeconds": 9600,
-      "targetLabel": "2:40:00 付近の配信シーン"
+      "timeLabel": "2h40m",
+      "count": 7
     },
     {
       "minute": 161,
-      "timeLabel": "2:41:00",
-      "count": 0,
-      "targetSeconds": 9660,
-      "targetLabel": "2:41:00 付近の配信シーン"
+      "timeLabel": "2h41m",
+      "count": 8
     },
     {
       "minute": 162,
-      "timeLabel": "2:42:00",
-      "count": 0,
-      "targetSeconds": 9720,
-      "targetLabel": "2:42:00 付近の配信シーン"
+      "timeLabel": "2h42m",
+      "count": 10
     },
     {
       "minute": 163,
-      "timeLabel": "2:43:00",
-      "count": 0,
-      "targetSeconds": 9780,
-      "targetLabel": "2:43:00 付近の配信シーン"
+      "timeLabel": "2h43m",
+      "count": 9
     },
     {
       "minute": 164,
-      "timeLabel": "2:44:00",
-      "count": 0,
-      "targetSeconds": 9840,
-      "targetLabel": "2:44:00 付近の配信シーン"
+      "timeLabel": "2h44m",
+      "count": 7
     },
     {
       "minute": 165,
-      "timeLabel": "2:45:00",
-      "count": 0,
-      "targetSeconds": 9900,
-      "targetLabel": "2:45:00 付近の配信シーン"
+      "timeLabel": "2h45m",
+      "count": 7
     },
     {
       "minute": 166,
-      "timeLabel": "2:46:00",
-      "count": 0,
-      "targetSeconds": 9960,
-      "targetLabel": "2:46:00 付近の配信シーン"
+      "timeLabel": "2h46m",
+      "count": 7
     },
     {
       "minute": 167,
-      "timeLabel": "2:47:00",
-      "count": 0,
-      "targetSeconds": 10020,
-      "targetLabel": "2:47:00 付近の配信シーン"
+      "timeLabel": "2h47m",
+      "count": 8
     },
     {
       "minute": 168,
-      "timeLabel": "2:48:00",
-      "count": 0,
-      "targetSeconds": 10080,
-      "targetLabel": "2:48:00 付近の配信シーン"
+      "timeLabel": "2h48m",
+      "count": 8
     },
     {
       "minute": 169,
-      "timeLabel": "2:49:00",
-      "count": 0,
-      "targetSeconds": 10140,
-      "targetLabel": "2:49:00 付近の配信シーン"
+      "timeLabel": "2h49m",
+      "count": 5
     },
     {
       "minute": 170,
-      "timeLabel": "2:50:00",
-      "count": 2,
-      "targetSeconds": 10200,
-      "targetLabel": "2:50:00 付近の配信シーン"
+      "timeLabel": "2h50m",
+      "count": 13
     },
     {
       "minute": 171,
-      "timeLabel": "2:51:00",
-      "count": 0,
-      "targetSeconds": 10260,
-      "targetLabel": "2:51:00 付近の配信シーン"
+      "timeLabel": "2h51m",
+      "count": 6
     },
     {
       "minute": 172,
-      "timeLabel": "2:52:00",
-      "count": 0,
-      "targetSeconds": 10320,
-      "targetLabel": "2:52:00 付近の配信シーン"
+      "timeLabel": "2h52m",
+      "count": 9
     },
     {
       "minute": 173,
-      "timeLabel": "2:53:00",
-      "count": 0,
-      "targetSeconds": 10380,
-      "targetLabel": "2:53:00 付近の配信シーン"
+      "timeLabel": "2h53m",
+      "count": 7
     },
     {
       "minute": 174,
-      "timeLabel": "2:54:00",
-      "count": 2,
-      "targetSeconds": 10440,
-      "targetLabel": "2:54:00 付近の配信シーン"
+      "timeLabel": "2h54m",
+      "count": 11
     },
     {
       "minute": 175,
-      "timeLabel": "2:55:00",
-      "count": 0,
-      "targetSeconds": 10500,
-      "targetLabel": "2:55:00 付近の配信シーン"
+      "timeLabel": "2h55m",
+      "count": 9
     },
     {
       "minute": 176,
-      "timeLabel": "2:56:00",
-      "count": 1,
-      "targetSeconds": 10560,
-      "targetLabel": "2:56:00 付近の配信シーン"
+      "timeLabel": "2h56m",
+      "count": 8
     },
     {
       "minute": 177,
-      "timeLabel": "2:57:00",
-      "count": 1,
-      "targetSeconds": 10620,
-      "targetLabel": "2:57:00 付近の配信シーン"
+      "timeLabel": "2h57m",
+      "count": 12
     },
     {
       "minute": 178,
-      "timeLabel": "2:58:00",
-      "count": 0,
-      "targetSeconds": 10680,
-      "targetLabel": "2:58:00 付近の配信シーン"
+      "timeLabel": "2h58m",
+      "count": 12
     },
     {
       "minute": 179,
-      "timeLabel": "2:59:00",
-      "count": 0,
-      "targetSeconds": 10740,
-      "targetLabel": "2:59:00 付近の配信シーン"
+      "timeLabel": "2h59m",
+      "count": 9
     },
     {
       "minute": 180,
-      "timeLabel": "3:00:00",
-      "count": 0,
-      "targetSeconds": 10800,
-      "targetLabel": "3:00:00 付近の配信シーン"
+      "timeLabel": "3h0m",
+      "count": 13
     },
     {
       "minute": 181,
-      "timeLabel": "3:01:00",
-      "count": 0,
-      "targetSeconds": 10860,
-      "targetLabel": "3:01:00 付近の配信シーン"
+      "timeLabel": "3h1m",
+      "count": 8
     },
     {
       "minute": 182,
-      "timeLabel": "3:02:00",
-      "count": 0,
-      "targetSeconds": 10920,
-      "targetLabel": "3:02:00 付近の配信シーン"
+      "timeLabel": "3h2m",
+      "count": 10
     },
     {
       "minute": 183,
-      "timeLabel": "3:03:00",
-      "count": 0,
-      "targetSeconds": 10980,
-      "targetLabel": "3:03:00 付近の配信シーン"
+      "timeLabel": "3h3m",
+      "count": 12
     },
     {
       "minute": 184,
-      "timeLabel": "3:04:00",
-      "count": 1,
-      "targetSeconds": 11040,
-      "targetLabel": "3:04:00 付近の配信シーン"
+      "timeLabel": "3h4m",
+      "count": 14
     },
     {
       "minute": 185,
-      "timeLabel": "3:05:00",
-      "count": 0,
-      "targetSeconds": 11100,
-      "targetLabel": "3:05:00 付近の配信シーン"
+      "timeLabel": "3h5m",
+      "count": 21
     },
     {
       "minute": 186,
-      "timeLabel": "3:06:00",
-      "count": 1,
-      "targetSeconds": 11160,
-      "targetLabel": "3:06:00 付近の配信シーン"
+      "timeLabel": "3h6m",
+      "count": 23
     },
     {
       "minute": 187,
-      "timeLabel": "3:07:00",
-      "count": 0,
-      "targetSeconds": 11220,
-      "targetLabel": "3:07:00 付近の配信シーン"
+      "timeLabel": "3h7m",
+      "count": 12
     },
     {
       "minute": 188,
-      "timeLabel": "3:08:00",
-      "count": 0,
-      "targetSeconds": 11280,
-      "targetLabel": "3:08:00 付近の配信シーン"
+      "timeLabel": "3h8m",
+      "count": 7
     },
     {
       "minute": 189,
-      "timeLabel": "3:09:00",
-      "count": 0,
-      "targetSeconds": 11340,
-      "targetLabel": "3:09:00 付近の配信シーン"
+      "timeLabel": "3h9m",
+      "count": 13
     },
     {
       "minute": 190,
-      "timeLabel": "3:10:00",
-      "count": 0,
-      "targetSeconds": 11400,
-      "targetLabel": "3:10:00 付近の配信シーン"
+      "timeLabel": "3h10m",
+      "count": 9
     },
     {
       "minute": 191,
-      "timeLabel": "3:11:00",
-      "count": 1,
-      "targetSeconds": 11460,
-      "targetLabel": "3:11:00 付近の配信シーン"
+      "timeLabel": "3h11m",
+      "count": 13
     },
     {
       "minute": 192,
-      "timeLabel": "3:12:00",
-      "count": 0,
-      "targetSeconds": 11520,
-      "targetLabel": "3:12:00 付近の配信シーン"
+      "timeLabel": "3h12m",
+      "count": 22
     },
     {
       "minute": 193,
-      "timeLabel": "3:13:00",
-      "count": 0,
-      "targetSeconds": 11580,
-      "targetLabel": "3:13:00 付近の配信シーン"
+      "timeLabel": "3h13m",
+      "count": 14
     },
     {
       "minute": 194,
-      "timeLabel": "3:14:00",
-      "count": 0,
-      "targetSeconds": 11640,
-      "targetLabel": "3:14:00 付近の配信シーン"
+      "timeLabel": "3h14m",
+      "count": 13
     },
     {
       "minute": 195,
-      "timeLabel": "3:15:00",
-      "count": 0,
-      "targetSeconds": 11700,
-      "targetLabel": "3:15:00 付近の配信シーン"
+      "timeLabel": "3h15m",
+      "count": 12
     },
     {
       "minute": 196,
-      "timeLabel": "3:16:00",
-      "count": 1,
-      "targetSeconds": 11760,
-      "targetLabel": "3:16:00 付近の配信シーン"
+      "timeLabel": "3h16m",
+      "count": 7
     },
     {
       "minute": 197,
-      "timeLabel": "3:17:00",
-      "count": 0,
-      "targetSeconds": 11820,
-      "targetLabel": "3:17:00 付近の配信シーン"
+      "timeLabel": "3h17m",
+      "count": 6
     },
     {
       "minute": 198,
-      "timeLabel": "3:18:00",
-      "count": 0,
-      "targetSeconds": 11880,
-      "targetLabel": "3:18:00 付近の配信シーン"
+      "timeLabel": "3h18m",
+      "count": 8
     },
     {
       "minute": 199,
-      "timeLabel": "3:19:00",
-      "count": 0,
-      "targetSeconds": 11940,
-      "targetLabel": "3:19:00 付近の配信シーン"
+      "timeLabel": "3h19m",
+      "count": 20
     },
     {
       "minute": 200,
-      "timeLabel": "3:20:00",
-      "count": 0,
-      "targetSeconds": 12000,
-      "targetLabel": "3:20:00 付近の配信シーン"
+      "timeLabel": "3h20m",
+      "count": 12
     },
     {
       "minute": 201,
-      "timeLabel": "3:21:00",
-      "count": 1,
-      "targetSeconds": 12060,
-      "targetLabel": "3:21:00 付近の配信シーン"
+      "timeLabel": "3h21m",
+      "count": 10
     },
     {
       "minute": 202,
-      "timeLabel": "3:22:00",
-      "count": 0,
-      "targetSeconds": 12120,
-      "targetLabel": "3:22:00 付近の配信シーン"
+      "timeLabel": "3h22m",
+      "count": 9
     },
     {
       "minute": 203,
-      "timeLabel": "3:23:00",
-      "count": 0,
-      "targetSeconds": 12180,
-      "targetLabel": "3:23:00 付近の配信シーン"
+      "timeLabel": "3h23m",
+      "count": 13
     },
     {
       "minute": 204,
-      "timeLabel": "3:24:00",
-      "count": 0,
-      "targetSeconds": 12240,
-      "targetLabel": "3:24:00 付近の配信シーン"
+      "timeLabel": "3h24m",
+      "count": 8
     },
     {
       "minute": 205,
-      "timeLabel": "3:25:00",
-      "count": 0,
-      "targetSeconds": 12300,
-      "targetLabel": "3:25:00 付近の配信シーン"
+      "timeLabel": "3h25m",
+      "count": 13
     },
     {
       "minute": 206,
-      "timeLabel": "3:26:00",
-      "count": 0,
-      "targetSeconds": 12360,
-      "targetLabel": "3:26:00 付近の配信シーン"
+      "timeLabel": "3h26m",
+      "count": 9
     },
     {
       "minute": 207,
-      "timeLabel": "3:27:00",
-      "count": 0,
-      "targetSeconds": 12420,
-      "targetLabel": "3:27:00 付近の配信シーン"
+      "timeLabel": "3h27m",
+      "count": 4
     },
     {
       "minute": 208,
-      "timeLabel": "3:28:00",
-      "count": 0,
-      "targetSeconds": 12480,
-      "targetLabel": "3:28:00 付近の配信シーン"
+      "timeLabel": "3h28m",
+      "count": 4
     },
     {
       "minute": 209,
-      "timeLabel": "3:29:00",
-      "count": 0,
-      "targetSeconds": 12540,
-      "targetLabel": "3:29:00 付近の配信シーン"
+      "timeLabel": "3h29m",
+      "count": 7
     },
     {
       "minute": 210,
-      "timeLabel": "3:30:00",
-      "count": 0,
-      "targetSeconds": 12600,
-      "targetLabel": "3:30:00 付近の配信シーン"
+      "timeLabel": "3h30m",
+      "count": 12
     },
     {
       "minute": 211,
-      "timeLabel": "3:31:00",
-      "count": 1,
-      "targetSeconds": 12660,
-      "targetLabel": "3:31:00 付近の配信シーン"
+      "timeLabel": "3h31m",
+      "count": 16
     },
     {
       "minute": 212,
-      "timeLabel": "3:32:00",
-      "count": 1,
-      "targetSeconds": 12720,
-      "targetLabel": "3:32:00 付近の配信シーン"
+      "timeLabel": "3h32m",
+      "count": 3
     },
     {
       "minute": 213,
-      "timeLabel": "3:33:00",
-      "count": 0,
-      "targetSeconds": 12780,
-      "targetLabel": "3:33:00 付近の配信シーン"
+      "timeLabel": "3h33m",
+      "count": 13
     },
     {
       "minute": 214,
-      "timeLabel": "3:34:00",
-      "count": 0,
-      "targetSeconds": 12840,
-      "targetLabel": "3:34:00 付近の配信シーン"
+      "timeLabel": "3h34m",
+      "count": 4
     },
     {
       "minute": 215,
-      "timeLabel": "3:35:00",
-      "count": 0,
-      "targetSeconds": 12900,
-      "targetLabel": "3:35:00 付近の配信シーン"
+      "timeLabel": "3h35m",
+      "count": 2
     },
     {
       "minute": 216,
-      "timeLabel": "3:36:00",
-      "count": 0,
-      "targetSeconds": 12960,
-      "targetLabel": "3:36:00 付近の配信シーン"
+      "timeLabel": "3h36m",
+      "count": 6
     },
     {
       "minute": 217,
-      "timeLabel": "3:37:00",
-      "count": 2,
-      "targetSeconds": 13020,
-      "targetLabel": "3:37:00 付近の配信シーン"
+      "timeLabel": "3h37m",
+      "count": 7
     },
     {
       "minute": 218,
-      "timeLabel": "3:38:00",
-      "count": 1,
-      "targetSeconds": 13080,
-      "targetLabel": "3:38:00 付近の配信シーン"
+      "timeLabel": "3h38m",
+      "count": 9
     },
     {
       "minute": 219,
-      "timeLabel": "3:39:00",
-      "count": 0,
-      "targetSeconds": 13140,
-      "targetLabel": "3:39:00 付近の配信シーン"
+      "timeLabel": "3h39m",
+      "count": 4
     },
     {
       "minute": 220,
-      "timeLabel": "3:40:00",
-      "count": 1,
-      "targetSeconds": 13200,
-      "targetLabel": "3:40:00 付近の配信シーン"
+      "timeLabel": "3h40m",
+      "count": 12
     },
     {
       "minute": 221,
-      "timeLabel": "3:41:00",
-      "count": 0,
-      "targetSeconds": 13260,
-      "targetLabel": "3:41:00 付近の配信シーン"
+      "timeLabel": "3h41m",
+      "count": 13
     },
     {
       "minute": 222,
-      "timeLabel": "3:42:00",
-      "count": 1,
-      "targetSeconds": 13320,
-      "targetLabel": "3:42:00 付近の配信シーン"
+      "timeLabel": "3h42m",
+      "count": 14
     },
     {
       "minute": 223,
-      "timeLabel": "3:43:00",
-      "count": 0,
-      "targetSeconds": 13380,
-      "targetLabel": "3:43:00 付近の配信シーン"
+      "timeLabel": "3h43m",
+      "count": 7
     },
     {
       "minute": 224,
-      "timeLabel": "3:44:00",
-      "count": 0,
-      "targetSeconds": 13440,
-      "targetLabel": "3:44:00 付近の配信シーン"
+      "timeLabel": "3h44m",
+      "count": 5
     },
     {
       "minute": 225,
-      "timeLabel": "3:45:00",
-      "count": 1,
-      "targetSeconds": 13500,
-      "targetLabel": "3:45:00 付近の配信シーン"
+      "timeLabel": "3h45m",
+      "count": 13
     },
     {
       "minute": 226,
-      "timeLabel": "3:46:00",
-      "count": 0,
-      "targetSeconds": 13560,
-      "targetLabel": "3:46:00 付近の配信シーン"
+      "timeLabel": "3h46m",
+      "count": 7
     },
     {
       "minute": 227,
-      "timeLabel": "3:47:00",
-      "count": 1,
-      "targetSeconds": 13620,
-      "targetLabel": "3:47:00 付近の配信シーン"
+      "timeLabel": "3h47m",
+      "count": 7
     },
     {
       "minute": 228,
-      "timeLabel": "3:48:00",
-      "count": 1,
-      "targetSeconds": 13680,
-      "targetLabel": "3:48:00 付近の配信シーン"
+      "timeLabel": "3h48m",
+      "count": 16
     },
     {
       "minute": 229,
-      "timeLabel": "3:49:00",
-      "count": 0,
-      "targetSeconds": 13740,
-      "targetLabel": "3:49:00 付近の配信シーン"
+      "timeLabel": "3h49m",
+      "count": 7
     },
     {
       "minute": 230,
-      "timeLabel": "3:50:00",
-      "count": 0,
-      "targetSeconds": 13800,
-      "targetLabel": "3:50:00 付近の配信シーン"
+      "timeLabel": "3h50m",
+      "count": 16
     },
     {
       "minute": 231,
-      "timeLabel": "3:51:00",
-      "count": 0,
-      "targetSeconds": 13860,
-      "targetLabel": "3:51:00 付近の配信シーン"
+      "timeLabel": "3h51m",
+      "count": 10
     },
     {
       "minute": 232,
-      "timeLabel": "3:52:00",
-      "count": 1,
-      "targetSeconds": 13920,
-      "targetLabel": "3:52:00 付近の配信シーン"
+      "timeLabel": "3h52m",
+      "count": 8
     },
     {
       "minute": 233,
-      "timeLabel": "3:53:00",
-      "count": 0,
-      "targetSeconds": 13980,
-      "targetLabel": "3:53:00 付近の配信シーン"
+      "timeLabel": "3h53m",
+      "count": 12
     },
     {
       "minute": 234,
-      "timeLabel": "3:54:00",
-      "count": 0,
-      "targetSeconds": 14040,
-      "targetLabel": "3:54:00 付近の配信シーン"
+      "timeLabel": "3h54m",
+      "count": 3
     },
     {
       "minute": 235,
-      "timeLabel": "3:55:00",
-      "count": 0,
-      "targetSeconds": 14100,
-      "targetLabel": "3:55:00 付近の配信シーン"
+      "timeLabel": "3h55m",
+      "count": 9
     },
     {
       "minute": 236,
-      "timeLabel": "3:56:00",
-      "count": 0,
-      "targetSeconds": 14160,
-      "targetLabel": "3:56:00 付近の配信シーン"
+      "timeLabel": "3h56m",
+      "count": 7
     },
     {
       "minute": 237,
-      "timeLabel": "3:57:00",
-      "count": 0,
-      "targetSeconds": 14220,
-      "targetLabel": "3:57:00 付近の配信シーン"
+      "timeLabel": "3h57m",
+      "count": 12
     },
     {
       "minute": 238,
-      "timeLabel": "3:58:00",
-      "count": 0,
-      "targetSeconds": 14280,
-      "targetLabel": "3:58:00 付近の配信シーン"
+      "timeLabel": "3h58m",
+      "count": 7
     },
     {
       "minute": 239,
-      "timeLabel": "3:59:00",
-      "count": 1,
-      "targetSeconds": 14340,
-      "targetLabel": "3:59:00 付近の配信シーン"
+      "timeLabel": "3h59m",
+      "count": 7
     },
     {
       "minute": 240,
-      "timeLabel": "4:00:00",
-      "count": 0,
-      "targetSeconds": 14400,
-      "targetLabel": "4:00:00 付近の配信シーン"
+      "timeLabel": "4h0m",
+      "count": 5
     },
     {
       "minute": 241,
-      "timeLabel": "4:01:00",
-      "count": 0,
-      "targetSeconds": 14460,
-      "targetLabel": "4:01:00 付近の配信シーン"
+      "timeLabel": "4h1m",
+      "count": 5
     },
     {
       "minute": 242,
-      "timeLabel": "4:02:00",
-      "count": 0,
-      "targetSeconds": 14520,
-      "targetLabel": "4:02:00 付近の配信シーン"
+      "timeLabel": "4h2m",
+      "count": 9
     },
     {
       "minute": 243,
-      "timeLabel": "4:03:00",
-      "count": 0,
-      "targetSeconds": 14580,
-      "targetLabel": "4:03:00 付近の配信シーン"
+      "timeLabel": "4h3m",
+      "count": 11
     },
     {
       "minute": 244,
-      "timeLabel": "4:04:00",
-      "count": 0,
-      "targetSeconds": 14640,
-      "targetLabel": "4:04:00 付近の配信シーン"
+      "timeLabel": "4h4m",
+      "count": 10
     },
     {
       "minute": 245,
-      "timeLabel": "4:05:00",
-      "count": 0,
-      "targetSeconds": 14700,
-      "targetLabel": "4:05:00 付近の配信シーン"
+      "timeLabel": "4h5m",
+      "count": 6
     },
     {
       "minute": 246,
-      "timeLabel": "4:06:00",
-      "count": 0,
-      "targetSeconds": 14760,
-      "targetLabel": "4:06:00 付近の配信シーン"
+      "timeLabel": "4h6m",
+      "count": 11
     },
     {
       "minute": 247,
-      "timeLabel": "4:07:00",
-      "count": 0,
-      "targetSeconds": 14820,
-      "targetLabel": "4:07:00 付近の配信シーン"
+      "timeLabel": "4h7m",
+      "count": 8
     },
     {
       "minute": 248,
-      "timeLabel": "4:08:00",
-      "count": 1,
-      "targetSeconds": 14880,
-      "targetLabel": "4:08:00 付近の配信シーン"
+      "timeLabel": "4h8m",
+      "count": 12
     },
     {
       "minute": 249,
-      "timeLabel": "4:09:00",
-      "count": 0,
-      "targetSeconds": 14940,
-      "targetLabel": "4:09:00 付近の配信シーン"
+      "timeLabel": "4h9m",
+      "count": 11
     },
     {
       "minute": 250,
-      "timeLabel": "4:10:00",
-      "count": 0,
-      "targetSeconds": 15000,
-      "targetLabel": "4:10:00 付近の配信シーン"
+      "timeLabel": "4h10m",
+      "count": 9
     },
     {
       "minute": 251,
-      "timeLabel": "4:11:00",
-      "count": 1,
-      "targetSeconds": 15060,
-      "targetLabel": "4:11:00 付近の配信シーン"
+      "timeLabel": "4h11m",
+      "count": 10
     },
     {
       "minute": 252,
-      "timeLabel": "4:12:00",
-      "count": 1,
-      "targetSeconds": 15120,
-      "targetLabel": "4:12:00 付近の配信シーン"
+      "timeLabel": "4h12m",
+      "count": 15
     },
     {
       "minute": 253,
-      "timeLabel": "4:13:00",
-      "count": 0,
-      "targetSeconds": 15180,
-      "targetLabel": "4:13:00 付近の配信シーン"
+      "timeLabel": "4h13m",
+      "count": 10
     },
     {
       "minute": 254,
-      "timeLabel": "4:14:00",
-      "count": 0,
-      "targetSeconds": 15240,
-      "targetLabel": "4:14:00 付近の配信シーン"
+      "timeLabel": "4h14m",
+      "count": 11
     },
     {
       "minute": 255,
-      "timeLabel": "4:15:00",
-      "count": 1,
-      "targetSeconds": 15300,
-      "targetLabel": "4:15:00 付近の配信シーン"
+      "timeLabel": "4h15m",
+      "count": 6
     },
     {
       "minute": 256,
-      "timeLabel": "4:16:00",
-      "count": 0,
-      "targetSeconds": 15360,
-      "targetLabel": "4:16:00 付近の配信シーン"
+      "timeLabel": "4h16m",
+      "count": 9
     },
     {
       "minute": 257,
-      "timeLabel": "4:17:00",
-      "count": 1,
-      "targetSeconds": 15420,
-      "targetLabel": "4:17:00 付近の配信シーン"
+      "timeLabel": "4h17m",
+      "count": 9
     },
     {
       "minute": 258,
-      "timeLabel": "4:18:00",
-      "count": 0,
-      "targetSeconds": 15480,
-      "targetLabel": "4:18:00 付近の配信シーン"
+      "timeLabel": "4h18m",
+      "count": 5
     },
     {
       "minute": 259,
-      "timeLabel": "4:19:00",
-      "count": 0,
-      "targetSeconds": 15540,
-      "targetLabel": "4:19:00 付近の配信シーン"
+      "timeLabel": "4h19m",
+      "count": 6
     },
     {
       "minute": 260,
-      "timeLabel": "4:20:00",
-      "count": 0,
-      "targetSeconds": 15600,
-      "targetLabel": "4:20:00 付近の配信シーン"
+      "timeLabel": "4h20m",
+      "count": 10
     },
     {
       "minute": 261,
-      "timeLabel": "4:21:00",
-      "count": 0,
-      "targetSeconds": 15660,
-      "targetLabel": "4:21:00 付近の配信シーン"
+      "timeLabel": "4h21m",
+      "count": 4
     },
     {
       "minute": 262,
-      "timeLabel": "4:22:00",
-      "count": 0,
-      "targetSeconds": 15720,
-      "targetLabel": "4:22:00 付近の配信シーン"
+      "timeLabel": "4h22m",
+      "count": 6
     },
     {
       "minute": 263,
-      "timeLabel": "4:23:00",
-      "count": 0,
-      "targetSeconds": 15780,
-      "targetLabel": "4:23:00 付近の配信シーン"
+      "timeLabel": "4h23m",
+      "count": 8
     },
     {
       "minute": 264,
-      "timeLabel": "4:24:00",
-      "count": 0,
-      "targetSeconds": 15840,
-      "targetLabel": "4:24:00 付近の配信シーン"
+      "timeLabel": "4h24m",
+      "count": 15
     },
     {
       "minute": 265,
-      "timeLabel": "4:25:00",
-      "count": 1,
-      "targetSeconds": 15900,
-      "targetLabel": "4:25:00 付近の配信シーン"
+      "timeLabel": "4h25m",
+      "count": 8
     },
     {
       "minute": 266,
-      "timeLabel": "4:26:00",
-      "count": 0,
-      "targetSeconds": 15960,
-      "targetLabel": "4:26:00 付近の配信シーン"
+      "timeLabel": "4h26m",
+      "count": 10
     },
     {
       "minute": 267,
-      "timeLabel": "4:27:00",
-      "count": 0,
-      "targetSeconds": 16020,
-      "targetLabel": "4:27:00 付近の配信シーン"
+      "timeLabel": "4h27m",
+      "count": 8
     },
     {
       "minute": 268,
-      "timeLabel": "4:28:00",
-      "count": 0,
-      "targetSeconds": 16080,
-      "targetLabel": "4:28:00 付近の配信シーン"
+      "timeLabel": "4h28m",
+      "count": 11
     },
     {
       "minute": 269,
-      "timeLabel": "4:29:00",
-      "count": 0,
-      "targetSeconds": 16140,
-      "targetLabel": "4:29:00 付近の配信シーン"
+      "timeLabel": "4h29m",
+      "count": 2
     },
     {
       "minute": 270,
-      "timeLabel": "4:30:00",
-      "count": 0,
-      "targetSeconds": 16200,
-      "targetLabel": "4:30:00 付近の配信シーン"
+      "timeLabel": "4h30m",
+      "count": 9
     },
     {
       "minute": 271,
-      "timeLabel": "4:31:00",
-      "count": 1,
-      "targetSeconds": 16260,
-      "targetLabel": "4:31:00 付近の配信シーン"
+      "timeLabel": "4h31m",
+      "count": 13
     },
     {
       "minute": 272,
-      "timeLabel": "4:32:00",
-      "count": 1,
-      "targetSeconds": 16320,
-      "targetLabel": "4:32:00 付近の配信シーン"
+      "timeLabel": "4h32m",
+      "count": 9
     },
     {
       "minute": 273,
-      "timeLabel": "4:33:00",
-      "count": 0,
-      "targetSeconds": 16380,
-      "targetLabel": "4:33:00 付近の配信シーン"
+      "timeLabel": "4h33m",
+      "count": 14
     },
     {
       "minute": 274,
-      "timeLabel": "4:34:00",
-      "count": 0,
-      "targetSeconds": 16440,
-      "targetLabel": "4:34:00 付近の配信シーン"
+      "timeLabel": "4h34m",
+      "count": 11
     },
     {
       "minute": 275,
-      "timeLabel": "4:35:00",
-      "count": 0,
-      "targetSeconds": 16500,
-      "targetLabel": "4:35:00 付近の配信シーン"
+      "timeLabel": "4h35m",
+      "count": 18
     },
     {
       "minute": 276,
-      "timeLabel": "4:36:00",
-      "count": 0,
-      "targetSeconds": 16560,
-      "targetLabel": "4:36:00 付近の配信シーン"
+      "timeLabel": "4h36m",
+      "count": 7
     },
     {
       "minute": 277,
-      "timeLabel": "4:37:00",
-      "count": 0,
-      "targetSeconds": 16620,
-      "targetLabel": "4:37:00 付近の配信シーン"
+      "timeLabel": "4h37m",
+      "count": 5
     },
     {
       "minute": 278,
-      "timeLabel": "4:38:00",
-      "count": 0,
-      "targetSeconds": 16680,
-      "targetLabel": "4:38:00 付近の配信シーン"
+      "timeLabel": "4h38m",
+      "count": 1
     },
     {
       "minute": 279,
-      "timeLabel": "4:39:00",
-      "count": 0,
-      "targetSeconds": 16740,
-      "targetLabel": "4:39:00 付近の配信シーン"
+      "timeLabel": "4h39m",
+      "count": 3
     },
     {
       "minute": 280,
-      "timeLabel": "4:40:00",
-      "count": 0,
-      "targetSeconds": 16800,
-      "targetLabel": "4:40:00 付近の配信シーン"
+      "timeLabel": "4h40m",
+      "count": 5
     },
     {
       "minute": 281,
-      "timeLabel": "4:41:00",
-      "count": 0,
-      "targetSeconds": 16860,
-      "targetLabel": "4:41:00 付近の配信シーン"
+      "timeLabel": "4h41m",
+      "count": 15
     },
     {
       "minute": 282,
-      "timeLabel": "4:42:00",
-      "count": 0,
-      "targetSeconds": 16920,
-      "targetLabel": "4:42:00 付近の配信シーン"
+      "timeLabel": "4h42m",
+      "count": 8
     },
     {
       "minute": 283,
-      "timeLabel": "4:43:00",
-      "count": 3,
-      "targetSeconds": 16980,
-      "targetLabel": "4:43:00 付近の配信シーン"
+      "timeLabel": "4h43m",
+      "count": 12
     },
     {
       "minute": 284,
-      "timeLabel": "4:44:00",
-      "count": 1,
-      "targetSeconds": 17040,
-      "targetLabel": "4:44:00 付近の配信シーン"
+      "timeLabel": "4h44m",
+      "count": 24
     },
     {
       "minute": 285,
-      "timeLabel": "4:45:00",
-      "count": 0,
-      "targetSeconds": 17100,
-      "targetLabel": "4:45:00 付近の配信シーン"
+      "timeLabel": "4h45m",
+      "count": 13
     },
     {
       "minute": 286,
-      "timeLabel": "4:46:00",
-      "count": 0,
-      "targetSeconds": 17160,
-      "targetLabel": "4:46:00 付近の配信シーン"
+      "timeLabel": "4h46m",
+      "count": 11
     },
     {
       "minute": 287,
-      "timeLabel": "4:47:00",
-      "count": 0,
-      "targetSeconds": 17220,
-      "targetLabel": "4:47:00 付近の配信シーン"
+      "timeLabel": "4h47m",
+      "count": 6
     },
     {
       "minute": 288,
-      "timeLabel": "4:48:00",
-      "count": 0,
-      "targetSeconds": 17280,
-      "targetLabel": "4:48:00 付近の配信シーン"
+      "timeLabel": "4h48m",
+      "count": 7
     },
     {
       "minute": 289,
-      "timeLabel": "4:49:00",
-      "count": 0,
-      "targetSeconds": 17340,
-      "targetLabel": "4:49:00 付近の配信シーン"
+      "timeLabel": "4h49m",
+      "count": 6
     },
     {
       "minute": 290,
-      "timeLabel": "4:50:00",
-      "count": 0,
-      "targetSeconds": 17400,
-      "targetLabel": "4:50:00 付近の配信シーン"
+      "timeLabel": "4h50m",
+      "count": 4
     },
     {
       "minute": 291,
-      "timeLabel": "4:51:00",
-      "count": 0,
-      "targetSeconds": 17460,
-      "targetLabel": "4:51:00 付近の配信シーン"
+      "timeLabel": "4h51m",
+      "count": 11
     },
     {
       "minute": 292,
-      "timeLabel": "4:52:00",
-      "count": 0,
-      "targetSeconds": 17520,
-      "targetLabel": "4:52:00 付近の配信シーン"
+      "timeLabel": "4h52m",
+      "count": 10
     },
     {
       "minute": 293,
-      "timeLabel": "4:53:00",
-      "count": 0,
-      "targetSeconds": 17580,
-      "targetLabel": "4:53:00 付近の配信シーン"
+      "timeLabel": "4h53m",
+      "count": 4
     },
     {
       "minute": 294,
-      "timeLabel": "4:54:00",
-      "count": 1,
-      "targetSeconds": 17640,
-      "targetLabel": "4:54:00 付近の配信シーン"
+      "timeLabel": "4h54m",
+      "count": 9
     },
     {
       "minute": 295,
-      "timeLabel": "4:55:00",
-      "count": 0,
-      "targetSeconds": 17700,
-      "targetLabel": "4:55:00 付近の配信シーン"
+      "timeLabel": "4h55m",
+      "count": 7
     },
     {
       "minute": 296,
-      "timeLabel": "4:56:00",
-      "count": 2,
-      "targetSeconds": 17760,
-      "targetLabel": "4:56:00 付近の配信シーン"
+      "timeLabel": "4h56m",
+      "count": 18
     },
     {
       "minute": 297,
-      "timeLabel": "4:57:00",
-      "count": 1,
-      "targetSeconds": 17820,
-      "targetLabel": "4:57:00 付近の配信シーン"
+      "timeLabel": "4h57m",
+      "count": 31
     },
     {
       "minute": 298,
-      "timeLabel": "4:58:00",
-      "count": 1,
-      "targetSeconds": 17880,
-      "targetLabel": "4:58:00 付近の配信シーン"
+      "timeLabel": "4h58m",
+      "count": 14
     },
     {
       "minute": 299,
-      "timeLabel": "4:59:00",
-      "count": 1,
-      "targetSeconds": 17940,
-      "targetLabel": "4:59:00 付近の配信シーン"
+      "timeLabel": "4h59m",
+      "count": 11
     },
     {
       "minute": 300,
-      "timeLabel": "5:00:00",
-      "count": 0,
-      "targetSeconds": 18000,
-      "targetLabel": "5:00:00 付近の配信シーン"
+      "timeLabel": "5h0m",
+      "count": 7
     },
     {
       "minute": 301,
-      "timeLabel": "5:01:00",
-      "count": 0,
-      "targetSeconds": 18060,
-      "targetLabel": "5:01:00 付近の配信シーン"
+      "timeLabel": "5h1m",
+      "count": 2
     },
     {
       "minute": 302,
-      "timeLabel": "5:02:00",
-      "count": 0,
-      "targetSeconds": 18120,
-      "targetLabel": "5:02:00 付近の配信シーン"
+      "timeLabel": "5h2m",
+      "count": 5
     },
     {
       "minute": 303,
-      "timeLabel": "5:03:00",
-      "count": 0,
-      "targetSeconds": 18180,
-      "targetLabel": "5:03:00 付近の配信シーン"
+      "timeLabel": "5h3m",
+      "count": 7
     },
     {
       "minute": 304,
-      "timeLabel": "5:04:00",
-      "count": 0,
-      "targetSeconds": 18240,
-      "targetLabel": "5:04:00 付近の配信シーン"
+      "timeLabel": "5h4m",
+      "count": 1
     },
     {
       "minute": 305,
-      "timeLabel": "5:05:00",
-      "count": 0,
-      "targetSeconds": 18300,
-      "targetLabel": "5:05:00 付近の配信シーン"
+      "timeLabel": "5h5m",
+      "count": 10
     },
     {
       "minute": 306,
-      "timeLabel": "5:06:00",
-      "count": 1,
-      "targetSeconds": 18360,
-      "targetLabel": "5:06:00 付近の配信シーン"
+      "timeLabel": "5h6m",
+      "count": 19
     },
     {
       "minute": 307,
-      "timeLabel": "5:07:00",
-      "count": 0,
-      "targetSeconds": 18420,
-      "targetLabel": "5:07:00 付近の配信シーン"
+      "timeLabel": "5h7m",
+      "count": 11
     },
     {
       "minute": 308,
-      "timeLabel": "5:08:00",
-      "count": 0,
-      "targetSeconds": 18480,
-      "targetLabel": "5:08:00 付近の配信シーン"
+      "timeLabel": "5h8m",
+      "count": 6
     },
     {
       "minute": 309,
-      "timeLabel": "5:09:00",
-      "count": 0,
-      "targetSeconds": 18540,
-      "targetLabel": "5:09:00 付近の配信シーン"
+      "timeLabel": "5h9m",
+      "count": 5
     },
     {
       "minute": 310,
-      "timeLabel": "5:10:00",
-      "count": 0,
-      "targetSeconds": 18600,
-      "targetLabel": "5:10:00 付近の配信シーン"
+      "timeLabel": "5h10m",
+      "count": 3
     },
     {
       "minute": 311,
-      "timeLabel": "5:11:00",
-      "count": 1,
-      "targetSeconds": 18660,
-      "targetLabel": "5:11:00 付近の配信シーン"
+      "timeLabel": "5h11m",
+      "count": 1
     },
     {
       "minute": 312,
-      "timeLabel": "5:12:00",
-      "count": 0,
-      "targetSeconds": 18720,
-      "targetLabel": "5:12:00 付近の配信シーン"
+      "timeLabel": "5h12m",
+      "count": 10
     },
     {
       "minute": 313,
-      "timeLabel": "5:13:00",
-      "count": 0,
-      "targetSeconds": 18780,
-      "targetLabel": "5:13:00 付近の配信シーン"
+      "timeLabel": "5h13m",
+      "count": 10
     },
     {
       "minute": 314,
-      "timeLabel": "5:14:00",
-      "count": 0,
-      "targetSeconds": 18840,
-      "targetLabel": "5:14:00 付近の配信シーン"
+      "timeLabel": "5h14m",
+      "count": 7
     },
     {
       "minute": 315,
-      "timeLabel": "5:15:00",
-      "count": 1,
-      "targetSeconds": 18900,
-      "targetLabel": "5:15:00 付近の配信シーン"
+      "timeLabel": "5h15m",
+      "count": 3
     },
     {
       "minute": 316,
-      "timeLabel": "5:16:00",
-      "count": 1,
-      "targetSeconds": 18960,
-      "targetLabel": "5:16:00 付近の配信シーン"
+      "timeLabel": "5h16m",
+      "count": 5
     },
     {
       "minute": 317,
-      "timeLabel": "5:17:00",
-      "count": 0,
-      "targetSeconds": 19020,
-      "targetLabel": "5:17:00 付近の配信シーン"
+      "timeLabel": "5h17m",
+      "count": 7
     },
     {
       "minute": 318,
-      "timeLabel": "5:18:00",
-      "count": 0,
-      "targetSeconds": 19080,
-      "targetLabel": "5:18:00 付近の配信シーン"
+      "timeLabel": "5h18m",
+      "count": 7
     },
     {
       "minute": 319,
-      "timeLabel": "5:19:00",
-      "count": 0,
-      "targetSeconds": 19140,
-      "targetLabel": "5:19:00 付近の配信シーン"
+      "timeLabel": "5h19m",
+      "count": 5
     },
     {
       "minute": 320,
-      "timeLabel": "5:20:00",
-      "count": 0,
-      "targetSeconds": 19200,
-      "targetLabel": "5:20:00 付近の配信シーン"
+      "timeLabel": "5h20m",
+      "count": 0
     },
     {
       "minute": 321,
-      "timeLabel": "5:21:00",
-      "count": 0,
-      "targetSeconds": 19260,
-      "targetLabel": "5:21:00 付近の配信シーン"
+      "timeLabel": "5h21m",
+      "count": 0
     },
     {
       "minute": 322,
-      "timeLabel": "5:22:00",
-      "count": 0,
-      "targetSeconds": 19320,
-      "targetLabel": "5:22:00 付近の配信シーン"
+      "timeLabel": "5h22m",
+      "count": 1
     },
     {
       "minute": 323,
-      "timeLabel": "5:23:00",
-      "count": 1,
-      "targetSeconds": 19380,
-      "targetLabel": "5:23:00 付近の配信シーン"
+      "timeLabel": "5h23m",
+      "count": 6
     },
     {
       "minute": 324,
-      "timeLabel": "5:24:00",
-      "count": 0,
-      "targetSeconds": 19440,
-      "targetLabel": "5:24:00 付近の配信シーン"
+      "timeLabel": "5h24m",
+      "count": 14
     },
     {
       "minute": 325,
-      "timeLabel": "5:25:00",
-      "count": 0,
-      "targetSeconds": 19500,
-      "targetLabel": "5:25:00 付近の配信シーン"
+      "timeLabel": "5h25m",
+      "count": 6
     },
     {
       "minute": 326,
-      "timeLabel": "5:26:00",
-      "count": 0,
-      "targetSeconds": 19560,
-      "targetLabel": "5:26:00 付近の配信シーン"
+      "timeLabel": "5h26m",
+      "count": 1
     },
     {
       "minute": 327,
-      "timeLabel": "5:27:00",
-      "count": 0,
-      "targetSeconds": 19620,
-      "targetLabel": "5:27:00 付近の配信シーン"
+      "timeLabel": "5h27m",
+      "count": 0
     },
     {
       "minute": 328,
-      "timeLabel": "5:28:00",
-      "count": 0,
-      "targetSeconds": 19680,
-      "targetLabel": "5:28:00 付近の配信シーン"
+      "timeLabel": "5h28m",
+      "count": 2
     },
     {
       "minute": 329,
-      "timeLabel": "5:29:00",
-      "count": 0,
-      "targetSeconds": 19740,
-      "targetLabel": "5:29:00 付近の配信シーン"
+      "timeLabel": "5h29m",
+      "count": 3
     },
     {
       "minute": 330,
-      "timeLabel": "5:30:00",
-      "count": 1,
-      "targetSeconds": 19800,
-      "targetLabel": "5:30:00 付近の配信シーン"
+      "timeLabel": "5h30m",
+      "count": 7
     },
     {
       "minute": 331,
-      "timeLabel": "5:31:00",
-      "count": 1,
-      "targetSeconds": 19860,
-      "targetLabel": "5:31:00 付近の配信シーン"
+      "timeLabel": "5h31m",
+      "count": 5
     },
     {
       "minute": 332,
-      "timeLabel": "5:32:00",
-      "count": 0,
-      "targetSeconds": 19920,
-      "targetLabel": "5:32:00 付近の配信シーン"
+      "timeLabel": "5h32m",
+      "count": 1
     },
     {
       "minute": 333,
-      "timeLabel": "5:33:00",
-      "count": 0,
-      "targetSeconds": 19980,
-      "targetLabel": "5:33:00 付近の配信シーン"
+      "timeLabel": "5h33m",
+      "count": 2
     },
     {
       "minute": 334,
-      "timeLabel": "5:34:00",
-      "count": 0,
-      "targetSeconds": 20040,
-      "targetLabel": "5:34:00 付近の配信シーン"
+      "timeLabel": "5h34m",
+      "count": 3
     },
     {
       "minute": 335,
-      "timeLabel": "5:35:00",
-      "count": 0,
-      "targetSeconds": 20100,
-      "targetLabel": "5:35:00 付近の配信シーン"
+      "timeLabel": "5h35m",
+      "count": 0
     },
     {
       "minute": 336,
-      "timeLabel": "5:36:00",
-      "count": 0,
-      "targetSeconds": 20160,
-      "targetLabel": "5:36:00 付近の配信シーン"
+      "timeLabel": "5h36m",
+      "count": 0
     },
     {
       "minute": 337,
-      "timeLabel": "5:37:00",
-      "count": 1,
-      "targetSeconds": 20220,
-      "targetLabel": "5:37:00 付近の配信シーン"
+      "timeLabel": "5h37m",
+      "count": 1
     },
     {
       "minute": 338,
-      "timeLabel": "5:38:00",
-      "count": 0,
-      "targetSeconds": 20280,
-      "targetLabel": "5:38:00 付近の配信シーン"
+      "timeLabel": "5h38m",
+      "count": 0
     },
     {
       "minute": 339,
-      "timeLabel": "5:39:00",
-      "count": 0,
-      "targetSeconds": 20340,
-      "targetLabel": "5:39:00 付近の配信シーン"
+      "timeLabel": "5h39m",
+      "count": 1
     },
     {
       "minute": 340,
-      "timeLabel": "5:40:00",
-      "count": 0,
-      "targetSeconds": 20400,
-      "targetLabel": "5:40:00 付近の配信シーン"
+      "timeLabel": "5h40m",
+      "count": 2
     },
     {
       "minute": 341,
-      "timeLabel": "5:41:00",
-      "count": 1,
-      "targetSeconds": 20460,
-      "targetLabel": "5:41:00 付近の配信シーン"
+      "timeLabel": "5h41m",
+      "count": 6
     },
     {
       "minute": 342,
-      "timeLabel": "5:42:00",
-      "count": 1,
-      "targetSeconds": 20520,
-      "targetLabel": "5:42:00 付近の配信シーン"
+      "timeLabel": "5h42m",
+      "count": 8
     },
     {
       "minute": 343,
-      "timeLabel": "5:43:00",
-      "count": 0,
-      "targetSeconds": 20580,
-      "targetLabel": "5:43:00 付近の配信シーン"
+      "timeLabel": "5h43m",
+      "count": 5
     },
     {
       "minute": 344,
-      "timeLabel": "5:44:00",
-      "count": 1,
-      "targetSeconds": 20640,
-      "targetLabel": "5:44:00 付近の配信シーン"
+      "timeLabel": "5h44m",
+      "count": 1
     },
     {
       "minute": 345,
-      "timeLabel": "5:45:00",
-      "count": 0,
-      "targetSeconds": 20700,
-      "targetLabel": "5:45:00 付近の配信シーン"
+      "timeLabel": "5h45m",
+      "count": 11
     },
     {
       "minute": 346,
-      "timeLabel": "5:46:00",
-      "count": 1,
-      "targetSeconds": 20760,
-      "targetLabel": "5:46:00 付近の配信シーン"
+      "timeLabel": "5h46m",
+      "count": 5
     },
     {
       "minute": 347,
-      "timeLabel": "5:47:00",
-      "count": 0,
-      "targetSeconds": 20820,
-      "targetLabel": "5:47:00 付近の配信シーン"
+      "timeLabel": "5h47m",
+      "count": 3
     },
     {
       "minute": 348,
-      "timeLabel": "5:48:00",
-      "count": 1,
-      "targetSeconds": 20880,
-      "targetLabel": "5:48:00 付近の配信シーン"
+      "timeLabel": "5h48m",
+      "count": 3
     },
     {
       "minute": 349,
-      "timeLabel": "5:49:00",
-      "count": 0,
-      "targetSeconds": 20940,
-      "targetLabel": "5:49:00 付近の配信シーン"
+      "timeLabel": "5h49m",
+      "count": 14
     },
     {
       "minute": 350,
-      "timeLabel": "5:50:00",
-      "count": 0,
-      "targetSeconds": 21000,
-      "targetLabel": "5:50:00 付近の配信シーン"
+      "timeLabel": "5h50m",
+      "count": 4
     },
     {
       "minute": 351,
-      "timeLabel": "5:51:00",
-      "count": 0,
-      "targetSeconds": 21060,
-      "targetLabel": "5:51:00 付近の配信シーン"
+      "timeLabel": "5h51m",
+      "count": 8
     },
     {
       "minute": 352,
-      "timeLabel": "5:52:00",
-      "count": 1,
-      "targetSeconds": 21120,
-      "targetLabel": "5:52:00 付近の配信シーン"
+      "timeLabel": "5h52m",
+      "count": 3
     },
     {
       "minute": 353,
-      "timeLabel": "5:53:00",
-      "count": 0,
-      "targetSeconds": 21180,
-      "targetLabel": "5:53:00 付近の配信シーン"
+      "timeLabel": "5h53m",
+      "count": 9
     },
     {
       "minute": 354,
-      "timeLabel": "5:54:00",
-      "count": 0,
-      "targetSeconds": 21240,
-      "targetLabel": "5:54:00 付近の配信シーン"
+      "timeLabel": "5h54m",
+      "count": 3
     },
     {
       "minute": 355,
-      "timeLabel": "5:55:00",
-      "count": 1,
-      "targetSeconds": 21300,
-      "targetLabel": "5:55:00 付近の配信シーン"
+      "timeLabel": "5h55m",
+      "count": 7
     },
     {
       "minute": 356,
-      "timeLabel": "5:56:00",
-      "count": 1,
-      "targetSeconds": 21360,
-      "targetLabel": "5:56:00 付近の配信シーン"
+      "timeLabel": "5h56m",
+      "count": 4
     },
     {
       "minute": 357,
-      "timeLabel": "5:57:00",
-      "count": 1,
-      "targetSeconds": 21420,
-      "targetLabel": "5:57:00 付近の配信シーン"
+      "timeLabel": "5h57m",
+      "count": 2
     },
     {
       "minute": 358,
-      "timeLabel": "5:58:00",
-      "count": 1,
-      "targetSeconds": 21480,
-      "targetLabel": "5:58:00 付近の配信シーン"
+      "timeLabel": "5h58m",
+      "count": 7
     },
     {
       "minute": 359,
-      "timeLabel": "5:59:00",
-      "count": 0,
-      "targetSeconds": 21540,
-      "targetLabel": "5:59:00 付近の配信シーン"
+      "timeLabel": "5h59m",
+      "count": 3
     },
     {
       "minute": 360,
-      "timeLabel": "6:00:00",
-      "count": 1,
-      "targetSeconds": 21600,
-      "targetLabel": "6:00:00 付近の配信シーン"
+      "timeLabel": "6h0m",
+      "count": 11
     },
     {
       "minute": 361,
-      "timeLabel": "6:01:00",
-      "count": 0,
-      "targetSeconds": 21660,
-      "targetLabel": "6:01:00 付近の配信シーン"
+      "timeLabel": "6h1m",
+      "count": 22
     },
     {
       "minute": 362,
-      "timeLabel": "6:02:00",
-      "count": 0,
-      "targetSeconds": 21720,
-      "targetLabel": "6:02:00 付近の配信シーン"
+      "timeLabel": "6h2m",
+      "count": 26
     },
     {
       "minute": 363,
-      "timeLabel": "6:03:00",
-      "count": 0,
-      "targetSeconds": 21780,
-      "targetLabel": "6:03:00 付近の配信シーン"
+      "timeLabel": "6h3m",
+      "count": 2
     }
   ],
   "maxCount": 2

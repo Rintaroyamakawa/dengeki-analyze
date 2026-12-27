@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "items": {
+    "nu4bTb_z3W0": {
+      "videoId": "nu4bTb_z3W0",
+      "title": "【スーパーマリオ オデッセイ】#6 完全初見プレイ！パワームーン全部集めたい！【電撃ニコ / ぽけぶい】【switch2】",
+      "actualEndTime": "2026-12-27T06:34:40Z",
+      "stage": "slow_30m",
+      "initialCollectedAt": "2026-12-27T07:46:57.240Z",
+      "fastChecksDone": 2,
+      "slowChecksDone": 1,
+      "unchangedStreak": 0,
+      "lastCheckedAt": "2026-12-27T10:59:06.643Z",
+      "nextCheckAt": "2026-12-27T11:29:06.643Z",
+      "lastFingerprint": "e43973488f71e3b35670a557",
+      "lastTimestampCount": 112,
+      "lastChatCount": 1854
+    },
+    "AS6gQH3ya-A": {
+      "videoId": "AS6gQH3ya-A",
+      "title": "【ポケモンブラック2/ BW2】#4 ジーニアス担当によるポケモンプレイ！ルカリオと旅をする！【電撃ニコ / ぽけぶい】【ホワイト2】",
+      "actualEndTime": "2026-12-26T13:00:32Z",
+      "stage": "slow_30m",
+      "initialCollectedAt": "2026-12-26T18:26:07.538Z",
+      "fastChecksDone": 2,
+      "slowChecksDone": 1,
+      "unchangedStreak": 0,
+      "lastCheckedAt": "2026-12-27T10:59:06.643Z",
+      "nextCheckAt": "2026-12-27T11:29:06.643Z",
+      "lastFingerprint": "3760f91d24238b6e8bb5b07f",
+      "lastTimestampCount": 98,
+      "lastChatCount": 3098
+    }
+  }
+}

@@ -23,10 +23,12 @@ const RESERVED_JSON_FILES = new Set([
   'index.json',
   'search-index.json',
   'archives.json',
+  '_sync-state.json',
 ]);
 
 export function isVideoArchiveJsonFile(fileName: string): boolean {
-  return fileName.endsWith('.json') && !RESERVED_JSON_FILES.has(fileName.toLowerCase());
+  const lower = fileName.toLowerCase();
+  return lower.endsWith('.json') && !RESERVED_JSON_FILES.has(lower);
 }
 
 export function ensureArchiveDataDir(): void {

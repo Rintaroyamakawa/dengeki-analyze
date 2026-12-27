@@ -1,5 +1,9 @@
+import crypto from 'crypto';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
+import { execFile } from 'child_process';
+import { promisify } from 'util';
 import {
   ARCHIVE_DATA_DIR,
   ensureArchiveDataDir,
@@ -15,10 +19,13 @@ import {
   type YouTubeVideoResource,
 } from '@/lib/youtubeFilter';
 
+const execFileAsync = promisify(execFile);
+
 export type SyncedVideoCandidate = {
   videoId: string;
   title: string;
   publishedAt: string | null;
+  actualEndTime: string | null;
   durationSeconds?: number;
 };
 
@@ -52,12 +59,52 @@ export type ArchiveDetailPayload = {
   category?: string;
 };
 
+export type ArchiveSyncStage =
+  | 'waiting_start'
+  | 'fast_5m'
+  | 'slow_30m'
+  | 'completed';
+
+export type TrackedArchiveSyncState = {
+  videoId: string;
+  title: string;
+  actualEndTime: string | null;
+  stage: ArchiveSyncStage;
+  initialCollectedAt: string | null;
+  fastChecksDone: number;
+  slowChecksDone: number;
+  unchangedStreak: number;
+  lastCheckedAt: string | null;
+  nextCheckAt: string | null;
+  lastFingerprint: string;
+  lastTimestampCount: number;
+  lastChatCount: number;
+};
+
+type SyncStateFilePayload = {
+  version: 2;
+  items: Record<string, TrackedArchiveSyncState>;
+};
+
 export type AutoSyncResult = {
   channelInput: string;
   totalFound: number;
   newCollectedCount: number;
+  updatedCount: number;
+  checkedUnchangedCount: number;
+  waitingStartCount: number;
   skippedCount: number;
   collectedVideoIds: string[];
+  updatedVideoIds: string[];
+  nextFastCheckWaitMs: number | null;
+  activeTrackedStates: Array<{
+    videoId: string;
+    stage: ArchiveSyncStage;
+    fastChecksDone: number;
+    slowChecksDone: number;
+    unchangedStreak: number;
+    nextCheckAt: string | null;
+  }>;
   errors: Array<{ videoId: string; message: string }>;
 };
 
@@ -69,6 +116,25 @@ export type AutoSyncCycleOptions = {
 };
 
 const DATA_DIR = ARCHIVE_DATA_DIR;
+export const SYNC_STATE_PATH = path.join(DATA_DIR, '_sync-state.json');
+
+// ============================================================
+// スケジュール制御定数（仕様）
+// - 配信終了 5 分後に初回収集を開始
+// - その後 5 分間隔で 2 回点検（fast_5m）
+// - その後 30 分間隔で「2 回連続変化なし」になるまで点検（slow_30m）
+// ============================================================
+const INITIAL_DELAY_MS = 5 * 60 * 1000;
+const FAST_INTERVAL_MS = 5 * 60 * 1000;
+const FAST_CHECK_TARGET = 2;
+const SLOW_INTERVAL_MS = 30 * 60 * 1000;
+const SLOW_UNCHANGED_TARGET = 2;
+const MAX_MONITORING_MS = 72 * 60 * 60 * 1000;
+const LIVE_CHAT_GRACE_MS = 24 * 60 * 60 * 1000;
+const FAST_STAGE_MAX_AGE_MS = 48 * 60 * 60 * 1000;
+const MISSING_CHAT_BACKFILL_MS = 14 * 24 * 60 * 60 * 1000;
+const DAILY_SWEEP_RECHECK_MS = 7 * 24 * 60 * 60 * 1000;
+const COMPLETED_PRUNE_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function loadExistingArchives(): ArchiveDetailPayload[] {
   ensureArchiveDataDir();
@@ -92,6 +158,18 @@ export function loadExistingArchives(): ArchiveDetailPayload[] {
   }
 }
 
+export function loadArchiveDetailById(videoId: string): ArchiveDetailPayload | null {
+  const detailPath = path.join(DATA_DIR, `${videoId}.json`);
+  if (!fs.existsSync(detailPath)) return null;
+  try {
+    const raw = fs.readFileSync(detailPath, 'utf-8');
+    const parsed = JSON.parse(raw) as ArchiveDetailPayload;
+    return parsed?.videoId ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export function saveArchivesIndex(): void {
   rebuildArchiveIndexes();
 }
@@ -100,6 +178,34 @@ export function saveArchiveDetail(detail: ArchiveDetailPayload): void {
   ensureArchiveDataDir();
   const detailPath = path.join(DATA_DIR, `${detail.videoId}.json`);
   fs.writeFileSync(detailPath, JSON.stringify(detail, null, 2), 'utf-8');
+}
+
+function loadSyncStateFile(): SyncStateFilePayload {
+  try {
+    if (fs.existsSync(SYNC_STATE_PATH)) {
+      const raw = fs.readFileSync(SYNC_STATE_PATH, 'utf-8');
+      const parsed = JSON.parse(raw) as Partial<SyncStateFilePayload>;
+      if (parsed && parsed.items && typeof parsed.items === 'object') {
+        return { version: 2, items: { ...parsed.items } };
+      }
+    }
+  } catch {
+    // fallback to empty state
+  }
+  return { version: 2, items: {} };
+}
+
+function saveSyncStateFileIfChanged(
+  prevSerialized: string,
+  state: SyncStateFilePayload
+): boolean {
+  ensureArchiveDataDir();
+  const nextSerialized = JSON.stringify(state, null, 2);
+  if (nextSerialized === prevSerialized) {
+    return false;
+  }
+  fs.writeFileSync(SYNC_STATE_PATH, nextSerialized, 'utf-8');
+  return true;
 }
 
 function formatSeconds(totalSec: number): string {
@@ -111,6 +217,13 @@ function formatSeconds(totalSec: number): string {
     return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   }
   return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function formatMinuteAxisLabel(minute: number): string {
+  const safe = Math.max(0, Math.floor(minute));
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
+  return h > 0 ? `${h}h${m}m` : `${m}m`;
 }
 
 function parseTimestampTokenToSeconds(token: string): number | null {
@@ -153,7 +266,7 @@ export function extractTimestampsFromText(
     results.push({
       time: formatSeconds(seconds),
       seconds,
-      label: label || `${formatSeconds(seconds)} 見どころ`,
+      label: label || '（見どころ）',
       source,
       authors: [authorName],
       count: 1,
@@ -161,6 +274,270 @@ export function extractTimestampsFromText(
   }
 
   return results;
+}
+
+function isPlaceholderLabel(label: string): boolean {
+  const t = label.trim();
+  return !t || t === '（見どころ）' || /見どころ$/.test(t);
+}
+
+function mergeTimestampLists(
+  lists: ExtractedTimestamp[][]
+): ExtractedTimestamp[] {
+  const mergedMap = new Map<number, ExtractedTimestamp>();
+
+  for (const list of lists) {
+    for (const ts of list) {
+      if (!ts || !Number.isFinite(ts.seconds)) continue;
+      const safeSec = Math.max(0, Math.floor(ts.seconds));
+      const bucketKey = Math.floor(safeSec / 5) * 5;
+      const prev = mergedMap.get(bucketKey);
+
+      const cleanAuthors = Array.isArray(ts.authors)
+        ? ts.authors.map((a) => String(a || '').trim()).filter(Boolean)
+        : [];
+      const fallbackAuthors = cleanAuthors.length > 0 ? cleanAuthors : ['視聴者'];
+
+      if (!prev) {
+        mergedMap.set(bucketKey, {
+          time: ts.time || formatSeconds(safeSec),
+          seconds: safeSec,
+          label: ts.label || '（見どころ）',
+          source: ts.source || 'コメント',
+          authors: Array.from(new Set(fallbackAuthors)),
+          count: Math.max(1, ts.count || fallbackAuthors.length),
+        });
+      } else {
+        for (const author of fallbackAuthors) {
+          if (!prev.authors.includes(author)) {
+            prev.authors.push(author);
+          }
+        }
+        prev.count = Math.max(prev.count, prev.authors.length, ts.count || 1);
+
+        // プレースホルダーより具体的なラベルを優先、より情報量の多いラベルを採用
+        if (
+          (isPlaceholderLabel(prev.label) && !isPlaceholderLabel(ts.label)) ||
+          (!isPlaceholderLabel(ts.label) && ts.label.length > prev.label.length)
+        ) {
+          prev.label = ts.label;
+        }
+      }
+    }
+  }
+
+  return Array.from(mergedMap.values()).sort((a, b) => a.seconds - b.seconds);
+}
+
+function sumHeatmapCounts(heatmapData?: HeatmapBucket[]): number {
+  if (!Array.isArray(heatmapData)) return 0;
+  return heatmapData.reduce((acc, item) => acc + Math.max(0, item?.count || 0), 0);
+}
+
+/**
+ * ライブチャット量（青線）が実データとして取得できているか判定する。
+ * タイムスタンプ件数で代用した旧ダミーデータ（hmSum <= tsSum + 5 かつ hmMax <= 3）を検知する。
+ */
+function hasRealLiveChatData(detail: ArchiveDetailPayload | null): boolean {
+  if (!detail || !Array.isArray(detail.heatmapData) || detail.heatmapData.length === 0) {
+    return false;
+  }
+  const hmSum = sumHeatmapCounts(detail.heatmapData);
+  const hmMax = Math.max(0, ...detail.heatmapData.map((h) => h.count || 0));
+  const tsSum = (detail.timestamps || []).reduce(
+    (acc, t) => acc + Math.max(1, t.count || 1),
+    0
+  );
+  if (hmSum === 0) return false;
+  // ライブチャットがあれば通常 1 分あたり 4 件以上の山やタイムスタンプ総数を大きく上回る総数になる
+  if (hmSum > tsSum + 20 || hmMax >= 5) {
+    return true;
+  }
+  return false;
+}
+
+function computeArchiveFingerprint(detail: ArchiveDetailPayload): string {
+  const normalizedTs = [...(detail.timestamps || [])]
+    .sort((a, b) => a.seconds - b.seconds)
+    .map((t) => ({
+      s: Math.floor(t.seconds || 0),
+      l: (t.label || '').trim(),
+      c: t.count || 1,
+      a: [...(t.authors || [])].sort(),
+    }));
+  const hmSummary = (detail.heatmapData || [])
+    .filter((h) => (h.count || 0) > 0)
+    .map((h) => `${h.minute}:${h.count}`);
+
+  const payload = JSON.stringify({
+    title: detail.title || '',
+    duration: Math.floor(detail.duration || 0),
+    timestamps: normalizedTs,
+    heatmap: hmSummary,
+  });
+
+  return crypto.createHash('sha256').update(payload).digest('hex').slice(0, 24);
+}
+
+// ============================================================
+// yt-dlp によるライブチャット（青線）収集
+// ============================================================
+function findOffsetMs(obj: unknown): number {
+  if (!obj || typeof obj !== 'object') return 0;
+  const rec = obj as Record<string, unknown>;
+  const item = rec.item as Record<string, unknown> | undefined;
+  const addChat = rec.addChatItemAction as Record<string, unknown> | undefined;
+  const addChatItem = addChat?.item as Record<string, unknown> | undefined;
+
+  const directCandidates = [
+    rec.video_offset_time_msec,
+    rec.videoOffsetTimeMsec,
+    item?.video_offset_time_msec,
+    item?.videoOffsetTimeMsec,
+    (addChatItem?.liveChatTextMessageRenderer as Record<string, unknown> | undefined)
+      ?.videoOffsetTimeMsec,
+    (addChatItem?.liveChatPaidMessageRenderer as Record<string, unknown> | undefined)
+      ?.videoOffsetTimeMsec,
+    (addChatItem?.liveChatMembershipItemRenderer as Record<string, unknown> | undefined)
+      ?.videoOffsetTimeMsec,
+    (
+      addChatItem?.liveChatViewerEngagementMessageRenderer as
+        | Record<string, unknown>
+        | undefined
+    )?.videoOffsetTimeMsec,
+  ];
+
+  for (const val of directCandidates) {
+    const num = Number(val);
+    if (Number.isFinite(num) && num > 0) {
+      return num;
+    }
+  }
+
+  const visited = new Set<unknown>();
+  const stack: unknown[] = [obj];
+  while (stack.length > 0) {
+    const curr = stack.pop();
+    if (!curr || typeof curr !== 'object' || visited.has(curr)) continue;
+    visited.add(curr);
+    for (const [k, v] of Object.entries(curr as Record<string, unknown>)) {
+      if (
+        (k === 'videoOffsetTimeMsec' || k === 'video_offset_time_msec') &&
+        v !== undefined &&
+        v !== null
+      ) {
+        const num = Number(v);
+        if (Number.isFinite(num) && num > 0) {
+          return num;
+        }
+      }
+      if (v && typeof v === 'object') {
+        stack.push(v);
+      }
+    }
+  }
+
+  return 0;
+}
+
+function parseLiveChatJsonFile(filePath: string): {
+  minuteMap: Map<number, number>;
+  chatFetchedCount: number;
+} {
+  const minuteMap = new Map<number, number>();
+  let chatFetchedCount = 0;
+
+  const raw = fs.readFileSync(filePath, 'utf-8');
+  const lines = raw.split(/\r?\n/);
+
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    try {
+      const parsed = JSON.parse(line);
+      const offsetMs = findOffsetMs(parsed);
+      if (offsetMs > 0) {
+        const seconds = Math.floor(offsetMs / 1000);
+        const minuteKey = Math.floor(seconds / 60);
+        minuteMap.set(minuteKey, (minuteMap.get(minuteKey) ?? 0) + 1);
+        chatFetchedCount += 1;
+      }
+    } catch {
+      // ignore malformed line
+    }
+  }
+
+  return { minuteMap, chatFetchedCount };
+}
+
+function cleanupTempFiles(tmpDir: string, prefix: string): void {
+  try {
+    if (!fs.existsSync(tmpDir)) return;
+    for (const f of fs.readdirSync(tmpDir)) {
+      if (f.startsWith(prefix)) {
+        try {
+          fs.unlinkSync(path.join(tmpDir, f));
+        } catch {
+          // ignore
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
+async function collectLiveChatMinuteMap(videoId: string): Promise<{
+  minuteMap: Map<number, number>;
+  chatFetchedCount: number;
+}> {
+  const minuteMap = new Map<number, number>();
+  let chatFetchedCount = 0;
+
+  const tmpDir = path.join(os.tmpdir(), 'dengekiniko_autosync_livechat');
+  if (!fs.existsSync(tmpDir)) {
+    fs.mkdirSync(tmpDir, { recursive: true });
+  }
+
+  const uniquePrefix = `chat_${videoId}_${Date.now()}`;
+  const outTemplate = path.join(tmpDir, uniquePrefix);
+  const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
+
+  try {
+    await execFileAsync(
+      'yt-dlp',
+      [
+        '--skip-download',
+        '--write-subs',
+        '--sub-langs',
+        'live_chat',
+        '--no-warnings',
+        '-o',
+        outTemplate,
+        videoUrl,
+      ],
+      {
+        timeout: 8 * 60 * 1000,
+        maxBuffer: 20 * 1024 * 1024,
+      }
+    );
+
+    const chatFile = fs
+      .readdirSync(tmpDir)
+      .find((f) => f.startsWith(uniquePrefix) && f.endsWith('.json'));
+
+    if (chatFile) {
+      const parsed = parseLiveChatJsonFile(path.join(tmpDir, chatFile));
+      parsed.minuteMap.forEach((v, k) => minuteMap.set(k, v));
+      chatFetchedCount = parsed.chatFetchedCount;
+    }
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.warn(`[AutoSync LiveChat] videoId=${videoId} 取得スキップ/失敗: ${message}`);
+  } finally {
+    cleanupTempFiles(tmpDir, uniquePrefix);
+  }
+
+  return { minuteMap, chatFetchedCount };
 }
 
 async function resolveChannelId(channelInput: string, apiKey: string): Promise<string> {
@@ -221,7 +598,10 @@ export async function fetchChannelVideos(
   for (let i = 0; i < targetIds.length; i += 50) {
     const batchIds = targetIds.slice(i, i + 50).join(',');
     const detailsUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
-    detailsUrl.searchParams.set('part', 'snippet,liveStreamingDetails,status,contentDetails');
+    detailsUrl.searchParams.set(
+      'part',
+      'snippet,liveStreamingDetails,status,contentDetails'
+    );
     detailsUrl.searchParams.set('id', batchIds);
     detailsUrl.searchParams.set('key', apiKey);
 
@@ -252,6 +632,7 @@ export async function fetchChannelVideos(
           video.liveStreamingDetails?.actualStartTime ||
           video.snippet?.publishedAt ||
           null,
+        actualEndTime: video.liveStreamingDetails?.actualEndTime || null,
         durationSeconds: parseIsoDurationToSeconds(video.contentDetails?.duration),
       });
     }
@@ -260,159 +641,486 @@ export async function fetchChannelVideos(
   return candidates;
 }
 
-export async function analyzeVideoHighlights(
-  video: SyncedVideoCandidate
-): Promise<ArchiveDetailPayload> {
-  const apiKey = process.env.YOUTUBE_API_KEY;
-  const nowIso = new Date().toISOString();
-  const collectedTimestamps: ExtractedTimestamp[] = [];
-  let title = video.title;
-  let publishedAt = video.publishedAt;
-  let duration = video.durationSeconds ?? 0;
+async function fetchPaginatedCommentTimestamps(
+  videoId: string,
+  apiKey: string,
+  maxPages = 5
+): Promise<ExtractedTimestamp[]> {
+  const collected: ExtractedTimestamp[] = [];
+  let pageToken = '';
 
-  if (apiKey) {
-    const videoUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
-    videoUrl.searchParams.set('part', 'snippet,contentDetails');
-    videoUrl.searchParams.set('id', video.videoId);
-    videoUrl.searchParams.set('key', apiKey);
-
-    const videoRes = await fetch(videoUrl.toString());
-    if (videoRes.ok) {
-      const videoJson = await videoRes.json();
-      const info = videoJson?.items?.[0];
-      if (info?.snippet?.title) title = info.snippet.title;
-      if (info?.snippet?.publishedAt) publishedAt = info.snippet.publishedAt;
-      if (info?.contentDetails?.duration) {
-        duration = parseIsoDurationToSeconds(info.contentDetails.duration);
-      }
-      if (info?.snippet?.description) {
-        collectedTimestamps.push(
-          ...extractTimestampsFromText(info.snippet.description, '配信者', '概要欄')
-        );
-      }
-    }
-
+  for (let page = 0; page < maxPages; page++) {
     const threadsUrl = new URL('https://www.googleapis.com/youtube/v3/commentThreads');
-    threadsUrl.searchParams.set('part', 'snippet');
-    threadsUrl.searchParams.set('videoId', video.videoId);
+    threadsUrl.searchParams.set('part', 'snippet,replies');
+    threadsUrl.searchParams.set('videoId', videoId);
     threadsUrl.searchParams.set('maxResults', '100');
-    threadsUrl.searchParams.set('order', 'relevance');
+    threadsUrl.searchParams.set('order', 'time');
+    if (pageToken) {
+      threadsUrl.searchParams.set('pageToken', pageToken);
+    }
     threadsUrl.searchParams.set('key', apiKey);
 
     const threadsRes = await fetch(threadsUrl.toString());
-    if (threadsRes.ok) {
-      const threadsJson = await threadsRes.json();
-      for (const thread of Array.isArray(threadsJson?.items) ? threadsJson.items : []) {
-        const topSnippet = thread?.snippet?.topLevelComment?.snippet;
-        const commentText = topSnippet?.textOriginal || '';
-        const author = topSnippet?.authorDisplayName || '視聴者';
-        collectedTimestamps.push(
-          ...extractTimestampsFromText(commentText, author, 'コメント')
-        );
+    if (!threadsRes.ok) {
+      break;
+    }
+
+    const threadsJson = await threadsRes.json();
+    const items = Array.isArray(threadsJson?.items) ? threadsJson.items : [];
+
+    for (const thread of items) {
+      const topSnippet = thread?.snippet?.topLevelComment?.snippet;
+      const commentText = topSnippet?.textOriginal || '';
+      const author = topSnippet?.authorDisplayName || '視聴者';
+      collected.push(...extractTimestampsFromText(commentText, author, 'コメント'));
+
+      const replies = Array.isArray(thread?.replies?.comments)
+        ? thread.replies.comments
+        : [];
+      for (const reply of replies) {
+        const replySnippet = reply?.snippet;
+        const replyText = replySnippet?.textOriginal || '';
+        const replyAuthor = replySnippet?.authorDisplayName || '視聴者';
+        collected.push(...extractTimestampsFromText(replyText, replyAuthor, 'コメント'));
       }
+    }
+
+    pageToken = threadsJson?.nextPageToken || '';
+    if (!pageToken) break;
+  }
+
+  return collected;
+}
+
+export async function analyzeVideoHighlights(
+  video: SyncedVideoCandidate,
+  existing?: ArchiveDetailPayload | null
+): Promise<{ detail: ArchiveDetailPayload; chatFetchedCount: number }> {
+  const apiKey = process.env.YOUTUBE_API_KEY;
+  const nowIso = new Date().toISOString();
+  const newlyCollected: ExtractedTimestamp[] = [];
+  let title = video.title || existing?.title || video.videoId;
+  let publishedAt = video.publishedAt ?? existing?.publishedAt ?? null;
+  let duration = Math.max(video.durationSeconds ?? 0, existing?.duration ?? 0);
+
+  const [videoInfoOk, commentTimestamps, liveChat] = await Promise.all([
+    (async () => {
+      if (!apiKey) return null;
+      const videoUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
+      videoUrl.searchParams.set('part', 'snippet,contentDetails,liveStreamingDetails');
+      videoUrl.searchParams.set('id', video.videoId);
+      videoUrl.searchParams.set('key', apiKey);
+      const res = await fetch(videoUrl.toString());
+      if (!res.ok) return null;
+      const json = await res.json();
+      return json?.items?.[0] ?? null;
+    })(),
+    apiKey ? fetchPaginatedCommentTimestamps(video.videoId, apiKey, 5) : Promise.resolve([]),
+    collectLiveChatMinuteMap(video.videoId),
+  ]);
+
+  if (videoInfoOk) {
+    if (videoInfoOk.snippet?.title) title = videoInfoOk.snippet.title;
+    if (videoInfoOk.liveStreamingDetails?.actualStartTime) {
+      publishedAt = videoInfoOk.liveStreamingDetails.actualStartTime;
+    } else if (!publishedAt && videoInfoOk.snippet?.publishedAt) {
+      publishedAt = videoInfoOk.snippet.publishedAt;
+    }
+    if (videoInfoOk.contentDetails?.duration) {
+      const parsedDur = parseIsoDurationToSeconds(videoInfoOk.contentDetails.duration);
+      if (parsedDur > 0) duration = parsedDur;
+    }
+    if (videoInfoOk.snippet?.description) {
+      newlyCollected.push(
+        ...extractTimestampsFromText(videoInfoOk.snippet.description, '配信者', '概要欄')
+      );
     }
   }
 
-  const mergedMap = new Map<number, ExtractedTimestamp>();
-  for (const ts of collectedTimestamps) {
-    const bucketKey = Math.floor(ts.seconds / 5) * 5;
-    const prev = mergedMap.get(bucketKey);
-    if (!prev) {
-      mergedMap.set(bucketKey, { ...ts });
-    } else {
-      prev.count += 1;
-      for (const a of ts.authors) {
-        if (!prev.authors.includes(a)) {
-          prev.authors.push(a);
-        }
-      }
-    }
-  }
+  newlyCollected.push(...commentTimestamps);
 
-  const timestamps = Array.from(mergedMap.values()).sort((a, b) => a.seconds - b.seconds);
+  // 既存のタイムスタンプと欠損なくマージ（再点検で既存データを消さない）
+  const timestamps = mergeTimestampLists([existing?.timestamps ?? [], newlyCollected]);
   const maxCount = Math.max(1, ...timestamps.map((t) => t.count || 1));
-  const totalMinutes = Math.max(1, Math.ceil(Math.max(duration, 60) / 60));
 
-  const minuteCounts = new Map<number, number>();
-  for (const ts of timestamps) {
-    const m = Math.floor(ts.seconds / 60);
-    minuteCounts.set(m, (minuteCounts.get(m) ?? 0) + (ts.count || 1));
+  const maxChatMin =
+    liveChat.minuteMap.size > 0 ? Math.max(...Array.from(liveChat.minuteMap.keys())) : 0;
+  const maxTsSec =
+    timestamps.length > 0 ? Math.max(...timestamps.map((t) => t.seconds || 0)) : 0;
+  const effectiveDuration = Math.max(duration, maxTsSec, (maxChatMin + 1) * 60, 60);
+  const totalMinutes = Math.max(1, Math.ceil(effectiveDuration / 60));
+
+  let heatmapData: HeatmapBucket[] = [];
+  let effectiveChatCount = liveChat.chatFetchedCount;
+
+  if (liveChat.chatFetchedCount > 0) {
+    // ライブチャット実データが取れた場合：既存の実データより多ければ更新、同等以上なら最新採用
+    const existingChatSum = hasRealLiveChatData(existing ?? null)
+      ? sumHeatmapCounts(existing?.heatmapData)
+      : 0;
+    if (existing && existingChatSum > liveChat.chatFetchedCount) {
+      heatmapData = existing.heatmapData;
+      effectiveChatCount = existingChatSum;
+    } else {
+      for (let m = 0; m < totalMinutes; m++) {
+        heatmapData.push({
+          minute: m,
+          timeLabel: formatMinuteAxisLabel(m),
+          count: liveChat.minuteMap.get(m) ?? 0,
+        });
+      }
+    }
+  } else if (existing && hasRealLiveChatData(existing)) {
+    // 一時的な yt-dlp 失敗時は既存の正常なライブチャット量を保持する
+    heatmapData = existing.heatmapData;
+    effectiveChatCount = sumHeatmapCounts(existing.heatmapData);
+  } else {
+    // ライブチャット未確定の間は空配列にしておき（ダミー値で青線を汚さない）、次回点検で再取得する
+    heatmapData = [];
+    effectiveChatCount = 0;
   }
 
-  const heatmapData: HeatmapBucket[] = [];
-  for (let m = 0; m < totalMinutes; m++) {
-    const sec = m * 60;
-    heatmapData.push({
-      minute: m,
-      timeLabel: formatSeconds(sec),
-      count: minuteCounts.get(m) ?? 0,
-      targetSeconds: sec,
-      targetLabel: `${formatSeconds(sec)} 付近の配信シーン`,
-    });
-  }
-
-  return {
+  const detail: ArchiveDetailPayload = {
     videoId: video.videoId,
     title,
     publishedAt,
     updatedAt: nowIso,
-    collectedAt: nowIso,
-    duration,
+    collectedAt: existing?.collectedAt || nowIso,
+    duration: Math.max(duration, effectiveDuration > 60 ? effectiveDuration : duration),
     timestamps,
     heatmapData,
     maxCount,
+    ...(existing?.category ? { category: existing.category } : {}),
   };
+
+  return { detail, chatFetchedCount: effectiveChatCount };
+}
+
+function parseIsoMs(iso?: string | null): number | null {
+  if (!iso) return null;
+  const ms = new Date(iso).getTime();
+  return Number.isFinite(ms) ? ms : null;
 }
 
 export async function runAutoSyncEngine(
   options?: AutoSyncCycleOptions
 ): Promise<AutoSyncResult> {
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+
   const channelInput =
     options?.channelInput ||
     process.env.YOUTUBE_CHANNEL_HANDLE ||
     process.env.YOUTUBE_CHANNEL_ID ||
     '@DengekiNico';
-  const maxResults =
-    options?.maxResults ?? (options?.forceDailySweep ? 50 : 20);
+  const forceDailySweep = Boolean(options?.forceDailySweep);
+  const maxResults = options?.maxResults ?? (forceDailySweep ? 50 : 20);
 
-  const existing = loadExistingArchives();
-  const existingIds = new Set(existing.map((item) => item.videoId));
+  const syncState = loadSyncStateFile();
+  const prevStateSerialized = JSON.stringify(syncState, null, 2);
+
+  const existingList = loadExistingArchives();
+  const existingMap = new Map<string, ArchiveDetailPayload>(
+    existingList.map((item) => [item.videoId, item])
+  );
+
   const candidates = await fetchChannelVideos(channelInput, maxResults);
 
   const collectedVideoIds: string[] = [];
+  const updatedVideoIds: string[] = [];
   const errors: Array<{ videoId: string; message: string }> = [];
+  let checkedUnchangedCount = 0;
+  let waitingStartCount = 0;
   let skippedCount = 0;
+  let dataFilesChanged = false;
 
   for (const candidate of candidates) {
-    if (!candidate.videoId) continue;
-    if (existingIds.has(candidate.videoId)) {
-      skippedCount += 1;
+    const videoId = candidate.videoId?.trim();
+    if (!videoId) continue;
+
+    const existingDetail = existingMap.get(videoId) ?? null;
+    const endMs =
+      parseIsoMs(candidate.actualEndTime) ??
+      parseIsoMs(candidate.publishedAt) ??
+      parseIsoMs(existingDetail?.publishedAt);
+    const endedAgeMs = endMs !== null ? Math.max(0, nowMs - endMs) : null;
+
+    let tracked = syncState.items[videoId] ?? null;
+
+    // ---------------------------------------------------------
+    // ケースA: まだ未収集の新着アーカイブ
+    // ---------------------------------------------------------
+    if (!existingDetail) {
+      // 配信終了から5分未満なら初回収集を待機（waiting_start）
+      if (endMs !== null && nowMs < endMs + INITIAL_DELAY_MS) {
+        const startAtIso = new Date(endMs + INITIAL_DELAY_MS).toISOString();
+        syncState.items[videoId] = {
+          videoId,
+          title: candidate.title,
+          actualEndTime: candidate.actualEndTime,
+          stage: 'waiting_start',
+          initialCollectedAt: null,
+          fastChecksDone: 0,
+          slowChecksDone: 0,
+          unchangedStreak: 0,
+          lastCheckedAt: nowIso,
+          nextCheckAt: startAtIso,
+          lastFingerprint: '',
+          lastTimestampCount: 0,
+          lastChatCount: 0,
+        };
+        waitingStartCount += 1;
+        continue;
+      }
+
+      // 配信終了5分後以降 → 初回収集を実行
+      try {
+        const { detail, chatFetchedCount } = await analyzeVideoHighlights(
+          candidate,
+          null
+        );
+        saveArchiveDetail(detail);
+        existingMap.set(videoId, detail);
+        collectedVideoIds.push(videoId);
+        dataFilesChanged = true;
+
+        const fp = computeArchiveFingerprint(detail);
+        const isFreshStream =
+          endedAgeMs === null || endedAgeMs < FAST_STAGE_MAX_AGE_MS;
+
+        syncState.items[videoId] = {
+          videoId,
+          title: detail.title,
+          actualEndTime: candidate.actualEndTime,
+          stage: isFreshStream ? 'fast_5m' : 'slow_30m',
+          initialCollectedAt: nowIso,
+          fastChecksDone: 0,
+          slowChecksDone: 0,
+          unchangedStreak: 0,
+          lastCheckedAt: nowIso,
+          nextCheckAt: new Date(
+            nowMs + (isFreshStream ? FAST_INTERVAL_MS : SLOW_INTERVAL_MS)
+          ).toISOString(),
+          lastFingerprint: fp,
+          lastTimestampCount: detail.timestamps.length,
+          lastChatCount: chatFetchedCount,
+        };
+      } catch (err: unknown) {
+        errors.push({
+          videoId,
+          message: err instanceof Error ? err.message : String(err),
+        });
+      }
       continue;
     }
 
-    try {
-      const analyzed = await analyzeVideoHighlights(candidate);
-      saveArchiveDetail(analyzed);
-      existingIds.add(candidate.videoId);
-      collectedVideoIds.push(candidate.videoId);
-    } catch (err: unknown) {
-      errors.push({
-        videoId: candidate.videoId,
-        message: err instanceof Error ? err.message : String(err),
-      });
+    // ---------------------------------------------------------
+    // ケースB: 既に保存済みのアーカイブ
+    // ---------------------------------------------------------
+    const missingChatBackfill =
+      !hasRealLiveChatData(existingDetail) &&
+      endedAgeMs !== null &&
+      endedAgeMs <= MISSING_CHAT_BACKFILL_MS;
+
+    // 未追跡の既存アーカイブでも、直近14日以内でライブチャット欠損なら自動補完キューへ登録
+    if (!tracked && missingChatBackfill) {
+      tracked = {
+        videoId,
+        title: existingDetail.title,
+        actualEndTime: candidate.actualEndTime,
+        stage: 'slow_30m',
+        initialCollectedAt: existingDetail.collectedAt || nowIso,
+        fastChecksDone: FAST_CHECK_TARGET,
+        slowChecksDone: 0,
+        unchangedStreak: 0,
+        lastCheckedAt: null,
+        nextCheckAt: nowIso,
+        lastFingerprint: computeArchiveFingerprint(existingDetail),
+        lastTimestampCount: existingDetail.timestamps.length,
+        lastChatCount: 0,
+      };
+      syncState.items[videoId] = tracked;
+    }
+
+    // 追跡済みかつ未完了の点検処理（fast_5m / slow_30m）
+    if (tracked && tracked.stage !== 'completed') {
+      const nextMs = parseIsoMs(tracked.nextCheckAt);
+      const isDue = forceDailySweep || nextMs === null || nowMs >= nextMs;
+
+      if (!isDue) {
+        skippedCount += 1;
+        continue;
+      }
+
+      try {
+        const prevFp =
+          tracked.lastFingerprint || computeArchiveFingerprint(existingDetail);
+        const { detail, chatFetchedCount } = await analyzeVideoHighlights(
+          candidate,
+          existingDetail
+        );
+        const nextFp = computeArchiveFingerprint(detail);
+        const changed = nextFp !== prevFp;
+
+        if (changed) {
+          saveArchiveDetail(detail);
+          existingMap.set(videoId, detail);
+          updatedVideoIds.push(videoId);
+          dataFilesChanged = true;
+        } else {
+          checkedUnchangedCount += 1;
+        }
+
+        const hasChat = hasRealLiveChatData(detail);
+        const nextState: TrackedArchiveSyncState = {
+          ...tracked,
+          title: detail.title,
+          actualEndTime: candidate.actualEndTime ?? tracked.actualEndTime,
+          lastCheckedAt: nowIso,
+          lastFingerprint: nextFp,
+          lastTimestampCount: detail.timestamps.length,
+          lastChatCount: chatFetchedCount,
+        };
+
+        if (tracked.stage === 'fast_5m' || tracked.stage === 'waiting_start') {
+          const done = tracked.fastChecksDone + 1;
+          nextState.fastChecksDone = done;
+          if (done >= FAST_CHECK_TARGET) {
+            nextState.stage = 'slow_30m';
+            nextState.unchangedStreak = 0;
+            nextState.nextCheckAt = new Date(nowMs + SLOW_INTERVAL_MS).toISOString();
+          } else {
+            nextState.stage = 'fast_5m';
+            nextState.nextCheckAt = new Date(nowMs + FAST_INTERVAL_MS).toISOString();
+          }
+        } else {
+          // slow_30m: 30分間隔で「2回連続変化なし」になるまで継続
+          nextState.slowChecksDone = tracked.slowChecksDone + 1;
+          if (changed) {
+            nextState.unchangedStreak = 0;
+            nextState.nextCheckAt = new Date(nowMs + SLOW_INTERVAL_MS).toISOString();
+          } else {
+            const streak = tracked.unchangedStreak + 1;
+            nextState.unchangedStreak = streak;
+            const pastChatGrace =
+              endedAgeMs !== null && endedAgeMs >= LIVE_CHAT_GRACE_MS;
+            if (streak >= SLOW_UNCHANGED_TARGET && (hasChat || pastChatGrace)) {
+              nextState.stage = 'completed';
+              nextState.nextCheckAt = null;
+            } else {
+              nextState.nextCheckAt = new Date(nowMs + SLOW_INTERVAL_MS).toISOString();
+            }
+          }
+        }
+
+        // 無限監視防止（配信終了から72時間以上経過したら完了）
+        if (
+          nextState.stage !== 'completed' &&
+          endedAgeMs !== null &&
+          endedAgeMs >= MAX_MONITORING_MS &&
+          nextState.slowChecksDone >= SLOW_UNCHANGED_TARGET
+        ) {
+          nextState.stage = 'completed';
+          nextState.nextCheckAt = null;
+        }
+
+        syncState.items[videoId] = nextState;
+      } catch (err: unknown) {
+        errors.push({
+          videoId,
+          message: err instanceof Error ? err.message : String(err),
+        });
+      }
+      continue;
+    }
+
+    // 毎朝 5:00 JST 全体巡回時のみ、直近7日以内の完了済みアーカイブも不足分を最終点検
+    if (
+      forceDailySweep &&
+      endedAgeMs !== null &&
+      endedAgeMs <= DAILY_SWEEP_RECHECK_MS
+    ) {
+      try {
+        const prevFp = computeArchiveFingerprint(existingDetail);
+        const { detail } = await analyzeVideoHighlights(candidate, existingDetail);
+        const nextFp = computeArchiveFingerprint(detail);
+        if (nextFp !== prevFp) {
+          saveArchiveDetail(detail);
+          existingMap.set(videoId, detail);
+          updatedVideoIds.push(videoId);
+          dataFilesChanged = true;
+        } else {
+          checkedUnchangedCount += 1;
+        }
+      } catch (err: unknown) {
+        errors.push({
+          videoId,
+          message: err instanceof Error ? err.message : String(err),
+        });
+      }
+      continue;
+    }
+
+    skippedCount += 1;
+  }
+
+  // 30日以上前の completed 履歴を掃除して _sync-state.json を軽量維持
+  for (const [vid, item] of Object.entries(syncState.items)) {
+    if (item.stage !== 'completed') continue;
+    const refMs =
+      parseIsoMs(item.lastCheckedAt) ?? parseIsoMs(item.actualEndTime) ?? 0;
+    if (refMs > 0 && nowMs - refMs > COMPLETED_PRUNE_MS) {
+      delete syncState.items[vid];
     }
   }
 
-  if (collectedVideoIds.length > 0) {
+  saveSyncStateFileIfChanged(prevStateSerialized, syncState);
+
+  if (dataFilesChanged) {
     rebuildArchiveIndexes();
+  }
+
+  // waiting_start / fast_5m の最短待ち時間を計算（バースト実行用）
+  const activeTrackedStates: AutoSyncResult['activeTrackedStates'] = [];
+  let nextFastCheckWaitMs: number | null = null;
+
+  for (const item of Object.values(syncState.items)) {
+    if (item.stage === 'completed') continue;
+    activeTrackedStates.push({
+      videoId: item.videoId,
+      stage: item.stage,
+      fastChecksDone: item.fastChecksDone,
+      slowChecksDone: item.slowChecksDone,
+      unchangedStreak: item.unchangedStreak,
+      nextCheckAt: item.nextCheckAt,
+    });
+
+    if (
+      (item.stage === 'waiting_start' || item.stage === 'fast_5m') &&
+      item.nextCheckAt
+    ) {
+      const nextMs = parseIsoMs(item.nextCheckAt);
+      if (nextMs !== null) {
+        const waitMs = Math.max(0, nextMs - Date.now());
+        if (nextFastCheckWaitMs === null || waitMs < nextFastCheckWaitMs) {
+          nextFastCheckWaitMs = waitMs;
+        }
+      }
+    }
   }
 
   return {
     channelInput,
     totalFound: candidates.length,
     newCollectedCount: collectedVideoIds.length,
+    updatedCount: updatedVideoIds.length,
+    checkedUnchangedCount,
+    waitingStartCount,
     skippedCount,
     collectedVideoIds,
+    updatedVideoIds,
+    nextFastCheckWaitMs,
+    activeTrackedStates,
     errors,
   };
 }

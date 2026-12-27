@@ -2,7 +2,7 @@ name: Auto Sync Dengeki Nico Archives
 
 on:
   schedule:
-    # 5分おき（10分後開始・5分間隔・30分間隔のスケジュール制御用）
+    # 5分おき巡回（配信終了5分後開始 → 5分間隔×2回はジョブ内連続実行 → その後30分間隔で2回連続変化なしまで点検）
     - cron: "*/5 * * * *"
     # 毎日 05:00 JST (20:00 UTC) 全体巡回
     - cron: "0 20 * * *"
@@ -13,9 +13,14 @@ on:
         required: false
         default: "false"
 
+concurrency:
+  group: auto-sync-dengekiniko
+  cancel-in-progress: false
+
 jobs:
   sync-archives:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
     steps:
@@ -28,6 +33,12 @@ jobs:
           node-version: "20"
           cache: "npm"
 
+      - name: Install yt-dlp for live chat replay
+        run: |
+          sudo curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o /usr/local/bin/yt-dlp
+          sudo chmod a+rx /usr/local/bin/yt-dlp
+          yt-dlp --version
+
       - name: Install dependencies
         run: npm ci
 
@@ -36,9 +47,9 @@ jobs:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY || '' }}
         run: |
           if [ "${{ github.event.schedule }}" = "0 20 * * *" ] || [ "${{ inputs.daily_sweep }}" = "true" ]; then
-            npx tsx scripts/run-auto-sync.ts --daily-sweep
+            npx tsx scripts/run-auto-sync.ts --daily-sweep --burst-fast-checks
           else
-            npx tsx scripts/run-auto-sync.ts
+            npx tsx scripts/run-auto-sync.ts --burst-fast-checks
           fi
           npm run build:indexes
 
@@ -49,6 +60,7 @@ jobs:
           git add public/data/
           if ! git diff --staged --quiet; then
             git commit -m "chore(auto-sync): update dengekiniko archives and logs [skip ci]"
+            git pull --rebase origin main
             git push
           else
             echo "No changes in public/data/"

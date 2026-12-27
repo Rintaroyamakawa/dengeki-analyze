@@ -6,7 +6,12 @@ const CONFIG_PATH = path.join(process.cwd(), 'src', 'config', 'category-config.j
 const INDEX_PATH = path.join(DATA_DIR, 'index.json');
 const SEARCH_INDEX_PATH = path.join(DATA_DIR, 'search-index.json');
 
-const RESERVED_FILES = new Set(['index.json', 'search-index.json', 'archives.json']);
+const RESERVED_FILES = new Set([
+  'index.json',
+  'search-index.json',
+  'archives.json',
+  '_sync-state.json',
+]);
 
 function formatSeconds(totalSeconds) {
   const safe = Math.max(0, Math.floor(Number.isFinite(totalSeconds) ? totalSeconds : 0));
@@ -105,7 +110,10 @@ function main() {
 
   const files = fs
     .readdirSync(DATA_DIR)
-    .filter((f) => f.endsWith('.json') && !RESERVED_FILES.has(f.toLowerCase()));
+    .filter((f) => {
+      const lower = f.toLowerCase();
+      return lower.endsWith('.json') && !RESERVED_FILES.has(lower);
+    });
 
   const archives = [];
   const searchItems = [];
