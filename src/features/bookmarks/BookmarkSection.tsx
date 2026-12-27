@@ -109,14 +109,15 @@ export default function BookmarkSection({
       {isAuthReady && !currentUser && (
         <div className="bg-nico-teal/10 border border-nico-teal/30 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
           <p className="text-nico-navy">
-            💡 現在は<strong>このブラウザ内のみ</strong>に保存されています。Googleまたはメールアドレスでログインすると、スマホとPCでデータを統一できます。
+            <span className="nico-emoji mr-1" aria-hidden="true">💡</span>現在は<strong>このブラウザ内のみ</strong>に保存されています。Googleまたはメールアドレスでログインすると、スマホとPCでデータを統一できます。
           </p>
           <button
             type="button"
             onClick={onOpenAuthModal}
-            className="bg-nico-sub hover:bg-nico-sub/85 text-nico-navy ring-1 ring-nico-navy/15 font-extrabold px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
+            className="bg-nico-sub hover:bg-nico-sub/85 text-nico-navy ring-1 ring-nico-navy/15 font-extrabold px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1"
           >
-            ☁️ ログインして同期する
+            <span className="nico-emoji" aria-hidden="true">☁️</span>
+            <span>ログインして同期する</span>
           </button>
         </div>
       )}
@@ -125,8 +126,9 @@ export default function BookmarkSection({
         <>
           <div className="bg-nico-main/55 border border-nico-sub rounded-xl p-3 shadow-xs space-y-2.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-bold text-nico-navy">
-                📁 ファイル一覧（自分で作成・整理）
+              <span className="font-bold text-nico-navy inline-flex items-center gap-1">
+                <span className="nico-emoji" aria-hidden="true">📁</span>
+                <span>ファイル一覧（自分で作成・整理）</span>
               </span>
               {!isCreatingFolder && (
                 <button
@@ -381,9 +383,10 @@ export default function BookmarkSection({
                             setOpenMemoId(clip.id);
                             setMemoDraft(clip.memo || '');
                           }}
-                          className="text-[11px] text-nico-navy bg-nico-main/60 hover:bg-nico-main border border-nico-sub rounded px-2 py-0.5 truncate max-w-full cursor-pointer transition-colors"
+                          className="text-[11px] text-nico-navy bg-nico-main/60 hover:bg-nico-main border border-nico-sub rounded px-2 py-0.5 truncate max-w-full cursor-pointer transition-colors inline-flex items-center gap-1"
                         >
-                          {clip.memo ? `📝 ${clip.memo}` : '📝 メモを追加'}
+                          <span className="nico-emoji" aria-hidden="true">📝</span>
+                          <span className="truncate">{clip.memo ? clip.memo : 'メモを追加'}</span>
                         </button>
                       )}
                     </div>

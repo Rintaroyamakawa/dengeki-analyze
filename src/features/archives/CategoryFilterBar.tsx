@@ -1,5 +1,7 @@
 'use client';
 
+import { splitLeadingEmoji } from '@/lib/emojiStrip';
+
 type CategoryGroupSection = {
   title: string;
   categories: string[];
@@ -34,7 +36,10 @@ export default function CategoryFilterBar({
           onClick={onToggleMenu}
           className="flex items-center gap-1.5 text-left hover:text-nico-navy transition-colors cursor-pointer"
         >
-          <span>📂 カテゴリ・シリーズで絞り込み</span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="nico-emoji" aria-hidden="true">📂</span>
+            <span>カテゴリ・シリーズで絞り込み</span>
+          </span>
           <span className="hidden sm:inline text-[11px] font-normal text-nico-navy/50">
             （{isMenuOpen ? 'クリックで閉じる' : 'クリックで開く'}）
           </span>
@@ -85,26 +90,35 @@ export default function CategoryFilterBar({
           <img
             src="/lottie/nicosuko_bookmark_on_picture.png"
             alt="マイ切り抜きポイント"
-            className="w-4 h-4 object-contain select-none pointer-events-none"
+            className="nico-emoji w-4 h-4 object-contain select-none pointer-events-none"
           />
           マイ切り抜きポイント ({bookmarkCount})
         </button>
 
         {!isMenuOpen &&
           selectedCategory !== 'all' &&
-          selectedCategory !== 'bookmarks' && (
-            <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-nico-sub text-nico-navy shadow-xs ring-1 ring-nico-navy/20 flex items-center gap-1.5">
-              <span>選択中: {selectedCategory}</span>
-              <button
-                type="button"
-                onClick={() => onSelectCategory('all')}
-                className="hover:opacity-70 cursor-pointer"
-                aria-label="絞り込み解除"
-              >
-                ✕
-              </button>
-            </span>
-          )}
+          selectedCategory !== 'bookmarks' && (() => {
+            const parts = splitLeadingEmoji(selectedCategory);
+            return (
+              <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-nico-sub text-nico-navy shadow-xs ring-1 ring-nico-navy/20 flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1">
+                  <span>選択中:</span>
+                  {parts.emoji && (
+                    <span className="nico-emoji" aria-hidden="true">{parts.emoji}</span>
+                  )}
+                  <span>{parts.label}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onSelectCategory('all')}
+                  className="hover:opacity-70 cursor-pointer"
+                  aria-label="絞り込み解除"
+                >
+                  ✕
+                </button>
+              </span>
+            );
+          })()}
       </div>
 
       {isMenuOpen && (
@@ -121,18 +135,22 @@ export default function CategoryFilterBar({
                 <div className="flex flex-wrap gap-1.5">
                   {group.categories.map((cat) => {
                     const count = categoryCounts.get(cat) ?? 0;
+                    const parts = splitLeadingEmoji(cat);
                     return (
                       <button
                         key={cat}
                         type="button"
                         onClick={() => onSelectCategory(cat)}
-                        className={`text-xs font-bold px-3 py-1.5 rounded-full cursor-pointer ${
+                        className={`text-xs font-bold px-3 py-1.5 rounded-full cursor-pointer inline-flex items-center gap-1 ${
                           selectedCategory === cat
                             ? 'nico-btn-sub bg-nico-sub text-nico-navy ring-1 ring-nico-navy/15'
                             : 'nico-btn-soft bg-nico-main/50 hover:bg-nico-main text-nico-navy'
                         }`}
                       >
-                        {cat} ({count})
+                        {parts.emoji && (
+                          <span className="nico-emoji" aria-hidden="true">{parts.emoji}</span>
+                        )}
+                        <span>{parts.label} ({count})</span>
                       </button>
                     );
                   })}

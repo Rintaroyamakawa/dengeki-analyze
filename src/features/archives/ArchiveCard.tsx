@@ -35,8 +35,9 @@ const ArchiveCard = memo(function ArchiveCard({
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
         />
         <div className="absolute inset-0 bg-nico-navy/0 group-hover:bg-nico-navy/25 transition-colors flex items-center justify-center">
-          <span className="opacity-0 group-hover:opacity-100 bg-nico-sub text-nico-navy text-[11px] sm:text-xs font-extrabold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full shadow ring-1 ring-nico-navy/15 transition-opacity">
-            📊 見どころを解析
+          <span className="opacity-0 group-hover:opacity-100 bg-nico-sub text-nico-navy text-[11px] sm:text-xs font-extrabold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full shadow ring-1 ring-nico-navy/15 transition-opacity inline-flex items-center gap-1">
+            <span className="nico-emoji" aria-hidden="true">📊</span>
+            <span>見どころを解析</span>
           </span>
         </div>
       </div>
@@ -51,7 +52,7 @@ const ArchiveCard = memo(function ArchiveCard({
             {formattedDate ?? '日付不明'}
           </span>
           <span
-            className={`font-bold px-1.5 sm:px-2 py-0.5 rounded-full shrink-0 ${
+            className={`font-bold px-1.5 sm:px-2 py-0.5 rounded-full shrink-0 inline-flex items-center gap-0.5 ${
               tsCount >= 20
                 ? 'bg-nico-teal/15 text-nico-teal border border-nico-teal/35'
                 : tsCount > 0
@@ -59,7 +60,8 @@ const ArchiveCard = memo(function ArchiveCard({
                 : 'bg-nico-navy/5 text-nico-navy/50'
             }`}
           >
-            ⚡ {tsCount}件
+            <span className="nico-emoji" aria-hidden="true">⚡</span>
+            <span>{tsCount}件</span>
           </span>
         </div>
       </div>

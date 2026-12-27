@@ -990,7 +990,7 @@ function SettingsPageContent() {
       >
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xl shrink-0">⚙️</span>
+            <span className="nico-emoji text-xl shrink-0" aria-hidden="true">⚙️</span>
             <h1
               className={`font-heading font-normal text-base sm:text-lg tracking-wide truncate ${
                 isDarkActive ? 'text-[#F6F3FA]' : 'text-nico-navy'
@@ -1028,7 +1028,8 @@ function SettingsPageContent() {
                 : 'text-nico-navy/70 hover:text-nico-navy'
             }`}
           >
-            🌐 全体の設定
+            <span className="nico-emoji mr-1" aria-hidden="true">🌐</span>
+            <span>全体の設定</span>
           </button>
           <button
             type="button"
@@ -1043,7 +1044,8 @@ function SettingsPageContent() {
                 : 'text-nico-navy/70 hover:text-nico-navy'
             }`}
           >
-            📊 アーカイブ集計所
+            <span className="nico-emoji mr-1" aria-hidden="true">📊</span>
+            <span>アーカイブ集計所</span>
           </button>
           <button
             type="button"
@@ -1058,7 +1060,8 @@ function SettingsPageContent() {
                 : 'text-nico-navy/70 hover:text-nico-navy'
             }`}
           >
-            ✨ 今日のいちニコ
+            <span className="nico-emoji mr-1" aria-hidden="true">✨</span>
+            <span>今日のいちニコ</span>
           </button>
         </div>
 
@@ -1092,7 +1095,7 @@ function SettingsPageContent() {
                   isDarkActive ? 'text-slate-100' : 'text-slate-900'
                 }`}
               >
-                <span>🌐</span>
+                <span className="nico-emoji" aria-hidden="true">🌐</span>
                 <span className="nico-heading-accent">全体の設定</span>
               </h2>
               <p
@@ -1143,7 +1146,7 @@ function SettingsPageContent() {
                     >
                       <div className="flex items-center justify-between gap-1.5">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-base">{opt.icon}</span>
+                          <span className="nico-emoji text-base" aria-hidden="true">{opt.icon}</span>
                           <span
                             className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
                               selected
@@ -1224,7 +1227,7 @@ function SettingsPageContent() {
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1.5">
-                        <span className="text-base">{opt.icon}</span>
+                        <span className="nico-emoji text-base" aria-hidden="true">{opt.icon}</span>
                         {selected && (
                           <span
                             className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
@@ -1301,7 +1304,7 @@ function SettingsPageContent() {
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1.5">
-                        <span className="text-base">{opt.icon}</span>
+                        <span className="nico-emoji text-base" aria-hidden="true">{opt.icon}</span>
                         {selected && (
                           <span
                             className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
@@ -1676,17 +1679,19 @@ function SettingsPageContent() {
                     type="button"
                     disabled={!user || syncingPush}
                     onClick={handleSendServerTestPush}
-                    className="nico-btn-sub font-extrabold text-nico-navy bg-nico-sub hover:bg-nico-sub/90 ring-1 ring-nico-navy/15 disabled:opacity-50 px-3 py-1 rounded-lg cursor-pointer"
+                    className="nico-btn-sub font-extrabold text-nico-navy bg-nico-sub hover:bg-nico-sub/90 ring-1 ring-nico-navy/15 disabled:opacity-50 px-3 py-1 rounded-lg cursor-pointer inline-flex items-center gap-1"
                   >
-                    🔔 本番プッシュテスト
+                    <span className="nico-emoji" aria-hidden="true">🔔</span>
+                    <span>本番プッシュテスト</span>
                   </button>
                   <button
                     type="button"
                     disabled={!user}
                     onClick={handleSendTestNotification}
-                    className="nico-btn-soft font-bold text-nico-navy bg-nico-main hover:bg-nico-sub/45 border border-nico-navy/15 px-3 py-1 rounded-lg cursor-pointer"
+                    className="nico-btn-soft font-bold text-nico-navy bg-nico-main hover:bg-nico-sub/45 border border-nico-navy/15 px-3 py-1 rounded-lg cursor-pointer inline-flex items-center gap-1"
                   >
-                    📲 ローカルテスト
+                    <span className="nico-emoji" aria-hidden="true">📲</span>
+                    <span>ローカルテスト</span>
                   </button>
                 </div>
               </div>

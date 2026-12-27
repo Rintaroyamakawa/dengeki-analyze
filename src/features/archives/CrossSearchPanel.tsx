@@ -127,7 +127,7 @@ export default function CrossSearchPanel({
     <div className="bg-nico-base border-2 border-nico-sub rounded-xl p-3.5 sm:p-4 shadow-xs space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="font-bold text-nico-navy flex flex-wrap items-center gap-1.5">
-          <span>🔎</span>
+          <span className="nico-emoji" aria-hidden="true">🔎</span>
           <span>「{rawQuery.trim()}」の検索結果</span>
           <span className="bg-nico-sub text-nico-navy px-2 py-0.5 rounded-full font-extrabold">
             {totalHits}件ヒット
@@ -184,8 +184,9 @@ export default function CrossSearchPanel({
                           )}
                         </span>
                         {(hit.item.count || 1) > 1 && (
-                          <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full font-bold">
-                            🔥 {hit.item.count}人が設定
+                          <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full font-bold inline-flex items-center gap-0.5">
+                            <span className="nico-emoji" aria-hidden="true">🔥</span>
+                            <span>{hit.item.count}人が設定</span>
                           </span>
                         )}
                       </div>

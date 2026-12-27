@@ -858,8 +858,13 @@ html[data-theme="dark"][data-ui-style="contemporary"] .nico-header {
   box-shadow: none !important;
 }
 
-html[data-ui-style="contemporary"] .nico-nav-cursor {
+html[data-ui-style="contemporary"] .nico-nav-cursor,
+html[data-ui-style="contemporary"] .nico-emoji {
   display: none !important;
+}
+
+html[data-ui-style="contemporary"] .nico-search-input {
+  padding-left: 0.75rem !important;
 }
 
 html[data-ui-style="contemporary"] .nico-heading-accent {

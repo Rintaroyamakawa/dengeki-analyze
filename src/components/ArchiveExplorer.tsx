@@ -947,7 +947,7 @@ export default function ArchiveExplorer({
               onClick={handleSelectArchivesNav}
               className="flex items-center gap-1.5 sm:gap-2 min-w-0 text-left cursor-pointer group"
             >
-              <span className="text-lg sm:text-2xl shrink-0">⚡</span>
+              <span className="nico-emoji text-lg sm:text-2xl shrink-0" aria-hidden="true">⚡</span>
               <h1 className="font-heading font-normal text-sm sm:text-lg tracking-wide text-nico-navy whitespace-nowrap">
                 <span className="sm:hidden">ニコすこ！</span>
                 <span className="hidden sm:inline">
@@ -966,10 +966,15 @@ export default function ArchiveExplorer({
               <div className="h-6 w-24 sm:w-28 bg-nico-main/60 rounded-full animate-pulse shrink-0" />
             ) : bookmarks.currentUser ? (
               <div className="flex items-center gap-1.5 sm:gap-2 bg-nico-teal/10 border border-nico-teal/30 px-2.5 py-1 rounded-full text-[11px]">
-                <span className="text-nico-teal font-bold truncate max-w-[96px] sm:max-w-[180px]">
-                  {bookmarks.syncingBookmarks
-                    ? '🔄 同期中...'
-                    : `☁️ ${bookmarks.currentUser.displayName || bookmarks.currentUser.email}`}
+                <span className="text-nico-teal font-bold truncate max-w-[96px] sm:max-w-[180px] inline-flex items-center gap-1">
+                  <span className="nico-emoji shrink-0" aria-hidden="true">
+                    {bookmarks.syncingBookmarks ? '🔄' : '☁️'}
+                  </span>
+                  <span className="truncate">
+                    {bookmarks.syncingBookmarks
+                      ? '同期中...'
+                      : bookmarks.currentUser.displayName || bookmarks.currentUser.email}
+                  </span>
                 </span>
                 <button
                   type="button"
@@ -983,9 +988,10 @@ export default function ArchiveExplorer({
               <button
                 type="button"
                 onClick={() => setIsAuthModalOpen(true)}
-                className="nico-btn-sub text-[11px] sm:text-xs font-bold bg-nico-sub hover:bg-nico-sub/90 text-nico-navy ring-1 ring-nico-navy/15 px-2.5 sm:px-3 py-1 rounded-full cursor-pointer shrink-0 whitespace-nowrap"
+                className="nico-btn-sub text-[11px] sm:text-xs font-bold bg-nico-sub hover:bg-nico-sub/90 text-nico-navy ring-1 ring-nico-navy/15 px-2.5 sm:px-3 py-1 rounded-full cursor-pointer shrink-0 whitespace-nowrap inline-flex items-center gap-1"
               >
-                ☁️ ログインして同期
+                <span className="nico-emoji" aria-hidden="true">☁️</span>
+                <span>ログインして同期</span>
               </button>
             )}
           </div>
@@ -1077,10 +1083,12 @@ export default function ArchiveExplorer({
               <section className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
                   <h2 className="font-heading font-normal text-base sm:text-lg text-nico-navy flex items-center gap-2">
-                    <span>🎬</span>
+                    <span className="nico-emoji" aria-hidden="true">
+                      {selectedCategory === 'bookmarks' ? '⭐' : '🎬'}
+                    </span>
                     <span className="nico-heading-accent">
                       {selectedCategory === 'bookmarks'
-                        ? '⭐ マイ切り抜きポイント一覧'
+                        ? 'マイ切り抜きポイント一覧'
                         : 'アーカイブ一覧'}
                     </span>
                     <span className="font-sans text-xs font-normal text-nico-navy/60">
@@ -1093,7 +1101,7 @@ export default function ArchiveExplorer({
                   {selectedCategory !== 'bookmarks' && (
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
                       <div className="relative w-full sm:w-80">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-nico-navy/50 text-xs pointer-events-none">
+                        <span className="nico-emoji absolute left-3 top-1/2 -translate-y-1/2 text-nico-navy/50 text-xs pointer-events-none" aria-hidden="true">
                           🔍
                         </span>
                         <input
@@ -1105,7 +1113,7 @@ export default function ArchiveExplorer({
                             setTimestampQuery(e.target.value);
                           }}
                           placeholder="気になるワードを検索... (神プレー/悲鳴/🌴🌴)"
-                          className="border border-nico-navy/25 bg-nico-base text-nico-navy pl-8 pr-8 py-2 sm:py-1.5 rounded-lg text-sm w-full focus:outline-none focus:ring-2 focus:ring-nico-sub"
+                          className="nico-search-input border border-nico-navy/25 bg-nico-base text-nico-navy pl-8 pr-8 py-2 sm:py-1.5 rounded-lg text-sm w-full focus:outline-none focus:ring-2 focus:ring-nico-sub"
                         />
                         {timestampQuery && (
                           <button

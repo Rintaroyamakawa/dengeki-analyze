@@ -70,7 +70,7 @@ function NavContent({
                 ▶
               </span>
             )}
-            <span className="shrink-0">🎬</span>
+            <span className="nico-emoji shrink-0" aria-hidden="true">🎬</span>
             <span>アーカイブ解析所</span>
           </span>
         </button>
@@ -90,7 +90,7 @@ function NavContent({
                 ▶
               </span>
             )}
-            <span className="shrink-0">✨</span>
+            <span className="nico-emoji shrink-0" aria-hidden="true">✨</span>
             <span>今日のいちニコ</span>
           </span>
         </button>
@@ -114,7 +114,7 @@ function NavContent({
               src="/lottie/nicosuko_bookmark_on_picture.png"
               alt=""
               aria-hidden="true"
-              className="w-4 h-4 object-contain shrink-0 select-none pointer-events-none"
+              className="nico-emoji w-4 h-4 object-contain shrink-0 select-none pointer-events-none"
             />
             <span>マイ切り抜き</span>
           </span>
@@ -136,7 +136,7 @@ function NavContent({
           onClick={() => onAfterNavigate?.()}
           className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-bold text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy whitespace-nowrap transition-colors"
         >
-          <span className="shrink-0">⚙️</span>
+          <span className="nico-emoji shrink-0" aria-hidden="true">⚙️</span>
           <span>設定</span>
         </Link>
 
@@ -148,7 +148,7 @@ function NavContent({
           }}
           className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-bold text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy whitespace-nowrap transition-colors cursor-pointer text-left"
         >
-          <span className="shrink-0">✉️</span>
+          <span className="nico-emoji shrink-0" aria-hidden="true">✉️</span>
           <span>お問い合わせ</span>
         </button>
 
@@ -160,7 +160,7 @@ function NavContent({
           }}
           className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-bold text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy whitespace-nowrap transition-colors cursor-pointer text-left"
         >
-          <span className="shrink-0">📜</span>
+          <span className="nico-emoji shrink-0" aria-hidden="true">📜</span>
           <span>クレジット</span>
         </button>
 
@@ -170,7 +170,7 @@ function NavContent({
             onClick={() => onAfterNavigate?.()}
             className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-bold text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy whitespace-nowrap transition-colors"
           >
-            <span className="shrink-0">🛠️</span>
+            <span className="nico-emoji shrink-0" aria-hidden="true">🛠️</span>
             <span>データ管理</span>
           </Link>
         )}
@@ -225,7 +225,7 @@ export function MobileTopNavigation({
           className={pillClass(isArchivesActive)}
           aria-current={isArchivesActive ? 'page' : undefined}
         >
-          <span>🎬</span>
+          <span className="nico-emoji" aria-hidden="true">🎬</span>
           <span>アーカイブ解析所</span>
         </button>
 
@@ -235,7 +235,7 @@ export function MobileTopNavigation({
           className={pillClass(isIchinikoActive)}
           aria-current={isIchinikoActive ? 'page' : undefined}
         >
-          <span>✨</span>
+          <span className="nico-emoji" aria-hidden="true">✨</span>
           <span>今日のいちニコ</span>
         </button>
 
@@ -249,7 +249,7 @@ export function MobileTopNavigation({
             src="/lottie/nicosuko_bookmark_on_picture.png"
             alt=""
             aria-hidden="true"
-            className="w-4 h-4 object-contain shrink-0 select-none pointer-events-none"
+            className="nico-emoji w-4 h-4 object-contain shrink-0 select-none pointer-events-none"
           />
           <span>マイ切り抜き</span>
           {bookmarkCount > 0 && (
@@ -265,7 +265,7 @@ export function MobileTopNavigation({
         />
 
         <Link href="/settings" className={pillClass(false)}>
-          <span>⚙️</span>
+          <span className="nico-emoji" aria-hidden="true">⚙️</span>
           <span>設定</span>
         </Link>
 
@@ -274,7 +274,7 @@ export function MobileTopNavigation({
           onClick={onOpenContact}
           className={pillClass(false)}
         >
-          <span>✉️</span>
+          <span className="nico-emoji" aria-hidden="true">✉️</span>
           <span>お問い合わせ</span>
         </button>
 
@@ -283,13 +283,13 @@ export function MobileTopNavigation({
           onClick={onOpenCredit}
           className={pillClass(false)}
         >
-          <span>📜</span>
+          <span className="nico-emoji" aria-hidden="true">📜</span>
           <span>クレジット</span>
         </button>
 
         {isLocal && (
           <Link href="/admin" className={pillClass(false)}>
-            <span>🛠️</span>
+            <span className="nico-emoji" aria-hidden="true">🛠️</span>
             <span>データ管理</span>
           </Link>
         )}
@@ -336,7 +336,7 @@ export default function SideNavigation(props: SideNavigationProps) {
           <div className="relative z-10 w-60 max-w-[80vw] h-full bg-nico-base border-r border-nico-navy/15 shadow-xl p-3 flex flex-col gap-3 overflow-y-auto">
             <div className="flex items-center justify-between border-b border-nico-navy/10 pb-2.5">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-lg shrink-0">⚡</span>
+                <span className="nico-emoji text-lg shrink-0" aria-hidden="true">⚡</span>
                 <span className="font-heading font-normal text-sm text-nico-navy whitespace-nowrap">
                   ニコすこ！メニュー
                 </span>

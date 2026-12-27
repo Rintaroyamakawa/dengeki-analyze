@@ -72,7 +72,6 @@ type HighlightGraphProps = {
     status: 'idle' | 'checking' | 'updated' | 'up_to_date';
     addedCount: number;
   } | null;
-  onRefreshLiveComments?: () => void;
 };
 
 export default function HighlightGraph({
@@ -90,7 +89,6 @@ export default function HighlightGraph({
   bookmarkedIdSet,
   onToggleBookmark,
   liveCommentNotice,
-  onRefreshLiveComments,
 }: HighlightGraphProps) {
   const [hoverState, setHoverState] = useState<{
     videoId: string;
@@ -463,31 +461,22 @@ export default function HighlightGraph({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 self-end sm:self-center shrink-0">
+              {liveCommentNotice?.status === 'checking' && (
+                <span className="text-[11px] font-bold text-nico-navy/60 inline-flex items-center gap-1">
+                  <span className="nico-emoji" aria-hidden="true">🔄</span>
+                  <span>最新コメントを自動確認中...</span>
+                </span>
+              )}
               {liveCommentNotice?.status === 'updated' && (
-                <span className="text-[11px] font-bold bg-nico-sub text-nico-navy px-2.5 py-0.5 rounded-full">
-                  ✨ 最新コメントから
-                  {liveCommentNotice.addedCount > 0
-                    ? ` +${liveCommentNotice.addedCount}件反映`
-                    : '更新を反映'}
+                <span className="text-[11px] font-bold bg-nico-sub text-nico-navy px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                  <span className="nico-emoji" aria-hidden="true">✨</span>
+                  <span>
+                    最新コメントから
+                    {liveCommentNotice.addedCount > 0
+                      ? ` +${liveCommentNotice.addedCount}件を自動反映`
+                      : '更新を自動反映'}
+                  </span>
                 </span>
-              )}
-              {liveCommentNotice?.status === 'up_to_date' && (
-                <span className="text-[11px] font-bold bg-nico-main/70 text-nico-navy/80 px-2.5 py-0.5 rounded-full">
-                  ✅ 最新です
-                </span>
-              )}
-              {onRefreshLiveComments && (
-                <button
-                  type="button"
-                  disabled={liveCommentNotice?.status === 'checking'}
-                  onClick={onRefreshLiveComments}
-                  className="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-nico-navy/20 bg-nico-main/45 hover:bg-nico-main text-nico-navy disabled:opacity-55 transition-colors cursor-pointer"
-                  title="YouTubeの最新コメントを確認して新規タイムスタンプを取り込む"
-                >
-                  {liveCommentNotice?.status === 'checking'
-                    ? '🔄 確認中...'
-                    : '🔄 最新コメントを確認'}
-                </button>
               )}
               <button
                 type="button"
@@ -503,7 +492,8 @@ export default function HighlightGraph({
             <div className="nico-graph-zone bg-nico-main/35 border border-nico-navy/15 rounded-lg p-3 sm:p-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-2">
                 <h4 className="font-heading font-normal text-xs sm:text-sm text-nico-navy flex items-center gap-1.5">
-                  <span>📈 配信の盛り上がり推移</span>
+                  <span className="nico-emoji" aria-hidden="true">📈</span>
+                  <span>配信の盛り上がり推移</span>
                   <span className="font-sans text-[10px] font-normal text-nico-navy/65">
                     （全{allTsBars.length}件
                     {multiOverlapCount > 0 ? `／うち重複${multiOverlapCount}箇所` : ''}）
@@ -823,8 +813,9 @@ export default function HighlightGraph({
                       >
                         <span>{item.label}</span>
                         {count > 1 && (
-                          <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[11px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-full font-bold shrink-0">
-                            🔥 {count}人が設定
+                          <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[11px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-full font-bold shrink-0 inline-flex items-center gap-0.5">
+                            <span className="nico-emoji" aria-hidden="true">🔥</span>
+                            <span>{count}人が設定</span>
                           </span>
                         )}
                       </span>

@@ -230,8 +230,9 @@ export default function IchinikoView({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="bg-nico-sub text-nico-navy ring-1 ring-nico-navy/15 font-heading font-normal text-xs sm:text-sm px-3 py-1 rounded-full">
-              ✨ 今日のいちニコ
+            <span className="bg-nico-sub text-nico-navy ring-1 ring-nico-navy/15 font-heading font-normal text-xs sm:text-sm px-3 py-1 rounded-full inline-flex items-center gap-1">
+              <span className="nico-emoji" aria-hidden="true">✨</span>
+              <span>今日のいちニコ</span>
             </span>
             {dateLabel && (
               <span className="text-xs font-mono tabular-nums font-bold text-nico-navy/75">
@@ -239,8 +240,9 @@ export default function IchinikoView({
               </span>
             )}
             {(pickup.count ?? 1) > 1 && (
-              <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
-                🔥 {pickup.count}人が設定
+              <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                <span className="nico-emoji" aria-hidden="true">🔥</span>
+                <span>{pickup.count}人が設定</span>
               </span>
             )}
           </div>
@@ -295,9 +297,10 @@ export default function IchinikoView({
                 <button
                   type="button"
                   onClick={() => onOpenArchive(todayPayload.videoId, todayPayload.videoTitle)}
-                  className="nico-btn-soft bg-nico-base hover:bg-nico-sub/35 text-nico-navy border border-nico-navy/25 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg cursor-pointer"
+                  className="nico-btn-soft bg-nico-base hover:bg-nico-sub/35 text-nico-navy border border-nico-navy/25 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg cursor-pointer inline-flex items-center gap-1"
                 >
-                  📊 配信を解析
+                  <span className="nico-emoji" aria-hidden="true">📊</span>
+                  <span>配信を解析</span>
                 </button>
               )}
               {onToggleBookmark && (
@@ -315,7 +318,7 @@ export default function IchinikoView({
       <section className="space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-heading font-normal text-base sm:text-lg text-nico-navy flex items-center gap-2">
-            <span>🗓️</span>
+            <span className="nico-emoji" aria-hidden="true">🗓️</span>
             <span className="nico-heading-accent">これまでのいちニコ</span>
             <span className="font-sans text-xs font-normal text-nico-navy/60">
               直近1か月（過去{history.length}日分）
@@ -352,8 +355,9 @@ export default function IchinikoView({
                       )}
                     </div>
                     {(entry.item.count ?? 1) > 1 && (
-                      <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">
-                        🔥 {entry.item.count}人
+                      <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 inline-flex items-center gap-0.5">
+                        <span className="nico-emoji" aria-hidden="true">🔥</span>
+                        <span>{entry.item.count}人</span>
                       </span>
                     )}
                   </div>
@@ -402,9 +406,10 @@ export default function IchinikoView({
                       <button
                         type="button"
                         onClick={() => onOpenArchive(payload.videoId, payload.videoTitle)}
-                        className="nico-btn-soft bg-nico-base hover:bg-nico-main/60 text-nico-navy border border-nico-navy/20 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-lg cursor-pointer"
+                        className="nico-btn-soft bg-nico-base hover:bg-nico-main/60 text-nico-navy border border-nico-navy/20 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-lg cursor-pointer inline-flex items-center gap-1"
                       >
-                        📊 解析
+                        <span className="nico-emoji" aria-hidden="true">📊</span>
+                        <span>解析</span>
                       </button>
                     )}
                   </div>
