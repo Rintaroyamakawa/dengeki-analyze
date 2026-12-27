@@ -947,7 +947,7 @@ function SettingsPageContent() {
 
           <Link
             href="/"
-            className="text-xs sm:text-sm font-extrabold bg-nico-coral hover:bg-nico-coral/90 text-nico-navy px-3.5 py-1.5 rounded-full transition-colors shrink-0"
+            className="text-xs sm:text-sm font-extrabold bg-nico-sub hover:bg-nico-sub/85 text-nico-navy ring-1 ring-nico-navy/15 px-3.5 py-1.5 rounded-full transition-colors shrink-0"
           >
             ← トップへ戻る
           </Link>
@@ -967,7 +967,7 @@ function SettingsPageContent() {
               activeTab === 'general'
                 ? isDarkActive
                   ? 'bg-[#252031] text-nico-sub shadow-xs'
-                  : 'bg-nico-base text-[#D44E32] shadow-xs'
+                  : 'bg-nico-sub text-nico-navy ring-1 ring-nico-navy/15 shadow-xs'
                 : isDarkActive
                 ? 'text-slate-400 hover:text-slate-200'
                 : 'text-nico-navy/70 hover:text-nico-navy'
@@ -982,7 +982,7 @@ function SettingsPageContent() {
               activeTab === 'archive'
                 ? isDarkActive
                   ? 'bg-[#252031] text-nico-sub shadow-xs'
-                  : 'bg-nico-base text-[#D44E32] shadow-xs'
+                  : 'bg-nico-sub text-nico-navy ring-1 ring-nico-navy/15 shadow-xs'
                 : isDarkActive
                 ? 'text-slate-400 hover:text-slate-200'
                 : 'text-nico-navy/70 hover:text-nico-navy'
@@ -997,7 +997,7 @@ function SettingsPageContent() {
               activeTab === 'ichiniko'
                 ? isDarkActive
                   ? 'bg-[#252031] text-nico-sub shadow-xs'
-                  : 'bg-nico-base text-[#D44E32] shadow-xs'
+                  : 'bg-nico-sub text-nico-navy ring-1 ring-nico-navy/15 shadow-xs'
                 : isDarkActive
                 ? 'text-slate-400 hover:text-slate-200'
                 : 'text-nico-navy/70 hover:text-nico-navy'
@@ -1541,7 +1541,7 @@ function SettingsPageContent() {
                     type="button"
                     disabled={!user || syncingPush}
                     onClick={handleSendServerTestPush}
-                    className="font-extrabold text-nico-navy bg-nico-coral hover:bg-nico-coral/90 disabled:opacity-50 px-3 py-1 rounded-lg transition-colors cursor-pointer"
+                    className="font-extrabold text-nico-navy bg-nico-sub hover:bg-nico-sub/85 ring-1 ring-nico-navy/15 disabled:opacity-50 px-3 py-1 rounded-lg transition-colors cursor-pointer"
                   >
                     🔔 本番プッシュテスト
                   </button>
@@ -1549,7 +1549,7 @@ function SettingsPageContent() {
                     type="button"
                     disabled={!user}
                     onClick={handleSendTestNotification}
-                    className="font-bold text-nico-navy bg-nico-sub hover:bg-nico-sub/85 px-3 py-1 rounded-lg transition-colors cursor-pointer"
+                    className="font-bold text-nico-navy bg-nico-main hover:bg-nico-sub/45 border border-nico-navy/15 px-3 py-1 rounded-lg transition-colors cursor-pointer"
                   >
                     📲 ローカルテスト
                   </button>
@@ -1589,7 +1589,7 @@ function SettingsPageContent() {
                         onClick={() => selectPresetHour(slot.hour)}
                         className={`py-2 px-2.5 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                           selected
-                            ? 'bg-nico-coral text-nico-navy border-nico-coral shadow-xs'
+                            ? 'bg-nico-sub text-nico-navy border-nico-navy/25 shadow-xs'
                             : isDarkActive
                             ? 'bg-[#2D2638] hover:bg-[#362E44] text-slate-200 border-white/10'
                             : 'bg-nico-base hover:bg-nico-main/50 text-nico-navy border-nico-navy/15'
@@ -1599,7 +1599,7 @@ function SettingsPageContent() {
                         <div
                           className={`text-[10px] ${
                             selected
-                              ? 'text-amber-100'
+                              ? 'text-nico-navy/75'
                               : isDarkActive
                               ? 'text-slate-400'
                               : 'text-slate-400'

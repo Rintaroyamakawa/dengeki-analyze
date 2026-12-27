@@ -132,7 +132,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
                       onClick={() => setCategory(item.id as ContactCategory)}
                       className={`py-2 px-2 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer ${
                         active
-                          ? 'bg-nico-coral text-nico-navy border-nico-coral'
+                          ? 'bg-nico-sub text-nico-navy border-nico-navy/25 shadow-xs'
                           : 'bg-nico-base text-nico-navy border-nico-navy/20 hover:bg-nico-main/50'
                       }`}
                     >
@@ -154,7 +154,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="例：匿名エレメイト"
                   maxLength={50}
-                  className="w-full rounded-xl border border-nico-navy/25 bg-nico-base text-nico-navy px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-nico-coral"
+                  className="w-full rounded-xl border border-nico-navy/25 bg-nico-base text-nico-navy px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-nico-sub"
                 />
               </div>
 
@@ -168,7 +168,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="返信が必要な場合のみ"
                   maxLength={120}
-                  className="w-full rounded-xl border border-nico-navy/25 bg-nico-base text-nico-navy px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-nico-coral"
+                  className="w-full rounded-xl border border-nico-navy/25 bg-nico-base text-nico-navy px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-nico-sub"
                 />
               </div>
             </div>
@@ -184,7 +184,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="起きた状況やページ名、追加してほしい機能などを自由にご記入ください"
                 maxLength={4000}
-                className="w-full rounded-xl border border-nico-navy/25 bg-nico-base text-nico-navy px-3 py-2 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-nico-coral"
+                className="w-full rounded-xl border border-nico-navy/25 bg-nico-base text-nico-navy px-3 py-2 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-nico-sub"
               />
             </div>
 

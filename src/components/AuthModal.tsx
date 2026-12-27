@@ -194,7 +194,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="example@gmail.com"
-                    className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nico-coral"
+                    className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nico-sub"
                   />
                 </div>
                 <div>
@@ -208,7 +208,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••"
-                    className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nico-coral"
+                    className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nico-sub"
                   />
                 </div>
                 <button

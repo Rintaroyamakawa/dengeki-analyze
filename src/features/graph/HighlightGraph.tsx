@@ -434,7 +434,7 @@ export default function HighlightGraph({
 
       {analyzing && (
         <div className="py-8 flex flex-col items-center justify-center text-nico-navy/70 gap-2">
-          <div className="w-8 h-8 border-4 border-nico-coral border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-4 border-nico-sub border-t-transparent rounded-full animate-spin" />
           <p className="text-sm font-bold">コメントとチャット欄から見どころを集計中...</p>
         </div>
       )}

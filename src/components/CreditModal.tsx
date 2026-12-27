@@ -96,7 +96,7 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2.5 p-2.5 rounded-xl border border-nico-navy/15 bg-nico-main/40 hover:bg-nico-main/80 hover:border-nico-coral transition-colors group"
+                className="flex items-center gap-2.5 p-2.5 rounded-xl border border-nico-navy/15 bg-nico-main/40 hover:bg-nico-main/80 hover:border-nico-sub transition-colors group"
               >
                 <span className="text-base shrink-0 w-6 text-center">
                   {item.icon}

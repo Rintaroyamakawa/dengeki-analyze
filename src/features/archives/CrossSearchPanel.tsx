@@ -124,7 +124,7 @@ export default function CrossSearchPanel({
   if (!rawQuery.trim()) return null;
 
   return (
-    <div className="bg-nico-base border-2 border-nico-coral/45 rounded-xl p-3.5 sm:p-4 shadow-xs space-y-3">
+    <div className="bg-nico-base border-2 border-nico-sub rounded-xl p-3.5 sm:p-4 shadow-xs space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="font-bold text-nico-navy flex flex-wrap items-center gap-1.5">
           <span>🔎</span>

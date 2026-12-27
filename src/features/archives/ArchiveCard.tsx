@@ -23,8 +23,8 @@ const ArchiveCard = memo(function ArchiveCard({
       onClick={() => onSelect(item.videoId, item.title)}
       className={`group bg-nico-base border rounded-xl overflow-hidden shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col ${
         isSelected
-          ? 'ring-2 ring-nico-coral border-nico-coral'
-          : 'border-nico-navy/15 hover:border-nico-coral'
+          ? 'ring-2 ring-nico-sub border-nico-sub'
+          : 'border-nico-navy/15 hover:border-nico-sub'
       }`}
     >
       <div className="aspect-video bg-nico-navy relative overflow-hidden">
@@ -35,7 +35,7 @@ const ArchiveCard = memo(function ArchiveCard({
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
         />
         <div className="absolute inset-0 bg-nico-navy/0 group-hover:bg-nico-navy/25 transition-colors flex items-center justify-center">
-          <span className="opacity-0 group-hover:opacity-100 bg-nico-coral text-nico-navy text-[11px] sm:text-xs font-extrabold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full shadow transition-opacity">
+          <span className="opacity-0 group-hover:opacity-100 bg-nico-sub text-nico-navy text-[11px] sm:text-xs font-extrabold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full shadow ring-1 ring-nico-navy/15 transition-opacity">
             📊 見どころを解析
           </span>
         </div>

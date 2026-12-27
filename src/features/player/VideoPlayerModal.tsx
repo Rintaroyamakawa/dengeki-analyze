@@ -284,7 +284,7 @@ export default function VideoPlayerModal({
               <button
                 type="button"
                 onClick={() => handleSeekRelative(-5)}
-                className="bg-nico-coral hover:bg-nico-coral/90 active:scale-95 text-nico-navy font-extrabold px-3 py-1.5 rounded-lg transition-all cursor-pointer"
+                className="bg-nico-sub hover:bg-nico-sub/85 active:scale-95 text-nico-navy font-extrabold px-3 py-1.5 rounded-lg transition-all cursor-pointer"
                 title="5秒戻る (←)"
               >
                 ⏪ -5秒
@@ -297,7 +297,7 @@ export default function VideoPlayerModal({
               <button
                 type="button"
                 onClick={() => handleSeekRelative(5)}
-                className="bg-nico-coral hover:bg-nico-coral/90 active:scale-95 text-nico-navy font-extrabold px-3 py-1.5 rounded-lg transition-all cursor-pointer"
+                className="bg-nico-sub hover:bg-nico-sub/85 active:scale-95 text-nico-navy font-extrabold px-3 py-1.5 rounded-lg transition-all cursor-pointer"
                 title="5秒進む (→)"
               >
                 +5秒 ⏩
