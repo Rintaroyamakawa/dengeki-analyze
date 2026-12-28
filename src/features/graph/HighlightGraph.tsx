@@ -407,6 +407,7 @@ export default function HighlightGraph({
   if (!data && !analyzing && !error) return null;
 
   const interactiveBars = allTsBars.length > 0 ? allTsBars : fallbackHitZones;
+  const tsYAxisMax = Math.max(2, maxOverlapCount);
   const barWidth =
     allTsBars.length > 180 ? 2.6 : allTsBars.length > 80 ? 3.4 : 4.6;
 
@@ -594,13 +595,11 @@ export default function HighlightGraph({
               <div className="flex items-stretch gap-1.5">
                 {showTsLine && allTsBars.length > 0 && (
                   <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-nico-coral py-0.5 select-none shrink-0 text-right w-8 sm:w-9">
-                    <span>{maxOverlapCount}人</span>
+                    <span>{tsYAxisMax}人</span>
                     <span>
-                      {maxOverlapCount <= 1
-                        ? ''
-                        : maxOverlapCount % 2 === 0
-                        ? `${maxOverlapCount / 2}人`
-                        : `${(maxOverlapCount / 2).toFixed(1)}人`}
+                      {tsYAxisMax % 2 === 0
+                        ? `${tsYAxisMax / 2}人`
+                        : `${(tsYAxisMax / 2).toFixed(1)}人`}
                     </span>
                     <span>0</span>
                   </div>
@@ -628,11 +627,11 @@ export default function HighlightGraph({
 
                     {showTsLine &&
                       allTsBars.map((bar) => {
-                        const linearRatio =
-                          maxOverlapCount > 0
-                            ? Math.min(1, Math.max(0, bar.overlapCount / maxOverlapCount))
-                            : bar.tsNormalized;
-                        const barHeight = Math.max(4, linearRatio * 90);
+                        const linearRatio = Math.min(
+                          1,
+                          Math.max(0, bar.overlapCount / tsYAxisMax)
+                        );
+                        const barHeight = Math.max(4, linearRatio * 92);
                         const centerX = (bar.xCenterPercent / 100) * 1000;
                         const xPos = Math.max(
                           0,
@@ -674,11 +673,15 @@ export default function HighlightGraph({
 
                   <div className="absolute inset-0 pointer-events-none z-20">
                     {highlightBars.map((bar) => {
-                      const topNorm = Math.max(
-                        showTsLine ? bar.tsNormalized : 0.06,
-                        showChatLine ? bar.chatNormalizedNear : 0.06
+                      const tsRatio = Math.min(
+                        1,
+                        Math.max(0, bar.overlapCount / tsYAxisMax)
                       );
-                      const topPercent = Math.max(0, 96 - topNorm * 78 - 14);
+                      const topNorm = Math.max(
+                        showTsLine ? tsRatio : 0.06,
+                        showChatLine && hasChatData ? bar.chatNormalizedNear : 0.06
+                      );
+                      const topPercent = Math.max(0, 96 - topNorm * 92 - 14);
                       return (
                         <button
                           key={`hl_${bar.index}`}
