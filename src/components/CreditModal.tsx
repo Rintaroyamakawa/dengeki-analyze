@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect } from 'react';
+
 type CreditModalProps = {
   isOpen: boolean;
   onClose: () => void;
@@ -8,24 +10,28 @@ type CreditModalProps = {
 const CREATOR_LINKS = [
   {
     icon: '🎬',
-    label: 'ニコPONくりっぷ⚡（YouTube）',
+    isEmoji: true,
+    label: 'ニコPONくりっぷ（YouTube）',
     sub: '@ニコPONくりっぷ',
     href: 'https://www.youtube.com/@%E3%83%8B%E3%82%B3PON%E3%81%8F%E3%82%8A%E3%81%A3%E3%81%B7',
   },
   {
     icon: '🌐',
+    isEmoji: true,
     label: 'プロフィール（Chiact）',
     sub: 'chiact.net/profile/rin_yamakawa',
     href: 'https://chiact.net/profile/rin_yamakawa',
   },
   {
     icon: '𝕏',
+    isEmoji: false,
     label: 'X（旧Twitter）',
     sub: '@Rin_Yamakawa_',
     href: 'https://x.com/Rin_Yamakawa_',
   },
   {
     icon: '🎨',
+    isEmoji: true,
     label: 'pixiv',
     sub: 'pixiv.net/users/85264486',
     href: 'https://pixiv.net/users/85264486',
@@ -33,12 +39,27 @@ const CREATOR_LINKS = [
 ];
 
 export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-nico-navy/55 backdrop-blur-xs p-4"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="credit-modal-title"
     >
       <div
         className="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl bg-nico-base border border-nico-navy/15 shadow-2xl p-5 sm:p-6 space-y-4 text-nico-navy"
@@ -46,8 +67,11 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
       >
         <div className="flex items-center justify-between border-b border-nico-navy/15 pb-3">
           <div className="flex items-center gap-2">
-            <span className="text-lg">📜</span>
-            <h2 className="font-heading font-normal text-base sm:text-lg text-nico-navy">
+            <span className="nico-emoji text-lg" aria-hidden="true">📜</span>
+            <h2
+              id="credit-modal-title"
+              className="font-heading font-normal text-base sm:text-lg text-nico-navy"
+            >
               クレジット・このサイトについて
             </h2>
           </div>
@@ -62,8 +86,9 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
         </div>
 
         <section className="space-y-1.5">
-          <h3 className="text-xs font-extrabold text-nico-navy">
-            ⚡ ニコすこ！について
+          <h3 className="text-xs font-extrabold text-nico-navy inline-flex items-center gap-1">
+            <span className="nico-emoji" aria-hidden="true">⚡</span>
+            <span>ニコすこ！について</span>
           </h3>
           <p className="text-xs text-nico-navy/75 leading-relaxed">
             「ニコすこ！｜電撃ニコ 見どころアーカイブ解析所」は、電撃ニコ（ぽけぶい）さんの配信アーカイブの見どころ・タイムスタンプをまとめた
@@ -83,8 +108,9 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
 
         <section className="space-y-2 border-t border-nico-navy/10 pt-3.5">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-extrabold text-nico-navy">
-              🛠️ 制作・運営
+            <h3 className="text-xs font-extrabold text-nico-navy inline-flex items-center gap-1">
+              <span className="nico-emoji" aria-hidden="true">🛠️</span>
+              <span>制作・運営</span>
             </h3>
             <span className="text-xs font-bold text-nico-navy">山川 リン</span>
           </div>
@@ -98,7 +124,10 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
                 rel="noopener noreferrer"
                 className="flex items-center gap-2.5 p-2.5 rounded-xl border border-nico-navy/15 bg-nico-main/40 hover:bg-nico-main/80 hover:border-nico-sub transition-colors group"
               >
-                <span className="text-base shrink-0 w-6 text-center">
+                <span
+                  className={`${item.isEmoji ? 'nico-emoji ' : ''}text-base shrink-0 w-6 text-center`}
+                  aria-hidden="true"
+                >
                   {item.icon}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -118,8 +147,9 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
         </section>
 
         <section className="space-y-1.5 border-t border-nico-navy/10 pt-3.5">
-          <h3 className="text-xs font-extrabold text-nico-navy">
-            💻 開発環境・AI 活用
+          <h3 className="text-xs font-extrabold text-nico-navy inline-flex items-center gap-1">
+            <span className="nico-emoji" aria-hidden="true">💻</span>
+            <span>開発環境・AI 活用</span>
           </h3>
           <p className="text-xs text-nico-navy/75 leading-relaxed">
             本サイトのプログラム開発には <strong className="text-nico-navy">Gemini Pro</strong> を使用しています。
@@ -133,8 +163,9 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
         </section>
 
         <section className="space-y-1 border-t border-nico-navy/10 pt-3.5">
-          <h3 className="text-xs font-extrabold text-nico-navy">
-            🙏 Special Thanks
+          <h3 className="text-xs font-extrabold text-nico-navy inline-flex items-center gap-1">
+            <span className="nico-emoji" aria-hidden="true">🙏</span>
+            <span>Special Thanks</span>
           </h3>
           <p className="text-xs text-nico-navy/75 leading-relaxed">
             配信アーカイブにタイムスタンプをコメント・共有してくださっている視聴者のみなさまに心より感謝申し上げます。

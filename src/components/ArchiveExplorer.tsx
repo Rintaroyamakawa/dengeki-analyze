@@ -134,6 +134,9 @@ export default function ArchiveExplorer({
   const [showTsLine, setShowTsLine] = useState(true);
   const [showChatLine, setShowChatLine] = useState(true);
 
+  const archiveRequestSeqRef = useRef(0);
+  const siteSettingsRef = useRef<ExplorerSiteSettings>(DEFAULT_EXPLORER_SITE_SETTINGS);
+
   const bookmarks = useBookmarks();
 
   // 検索欄にフォーカス／入力されたときだけ軽量検索インデックスを1回だけ取得
@@ -151,6 +154,8 @@ export default function ArchiveExplorer({
           return;
         }
       }
+      // 非2xxレスポンスや不正JSON時は再試行できるように戻す
+      searchIndexRequestedRef.current = false;
     } catch (e) {
       console.error('検索インデックスの読み込みに失敗しました:', e);
       searchIndexRequestedRef.current = false;
@@ -294,6 +299,7 @@ export default function ArchiveExplorer({
       setIsLocal(runningLocal);
 
       const loadedSettings = loadExplorerSiteSettings();
+      siteSettingsRef.current = loadedSettings;
       setSiteSettings(loadedSettings);
 
       if (hasIchinikoLink) {
@@ -518,11 +524,20 @@ export default function ArchiveExplorer({
 
     const handleSettingsChange = () => {
       if (cancelled) return;
+      const prev = siteSettingsRef.current;
       const updated = loadExplorerSiteSettings();
+      siteSettingsRef.current = updated;
       setSiteSettings(updated);
-      setSortOrder(updated.defaultSortOrder);
-      setShowTsLine(updated.defaultShowTsLine);
-      setShowChatLine(updated.defaultShowChatLine);
+      // 既定値そのものが変わった項目だけ反映し、テーマ/通知変更で閲覧中の並び順等を上書きしない
+      if (updated.defaultSortOrder !== prev.defaultSortOrder) {
+        setSortOrder(updated.defaultSortOrder);
+      }
+      if (updated.defaultShowTsLine !== prev.defaultShowTsLine) {
+        setShowTsLine(updated.defaultShowTsLine);
+      }
+      if (updated.defaultShowChatLine !== prev.defaultShowChatLine) {
+        setShowChatLine(updated.defaultShowChatLine);
+      }
     };
     window.addEventListener('nicosuko-settings-change', handleSettingsChange);
 
@@ -625,6 +640,7 @@ export default function ArchiveExplorer({
 
   const handleSelectArchive = useCallback(
     async (videoId: string, title?: string) => {
+      const reqSeq = ++archiveRequestSeqRef.current;
       setAnalyzing(true);
       setError('');
       setData(null);
@@ -638,6 +654,7 @@ export default function ArchiveExplorer({
 
       try {
         const detail = await fetchArchiveDetail(videoId);
+        if (reqSeq !== archiveRequestSeqRef.current) return;
         if (detail) {
           setData(detail);
           if (detail.title) setModalVideoTitle(detail.title);
@@ -650,14 +667,18 @@ export default function ArchiveExplorer({
           body: JSON.stringify({ url: `https://www.youtube.com/watch?v=${videoId}` }),
         });
         const analyzeJson = await analyzeRes.json();
+        if (reqSeq !== archiveRequestSeqRef.current) return;
         if (!analyzeRes.ok) throw new Error(analyzeJson.error || 'エラーが発生しました');
         detailCacheRef.current.set(videoId, analyzeJson);
         setData(analyzeJson);
         if (analyzeJson.title) setModalVideoTitle(analyzeJson.title);
       } catch (err: unknown) {
+        if (reqSeq !== archiveRequestSeqRef.current) return;
         setError(err instanceof Error ? err.message : 'エラーが発生しました');
       } finally {
-        setAnalyzing(false);
+        if (reqSeq === archiveRequestSeqRef.current) {
+          setAnalyzing(false);
+        }
       }
     },
     [fetchArchiveDetail]
@@ -665,6 +686,7 @@ export default function ArchiveExplorer({
 
   const handleOpenCrossHit = useCallback(
     async (hit: CrossTimestampHit) => {
+      const reqSeq = ++archiveRequestSeqRef.current;
       setActiveArchiveTitle(hit.videoTitle);
       setModalVideoId(hit.videoId);
       setModalVideoTitle(hit.videoTitle);
@@ -679,6 +701,7 @@ export default function ArchiveExplorer({
 
       // まずモーダルを即座に開き、裏で詳細グラフデータを読み込む
       const loaded = await fetchArchiveDetail(hit.videoId);
+      if (reqSeq !== archiveRequestSeqRef.current) return;
       if (loaded) {
         setData(loaded);
       } else {
@@ -711,12 +734,13 @@ export default function ArchiveExplorer({
   }, []);
 
   // 共有URL（/?v=動画ID&t=秒数）で開かれたときに該当見どころモーダルを自動起動
+  // 収録済みアーカイブのみ許可し、不正IDによる任意YouTube埋め込みやsessionStorage汚染を防ぐ
   useEffect(() => {
     if (typeof window === 'undefined' || handledDeepLinkRef.current) return;
 
     const params = new URLSearchParams(window.location.search);
     const sharedVideoId = params.get('v')?.trim() ?? '';
-    if (!/^[A-Za-z0-9_-]{6,20}$/.test(sharedVideoId)) return;
+    if (!/^[A-Za-z0-9_-]{11}$/.test(sharedVideoId)) return;
 
     handledDeepLinkRef.current = true;
     const rawSec = Number.parseInt(params.get('t') ?? '0', 10);
@@ -725,43 +749,48 @@ export default function ArchiveExplorer({
 
     let cancelled = false;
     const matchedArchive = archives.find((a) => a.videoId === sharedVideoId);
-    const initialTitle = matchedArchive?.title || `配信アーカイブ #${sharedVideoId}`;
 
     Promise.resolve().then(async () => {
       if (cancelled) return;
-      setError('');
-      setActiveArchiveTitle(initialTitle);
-      setModalVideoId(sharedVideoId);
-      setModalVideoTitle(initialTitle);
-      setActiveItem({
-        time: formattedTime,
-        seconds: targetSec,
-        label: `${formattedTime} の共有シーン`,
-        source: '共有リンク',
-        authors: [],
-        count: 1,
-      });
-
       const detail = await fetchArchiveDetail(sharedVideoId);
-      if (cancelled || !detail) return;
+      if (cancelled) return;
 
-      setData(detail);
-      if (detail.title) {
-        setActiveArchiveTitle(detail.title);
-        setModalVideoTitle(detail.title);
+      if (!detail && !matchedArchive) {
+        setError('指定された共有リンクの配信アーカイブが見つかりませんでした。');
+        return;
+      }
+
+      const resolvedTitle =
+        detail?.title || matchedArchive?.title || `配信アーカイブ #${sharedVideoId}`;
+      setError('');
+      setActiveArchiveTitle(resolvedTitle);
+      setModalVideoId(sharedVideoId);
+      setModalVideoTitle(resolvedTitle);
+
+      if (detail) {
+        setData(detail);
       }
 
       // 秒数が近い（±3秒以内）タイムスタンプがあれば正式なラベル・件数を反映
-      const nearTs = detail.timestamps.find(
+      const nearTs = detail?.timestamps.find(
         (ts) => Math.abs((ts.seconds ?? 0) - targetSec) <= 3
       );
-      if (nearTs) {
-        setActiveItem({
-          ...nearTs,
-          seconds: targetSec,
-          time: formattedTime,
-        });
-      }
+      setActiveItem(
+        nearTs
+          ? {
+              ...nearTs,
+              seconds: targetSec,
+              time: formattedTime,
+            }
+          : {
+              time: formattedTime,
+              seconds: targetSec,
+              label: `${formattedTime} の共有シーン`,
+              source: '共有リンク',
+              authors: [],
+              count: 1,
+            }
+      );
     });
 
     return () => {
@@ -916,8 +945,13 @@ export default function ArchiveExplorer({
   }, []);
 
   const handleSelectBookmarksNav = useCallback(() => {
+    archiveRequestSeqRef.current += 1;
     setActiveSection('archives');
     setSelectedCategory('bookmarks');
+    setData(null);
+    setAnalyzing(false);
+    setError('');
+    setActiveArchiveTitle('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -1095,6 +1129,9 @@ export default function ArchiveExplorer({
                           🔍
                         </span>
                         <input
+                          id="archive-search-input"
+                          name="timestampQuery"
+                          aria-label="タイムスタンプ・配信タイトルを検索"
                           type="text"
                           value={timestampQuery}
                           onFocus={ensureSearchIndexLoaded}
@@ -1102,7 +1139,7 @@ export default function ArchiveExplorer({
                             ensureSearchIndexLoaded();
                             setTimestampQuery(e.target.value);
                           }}
-                          placeholder="気になるワードを検索... (神プレー/悲鳴/🌴🌴)"
+                          placeholder="気になるワードを検索... (神プレー/悲鳴/絶叫)"
                           className="nico-search-input border border-nico-navy/25 bg-nico-base text-nico-navy pl-8 pr-8 py-2 sm:py-1.5 rounded-lg text-sm w-full focus:outline-none focus:ring-2 focus:ring-nico-sub"
                         />
                         {timestampQuery && (
@@ -1117,6 +1154,9 @@ export default function ArchiveExplorer({
                         )}
                       </div>
                       <select
+                        id="archive-sort-select"
+                        name="sortOrder"
+                        aria-label="アーカイブの並び替え"
                         value={sortOrder}
                         onChange={(e) =>
                           setSortOrder(e.target.value as 'newest' | 'oldest' | 'timestamps')

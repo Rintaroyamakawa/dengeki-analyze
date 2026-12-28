@@ -15,6 +15,8 @@ import {
   formatUserDisplayLabel,
   nicknameToVirtualEmail,
 } from '../lib/nicknameAuth';
+import { detachPushSubscriptionFromUser } from '../lib/pushSubscription';
+import { clearAccountBookmarkCache } from '../features/bookmarks/useBookmarks';
 
 type AuthModalProps = {
   isOpen: boolean;
@@ -35,6 +37,18 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
     if (!auth) return;
     return onAuthStateChanged(auth, (u) => setCurrentUser(u));
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -125,9 +139,12 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
   const handleDisconnect = async () => {
     if (!auth) return;
+    if (!window.confirm('マルチ端末連携を解除（ログアウト）しますか？')) return;
     setLoading(true);
     setErrorMsg('');
     try {
+      await detachPushSubscriptionFromUser();
+      clearAccountBookmarkCache();
       await signOut(auth);
       onClose();
     } catch (err) {
@@ -142,6 +159,9 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
     <div
       className="fixed inset-0 bg-nico-navy/55 backdrop-blur-xs flex items-center justify-center z-50 p-3 sm:p-4"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-modal-title"
     >
       <div
         className="bg-nico-base rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-nico-navy/15 text-nico-navy max-h-[92dvh] overflow-y-auto"
@@ -152,7 +172,10 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
             <span className="nico-emoji text-lg" aria-hidden="true">
               ☁️
             </span>
-            <h3 className="font-heading font-normal text-sm sm:text-base text-nico-navy">
+            <h3
+              id="auth-modal-title"
+              className="font-heading font-normal text-sm sm:text-base text-nico-navy"
+            >
               マルチ端末連携（任意）
             </h3>
           </div>

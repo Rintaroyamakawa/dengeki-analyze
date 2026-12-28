@@ -351,3 +351,38 @@ export async function getCurrentPushSubscriptionPayload(): Promise<{
     },
   };
 }
+
+/**
+ * ログアウト時にこの端末の push_subscriptions ドキュメントから uid を切り離す。
+ * これにより、前のアカウントが別端末で通知設定を変更してもログアウト済み端末に影響しなくなる。
+ */
+export async function detachPushSubscriptionFromUser(): Promise<void> {
+  if (
+    typeof window === 'undefined' ||
+    !db ||
+    !('serviceWorker' in navigator) ||
+    !('PushManager' in window)
+  ) {
+    return;
+  }
+  try {
+    const registration = await navigator.serviceWorker.getRegistration('/sw.js');
+    if (!registration) return;
+    const existingSub = await registration.pushManager.getSubscription();
+    if (!existingSub) return;
+    const docId = subscriptionToDocId(existingSub.endpoint);
+    const nowMs = Date.now();
+    await setDoc(
+      doc(db, 'push_subscriptions', docId),
+      {
+        uid: null,
+        enabled: false,
+        updatedAtMs: nowMs,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.error('ログアウト時のPush購読切り離しに失敗しました:', err);
+  }
+}

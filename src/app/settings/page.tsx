@@ -9,14 +9,22 @@ import {
   getDoc,
   setDoc,
   onSnapshot,
+  writeBatch,
   serverTimestamp,
 } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import {
+  detachPushSubscriptionFromUser,
   getCurrentPushSubscriptionPayload,
   registerServiceWorker,
   syncPushSubscription,
 } from '@/lib/pushSubscription';
+import {
+  clearAccountBookmarkCache,
+  sanitizeBookmarkList,
+  sanitizeFolderDescriptions,
+  sanitizeFolderList,
+} from '@/features/bookmarks/useBookmarks';
 import {
   DEFAULT_UI_STYLE,
   UI_STYLE_OPTIONS,
@@ -303,7 +311,12 @@ function SettingsPageContent() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const isWritingRemoteRef = useRef(false);
+  const settingsRef = useRef<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const backupFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
 
   useEffect(() => {
     setActiveTab(parseTabParam(searchParams.get('tab')));
@@ -429,7 +442,7 @@ function SettingsPageContent() {
         if (options?.silent) return;
         if (!res.ok && res.reason === 'missing_vapid_public_key') {
           showSavedFeedback(
-            'ローカル設定は保存しました（VAPID公開鍵未設定のためサーバー登録はStep 3で有効化）'
+            'ローカル設定は保存しました（サーバー側のPush通知設定が未構成のため端末登録は保留されました）'
           );
         } else if (!res.ok) {
           showSavedFeedback('ローカル設定は保存しました（端末のPush購読は未完了です）');
@@ -456,7 +469,7 @@ function SettingsPageContent() {
         setSyncingPush(false);
       }
     },
-    [showSavedFeedback, user?.uid]
+    [showSavedFeedback, user]
   );
 
   const persistUserIchinikoSettings = useCallback(
@@ -530,12 +543,10 @@ function SettingsPageContent() {
         }
 
         const data = snap.data() as IchinikoDocData;
-        let nextMerged: SiteSettings = DEFAULT_SITE_SETTINGS;
-        setSettings((prev) => {
-          nextMerged = mergeIchinikoDocIntoSettings(prev, data);
-          persistLocalSettings(nextMerged);
-          return nextMerged;
-        });
+        const nextMerged = mergeIchinikoDocIntoSettings(settingsRef.current, data);
+        settingsRef.current = nextMerged;
+        setSettings(nextMerged);
+        persistLocalSettings(nextMerged);
 
         const canSyncThisDevice =
           !nextMerged.ichinikoNotifyEnabled ||
@@ -580,16 +591,13 @@ function SettingsPageContent() {
 
   const updateSettings = useCallback(
     async (patch: Partial<SiteSettings>, noticeText = '設定を保存しました') => {
-      let updatedSnapshot: SiteSettings | null = null;
-      setSettings((prev) => {
-        const next = { ...prev, ...patch };
-        updatedSnapshot = next;
-        persistLocalSettings(next);
-        return next;
-      });
-      if (user && updatedSnapshot) {
+      const next: SiteSettings = { ...settingsRef.current, ...patch };
+      settingsRef.current = next;
+      setSettings(next);
+      persistLocalSettings(next);
+      if (user) {
         try {
-          await persistUserIchinikoSettings(user.uid, updatedSnapshot);
+          await persistUserIchinikoSettings(user.uid, next);
         } catch (err) {
           console.error('Firestoreへの設定保存に失敗しました:', err);
         }
@@ -937,65 +945,148 @@ function SettingsPageContent() {
 
     try {
       const text = await file.text();
-      const parsed = JSON.parse(text) as {
-        siteSettings?: Partial<SiteSettings>;
-        bookmarks?: unknown;
-        bookmarkFolders?: unknown;
-        folderDescriptions?: unknown;
-      };
+      const parsed = JSON.parse(text) as Record<string, unknown>;
 
-      if (!parsed || typeof parsed !== 'object') {
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
         showSavedFeedback('バックアップファイルの形式が正しくありません');
         return;
       }
 
-      if (parsed.siteSettings && typeof parsed.siteSettings === 'object') {
-        const nextTheme = normalizeThemeMode(parsed.siteSettings.themeMode);
-        const nextVision = normalizeColorVision(parsed.siteSettings.colorVision);
-        const nextStyle = normalizeUiStyle(parsed.siteSettings.uiStyle);
+      const hasKnownField =
+        'siteSettings' in parsed ||
+        'bookmarks' in parsed ||
+        'bookmarkFolders' in parsed ||
+        'folderDescriptions' in parsed;
+      if (!hasKnownField) {
+        showSavedFeedback('ニコすこ！のバックアップデータが見つかりませんでした');
+        return;
+      }
+
+      let restoredSomething = false;
+
+      if (
+        parsed.siteSettings &&
+        typeof parsed.siteSettings === 'object' &&
+        !Array.isArray(parsed.siteSettings)
+      ) {
+        const rawS = parsed.siteSettings as Record<string, unknown>;
+        const cur = settingsRef.current;
+        const nextTheme = normalizeThemeMode(rawS.themeMode ?? cur.themeMode);
+        const nextVision = normalizeColorVision(rawS.colorVision ?? cur.colorVision);
+        const nextStyle = normalizeUiStyle(rawS.uiStyle ?? cur.uiStyle);
+        const nextSort =
+          rawS.defaultSortOrder === 'newest' ||
+          rawS.defaultSortOrder === 'oldest' ||
+          rawS.defaultSortOrder === 'timestamps'
+            ? rawS.defaultSortOrder
+            : cur.defaultSortOrder;
         const restored: SiteSettings = {
-          ...settings,
-          ...parsed.siteSettings,
           themeMode: nextTheme,
           colorVision: nextVision,
           uiStyle: nextStyle,
+          defaultSortOrder: nextSort,
+          defaultShowTsLine:
+            typeof rawS.defaultShowTsLine === 'boolean'
+              ? rawS.defaultShowTsLine
+              : cur.defaultShowTsLine,
+          defaultShowChatLine:
+            typeof rawS.defaultShowChatLine === 'boolean'
+              ? rawS.defaultShowChatLine
+              : cur.defaultShowChatLine,
+          showIchinikoCard:
+            typeof rawS.showIchinikoCard === 'boolean'
+              ? rawS.showIchinikoCard
+              : cur.showIchinikoCard,
+          ichinikoNotifyEnabled:
+            typeof rawS.ichinikoNotifyEnabled === 'boolean'
+              ? rawS.ichinikoNotifyEnabled
+              : cur.ichinikoNotifyEnabled,
           ichinikoNotifyHour: clampHour(
-            parsed.siteSettings.ichinikoNotifyHour ?? settings.ichinikoNotifyHour
+            rawS.ichinikoNotifyHour ?? cur.ichinikoNotifyHour
           ),
           ichinikoNotifyMinute: clampMinute(
-            parsed.siteSettings.ichinikoNotifyMinute ??
-              settings.ichinikoNotifyMinute
+            rawS.ichinikoNotifyMinute ?? cur.ichinikoNotifyMinute
           ),
+          ichinikoCustomTimeEnabled:
+            typeof rawS.ichinikoCustomTimeEnabled === 'boolean'
+              ? rawS.ichinikoCustomTimeEnabled
+              : cur.ichinikoCustomTimeEnabled,
         };
+        settingsRef.current = restored;
         setSettings(restored);
         persistLocalSettings(restored);
         setIsDarkActive(applyAppearanceToDocument(nextTheme, nextVision, nextStyle));
         if (user) {
           await persistUserIchinikoSettings(user.uid, restored).catch(console.error);
         }
+        restoredSomething = true;
       }
 
       if (Array.isArray(parsed.bookmarks)) {
+        const cleanedBookmarks = sanitizeBookmarkList(parsed.bookmarks);
         window.localStorage.setItem(
           'my_clip_bookmarks',
-          JSON.stringify(parsed.bookmarks)
+          JSON.stringify(cleanedBookmarks)
         );
-        window.localStorage.setItem('nicosuko_guest_bookmarks_dirty_v1', '1');
-      }
-      if (Array.isArray(parsed.bookmarkFolders)) {
-        window.localStorage.setItem(
-          'nicosuko_bookmark_folders_v1',
-          JSON.stringify(parsed.bookmarkFolders)
-        );
-      }
-      if (parsed.folderDescriptions && typeof parsed.folderDescriptions === 'object') {
-        window.localStorage.setItem(
-          'nicosuko_bookmark_folder_descs_v1',
-          JSON.stringify(parsed.folderDescriptions)
-        );
+        if (!user) {
+          window.localStorage.setItem('nicosuko_guest_bookmarks_dirty_v1', '1');
+        } else if (db && cleanedBookmarks.length > 0) {
+          for (let i = 0; i < cleanedBookmarks.length; i += 450) {
+            const chunk = cleanedBookmarks.slice(i, i + 450);
+            const batch = writeBatch(db);
+            chunk.forEach((bm) => {
+              batch.set(doc(db!, 'users', user.uid, 'bookmarks', bm.id), bm, {
+                merge: true,
+              });
+            });
+            await batch.commit().catch(console.error);
+          }
+        }
+        restoredSomething = true;
       }
 
-      showSavedFeedback('バックアップから設定とマイ切り抜きを復元しました！');
+      let restoredFolders: string[] | null = null;
+      let restoredDescs: Record<string, string> | null = null;
+
+      if (Array.isArray(parsed.bookmarkFolders)) {
+        restoredFolders = sanitizeFolderList(parsed.bookmarkFolders);
+        window.localStorage.setItem(
+          'nicosuko_bookmark_folders_v1',
+          JSON.stringify(restoredFolders)
+        );
+        restoredSomething = true;
+      }
+      if (
+        parsed.folderDescriptions &&
+        typeof parsed.folderDescriptions === 'object' &&
+        !Array.isArray(parsed.folderDescriptions)
+      ) {
+        restoredDescs = sanitizeFolderDescriptions(parsed.folderDescriptions);
+        window.localStorage.setItem(
+          'nicosuko_bookmark_folder_descs_v1',
+          JSON.stringify(restoredDescs)
+        );
+        restoredSomething = true;
+      }
+
+      if (user && db && (restoredFolders !== null || restoredDescs !== null)) {
+        await setDoc(
+          doc(db, 'users', user.uid, 'settings', 'ichiniko'),
+          {
+            ...(restoredFolders !== null ? { bookmarkFolders: restoredFolders } : {}),
+            ...(restoredDescs !== null ? { folderDescriptions: restoredDescs } : {}),
+            updatedAtMs: Date.now(),
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        ).catch(console.error);
+      }
+
+      showSavedFeedback(
+        restoredSomething
+          ? 'バックアップから設定とマイ切り抜きを復元しました！'
+          : '復元できるデータが含まれていませんでした'
+      );
     } catch (err) {
       console.error('バックアップ読み込みエラー:', err);
       showSavedFeedback('JSONの読み込みに失敗しました');
@@ -1004,14 +1095,10 @@ function SettingsPageContent() {
 
   const handleLogout = async () => {
     if (!auth) return;
+    if (!window.confirm('マルチ端末連携を解除（ログアウト）しますか？')) return;
     try {
-      await runSubscriptionSync(
-        false,
-        settings.ichinikoNotifyHour,
-        settings.ichinikoNotifyMinute,
-        user?.uid ?? null,
-        { propagateToAllUserDevices: false, silent: true }
-      );
+      await detachPushSubscriptionFromUser();
+      clearAccountBookmarkCache();
       await signOut(auth);
       showSavedFeedback('ログアウトしました');
     } catch (err) {
@@ -1143,7 +1230,7 @@ function SettingsPageContent() {
             }`}
           >
             <span className="nico-emoji mr-1" aria-hidden="true">📊</span>
-            <span>アーカイブ集計所</span>
+            <span>アーカイブ解析所</span>
           </button>
           <button
             type="button"
@@ -1661,42 +1748,9 @@ function SettingsPageContent() {
                   isDarkActive ? 'text-slate-400' : 'text-slate-500'
                 }`}
               >
-                トップ画面の表示設定と、同一アカウント端末間で同期される通知スケジュールを設定します。
+                毎日の「今日のいちニコ」を受け取る通知スケジュールを設定します。
               </p>
             </div>
-
-            <label
-              className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border cursor-pointer select-none transition-colors ${
-                isDarkActive
-                  ? 'border-white/10 hover:bg-[#2D2638]'
-                  : 'border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              <div>
-                <div
-                  className={`text-sm font-bold ${
-                    isDarkActive ? 'text-slate-100' : 'text-slate-800'
-                  }`}
-                >
-                  「今日のいちニコ」カードを表示する
-                </div>
-                <div
-                  className={`text-xs mt-0.5 ${
-                    isDarkActive ? 'text-slate-400' : 'text-slate-500'
-                  }`}
-                >
-                  オフにするとトップ画面のピックアップカードを非表示にします
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={settings.showIchinikoCard}
-                onChange={(e) =>
-                  updateSettings({ showIchinikoCard: e.target.checked })
-                }
-                className="w-5 h-5 text-amber-500 rounded border-slate-300 cursor-pointer shrink-0"
-              />
-            </label>
 
             {authLoading ? (
               <div

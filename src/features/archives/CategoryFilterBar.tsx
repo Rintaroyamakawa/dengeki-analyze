@@ -89,7 +89,8 @@ export default function CategoryFilterBar({
         >
           <img
             src="/lottie/nicosuko_bookmark_on_picture.png"
-            alt="マイ切り抜きポイント"
+            alt=""
+            aria-hidden="true"
             className="nico-emoji w-4 h-4 object-contain select-none pointer-events-none"
           />
           マイ切り抜きポイント ({bookmarkCount})

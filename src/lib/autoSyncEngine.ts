@@ -611,16 +611,20 @@ async function scanAllArchivesForNewComments(
     }
 
     // コメント数が増えた！既存アーカイブのタイムスタンプを差分マージ
-    syncState.knownCommentCounts[vid] = liveCount;
     if (alreadyUpdatedIds.has(vid)) {
+      syncState.knownCommentCounts[vid] = liveCount;
       continue;
     }
 
     const existing = existingMap.get(vid);
-    if (!existing) continue;
+    if (!existing) {
+      syncState.knownCommentCounts[vid] = liveCount;
+      continue;
+    }
 
     try {
-      const freshComments = await fetchPaginatedCommentTimestamps(vid, apiKey, 5);
+      // エラーを握りつぶさず取得成功後のみ knownCommentCounts を更新（一時障害での永久取りこぼし防止）
+      const freshComments = await fetchPaginatedCommentTimestampsApi(vid, apiKey, 5);
       const merged = mergeTimestampLists([existing.timestamps ?? [], freshComments]);
       const nextDetail: ArchiveDetailPayload = {
         ...existing,
@@ -634,6 +638,7 @@ async function scanAllArchivesForNewComments(
         existingMap.set(vid, nextDetail);
         updatedIds.push(vid);
       }
+      syncState.knownCommentCounts[vid] = liveCount;
     } catch (err: unknown) {
       errors.push({
         videoId: vid,

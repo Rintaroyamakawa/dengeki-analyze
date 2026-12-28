@@ -20,6 +20,7 @@ export default function BookmarkButton({
 }: BookmarkButtonProps) {
   const isBookmarked = bookmarked !== undefined ? bookmarked : initialBookmarked;
   const [videoKey, setVideoKey] = useState(0);
+  const [videoFailed, setVideoFailed] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const handleClick = (e: React.MouseEvent) => {
@@ -34,19 +35,19 @@ export default function BookmarkButton({
   };
 
   useEffect(() => {
-    if (isBookmarked && videoRef.current) {
+    if (isBookmarked && !videoFailed && videoRef.current) {
       videoRef.current.currentTime = 0;
       videoRef.current.play().catch(() => {
         // 自動再生制限時は静止フレーム表示のまま継続
       });
     }
-  }, [isBookmarked, videoKey]);
+  }, [isBookmarked, videoKey, videoFailed]);
 
   return (
     <button
       type="button"
       onClick={handleClick}
-      className={`relative flex items-center justify-center w-11 h-11 rounded-full transition-transform active:scale-90 focus:outline-none cursor-pointer ${
+      className={`nico-icon-btn relative flex items-center justify-center w-11 h-11 rounded-full transition-transform active:scale-90 focus-visible:outline-2 focus-visible:outline-nico-sub focus:outline-none cursor-pointer ${
         darkSurface ? 'hover:bg-white/15' : 'hover:bg-nico-main/70'
       }`}
       aria-label="切り抜きポイント"
@@ -56,8 +57,16 @@ export default function BookmarkButton({
       {!isBookmarked ? (
         <img
           src="/lottie/ニコすこ！＿ブクマ＿オフ.png"
-          alt="切り抜きポイントオフ"
+          alt=""
+          aria-hidden="true"
           className="w-7 h-7 object-contain select-none pointer-events-none transition-transform hover:scale-110"
+        />
+      ) : videoFailed ? (
+        <img
+          src="/lottie/nicosuko_bookmark_on_picture.png"
+          alt=""
+          aria-hidden="true"
+          className="w-8 h-8 object-contain select-none pointer-events-none"
         />
       ) : (
         <div className="w-9 h-9 flex items-center justify-center pointer-events-none select-none">
@@ -65,9 +74,11 @@ export default function BookmarkButton({
             ref={videoRef}
             key={videoKey}
             src="/lottie/niko_bookmark.webm"
+            poster="/lottie/nicosuko_bookmark_on_picture.png"
             autoPlay
             muted
             playsInline
+            onError={() => setVideoFailed(true)}
             className="w-full h-full object-contain"
           />
         </div>

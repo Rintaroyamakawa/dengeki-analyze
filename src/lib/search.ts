@@ -57,13 +57,22 @@ export type CompiledSearchMatcher = {
   matches: (hiraLabel: string, normLabel: string) => boolean;
 };
 
+const VARIANT_KANA_SET = new Set(PRECOMPUTED_VARIANTS.map((v) => v.hiraKana));
+
 export function createSearchMatcher(rawQuery: string): CompiledSearchMatcher | null {
   const q = rawQuery.trim();
   if (!q) return null;
 
-  const isShortHiraganaOnly = /^[ぁ-んー]{1,2}$/.test(q);
-  if (isShortHiraganaOnly) {
-    const hiraQuery = toHiraganaNormalized(q);
+  const hiraQuery = toHiraganaNormalized(q);
+  const normQuery = normalizeSearchText(q);
+
+  // 1文字ひらがなのみはノイズ防止のため語頭境界一致、
+  // 2文字ひらがなでも SEARCH_VARIANTS に登録済み（「なき」「なく」等）なら漢字展開を含めて部分一致させる
+  const isSingleHiraganaOnly = /^[ぁ-んー]$/.test(q);
+  const isTwoCharPlainHiragana =
+    /^[ぁ-んー]{2}$/.test(q) && !VARIANT_KANA_SET.has(hiraQuery);
+
+  if (isSingleHiraganaOnly || isTwoCharPlainHiragana) {
     const boundaryPattern = new RegExp(
       `(?:^|[\\s\\u3000・、。！？!?,./()（）\\[\\]【】「」『』〜~\\-_:：])${escapeRegExp(hiraQuery)}`
     );
@@ -73,7 +82,6 @@ export function createSearchMatcher(rawQuery: string): CompiledSearchMatcher | n
     };
   }
 
-  const normQuery = normalizeSearchText(q);
   return {
     rawQuery: q,
     matches: (_hiraLabel: string, normLabel: string) => normLabel.includes(normQuery),
@@ -85,6 +93,18 @@ export type HighlightSegment = {
   highlighted: boolean;
 };
 
+function toKatakana(text: string): string {
+  return text.replace(/[\u3041-\u3096]/g, (ch) =>
+    String.fromCharCode(ch.charCodeAt(0) + 0x60)
+  );
+}
+
+function toHiragana(text: string): string {
+  return text.replace(/[\u30a1-\u30f6]/g, (ch) =>
+    String.fromCharCode(ch.charCodeAt(0) - 0x60)
+  );
+}
+
 export function getHighlightSegments(
   label: string,
   rawQuery: string
@@ -92,24 +112,23 @@ export function getHighlightSegments(
   const q = rawQuery.trim();
   if (!q) return [{ text: label, highlighted: false }];
 
-  const terms = new Set<string>([q, q.normalize('NFKC')]);
+  const nfkcQ = q.normalize('NFKC');
+  const terms = new Set<string>([
+    q,
+    nfkcQ,
+    toKatakana(nfkcQ),
+    toHiragana(nfkcQ),
+  ]);
   const normQ = normalizeSearchText(q);
 
   for (const { kanji, kana, hiraKanji, hiraKana } of PRECOMPUTED_VARIANTS) {
     if (normQ.includes(hiraKana) || normQ.includes(hiraKanji)) {
       terms.add(kanji);
       terms.add(kana);
+      terms.add(toKatakana(kana));
+      terms.add(toHiragana(kana));
     }
   }
-
-  const katakanaVersion = q.replace(/[\u3041-\u3096]/g, (ch) =>
-    String.fromCharCode(ch.charCodeAt(0) + 0x60)
-  );
-  const hiraganaVersion = q.replace(/[\u30a1-\u30f6]/g, (ch) =>
-    String.fromCharCode(ch.charCodeAt(0) - 0x60)
-  );
-  terms.add(katakanaVersion);
-  terms.add(hiraganaVersion);
 
   const sortedTerms = Array.from(terms)
     .filter((t) => t.length > 0)
@@ -119,7 +138,9 @@ export function getHighlightSegments(
     return [{ text: label, highlighted: false }];
   }
 
-  const lowerTerms = new Set(sortedTerms.map((t) => t.toLowerCase()));
+  const normalizedTermSet = new Set(
+    sortedTerms.map((t) => t.normalize('NFKC').toLowerCase())
+  );
   const regex = new RegExp(`(${sortedTerms.map(escapeRegExp).join('|')})`, 'gi');
   const parts = label.split(regex);
 
@@ -127,6 +148,6 @@ export function getHighlightSegments(
     .filter((part) => part.length > 0)
     .map((part) => ({
       text: part,
-      highlighted: lowerTerms.has(part.toLowerCase()),
+      highlighted: normalizedTermSet.has(part.normalize('NFKC').toLowerCase()),
     }));
 }

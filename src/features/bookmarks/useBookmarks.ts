@@ -13,19 +13,84 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
+import { detachPushSubscriptionFromUser } from '@/lib/pushSubscription';
 import type { MyBookmark } from '@/types/archive';
 
 const BOOKMARKS_KEY = 'my_clip_bookmarks';
 const GUEST_DIRTY_KEY = 'nicosuko_guest_bookmarks_dirty_v1';
 const FOLDERS_KEY = 'nicosuko_bookmark_folders_v1';
 const FOLDER_DESCS_KEY = 'nicosuko_bookmark_folder_descs_v1';
+const BATCH_CHUNK_SIZE = 450;
+
+export function clearAccountBookmarkCache(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(BOOKMARKS_KEY);
+    localStorage.removeItem(GUEST_DIRTY_KEY);
+    localStorage.removeItem(FOLDERS_KEY);
+    localStorage.removeItem(FOLDER_DESCS_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function sanitizeBookmarkList(raw: unknown): MyBookmark[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const cleaned: MyBookmark[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const videoId = typeof obj.videoId === 'string' ? obj.videoId.trim() : '';
+    const seconds =
+      typeof obj.seconds === 'number' && Number.isFinite(obj.seconds) && obj.seconds >= 0
+        ? Math.floor(obj.seconds)
+        : -1;
+    const time = typeof obj.time === 'string' ? obj.time.trim() : '';
+    const label = typeof obj.label === 'string' ? obj.label : '';
+    const id =
+      typeof obj.id === 'string' && obj.id.trim()
+        ? obj.id.trim()
+        : videoId && seconds >= 0
+        ? `${videoId}_${seconds}`
+        : '';
+    if (!id || !videoId || seconds < 0 || !time || seen.has(id)) continue;
+    seen.add(id);
+    cleaned.push({
+      id,
+      videoId,
+      videoTitle:
+        typeof obj.videoTitle === 'string' && obj.videoTitle.trim()
+          ? obj.videoTitle
+          : '無題の配信',
+      time,
+      seconds,
+      label,
+      createdAt:
+        typeof obj.createdAt === 'string' && obj.createdAt.trim()
+          ? obj.createdAt
+          : new Date().toLocaleString('ja-JP'),
+      createdAtMs:
+        typeof obj.createdAtMs === 'number' && Number.isFinite(obj.createdAtMs)
+          ? obj.createdAtMs
+          : Date.now(),
+      ...(typeof obj.folder === 'string' && obj.folder.trim()
+        ? { folder: obj.folder.trim() }
+        : {}),
+      ...(typeof obj.memo === 'string' && obj.memo.trim()
+        ? { memo: obj.memo.trim() }
+        : {}),
+    });
+  }
+  return cleaned;
+}
 
 type FolderSettingsDoc = {
   bookmarkFolders?: unknown;
   folderDescriptions?: unknown;
 };
 
-function sanitizeFolderList(raw: unknown): string[] {
+export function sanitizeFolderList(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   return Array.from(
     new Set(
@@ -37,8 +102,8 @@ function sanitizeFolderList(raw: unknown): string[] {
   );
 }
 
-function sanitizeFolderDescriptions(raw: unknown): Record<string, string> {
-  if (!raw || typeof raw !== 'object') return {};
+export function sanitizeFolderDescriptions(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const result: Record<string, string> = {};
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     const cleanKey = k.trim();
@@ -55,7 +120,7 @@ function readLocalBookmarks(): MyBookmark[] {
     const raw = localStorage.getItem(BOOKMARKS_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as MyBookmark[]) : [];
+    return sanitizeBookmarkList(parsed);
   } catch {
     return [];
   }
@@ -207,6 +272,17 @@ export function useBookmarks() {
 
       if (!user || !db) {
         setMyBookmarks(readLocalBookmarks());
+        try {
+          const rawF = localStorage.getItem(FOLDERS_KEY);
+          const rawD = localStorage.getItem(FOLDER_DESCS_KEY);
+          setBookmarkFolders(sanitizeFolderList(rawF ? JSON.parse(rawF) : []));
+          setFolderDescriptions(sanitizeFolderDescriptions(rawD ? JSON.parse(rawD) : {}));
+        } catch {
+          setBookmarkFolders([]);
+          setFolderDescriptions({});
+        }
+        setSelectedBookmarkFolder('all');
+        setSelectedBookmarkIds([]);
         return;
       }
 
@@ -251,21 +327,17 @@ export function useBookmarks() {
               .then(async (existingSnap) => {
                 if (cancelled) return;
                 const existingIds = new Set(existingSnap.docs.map((d) => d.id));
-                const batch = writeBatch(firestore);
-                let hasNewToUpload = false;
-
-                localList.forEach((item) => {
-                  if (item?.id && !existingIds.has(item.id)) {
+                const toUpload = localList.filter((item) => item?.id && !existingIds.has(item.id));
+                for (let i = 0; i < toUpload.length; i += BATCH_CHUNK_SIZE) {
+                  const chunk = toUpload.slice(i, i + BATCH_CHUNK_SIZE);
+                  const batch = writeBatch(firestore);
+                  chunk.forEach((item) => {
                     const ref = doc(firestore, 'users', user.uid, 'bookmarks', item.id);
                     batch.set(ref, {
                       ...item,
                       createdAtMs: item.createdAtMs ?? Date.now(),
                     });
-                    hasNewToUpload = true;
-                  }
-                });
-
-                if (hasNewToUpload) {
+                  });
                   await batch.commit();
                 }
                 localStorage.removeItem(GUEST_DIRTY_KEY);
@@ -312,6 +384,10 @@ export function useBookmarks() {
 
           setBookmarkFolders(cloudFolders);
           setFolderDescriptions(cloudDescs);
+          setSelectedBookmarkFolder((prev) => {
+            if (prev === 'all' || prev === 'unfiled') return prev;
+            return cloudFolders.includes(prev) ? prev : 'all';
+          });
         },
         (err) => {
           console.error('フォルダ設定のクラウド同期監視エラー:', err);
@@ -431,6 +507,30 @@ export function useBookmarks() {
     [dismissingBookmarkIds, currentUser]
   );
 
+  const visibleBookmarks = useMemo(() => {
+    return myBookmarks.filter((b) => {
+      const f = (b.folder || '').trim();
+      if (selectedBookmarkFolder === 'all') return true;
+      if (selectedBookmarkFolder === 'unfiled') return f === '';
+      return f === selectedBookmarkFolder;
+    });
+  }, [myBookmarks, selectedBookmarkFolder]);
+
+  const visibleBookmarkIdSet = useMemo(
+    () => new Set(visibleBookmarks.map((b) => b.id)),
+    [visibleBookmarks]
+  );
+
+  const visibleSelectedIds = useMemo(
+    () => selectedBookmarkIds.filter((id) => visibleBookmarkIdSet.has(id)),
+    [selectedBookmarkIds, visibleBookmarkIdSet]
+  );
+
+  const handleSelectBookmarkFolder = useCallback((folder: string) => {
+    setSelectedBookmarkFolder(folder);
+    setSelectedBookmarkIds([]);
+  }, []);
+
   const toggleSelectBookmark = useCallback((id: string) => {
     setSelectedBookmarkIds((prev) =>
       prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
@@ -438,27 +538,40 @@ export function useBookmarks() {
   }, []);
 
   const toggleSelectAllBookmarks = useCallback(() => {
-    setSelectedBookmarkIds((prev) =>
-      prev.length === myBookmarks.length ? [] : myBookmarks.map((b) => b.id)
-    );
-  }, [myBookmarks]);
+    const visibleIds = visibleBookmarks.map((b) => b.id);
+    if (visibleIds.length === 0) {
+      setSelectedBookmarkIds([]);
+      return;
+    }
+    setSelectedBookmarkIds((prev) => {
+      const prevSet = new Set(prev);
+      const allVisibleSelected = visibleIds.every((id) => prevSet.has(id));
+      return allVisibleSelected ? [] : visibleIds;
+    });
+  }, [visibleBookmarks]);
 
   const handleBulkRemoveBookmarks = useCallback(() => {
-    if (selectedBookmarkIds.length === 0) return;
-    if (!confirm(`選択した ${selectedBookmarkIds.length}件の切り抜きポイントを削除しますか？`)) {
+    if (visibleSelectedIds.length === 0) return;
+    if (!confirm(`選択した ${visibleSelectedIds.length}件の切り抜きポイントを削除しますか？`)) {
       return;
     }
 
-    const targetIds = [...selectedBookmarkIds];
+    const targetIds = [...visibleSelectedIds];
     setDismissingBookmarkIds((prev) => Array.from(new Set([...prev, ...targetIds])));
 
-    // Firestore 削除を即座に発火（他端末へリアルタイム反映）
+    // Firestore 削除を即座に発火（500件バッチ上限対策で450件ずつ分割）
     if (currentUser && db) {
-      const batch = writeBatch(db);
-      targetIds.forEach((id) => {
-        batch.delete(doc(db!, 'users', currentUser.uid, 'bookmarks', id));
-      });
-      batch.commit().catch((err) => {
+      const firestore = db;
+      (async () => {
+        for (let i = 0; i < targetIds.length; i += BATCH_CHUNK_SIZE) {
+          const chunk = targetIds.slice(i, i + BATCH_CHUNK_SIZE);
+          const batch = writeBatch(firestore);
+          chunk.forEach((id) => {
+            batch.delete(doc(firestore, 'users', currentUser.uid, 'bookmarks', id));
+          });
+          await batch.commit();
+        }
+      })().catch((err) => {
         console.error('クラウド一括削除に失敗しました:', err);
       });
     }
@@ -474,10 +587,10 @@ export function useBookmarks() {
         }
         return updated;
       });
-      setSelectedBookmarkIds([]);
+      setSelectedBookmarkIds((prev) => prev.filter((id) => !targetIds.includes(id)));
       setDismissingBookmarkIds((prev) => prev.filter((i) => !targetIds.includes(i)));
     }, 300);
-  }, [selectedBookmarkIds, currentUser]);
+  }, [visibleSelectedIds, currentUser]);
 
   const updateBookmarkMeta = useCallback(
     async (id: string, patch: Partial<Pick<MyBookmark, 'folder' | 'memo'>>) => {
@@ -533,6 +646,15 @@ export function useBookmarks() {
 
   const deleteBookmarkFolder = useCallback(
     (targetName: string) => {
+      const itemCount = bookmarksRef.current.filter(
+        (b) => (b.folder || '').trim() === targetName
+      ).length;
+      const confirmMsg =
+        itemCount > 0
+          ? `ファイル「${targetName}」を削除しますか？（中の ${itemCount}件の切り抜きは「未分類」へ移動され、消えません）`
+          : `ファイル「${targetName}」を削除しますか？`;
+      if (!window.confirm(confirmMsg)) return;
+
       const nextFolders = foldersRef.current.filter((f) => f !== targetName);
       const nextDescs = { ...folderDescsRef.current };
       delete nextDescs[targetName];
@@ -559,20 +681,27 @@ export function useBookmarks() {
 
       if (selectedBookmarkFolder === targetName) {
         setSelectedBookmarkFolder('all');
+        setSelectedBookmarkIds([]);
       }
 
       if (currentUser && db) {
         persistFoldersToCloud(currentUser.uid, nextFolders, nextDescs);
         if (affectedIds.length > 0) {
-          const batch = writeBatch(db);
-          for (const clipId of affectedIds) {
-            batch.set(
-              doc(db, 'users', currentUser.uid, 'bookmarks', clipId),
-              { folder: '' },
-              { merge: true }
-            );
-          }
-          batch.commit().catch((err) => {
+          const firestore = db;
+          (async () => {
+            for (let i = 0; i < affectedIds.length; i += BATCH_CHUNK_SIZE) {
+              const chunk = affectedIds.slice(i, i + BATCH_CHUNK_SIZE);
+              const batch = writeBatch(firestore);
+              for (const clipId of chunk) {
+                batch.set(
+                  doc(firestore, 'users', currentUser.uid, 'bookmarks', clipId),
+                  { folder: '' },
+                  { merge: true }
+                );
+              }
+              await batch.commit();
+            }
+          })().catch((err) => {
             console.error('フォルダ削除に伴うクリップ更新に失敗しました:', err);
           });
         }
@@ -581,18 +710,16 @@ export function useBookmarks() {
     [selectedBookmarkFolder, currentUser, persistFoldersToCloud]
   );
 
-  const visibleBookmarks = useMemo(() => {
-    return myBookmarks.filter((b) => {
-      const f = (b.folder || '').trim();
-      if (selectedBookmarkFolder === 'all') return true;
-      if (selectedBookmarkFolder === 'unfiled') return f === '';
-      return f === selectedBookmarkFolder;
-    });
-  }, [myBookmarks, selectedBookmarkFolder]);
-
   const handleLogout = useCallback(async () => {
     if (!auth) return;
     if (!window.confirm('ログアウトしますか？（クラウド同期が停止します）')) return;
+    await detachPushSubscriptionFromUser();
+    clearAccountBookmarkCache();
+    setMyBookmarks([]);
+    setBookmarkFolders([]);
+    setFolderDescriptions({});
+    setSelectedBookmarkFolder('all');
+    setSelectedBookmarkIds([]);
     await signOut(auth);
   }, []);
 
@@ -606,9 +733,9 @@ export function useBookmarks() {
     bookmarkedClipIds,
     bookmarkFolders,
     selectedBookmarkFolder,
-    setSelectedBookmarkFolder,
+    setSelectedBookmarkFolder: handleSelectBookmarkFolder,
     folderDescriptions,
-    selectedBookmarkIds,
+    selectedBookmarkIds: visibleSelectedIds,
     dismissingBookmarkIds,
     toggleBookmarkForTarget,
     removeBookmark,

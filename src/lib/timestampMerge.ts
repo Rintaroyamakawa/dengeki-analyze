@@ -58,7 +58,7 @@ export function extractTimestampsFromText(
   const lines = text.split(/\r?\n/);
 
   for (const line of lines) {
-    const match = line.match(/\b(\d{1,2}:\d{2}(?::\d{2})?)\b/);
+    const match = line.match(/(?:^|[^\d:])(\d{1,2}:\d{2}(?::\d{2})?)(?!\d)/);
     if (!match) continue;
     const rawTime = match[1];
     const seconds = parseTimestampTokenToSeconds(rawTime);

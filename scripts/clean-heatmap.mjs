@@ -10,9 +10,11 @@ if (!fs.existsSync(dataDir)) {
   process.exit(1);
 }
 
+const RESERVED_FILES = new Set(['index.json', 'search-index.json', '_sync-state.json']);
+
 const files = fs
   .readdirSync(dataDir)
-  .filter((f) => f.endsWith('.json'))
+  .filter((f) => f.endsWith('.json') && !RESERVED_FILES.has(f))
   .sort();
 
 let suspectCount = 0;

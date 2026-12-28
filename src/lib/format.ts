@@ -12,6 +12,7 @@ export function formatPublishedDate(raw?: string | null): string | null {
   const d = new Date(raw);
   if (Number.isNaN(d.getTime()) || d.getTime() <= 0) return null;
   return d.toLocaleDateString('ja-JP', {
+    timeZone: 'Asia/Tokyo',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

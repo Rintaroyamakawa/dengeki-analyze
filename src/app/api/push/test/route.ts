@@ -13,6 +13,28 @@ type WebPushModule = {
   ) => Promise<unknown>;
 };
 
+const ALLOWED_PUSH_HOST_SUFFIXES = [
+  'fcm.googleapis.com',
+  'android.googleapis.com',
+  'updates.push.services.mozilla.com',
+  'push.services.mozilla.com',
+  'notify.windows.com',
+  'push.apple.com',
+];
+
+function isAllowedPushEndpoint(endpoint: string): boolean {
+  try {
+    const parsed = new URL(endpoint);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return ALLOWED_PUSH_HOST_SUFFIXES.some(
+      (allowed) => host === allowed || host.endsWith(`.${allowed}`)
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -21,7 +43,7 @@ export async function POST(request: Request) {
 
     if (!publicKey || !privateKey) {
       return NextResponse.json(
-        { ok: false, error: 'サーバー側の VAPID キーが未設定です。' },
+        { ok: false, error: 'サーバー側の通知設定が未構成です。' },
         { status: 500 }
       );
     }
@@ -31,7 +53,7 @@ export async function POST(request: Request) {
     if (
       !sub ||
       typeof sub.endpoint !== 'string' ||
-      !sub.endpoint.startsWith('https://') ||
+      !isAllowedPushEndpoint(sub.endpoint) ||
       typeof sub.keys?.p256dh !== 'string' ||
       typeof sub.keys?.auth !== 'string'
     ) {
@@ -77,8 +99,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : '送信に失敗しました';
     console.error('Test push send error:', err);
-    return NextResponse.json({ ok: false, error: msg }, { status: 500 });
+    return NextResponse.json(
+      { ok: false, error: 'テスト通知の送信に失敗しました。時間をおいて再度お試しください。' },
+      { status: 500 }
+    );
   }
 }

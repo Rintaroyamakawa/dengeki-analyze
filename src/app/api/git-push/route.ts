@@ -13,15 +13,18 @@ function runGit(args: string[], cwd: string) {
   });
 }
 
-export async function POST() {
-  const blocked = guardLocalOnlyMutation();
+export async function POST(request: Request) {
+  const blocked = guardLocalOnlyMutation(request);
   if (blocked) return blocked;
 
   const cwd = process.cwd();
   try {
-    await runGit(['add', '-A'], cwd);
+    await runGit(['add', '--', 'public/data', 'src/config/category-config.json'], cwd);
 
-    const { stdout: statusOut } = await runGit(['status', '--porcelain'], cwd);
+    const { stdout: statusOut } = await runGit(
+      ['diff', '--cached', '--name-only'],
+      cwd
+    );
     if (!statusOut.trim()) {
       return NextResponse.json({
         ok: true,

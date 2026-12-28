@@ -23,20 +23,24 @@ export async function GET(request: Request) {
   }
 
   const saved = loadArchiveDetailServer(videoId);
-  const existingTimestamps: ExtractedTimestamp[] = Array.isArray(saved?.timestamps)
+  if (!saved) {
+    return NextResponse.json({ error: 'Archive not found' }, { status: 404 });
+  }
+
+  const existingTimestamps: ExtractedTimestamp[] = Array.isArray(saved.timestamps)
     ? saved.timestamps
     : [];
 
+  const normalizedExisting = mergeTimestampLists([existingTimestamps]);
   const live = await fetchLiveCommentTimestamps(videoId, { maxPages: 1 });
   const merged = mergeTimestampLists([existingTimestamps, live.timestamps]);
   const maxCount = Math.max(1, ...merged.map((t) => t.count || 1));
 
-  const prevSerialized = serializeTimestampsForDiff(
-    mergeTimestampLists([existingTimestamps])
-  );
+  const prevSerialized = serializeTimestampsForDiff(normalizedExisting);
   const nextSerialized = serializeTimestampsForDiff(merged);
   const changed = prevSerialized !== nextSerialized;
-  const addedCount = Math.max(0, merged.length - existingTimestamps.length);
+  const addedCount = Math.max(0, merged.length - normalizedExisting.length);
+  const allowForceBypass = force && process.env.NODE_ENV !== 'production';
 
   return NextResponse.json(
     {
@@ -50,8 +54,8 @@ export async function GET(request: Request) {
     },
     {
       headers: {
-        // 通常閲覧は 5 分間 CDN キャッシュ、手動更新（force=1）時はキャッシュ無効で即取得
-        'Cache-Control': force
+        // 本番は 5 分間 CDN キャッシュを強制し、外部からの force=1 クォータ枯渇を防止
+        'Cache-Control': allowForceBypass
           ? 'no-store'
           : 'public, s-maxage=300, stale-while-revalidate=60',
       },

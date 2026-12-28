@@ -9,13 +9,55 @@ const CATEGORY_LABELS: Record<string, string> = {
   other: 'その他のお問い合わせ',
 };
 
+const CONTACT_RATE_WINDOW_MS = 10 * 60 * 1000;
+const CONTACT_RATE_MAX = 5;
+const contactRateBucket = new Map<string, number[]>();
+
+function isRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const prev = (contactRateBucket.get(ip) ?? []).filter(
+    (t) => now - t < CONTACT_RATE_WINDOW_MS
+  );
+  if (prev.length >= CONTACT_RATE_MAX) {
+    contactRateBucket.set(ip, prev);
+    return true;
+  }
+  prev.push(now);
+  contactRateBucket.set(ip, prev);
+  if (contactRateBucket.size > 500) {
+    for (const [k, v] of contactRateBucket.entries()) {
+      if (v.every((t) => now - t >= CONTACT_RATE_WINDOW_MS)) {
+        contactRateBucket.delete(k);
+      }
+    }
+  }
+  return false;
+}
+
+const stripLineBreaks = (value: string): string =>
+  value.replace(/[\r\n]+/g, ' ').trim();
+
 const isValidEmail = (value: string): boolean => {
   if (!value) return true;
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  return value.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 };
 
 export async function POST(request: Request) {
   try {
+    const clientIp =
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      request.headers.get('x-real-ip')?.trim() ||
+      'unknown';
+    if (isRateLimited(clientIp)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: '短時間に送信が集中しています。しばらく待ってから再度お試しください。',
+        },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
       return NextResponse.json(
@@ -28,15 +70,24 @@ export async function POST(request: Request) {
     const categoryKey =
       typeof rawBody.category === 'string' ? rawBody.category : 'other';
     const categoryLabel = CATEGORY_LABELS[categoryKey] ?? 'お問い合わせ';
-    const name = typeof rawBody.name === 'string' ? rawBody.name.trim() : '';
+    const name =
+      typeof rawBody.name === 'string'
+        ? stripLineBreaks(rawBody.name).slice(0, 80)
+        : '';
     const replyEmail =
-      typeof rawBody.email === 'string' ? rawBody.email.trim() : '';
+      typeof rawBody.email === 'string'
+        ? stripLineBreaks(rawBody.email).slice(0, 120)
+        : '';
     const message =
       typeof rawBody.message === 'string' ? rawBody.message.trim() : '';
     const pageUrl =
-      typeof rawBody.pageUrl === 'string' ? rawBody.pageUrl.trim() : '';
+      typeof rawBody.pageUrl === 'string'
+        ? stripLineBreaks(rawBody.pageUrl).slice(0, 300)
+        : '';
     const userAgent =
-      typeof rawBody.userAgent === 'string' ? rawBody.userAgent.trim() : '';
+      typeof rawBody.userAgent === 'string'
+        ? stripLineBreaks(rawBody.userAgent).slice(0, 300)
+        : '';
 
     if (message.length < 3) {
       return NextResponse.json(
@@ -64,13 +115,13 @@ export async function POST(request: Request) {
 
     const resendApiKey = process.env.RESEND_API_KEY;
     if (!resendApiKey) {
+      console.error('Contact API error: RESEND_API_KEY is not configured');
       return NextResponse.json(
         {
           ok: false,
-          error:
-            'メール送信APIキー（RESEND_API_KEY）が未設定です。Vercelの環境変数を確認してください。',
+          error: '現在お問い合わせフォームの送信準備中です。時間をおいて再度お試しください。',
         },
-        { status: 500 }
+        { status: 503 }
       );
     }
 

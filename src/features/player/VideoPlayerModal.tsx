@@ -73,7 +73,12 @@ export default function VideoPlayerModal({
     if (!activeItem) return;
 
     const handleYouTubeMessage = (event: MessageEvent) => {
-      if (!event.origin.includes('youtube.com')) return;
+      if (
+        event.origin !== 'https://www.youtube.com' &&
+        event.origin !== 'https://www.youtube-nocookie.com'
+      ) {
+        return;
+      }
       try {
         const parsed =
           typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
@@ -207,11 +212,14 @@ export default function VideoPlayerModal({
 
   return (
     <div
-      className="fixed inset-0 bg-nico-navy/80 backdrop-blur-[2px] flex items-center justify-center z-50 p-2.5 sm:p-4"
+      className="nico-player-overlay fixed inset-0 bg-nico-navy/80 backdrop-blur-[2px] flex items-center justify-center z-50 p-2 sm:p-4"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${activeItem.time} ${activeItem.label}`}
     >
       <div
-        className="bg-nico-navy rounded-2xl shadow-2xl w-[min(92vw,calc((100dvh-160px)*16/9))] sm:w-[min(76vw,calc((100dvh-190px)*16/9))] lg:w-[min(66vw,920px,calc((100dvh-210px)*16/9))] overflow-hidden animate-fadeIn border border-white/15"
+        className="nico-player-shell bg-nico-navy rounded-2xl shadow-2xl w-[min(95vw,calc((100dvh-160px)*16/9))] sm:w-[min(76vw,calc((100dvh-190px)*16/9))] lg:w-[min(66vw,920px,calc((100dvh-210px)*16/9))] overflow-hidden animate-fadeIn border border-white/15"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-center bg-nico-navy text-white px-3.5 sm:px-5 py-2.5 sm:py-3 gap-2 border-b border-white/10">
@@ -300,7 +308,11 @@ export default function VideoPlayerModal({
           )}
           <iframe
             ref={youtubeIframeRef}
-            src={`https://www.youtube.com/embed/${videoId}?start=${activeItem.seconds}&autoplay=1&enablejsapi=1`}
+            src={`https://www.youtube.com/embed/${videoId}?start=${activeItem.seconds}&autoplay=1&enablejsapi=1${
+              typeof window !== 'undefined'
+                ? `&origin=${encodeURIComponent(window.location.origin)}`
+                : ''
+            }`}
             title={activeItem.label}
             className="w-full h-full"
             onLoad={handleYouTubeIframeLoad}
@@ -309,12 +321,12 @@ export default function VideoPlayerModal({
           />
         </div>
 
-        <div className="bg-nico-navy text-white px-3.5 sm:px-5 py-2.5 border-t border-white/10 space-y-1.5 text-xs">
-          <div className="flex items-center justify-between gap-2">
+        <div className="bg-nico-navy text-white px-2.5 sm:px-5 py-2.5 border-t border-white/10 space-y-1.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={handleRewindToTimestampStart}
-              className="bg-white/10 hover:bg-white/20 active:scale-95 text-white/90 border border-white/15 font-bold px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
+              className="bg-white/10 hover:bg-white/20 active:scale-95 text-white/90 border border-white/15 font-bold px-2 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap"
               title={`開始位置（${activeItem.time}）へ巻き戻し (R)`}
             >
               <svg
@@ -330,14 +342,16 @@ export default function VideoPlayerModal({
                 <line x1="6" y1="5" x2="6" y2="19" />
                 <polygon points="18 6 9 12 18 18 18 6" fill="currentColor" />
               </svg>
-              <span className="font-mono tabular-nums">初めへ ({activeItem.time})</span>
+              <span className="font-mono tabular-nums text-[11px] sm:text-xs">
+                初めへ<span className="hidden xs:inline sm:inline"> ({activeItem.time})</span>
+              </span>
             </button>
 
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1 sm:gap-2 ml-auto">
               <button
                 type="button"
                 onClick={() => handleSeekRelative(-5)}
-                className="bg-white/12 hover:bg-white/22 active:scale-95 text-white border border-white/15 font-bold px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1"
+                className="bg-white/12 hover:bg-white/22 active:scale-95 text-white border border-white/15 font-bold px-2 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-0.5 sm:gap-1 whitespace-nowrap shrink-0"
                 title="5秒戻る (←)"
               >
                 <svg
@@ -353,20 +367,20 @@ export default function VideoPlayerModal({
                   <polyline points="11 17 6 12 11 7" />
                   <polyline points="18 17 13 12 18 7" />
                 </svg>
-                <span className="font-mono tabular-nums">-5秒</span>
+                <span className="font-mono tabular-nums text-[11px] sm:text-xs">-5秒</span>
               </button>
 
-              <span className="font-mono tabular-nums text-[11px] sm:text-xs text-white/75 px-1.5 min-w-[56px] text-center">
+              <span className="font-mono tabular-nums text-[11px] sm:text-xs text-white/75 px-1 sm:px-1.5 min-w-[46px] sm:min-w-[56px] text-center shrink-0">
                 {formatSecondsToTimestamp(displayPlayerSeconds)}
               </span>
 
               <button
                 type="button"
                 onClick={() => handleSeekRelative(5)}
-                className="bg-white/12 hover:bg-white/22 active:scale-95 text-white border border-white/15 font-bold px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1"
+                className="bg-white/12 hover:bg-white/22 active:scale-95 text-white border border-white/15 font-bold px-2 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-0.5 sm:gap-1 whitespace-nowrap shrink-0"
                 title="5秒進む (→)"
               >
-                <span className="font-mono tabular-nums">+5秒</span>
+                <span className="font-mono tabular-nums text-[11px] sm:text-xs">+5秒</span>
                 <svg
                   className="w-3.5 h-3.5 shrink-0"
                   viewBox="0 0 24 24"

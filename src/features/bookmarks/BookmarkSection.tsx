@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import type { User } from 'firebase/auth';
 import type { MyBookmark } from '@/types/archive';
 import type { IchinikoPlayPayload } from '@/components/IchinikoCard';
@@ -80,20 +80,37 @@ export default function BookmarkSection({
     return map;
   }, [myBookmarks]);
 
-  const finishCloseFolderModal = () => {
+  const unfiledCount = useMemo(
+    () => myBookmarks.filter((b) => !(b.folder || '').trim()).length,
+    [myBookmarks]
+  );
+
+  const finishCloseFolderModal = useCallback(() => {
     setIsCreatingFolder(false);
     setIsClosingFolder(false);
     setNewFolderName('');
     setNewFolderDesc('');
-  };
+  }, []);
 
-  const triggerCloseFolderModal = () => {
+  const triggerCloseFolderModal = useCallback(() => {
     if (isClosingFolder) return;
     setIsClosingFolder(true);
     window.setTimeout(() => {
       finishCloseFolderModal();
     }, 280);
-  };
+  }, [finishCloseFolderModal, isClosingFolder]);
+
+  useEffect(() => {
+    if (!isCreatingFolder) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        triggerCloseFolderModal();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isCreatingFolder, triggerCloseFolderModal]);
 
   const handleSubmitNewFolder = () => {
     if (isClosingFolder || !newFolderName.trim()) return;
@@ -149,6 +166,9 @@ export default function BookmarkSection({
                     : 'fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-200 ease-out bg-nico-navy/50 backdrop-blur-[1px] opacity-100'
                 }
                 onClick={triggerCloseFolderModal}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="new-folder-modal-title"
               >
                 <div
                   className={
@@ -159,8 +179,12 @@ export default function BookmarkSection({
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="flex items-center justify-between border-b border-nico-navy/10 pb-2">
-                    <span className="font-heading font-normal text-sm text-nico-navy">
-                      📁 新しいファイルを作成
+                    <span
+                      id="new-folder-modal-title"
+                      className="font-heading font-normal text-sm text-nico-navy inline-flex items-center gap-1"
+                    >
+                      <span className="nico-emoji" aria-hidden="true">📁</span>
+                      <span>新しいファイルを作成</span>
                     </span>
                     <button
                       type="button"
@@ -173,8 +197,12 @@ export default function BookmarkSection({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block font-bold text-nico-navy">ファイルタイトル</label>
+                    <label htmlFor="new-folder-title-input" className="block font-bold text-nico-navy">
+                      ファイルタイトル
+                    </label>
                     <input
+                      id="new-folder-title-input"
+                      name="newFolderName"
                       type="text"
                       value={newFolderName}
                       onChange={(e) => setNewFolderName(e.target.value)}
@@ -191,8 +219,12 @@ export default function BookmarkSection({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block font-bold text-nico-navy">説明文（任意）</label>
+                    <label htmlFor="new-folder-desc-input" className="block font-bold text-nico-navy">
+                      説明文（任意）
+                    </label>
                     <textarea
+                      id="new-folder-desc-input"
+                      name="newFolderDesc"
                       rows={2}
                       value={newFolderDesc}
                       onChange={(e) => setNewFolderDesc(e.target.value)}
@@ -234,6 +266,19 @@ export default function BookmarkSection({
               >
                 すべて ({myBookmarks.length})
               </button>
+              {allFolderNames.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onSelectFolder('unfiled')}
+                  className={
+                    selectedBookmarkFolder === 'unfiled'
+                      ? 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-nico-sub text-nico-navy ring-1 ring-nico-navy/20'
+                      : 'px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer bg-nico-base hover:bg-nico-sub/40 text-nico-navy border border-nico-navy/15'
+                  }
+                >
+                  未分類 ({unfiledCount})
+                </button>
+              )}
               {allFolderNames.map((folderName) => (
                 <span
                   key={folderName}
@@ -246,9 +291,10 @@ export default function BookmarkSection({
                   <button
                     type="button"
                     onClick={() => onSelectFolder(folderName)}
-                    className="pl-2.5 pr-1 py-1 cursor-pointer"
+                    className="pl-2.5 pr-1 py-1 cursor-pointer inline-flex items-center gap-1"
                   >
-                    📁 {folderName} ({folderCountMap.get(folderName) ?? 0})
+                    <span className="nico-emoji" aria-hidden="true">📁</span>
+                    <span>{folderName} ({folderCountMap.get(folderName) ?? 0})</span>
                   </button>
                   <button
                     type="button"
@@ -266,24 +312,30 @@ export default function BookmarkSection({
               ))}
             </div>
 
-            {selectedBookmarkFolder !== 'all' && folderDescriptions[selectedBookmarkFolder] && (
-              <p className="text-[11px] text-nico-navy bg-nico-base/90 border border-nico-navy/15 rounded-lg px-2.5 py-1.5">
-                {folderDescriptions[selectedBookmarkFolder]}
-              </p>
-            )}
+            {selectedBookmarkFolder !== 'all' &&
+              selectedBookmarkFolder !== 'unfiled' &&
+              folderDescriptions[selectedBookmarkFolder] && (
+                <p className="text-[11px] text-nico-navy bg-nico-base/90 border border-nico-navy/15 rounded-lg px-2.5 py-1.5">
+                  {folderDescriptions[selectedBookmarkFolder]}
+                </p>
+              )}
           </div>
 
           <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-3 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
             <label className="flex items-center gap-2 cursor-pointer font-bold text-nico-navy select-none">
               <input
+                id="bookmark-select-all"
+                name="bookmarkSelectAll"
                 type="checkbox"
                 checked={
-                  selectedBookmarkIds.length === myBookmarks.length && myBookmarks.length > 0
+                  visibleBookmarks.length > 0 &&
+                  selectedBookmarkIds.length === visibleBookmarks.length
                 }
+                disabled={visibleBookmarks.length === 0}
                 onChange={onToggleSelectAll}
-                className="w-4 h-4 accent-[#352C4E] rounded border-nico-navy/30 cursor-pointer"
+                className="w-4 h-4 accent-nico-navy rounded border-nico-navy/30 cursor-pointer disabled:opacity-40"
               />
-              すべて選択 ({selectedBookmarkIds.length} / {myBookmarks.length}件 選択中)
+              すべて選択 ({selectedBookmarkIds.length} / {visibleBookmarks.length}件 選択中)
             </label>
 
             <button
@@ -292,7 +344,8 @@ export default function BookmarkSection({
               onClick={onBulkRemove}
               className="bg-nico-teal/12 hover:bg-nico-teal/20 text-nico-teal border border-nico-teal/35 font-bold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-1"
             >
-              🗑️ 選択した項目を一括削除 ({selectedBookmarkIds.length}件)
+              <span className="nico-emoji" aria-hidden="true">🗑️</span>
+              <span>選択した項目を一括削除 ({selectedBookmarkIds.length}件)</span>
             </button>
           </div>
         </>
@@ -300,10 +353,31 @@ export default function BookmarkSection({
 
       {myBookmarks.length === 0 ? (
         <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-10 sm:p-12 text-center text-nico-navy/70 text-sm space-y-2">
-          <p className="font-heading font-normal text-base text-nico-navy">⭐ マイ切り抜きポイントはまだありません</p>
+          <p className="font-heading font-normal text-base text-nico-navy inline-flex items-center justify-center gap-1">
+            <span className="nico-emoji" aria-hidden="true">⭐</span>
+            <span>マイ切り抜きポイントはまだありません</span>
+          </p>
           <p className="text-xs text-nico-navy/60">
             配信を解析したときに、タイムスタンプの横にある切り抜きポイントボタンを押すとここに保存されます！
           </p>
+        </div>
+      ) : visibleBookmarks.length === 0 ? (
+        <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-8 text-center text-nico-navy/70 text-xs space-y-2">
+          <p className="font-bold text-sm text-nico-navy">
+            {selectedBookmarkFolder === 'unfiled'
+              ? '未分類の切り抜きポイントはありません'
+              : `ファイル「${selectedBookmarkFolder}」にはまだ切り抜きポイントがありません`}
+          </p>
+          <p className="text-nico-navy/60">
+            「すべて」から各カードのプルダウンでファイルに振り分けられます。
+          </p>
+          <button
+            type="button"
+            onClick={() => onSelectFolder('all')}
+            className="nico-btn-soft bg-nico-sub hover:bg-nico-sub/85 text-nico-navy font-bold px-3 py-1.5 rounded-lg cursor-pointer mt-1"
+          >
+            すべて表示へ戻る
+          </button>
         </div>
       ) : (
         <div className="space-y-3">
@@ -324,9 +398,11 @@ export default function BookmarkSection({
                 <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
                   <input
                     type="checkbox"
+                    name={`bookmark_select_${clip.id}`}
+                    aria-label={`${clip.label} を選択`}
                     checked={isChecked}
                     onChange={() => onToggleSelectBookmark(clip.id)}
-                    className="w-4 h-4 accent-[#352C4E] rounded border-nico-navy/30 cursor-pointer mt-1 sm:mt-0 shrink-0"
+                    className="w-4 h-4 accent-nico-navy rounded border-nico-navy/30 cursor-pointer mt-1 sm:mt-0 shrink-0"
                   />
 
                   <img
@@ -362,6 +438,7 @@ export default function BookmarkSection({
                     </p>
                     <div className="pt-1 flex flex-wrap items-center gap-2">
                       <select
+                        name={`bookmark_folder_${clip.id}`}
                         value={clip.folder || ''}
                         onChange={(e) =>
                           onUpdateBookmarkMeta(clip.id, { folder: e.target.value })
@@ -369,10 +446,10 @@ export default function BookmarkSection({
                         className="border border-nico-navy/20 bg-nico-main/35 rounded-md px-2 py-0.5 text-[11px] font-bold text-nico-navy cursor-pointer focus:outline-none focus:ring-2 focus:ring-nico-sub"
                         aria-label="所属ファイル"
                       >
-                        <option value="">📁 未分類</option>
+                        <option value="">未分類</option>
                         {allFolderNames.map((fName) => (
                           <option key={fName} value={fName}>
-                            📁 {fName}
+                            {fName}
                           </option>
                         ))}
                       </select>
@@ -440,7 +517,8 @@ export default function BookmarkSection({
                   >
                     <img
                       src="/lottie/nicosuko_bookmark_on_picture.png"
-                      alt="マイ切り抜きポイント解除"
+                      alt=""
+                      aria-hidden="true"
                       className="w-6 h-6 object-contain select-none"
                     />
                   </button>

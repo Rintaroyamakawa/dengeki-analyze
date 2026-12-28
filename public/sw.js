@@ -1,4 +1,12 @@
-﻿self.addEventListener('push', (event) => {
+self.addEventListener('install', () => {
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
+self.addEventListener('push', (event) => {
   let payload = {
     title: '✨ 今日のいちニコ',
     body: '今日のピックアップシーンをチェックしよう！',
@@ -36,23 +44,41 @@
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = event.notification?.data?.url || '/?ichiniko=1';
+  const rawUrl = event.notification?.data?.url || '/?ichiniko=1';
+  const targetUrl = new URL(rawUrl, self.location.origin).href;
 
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        if ('focus' in client) {
-          client.focus();
-          if ('navigate' in client) {
-            return client.navigate(targetUrl);
+    self.clients
+      .matchAll({ type: 'window', includeUncontrolled: true })
+      .then(async (clientList) => {
+        // 設定画面や管理画面を開いているタブは上書きせず、トップ画面の既存タブを優先再利用する
+        const reusableClient = clientList.find((c) => {
+          try {
+            const u = new URL(c.url);
+            return (
+              u.origin === self.location.origin &&
+              u.pathname === '/'
+            );
+          } catch {
+            return false;
           }
-          return;
+        });
+
+        if (reusableClient && 'focus' in reusableClient) {
+          await reusableClient.focus();
+          if ('navigate' in reusableClient) {
+            try {
+              return await reusableClient.navigate(targetUrl);
+            } catch {
+              // navigate 非対応または失敗時は新規ウィンドウへフォールバック
+            }
+          }
         }
-      }
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(targetUrl);
-      }
-      return undefined;
-    })
+
+        if (self.clients.openWindow) {
+          return self.clients.openWindow(targetUrl);
+        }
+        return undefined;
+      })
   );
 });

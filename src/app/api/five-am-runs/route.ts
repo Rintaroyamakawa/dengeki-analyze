@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { guardLocalOnlyMutation } from '@/lib/localGuard';
 
 const OWNER = process.env.GITHUB_OWNER || 'Rintaroyamakawa';
 const REPO = process.env.GITHUB_REPO || 'dengeki-analyze';
@@ -32,7 +33,10 @@ type WorkflowJob = {
   steps?: JobStep[];
 };
 
-export async function GET() {
+export async function GET(request: Request) {
+  const blocked = guardLocalOnlyMutation(request);
+  if (blocked) return blocked;
+
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
     'User-Agent': 'dengeki-analyze-admin',
@@ -52,13 +56,13 @@ export async function GET() {
 
     if (!runsRes.ok) {
       const errText = await runsRes.text().catch(() => '');
+      console.error('GitHub Actions 履歴取得エラー:', runsRes.status, errText.slice(0, 200));
       return NextResponse.json(
         {
           error: `GitHub Actions 履歴の取得に失敗しました (${runsRes.status})`,
-          detail: errText.slice(0, 200),
           actionsUrl: `https://github.com/${OWNER}/${REPO}/actions/workflows/${WORKFLOW_FILE}`,
         },
-        { status: runsRes.status }
+        { status: 502 }
       );
     }
 
@@ -88,8 +92,8 @@ export async function GET() {
         const isCompleted = run.status === 'completed';
         const isSuccess = isCompleted && run.conclusion === 'success';
 
-        let failedSteps: string[] = [];
-        let missingInfoNotes: string[] = [];
+        const failedSteps: string[] = [];
+        const missingInfoNotes: string[] = [];
 
         try {
           const jobsRes = await fetch(

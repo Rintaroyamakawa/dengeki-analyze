@@ -22,11 +22,17 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const blocked = guardLocalOnlyMutation();
+  const blocked = guardLocalOnlyMutation(req);
   if (blocked) return blocked;
 
   try {
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: 'リクエスト形式が正しくありません。' },
+        { status: 400 }
+      );
+    }
     const current = loadServerCategoryConfigSafe();
 
     const nextCategories = Array.isArray(body.categories)
@@ -40,7 +46,7 @@ export async function POST(req: Request) {
       : current.categories;
 
     const nextSeriesMap: Record<string, string> =
-      body.seriesMap && typeof body.seriesMap === 'object'
+      body.seriesMap && typeof body.seriesMap === 'object' && !Array.isArray(body.seriesMap)
         ? Object.fromEntries(
             Object.entries(body.seriesMap as Record<string, unknown>)
               .filter(([, v]) => typeof v === 'string')
@@ -49,7 +55,9 @@ export async function POST(req: Request) {
         : current.seriesMap;
 
     const nextManualAssignments: Record<string, string> =
-      body.manualAssignments && typeof body.manualAssignments === 'object'
+      body.manualAssignments &&
+      typeof body.manualAssignments === 'object' &&
+      !Array.isArray(body.manualAssignments)
         ? Object.fromEntries(
             Object.entries(body.manualAssignments as Record<string, unknown>)
               .filter(([, v]) => typeof v === 'string')

@@ -92,12 +92,17 @@ export default function IchinikoView({
     Array.isArray(initialCached?.history) ? initialCached.history : []
   );
   const [loading, setLoading] = useState<boolean>(!initialCached);
+  const [retrySeq, setRetrySeq] = useState<number>(0);
   const autoPlayedRef = useRef<boolean>(false);
 
   useEffect(() => {
     let active = true;
     const currentKey = getClientJstDateKey();
-    if (cachedHistoryResponse && cachedHistoryResponse.fetchedDate === currentKey) {
+    if (
+      retrySeq === 0 &&
+      cachedHistoryResponse &&
+      cachedHistoryResponse.fetchedDate === currentKey
+    ) {
       return;
     }
 
@@ -134,7 +139,7 @@ export default function IchinikoView({
     return () => {
       active = false;
     };
-  }, []);
+  }, [retrySeq]);
 
   useEffect(() => {
     if (!autoPlayToday || autoPlayedRef.current) return;
@@ -211,8 +216,19 @@ export default function IchinikoView({
 
   if (!pickup || !pickup.videoId) {
     return (
-      <section className="bg-nico-base border border-nico-navy/15 rounded-xl p-8 text-center text-nico-navy/70 text-sm">
-        今日のいちニコを読み込めませんでした。しばらくしてから再度お試しください。
+      <section className="bg-nico-base border border-nico-navy/15 rounded-xl p-8 text-center text-nico-navy/70 text-sm space-y-3">
+        <p>今日のいちニコを読み込めませんでした。しばらくしてから再度お試しください。</p>
+        <button
+          type="button"
+          onClick={() => {
+            cachedHistoryResponse = null;
+            setLoading(true);
+            setRetrySeq((n) => n + 1);
+          }}
+          className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/85 text-nico-navy font-bold text-xs px-4 py-2 rounded-lg cursor-pointer"
+        >
+          再読み込み
+        </button>
       </section>
     );
   }

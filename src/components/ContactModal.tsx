@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 type ContactModalProps = {
   isOpen: boolean;
@@ -18,13 +18,25 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
   const [errorText, setErrorText] = useState('');
   const [sentSuccess, setSentSuccess] = useState(false);
 
-  if (!isOpen) return null;
-
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     setErrorText('');
     setSentSuccess(false);
     onClose();
-  };
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        handleClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, handleClose]);
+
+  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,6 +81,9 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-nico-navy/55 backdrop-blur-xs p-4"
       onClick={handleClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="contact-modal-title"
     >
       <div
         className="w-full max-w-lg rounded-2xl bg-nico-base border border-nico-navy/15 shadow-2xl p-5 sm:p-6 space-y-4 text-nico-navy"
@@ -76,8 +91,11 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
       >
         <div className="flex items-center justify-between border-b border-nico-navy/15 pb-3">
           <div className="flex items-center gap-2">
-            <span className="text-lg">✉️</span>
-            <h2 className="font-heading font-normal text-base sm:text-lg text-nico-navy">
+            <span className="nico-emoji text-lg" aria-hidden="true">✉️</span>
+            <h2
+              id="contact-modal-title"
+              className="font-heading font-normal text-base sm:text-lg text-nico-navy"
+            >
               お問い合わせ・バグ報告
             </h2>
           </div>
@@ -93,7 +111,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
 
         {sentSuccess ? (
           <div className="py-6 text-center space-y-4">
-            <div className="text-3xl">✅</div>
+            <div className="nico-emoji text-3xl" aria-hidden="true">✅</div>
             <div className="text-base font-extrabold text-nico-navy">
               お問い合わせを送信しました！
             </div>
@@ -120,9 +138,9 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
               </label>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'bug', label: '🐛 不具合・バグ' },
-                  { id: 'request', label: '💡 機能要望' },
-                  { id: 'other', label: '💬 その他' },
+                  { id: 'bug', icon: '🐛', label: '不具合・バグ' },
+                  { id: 'request', icon: '💡', label: '機能要望' },
+                  { id: 'other', icon: '💬', label: 'その他' },
                 ].map((item) => {
                   const active = category === item.id;
                   return (
@@ -130,13 +148,14 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
                       key={item.id}
                       type="button"
                       onClick={() => setCategory(item.id as ContactCategory)}
-                      className={`py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer ${
+                      className={`py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer inline-flex items-center justify-center gap-1 ${
                         active
                           ? 'nico-btn-sub bg-nico-sub text-nico-navy border-nico-navy/25'
                           : 'nico-btn-soft bg-nico-base text-nico-navy border-nico-navy/20 hover:bg-nico-main/50'
                       }`}
                     >
-                      {item.label}
+                      <span className="nico-emoji" aria-hidden="true">{item.icon}</span>
+                      <span>{item.label}</span>
                     </button>
                   );
                 })}
@@ -145,10 +164,12 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-nico-navy">
+                <label htmlFor="contact-name" className="block text-xs font-bold text-nico-navy">
                   お名前（任意）
                 </label>
                 <input
+                  id="contact-name"
+                  name="contactName"
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -159,10 +180,12 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-nico-navy">
+                <label htmlFor="contact-email" className="block text-xs font-bold text-nico-navy">
                   返信用メールアドレス（任意）
                 </label>
                 <input
+                  id="contact-email"
+                  name="contactEmail"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -174,10 +197,12 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs font-extrabold text-nico-navy">
+              <label htmlFor="contact-message" className="block text-xs font-extrabold text-nico-navy">
                 内容 <span className="text-nico-teal">*</span>
               </label>
               <textarea
+                id="contact-message"
+                name="contactMessage"
                 required
                 rows={4}
                 value={message}
@@ -190,7 +215,8 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
 
             {errorText && (
               <div className="rounded-xl border border-nico-teal/35 bg-nico-teal/10 px-3 py-2 text-xs font-bold text-nico-navy">
-                ⚠️ {errorText}
+                <span className="nico-emoji mr-1" aria-hidden="true">⚠️</span>
+                {errorText}
               </div>
             )}
 

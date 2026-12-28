@@ -275,6 +275,8 @@ html[data-theme="dark"] .group:hover .group-hover\:text-\[\#D44E32\] {
 
 /* 濃い黄色・コーラルボタン／カード上の文字はダークモードでも必ず暗い紺色で高コントラスト維持 */
 html.dark .bg-nico-sub,
+html.dark .bg-nico-sub\/65,
+html.dark .bg-nico-sub\/65.text-nico-navy,
 html.dark .bg-nico-sub .text-nico-navy,
 html.dark .bg-nico-sub.text-nico-navy,
 html.dark .bg-nico-sub .nico-nav-cursor,
@@ -282,6 +284,8 @@ html.dark .bg-nico-coral,
 html.dark .bg-nico-coral .text-nico-navy,
 html.dark .bg-nico-coral.text-nico-navy,
 html[data-theme="dark"] .bg-nico-sub,
+html[data-theme="dark"] .bg-nico-sub\/65,
+html[data-theme="dark"] .bg-nico-sub\/65.text-nico-navy,
 html[data-theme="dark"] .bg-nico-sub .text-nico-navy,
 html[data-theme="dark"] .bg-nico-sub.text-nico-navy,
 html[data-theme="dark"] .bg-nico-sub .nico-nav-cursor,
@@ -289,6 +293,13 @@ html[data-theme="dark"] .bg-nico-coral,
 html[data-theme="dark"] .bg-nico-coral .text-nico-navy,
 html[data-theme="dark"] .bg-nico-coral.text-nico-navy {
   color: #352C4E !important;
+}
+
+/* 濃い黄色ピル内の暗色ベースバッジ（モバイル切り抜き数バッジなど）は白文字維持 */
+html.dark .bg-nico-sub .bg-nico-base\/80,
+html[data-theme="dark"] .bg-nico-sub .bg-nico-base\/80 {
+  background-color: #352C4E !important;
+  color: #F6F3FA !important;
 }
 
 html.dark .bg-nico-sub [class*="text-nico-navy/"],
@@ -413,22 +424,25 @@ html[data-theme="dark"] textarea {
 
 /* =========================================================
    色覚サポート①：しっかり補正（strong）
-   色の差を強く出し、枠線・下線などの手がかりも付与
+   html全体へのhue-rotateは凡例（赤棒/青線）の逆転やfixed崩れを招くため廃止し、
+   高コントラスト配色＋UIコントロールへの太枠・下線の手がかりで視認性を確保
    ========================================================= */
 html[data-color-vision="strong"] {
-  filter: hue-rotate(175deg) saturate(1.55) contrast(1.22);
+  --accent-coral: #D55E00;
+  --accent-teal: #0072B2;
 }
 
-html[data-color-vision="strong"] img,
-html[data-color-vision="strong"] video,
-html[data-color-vision="strong"] iframe {
-  filter: hue-rotate(-175deg) saturate(0.8);
-}
-
-html[data-color-vision="strong"] button,
-html[data-color-vision="strong"] [role="button"] {
+html[data-color-vision="strong"] button:not(.nico-graph-hit-btn):not(.nico-icon-btn),
+html[data-color-vision="strong"] [role="button"]:not(.nico-graph-hit-btn):not(.nico-icon-btn) {
   border-width: 2px !important;
-  box-shadow: 0 0 0 1px currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: -1px;
+}
+
+html[data-color-vision="strong"] .nico-graph-zone button {
+  border-width: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 html[data-color-vision="strong"] a {
@@ -814,6 +828,12 @@ html[data-ui-style="famicom"] .nico-header {
   box-shadow: 0 3px 0 var(--color-sub) !important;
 }
 
+html.dark[data-ui-style="famicom"] .nico-header,
+html[data-theme="dark"][data-ui-style="famicom"] .nico-header {
+  border-bottom-color: #f2d47e !important;
+  box-shadow: 0 3px 0 rgba(242, 212, 126, 0.35) !important;
+}
+
 html[data-ui-style="famicom"] .nico-panel {
   border: 2px solid var(--accent-navy) !important;
   box-shadow:
@@ -828,13 +848,19 @@ html[data-theme="dark"][data-ui-style="famicom"] .nico-panel {
   box-shadow:
     inset 0 0 0 2px #1c1724,
     inset 0 0 0 4px rgba(242, 212, 126, 0.35),
-    4px 4px 0 #0d0a12 !important;
+    4px 4px 0 rgba(242, 212, 126, 0.28) !important;
 }
 
 html[data-ui-style="famicom"] .nico-card-lift {
   border: 2px solid var(--accent-navy) !important;
   box-shadow: 4px 4px 0 var(--accent-navy) !important;
   transition: transform 80ms steps(2), box-shadow 80ms steps(2) !important;
+}
+
+html.dark[data-ui-style="famicom"] .nico-card-lift,
+html[data-theme="dark"][data-ui-style="famicom"] .nico-card-lift {
+  border: 2px solid rgba(242, 212, 126, 0.7) !important;
+  box-shadow: 4px 4px 0 rgba(242, 212, 126, 0.25) !important;
 }
 
 html[data-ui-style="famicom"] .nico-card-lift:hover {
@@ -849,6 +875,12 @@ html[data-ui-style="famicom"] .nico-btn-soft {
   border: 2px solid var(--accent-navy) !important;
   box-shadow: 3px 3px 0 var(--accent-navy) !important;
   transition: transform 60ms steps(2), box-shadow 60ms steps(2) !important;
+}
+
+html.dark[data-ui-style="famicom"] .nico-btn-soft,
+html[data-theme="dark"][data-ui-style="famicom"] .nico-btn-soft {
+  border: 2px solid rgba(242, 212, 126, 0.65) !important;
+  box-shadow: 3px 3px 0 rgba(242, 212, 126, 0.25) !important;
 }
 
 html[data-ui-style="famicom"] .nico-btn-play {
@@ -997,6 +1029,35 @@ html[data-theme="dark"][data-ui-style="contemporary"] {
   --accent-navy: #fafafa;
 }
 
+/* コンテンポラリ×ダーク時の暗色サーフェス（動画プレイヤー・モーダル背景・時間バッジ）は黒地＋白文字を維持 */
+html.dark[data-ui-style="contemporary"] .nico-player-overlay,
+html[data-theme="dark"][data-ui-style="contemporary"] .nico-player-overlay,
+html.dark[data-ui-style="contemporary"] .bg-nico-navy\/80,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-navy\/80 {
+  background-color: rgba(0, 0, 0, 0.84) !important;
+}
+
+html.dark[data-ui-style="contemporary"] .bg-nico-navy\/65,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-navy\/65,
+html.dark[data-ui-style="contemporary"] .bg-nico-navy\/60,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-navy\/60,
+html.dark[data-ui-style="contemporary"] .bg-nico-navy\/55,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-navy\/55,
+html.dark[data-ui-style="contemporary"] .bg-nico-navy\/50,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-navy\/50 {
+  background-color: rgba(0, 0, 0, 0.72) !important;
+}
+
+html.dark[data-ui-style="contemporary"] .bg-nico-navy,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-navy,
+html.dark[data-ui-style="contemporary"] .bg-nico-navy\/90,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-navy\/90,
+html.dark[data-ui-style="contemporary"] .nico-player-shell,
+html[data-theme="dark"][data-ui-style="contemporary"] .nico-player-shell {
+  background-color: #141414 !important;
+  color: #fafafa !important;
+}
+
 html[data-ui-style="contemporary"] .nico-page-bg {
   background-image: none !important;
 }
@@ -1023,11 +1084,38 @@ html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-base\/95 {
 html.dark[data-ui-style="contemporary"] .bg-nico-main,
 html.dark[data-ui-style="contemporary"] .bg-nico-main\/55,
 html.dark[data-ui-style="contemporary"] .bg-nico-main\/60,
+html.dark[data-ui-style="contemporary"] .bg-nico-main\/35,
 html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main,
 html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/55,
-html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/60 {
-  background-color: #222222 !important;
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/60,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/35 {
+  background-color: #1c1c1c !important;
   color: #fafafa !important;
+}
+
+/* コンテンポラリ×ダーク時の設定ページ紫系・緑系カードも純粋な黒・グレー・黄へ統一 */
+html.dark[data-ui-style="contemporary"] .bg-\[\#1B1724\],
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-\[\#1B1724\] {
+  background-color: #111111 !important;
+}
+
+html.dark[data-ui-style="contemporary"] .bg-\[\#252031\],
+html.dark[data-ui-style="contemporary"] .bg-\[\#1F1A2A\],
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-\[\#252031\],
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-\[\#1F1A2A\] {
+  background-color: #171717 !important;
+}
+
+html.dark[data-ui-style="contemporary"] .bg-\[\#2D2638\],
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-\[\#2D2638\] {
+  background-color: #222222 !important;
+}
+
+html.dark[data-ui-style="contemporary"] .bg-emerald-950\/70,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-emerald-950\/70 {
+  background-color: #1d1d1d !important;
+  border-color: #f5cf42 !important;
+  color: #f5cf42 !important;
 }
 
 html.dark[data-ui-style="contemporary"] .bg-nico-sub,
@@ -1126,9 +1214,14 @@ html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-nico-
   border-color: #141414 !important;
 }
 
-html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-nico-teal\/10:not(.nico-graph-zone):not(.nico-graph-zone *) *,
-html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-nico-teal\/15:not(.nico-graph-zone):not(.nico-graph-zone *) * {
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-nico-teal\/10:not(.nico-graph-zone):not(.nico-graph-zone *) :not(.nico-btn-soft):not(.nico-btn-soft *),
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-nico-teal\/15:not(.nico-graph-zone):not(.nico-graph-zone *) :not(.nico-btn-soft):not(.nico-btn-soft *) {
   color: #ffffff !important;
+}
+
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-nico-teal\/10:not(.nico-graph-zone):not(.nico-graph-zone *) .nico-btn-soft,
+html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-nico-teal\/10:not(.nico-graph-zone):not(.nico-graph-zone *) .nico-btn-soft * {
+  color: #141414 !important;
 }
 
 html[data-ui-style="contemporary"]:not(.dark):not([data-theme="dark"]) .bg-nico-teal\/10:not(.nico-graph-zone):not(.nico-graph-zone *) .text-nico-teal,
@@ -1295,6 +1388,12 @@ html[data-ui-style="guidebook"] .nico-header {
   box-shadow: 0 3px 0 var(--color-sub) !important;
 }
 
+html.dark[data-ui-style="guidebook"] .nico-header,
+html[data-theme="dark"][data-ui-style="guidebook"] .nico-header {
+  border-bottom-color: #f2d47e !important;
+  box-shadow: 0 3px 0 rgba(242, 212, 126, 0.35) !important;
+}
+
 html[data-ui-style="guidebook"] .nico-panel {
   border: 2px solid var(--accent-navy) !important;
   box-shadow: 4px 4px 0 var(--accent-navy) !important;
@@ -1303,7 +1402,7 @@ html[data-ui-style="guidebook"] .nico-panel {
 html.dark[data-ui-style="guidebook"] .nico-panel,
 html[data-theme="dark"][data-ui-style="guidebook"] .nico-panel {
   border: 2px solid #f2d47e !important;
-  box-shadow: 4px 4px 0 #0d0a12 !important;
+  box-shadow: 4px 4px 0 rgba(242, 212, 126, 0.28) !important;
 }
 
 html[data-ui-style="guidebook"] .nico-card-lift {
@@ -1311,9 +1410,20 @@ html[data-ui-style="guidebook"] .nico-card-lift {
   box-shadow: 4px 4px 0 var(--color-sub) !important;
 }
 
+html.dark[data-ui-style="guidebook"] .nico-card-lift,
+html[data-theme="dark"][data-ui-style="guidebook"] .nico-card-lift {
+  border: 2px solid rgba(242, 212, 126, 0.7) !important;
+  box-shadow: 4px 4px 0 rgba(242, 212, 126, 0.35) !important;
+}
+
 html[data-ui-style="guidebook"] .nico-card-lift:hover {
   transform: translate(-2px, -2px);
   box-shadow: 6px 6px 0 var(--accent-navy) !important;
+}
+
+html.dark[data-ui-style="guidebook"] .nico-card-lift:hover,
+html[data-theme="dark"][data-ui-style="guidebook"] .nico-card-lift:hover {
+  box-shadow: 6px 6px 0 #f2d47e !important;
 }
 
 html[data-ui-style="guidebook"] .nico-btn-cta,
@@ -1322,6 +1432,12 @@ html[data-ui-style="guidebook"] .nico-btn-sub,
 html[data-ui-style="guidebook"] .nico-btn-soft {
   border: 2px solid var(--accent-navy) !important;
   box-shadow: 2.5px 2.5px 0 var(--accent-navy) !important;
+}
+
+html.dark[data-ui-style="guidebook"] .nico-btn-soft,
+html[data-theme="dark"][data-ui-style="guidebook"] .nico-btn-soft {
+  border: 2px solid rgba(242, 212, 126, 0.65) !important;
+  box-shadow: 2.5px 2.5px 0 rgba(242, 212, 126, 0.25) !important;
 }
 
 html[data-ui-style="guidebook"] .nico-btn-cta:active:not(:disabled),

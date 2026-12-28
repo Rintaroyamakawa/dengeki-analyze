@@ -162,8 +162,10 @@ export function rebuildArchiveIndexes(): {
   fs.writeFileSync(ARCHIVE_INDEX_PATH, JSON.stringify(indexPayload), 'utf-8');
   fs.writeFileSync(SEARCH_INDEX_PATH, JSON.stringify(searchPayload), 'utf-8');
 
-  // 日次キャッシュをリセット
+  // 日次キャッシュをすべてリセット
   ichinikoMemoryCache = null;
+  ichinikoPoolCache = null;
+  ichinikoHistoryCache = null;
 
   return {
     archiveCount: archives.length,
@@ -325,7 +327,8 @@ function hashString32(input: string): number {
  */
 function selectDailyArchiveStable(
   pool: EligibleArchive[],
-  dateKey: string
+  dateKey: string,
+  excludedVideoIds?: Set<string>
 ): EligibleArchive | null {
   if (pool.length === 0) return null;
 
@@ -333,7 +336,12 @@ function selectDailyArchiveStable(
   const beforeToday = pool.filter(
     (arch) => arch.publishedDateJst !== null && arch.publishedDateJst < dateKey
   );
-  const stablePool = beforeToday.length > 0 ? beforeToday : pool;
+  const basePool = beforeToday.length > 0 ? beforeToday : pool;
+  const nonRepeated =
+    excludedVideoIds && excludedVideoIds.size > 0
+      ? basePool.filter((arch) => !excludedVideoIds.has(arch.videoId))
+      : basePool;
+  const stablePool = nonRepeated.length > 0 ? nonRepeated : basePool;
 
   let winner = stablePool[0];
   let bestScore = hashString32(`ichiniko:v2:${dateKey}:${winner.videoId}`);
@@ -392,7 +400,14 @@ function measureChatAroundSeconds(
 function pickBestCandidateInArchive(archive: EligibleArchive): IchinikoCandidate | null {
   if (archive.candidates.length === 0) return null;
 
-  const sorted = [...archive.candidates].sort((a, b) => {
+  // 文脈なしのサブ箇条書き（例: 「∟ 決着」）しかない場合以外は、単独で意味が通る見どころを優先
+  const standaloneCandidates = archive.candidates.filter(
+    (c) => !/^[∟└┣├┗]/.test(c.label.trim())
+  );
+  const sourceList =
+    standaloneCandidates.length > 0 ? standaloneCandidates : archive.candidates;
+
+  const sorted = [...sourceList].sort((a, b) => {
     if (b.chatPeakCount !== a.chatPeakCount) return b.chatPeakCount - a.chatPeakCount;
     if (b.chatNearSum !== a.chatNearSum) return b.chatNearSum - a.chatNearSum;
     if (b.count !== a.count) return b.count - a.count;
@@ -541,10 +556,15 @@ async function loadEligibleIchinikoPool(dateKey: string): Promise<EligibleArchiv
 
 function pickIchinikoItemForDate(
   archivePool: EligibleArchive[],
-  dateKey: string
+  dateKey: string,
+  excludedVideoIds?: Set<string>
 ): IchinikoItemPayload | null {
   if (archivePool.length === 0) return null;
-  const selectedArchive = selectDailyArchiveStable(archivePool, dateKey);
+  const selectedArchive = selectDailyArchiveStable(
+    archivePool,
+    dateKey,
+    excludedVideoIds
+  );
   if (!selectedArchive) return null;
   const picked = pickBestCandidateInArchive(selectedArchive);
   if (!picked) return null;
@@ -588,12 +608,17 @@ export async function getIchinikoHistory(days = 30): Promise<IchinikoHistoryPayl
 
   const archivePool = await loadEligibleIchinikoPool(todayKey);
   const todayItem = pickIchinikoItemForDate(archivePool, todayKey);
+  const seenVideoIds = new Set<string>();
+  if (todayItem) {
+    seenVideoIds.add(todayItem.videoId);
+  }
 
   const history: IchinikoHistoryEntry[] = [];
   for (let offset = 1; offset < safeDays; offset += 1) {
     const pastDateKey = getJstDateKeyDaysAgo(offset, now);
-    const pastItem = pickIchinikoItemForDate(archivePool, pastDateKey);
+    const pastItem = pickIchinikoItemForDate(archivePool, pastDateKey, seenVideoIds);
     if (pastItem) {
+      seenVideoIds.add(pastItem.videoId);
       history.push({ date: pastDateKey, item: pastItem });
     }
   }

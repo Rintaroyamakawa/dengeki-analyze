@@ -5,6 +5,7 @@ import { promisify } from 'util';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { guardLocalOnlyMutation, RESERVED_DATA_IDS } from '@/lib/localGuard';
 
 const execFileAsync = promisify(execFile);
 
@@ -17,10 +18,15 @@ async function getYoutubeClient() {
   return youtubeClient;
 }
 
-function extractVideoId(url: string): string | null {
-  const regex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=|live\/)|youtu\.be\/)([^"&?\/\s]{11})/;
-  const match = url.match(regex);
-  return match ? match[1] : null;
+function extractVideoId(url: unknown): string | null {
+  if (typeof url !== 'string' || !url.trim()) return null;
+  const regex =
+    /(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:$|[&#?/])/;
+  const match = url.trim().match(regex);
+  if (!match) return null;
+  const candidate = match[1];
+  if (RESERVED_DATA_IDS.has(candidate)) return null;
+  return candidate;
 }
 
 function timeToSeconds(timeStr: string): number {
@@ -217,22 +223,27 @@ export async function GET() {
     const files = fs.readdirSync(publicDataDir);
     const videos = files
       .filter((file) => file.endsWith('.json'))
-      .map((file) => {
-        const videoId = file.replace('.json', '');
-        return { videoId };
-      });
+      .map((file) => file.replace('.json', ''))
+      .filter((videoId) => !RESERVED_DATA_IDS.has(videoId))
+      .map((videoId) => ({ videoId }));
     return NextResponse.json({ videos });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('List API Error:', error);
     return NextResponse.json({ videos: [] }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
+  const blocked = guardLocalOnlyMutation(req);
+  if (blocked) return blocked;
+
   try {
-    const body = await req.json();
-    const url = body.url;
-    const forceReanalyze = Boolean(body.force);
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'リクエスト形式が正しくありません' }, { status: 400 });
+    }
+    const url = (body as { url?: unknown }).url;
+    const forceReanalyze = Boolean((body as { force?: unknown }).force);
     const videoId = extractVideoId(url);
 
     if (!videoId) {

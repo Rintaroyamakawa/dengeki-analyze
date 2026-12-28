@@ -30,11 +30,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const blocked = guardLocalOnlyMutation();
+  const blocked = guardLocalOnlyMutation(request);
   if (blocked) return blocked;
 
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    }
     const rawVideoId = typeof body?.videoId === 'string' ? body.videoId.trim() : '';
 
     if (!isValidVideoId(rawVideoId)) {

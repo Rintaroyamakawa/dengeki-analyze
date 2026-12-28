@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { guardLocalOnlyMutation } from '@/lib/localGuard';
 import {
   fetchMembersOnlyVideoIdSet,
   fetchPlaylistVideoIds,
@@ -8,8 +9,13 @@ import {
 } from '@/lib/youtubeFilter';
 
 export async function POST(request: Request) {
+  const blocked = guardLocalOnlyMutation(request);
+  if (blocked) return blocked;
+
   try {
-    const { channelInput } = await request.json();
+    const body = await request.json().catch(() => null);
+    const channelInput =
+      body && typeof body === 'object' ? (body as { channelInput?: unknown }).channelInput : '';
     const apiKey = process.env.YOUTUBE_API_KEY;
 
     if (!apiKey) {

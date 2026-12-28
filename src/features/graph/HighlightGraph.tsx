@@ -413,11 +413,13 @@ export default function HighlightGraph({
   const rawPublishedAt = data?.publishedAt ?? fallbackPublishedAt;
   const formattedDate = formatPublishedDate(rawPublishedAt);
   const effectiveDuration = data
-    ? data.duration > 0
-      ? data.duration
-      : data.heatmapData && data.heatmapData.length > 0
-      ? data.heatmapData[data.heatmapData.length - 1].minute * 60
-      : 0
+    ? Math.max(
+        data.duration || 0,
+        data.timestamps.reduce((acc, t) => Math.max(acc, t.seconds || 0), 0),
+        data.heatmapData && data.heatmapData.length > 0
+          ? data.heatmapData.reduce((acc, h) => Math.max(acc, (h.minute || 0) * 60), 0)
+          : 0
+      )
     : 0;
   const hours = Math.floor(effectiveDuration / 3600);
   const mins = Math.floor((effectiveDuration % 3600) / 60);
@@ -426,7 +428,8 @@ export default function HighlightGraph({
     <section className="nico-panel bg-nico-base border border-nico-navy/15 rounded-xl p-4 sm:p-5 shadow-xs">
       {error && (
         <div className="bg-nico-teal/12 border border-nico-teal/35 text-nico-navy p-3 rounded-lg text-sm font-bold">
-          ⚠️ {error}
+          <span className="nico-emoji mr-1" aria-hidden="true">⚠️</span>
+          {error}
         </div>
       )}
 
@@ -526,12 +529,19 @@ export default function HighlightGraph({
                   <button
                     type="button"
                     onClick={onToggleChatLine}
-                    className={`flex items-center gap-1.5 px-2 py-0.5 rounded border transition-opacity cursor-pointer ${
-                      showChatLine
-                        ? 'border-nico-teal/40 bg-nico-teal/10 text-nico-navy opacity-100'
-                        : 'border-nico-navy/15 bg-nico-main/30 text-nico-navy/45 opacity-55'
+                    disabled={!hasChatData}
+                    className={`flex items-center gap-1.5 px-2 py-0.5 rounded border transition-opacity ${
+                      !hasChatData
+                        ? 'border-nico-navy/15 bg-nico-main/25 text-nico-navy/45 opacity-55 cursor-not-allowed'
+                        : showChatLine
+                        ? 'border-nico-teal/40 bg-nico-teal/10 text-nico-navy opacity-100 cursor-pointer'
+                        : 'border-nico-navy/15 bg-nico-main/30 text-nico-navy/45 opacity-55 cursor-pointer'
                     }`}
-                    title="クリックでライブチャット量線の表示/非表示を切り替え"
+                    title={
+                      hasChatData
+                        ? 'クリックでライブチャット量線の表示/非表示を切り替え'
+                        : 'この配信にはライブチャット量データがありません'
+                    }
                   >
                     <span className="w-3 h-[2.5px] rounded-full bg-nico-teal inline-block" />
                     <span className="font-bold">青線：ライブチャット量（毎分）</span>
@@ -557,8 +567,9 @@ export default function HighlightGraph({
                         {hoverPreview.targetLabel}
                       </span>
                       {hoverPreview.overlapCount >= 2 && (
-                        <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0">
-                          🔥 {hoverPreview.overlapCount}人が設定
+                        <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0 inline-flex items-center gap-0.5">
+                          <span className="nico-emoji" aria-hidden="true">🔥</span>
+                          <span>{hoverPreview.overlapCount}人が設定</span>
                         </span>
                       )}
                     </div>
@@ -585,7 +596,11 @@ export default function HighlightGraph({
                   <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-nico-coral py-0.5 select-none shrink-0 text-right w-8 sm:w-9">
                     <span>{maxOverlapCount}人</span>
                     <span>
-                      {maxOverlapCount > 1 ? Math.max(1, Math.round(maxOverlapCount / 2)) : 1}人
+                      {maxOverlapCount <= 1
+                        ? ''
+                        : maxOverlapCount % 2 === 0
+                        ? `${maxOverlapCount / 2}人`
+                        : `${(maxOverlapCount / 2).toFixed(1)}人`}
                     </span>
                     <span>0</span>
                   </div>
@@ -599,13 +614,13 @@ export default function HighlightGraph({
                     preserveAspectRatio="none"
                     className="w-full h-full block pointer-events-none"
                   >
-                    {showChatLine && wavePoints.length > 0 && (
+                    {showChatLine && hasChatData && wavePoints.length > 0 && (
                       <>
                         <path d={chatAreaPath} fill="rgba(30, 109, 133, 0.12)" />
                         <path
                           d={chatLinePath}
                           fill="none"
-                          stroke="#1E6D85"
+                          stroke="var(--accent-teal, #1E6D85)"
                           strokeWidth="1.6"
                         />
                       </>
@@ -613,7 +628,11 @@ export default function HighlightGraph({
 
                     {showTsLine &&
                       allTsBars.map((bar) => {
-                        const barHeight = Math.max(4, bar.tsNormalized * 78);
+                        const linearRatio =
+                          maxOverlapCount > 0
+                            ? Math.min(1, Math.max(0, bar.overlapCount / maxOverlapCount))
+                            : bar.tsNormalized;
+                        const barHeight = Math.max(4, linearRatio * 90);
                         const centerX = (bar.xCenterPercent / 100) * 1000;
                         const xPos = Math.max(
                           0,
@@ -691,11 +710,12 @@ export default function HighlightGraph({
                             top: `${topPercent}%`,
                             transform: 'translate(-50%, -50%)',
                           }}
-                          className="absolute pointer-events-auto z-20 p-1 sm:p-1.5 rounded-full hover:scale-125 active:scale-95 transition-transform cursor-pointer focus:outline-none"
+                          className="nico-icon-btn absolute pointer-events-auto z-20 p-1 sm:p-1.5 rounded-full hover:scale-125 active:scale-95 transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-nico-sub focus:outline-none"
                         >
                           <img
                             src="/lottie/highlight-icon.png"
-                            alt="ここ注目"
+                            alt=""
+                            aria-hidden="true"
                             className="w-5 h-5 sm:w-6 sm:h-6 object-contain drop-shadow-sm select-none pointer-events-none"
                           />
                         </button>
@@ -713,6 +733,7 @@ export default function HighlightGraph({
                         <button
                           key={bar.index}
                           type="button"
+                          tabIndex={-1}
                           style={{
                             left: `${bar.hitStartPercent}%`,
                             width: `${widthPct}%`,
@@ -760,7 +781,7 @@ export default function HighlightGraph({
                             })
                           }
                           aria-label={`${bar.displayTime} ${bar.targetLabel} を再生`}
-                          className="absolute top-0 h-full cursor-pointer focus:outline-none bg-transparent"
+                          className="nico-graph-hit-btn absolute top-0 h-full cursor-pointer focus:outline-none bg-transparent"
                         />
                       );
                     })}

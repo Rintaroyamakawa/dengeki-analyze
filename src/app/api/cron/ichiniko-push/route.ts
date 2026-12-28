@@ -46,8 +46,8 @@ type PushSendErrorDetail = {
 };
 
 const PUSH_CONCURRENCY = 15;
-// 毎分実行（cron-job.org）前提：設定時刻〜+1分以内のみ送信（遅延誤爆を完全防止）
-const DELIVERY_GRACE_WINDOW_MINUTES = 1;
+// 毎分実行（cron-job.org）前提：設定時刻〜+2分以内のみ送信（微小な通信遅延を吸収しつつ遅延誤爆を防止）
+const DELIVERY_GRACE_WINDOW_MINUTES = 2;
 
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, max-age=0',
@@ -125,8 +125,11 @@ function shouldSendNow(params: {
     return { send: false, timeKey: schedule.timeKey };
   }
 
-  // 設定時刻に到達しており、かつ許容ウィンドウ（0〜2分以内）のみ送信
-  const elapsedMinutes = params.nowTotalMinutes - schedule.totalMinutes;
+  // 設定時刻に到達しており、かつ許容ウィンドウ（0〜2分以内）のみ送信（23:59→00:00の日跨ぎも吸収）
+  let elapsedMinutes = params.nowTotalMinutes - schedule.totalMinutes;
+  if (elapsedMinutes < -1400) {
+    elapsedMinutes += 1440;
+  }
   if (elapsedMinutes < 0 || elapsedMinutes > DELIVERY_GRACE_WINDOW_MINUTES) {
     return { send: false, timeKey: schedule.timeKey };
   }
@@ -146,16 +149,29 @@ function shouldSendNow(params: {
 
 export async function GET(req: NextRequest) {
   try {
-    const cronSecret = process.env.CRON_SECRET;
-    if (cronSecret) {
-      const authHeader = req.headers.get('authorization');
-      const querySecret = req.nextUrl.searchParams.get('secret');
-      if (authHeader !== `Bearer ${cronSecret}` && querySecret !== cronSecret) {
+    const cronSecret = process.env.CRON_SECRET?.trim() || '';
+    const authHeader = req.headers.get('authorization');
+    const forceHourParam = req.nextUrl.searchParams.get('hour');
+    const forceMinuteParam = req.nextUrl.searchParams.get('minute');
+    const forceSend = req.nextUrl.searchParams.get('force') === '1';
+    const hasDebugOverride =
+      forceSend ||
+      (forceHourParam !== null && forceHourParam.trim() !== '') ||
+      (forceMinuteParam !== null && forceMinuteParam.trim() !== '');
+
+    // 強制送信・時刻上書きは CRON_SECRET 設定＆Bearer一致を必須（Fail-Closed）
+    if (hasDebugOverride) {
+      if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
         return NextResponse.json(
           { error: 'Unauthorized' },
           { status: 401, headers: NO_STORE_HEADERS }
         );
       }
+    } else if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401, headers: NO_STORE_HEADERS }
+      );
     }
 
     const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -179,17 +195,18 @@ export async function GET(req: NextRequest) {
 
     const nowJst = getJstTimeParts();
     const todayJst = getJstDateKey();
-    const forceHourParam = req.nextUrl.searchParams.get('hour');
-    const forceMinuteParam = req.nextUrl.searchParams.get('minute');
-    const forceSend = req.nextUrl.searchParams.get('force') === '1';
 
     const targetHour =
-      forceHourParam !== null && Number.isFinite(Number(forceHourParam))
+      forceHourParam !== null &&
+      forceHourParam.trim() !== '' &&
+      Number.isFinite(Number(forceHourParam))
         ? Math.min(23, Math.max(0, Math.floor(Number(forceHourParam))))
         : nowJst.hour;
 
     const targetMinute =
-      forceMinuteParam !== null && Number.isFinite(Number(forceMinuteParam))
+      forceMinuteParam !== null &&
+      forceMinuteParam.trim() !== '' &&
+      Number.isFinite(Number(forceMinuteParam))
         ? Math.min(59, Math.max(0, Math.floor(Number(forceMinuteParam))))
         : nowJst.minute;
 
@@ -211,24 +228,9 @@ export async function GET(req: NextRequest) {
       scheduleTimeKey: string;
     }> = [];
 
-    // 同一アカウント（uid）のいずれかの端末で本日すでに送信済みなら、
-    // 端末の再購読や新規ブラウザ追加で lastSentDate が消えていても当日中の再送をブロックする
-    const sentUidsToday = new Set<string>();
-    for (const docSnap of snap.docs) {
-      const data = docSnap.data() as SubscriptionDoc;
-      if (data.lastSentDate === todayJst && typeof data.uid === 'string' && data.uid) {
-        sentUidsToday.add(data.uid);
-      }
-    }
-
     for (const docSnap of snap.docs) {
       const data = docSnap.data() as SubscriptionDoc;
       if (!data.enabled || !data.endpoint || !data.keys?.p256dh || !data.keys?.auth) {
-        skipped += 1;
-        continue;
-      }
-
-      if (!forceSend && typeof data.uid === 'string' && data.uid && sentUidsToday.has(data.uid)) {
         skipped += 1;
         continue;
       }
@@ -426,6 +428,10 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    if (sendErrors.length > 0) {
+      console.error('Cron ichiniko push delivery errors:', sendErrors);
+    }
+
     return NextResponse.json(
       {
         ok: true,
@@ -436,7 +442,6 @@ export async function GET(req: NextRequest) {
         skipped,
         removed,
         failed,
-        ...(sendErrors.length > 0 ? { errors: sendErrors } : {}),
       },
       { headers: NO_STORE_HEADERS }
     );

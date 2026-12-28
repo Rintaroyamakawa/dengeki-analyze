@@ -153,7 +153,7 @@ export default function AdminPage() {
       localStorage.setItem('category_keywords', JSON.stringify(nextKeywords));
 
       try {
-        await fetch('/api/category-config', {
+        const res = await fetch('/api/category-config', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -163,6 +163,14 @@ export default function AdminPage() {
             categoryKeywords: nextKeywords,
           }),
         });
+        if (!res.ok) {
+          const errJson = await res.json().catch(() => null);
+          console.error(
+            '設定ファイル保存エラー:',
+            res.status,
+            errJson?.error || res.statusText
+          );
+        }
       } catch (e) {
         console.error('設定ファイル保存エラー:', e);
       }
