@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getIchinikoData } from '@/lib/archives.server';
 import { formatSecondsToTimestamp } from '@/lib/format';
+import { isAllowedPushEndpoint } from '@/lib/pushEndpoint';
 
 type WebPushModule = {
   setVapidDetails: (subject: string, publicKey: string, privateKey: string) => void;
@@ -12,28 +13,6 @@ type WebPushModule = {
     payload?: string | Buffer | null
   ) => Promise<unknown>;
 };
-
-const ALLOWED_PUSH_HOST_SUFFIXES = [
-  'fcm.googleapis.com',
-  'android.googleapis.com',
-  'updates.push.services.mozilla.com',
-  'push.services.mozilla.com',
-  'notify.windows.com',
-  'push.apple.com',
-];
-
-function isAllowedPushEndpoint(endpoint: string): boolean {
-  try {
-    const parsed = new URL(endpoint);
-    if (parsed.protocol !== 'https:') return false;
-    const host = parsed.hostname.toLowerCase();
-    return ALLOWED_PUSH_HOST_SUFFIXES.some(
-      (allowed) => host === allowed || host.endsWith(`.${allowed}`)
-    );
-  } catch {
-    return false;
-  }
-}
 
 export async function POST(request: Request) {
   try {

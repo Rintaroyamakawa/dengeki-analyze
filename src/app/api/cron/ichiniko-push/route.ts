@@ -8,6 +8,7 @@ import {
   setDoc,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { getAdminFirestore } from '@/lib/firebaseAdmin.server';
 import { getIchinikoData, getJstDateKey } from '@/lib/archives.server';
 import { formatSecondsToTimestamp } from '@/lib/format';
 
@@ -186,7 +187,8 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    if (!db) {
+    const adminDb = getAdminFirestore();
+    if (!adminDb && !db) {
       return NextResponse.json(
         { ok: true, skippedReason: 'firestore_not_initialized', sent: 0 },
         { headers: NO_STORE_HEADERS }
@@ -213,8 +215,17 @@ export async function GET(req: NextRequest) {
     const nowTotalMinutes = targetHour * 60 + targetMinute;
 
     // 1. まず送信対象の有無だけを確認し、0件の分は getIchinikoData() / web-push を読まず即終了（毎分実行を超軽量化）
-    const firestore = db;
-    const snap = await getDocs(collection(firestore, 'push_subscriptions'));
+    //    FIREBASE_SERVICE_ACCOUNT_JSON 設定済みなら Admin SDK を優先利用し、未設定時のみ既存Client SDKへフォールバック
+    const rawDocs: Array<{ id: string; data: SubscriptionDoc }> = adminDb
+      ? (await adminDb.collection('push_subscriptions').get()).docs.map((d) => ({
+          id: d.id,
+          data: d.data() as SubscriptionDoc,
+        }))
+      : (await getDocs(collection(db!, 'push_subscriptions'))).docs.map((d) => ({
+          id: d.id,
+          data: d.data() as SubscriptionDoc,
+        }));
+
     let sent = 0;
     let skipped = 0;
     let removed = 0;
@@ -228,8 +239,8 @@ export async function GET(req: NextRequest) {
       scheduleTimeKey: string;
     }> = [];
 
-    for (const docSnap of snap.docs) {
-      const data = docSnap.data() as SubscriptionDoc;
+    for (const docItem of rawDocs) {
+      const data = docItem.data;
       if (!data.enabled || !data.endpoint || !data.keys?.p256dh || !data.keys?.auth) {
         skipped += 1;
         continue;
@@ -248,7 +259,7 @@ export async function GET(req: NextRequest) {
       }
 
       targets.push({
-        docId: docSnap.id,
+        docId: docItem.id,
         endpoint: data.endpoint,
         keys: {
           p256dh: data.keys.p256dh,
@@ -317,8 +328,6 @@ export async function GET(req: NextRequest) {
       const batch = targets.slice(i, i + PUSH_CONCURRENCY);
       await Promise.allSettled(
         batch.map(async (target) => {
-          const subDocRef = doc(firestore, 'push_subscriptions', target.docId);
-
           // 3. トランザクションで送信権を先取りロック（毎分実行とバックアップ実行が同時発火しても重複送信しない）
           let previousMark: {
             lastSentDate: string | null;
@@ -327,40 +336,77 @@ export async function GET(req: NextRequest) {
           } | null = null;
 
           try {
-            const claimed = await runTransaction(firestore, async (tx) => {
-              const latestSnap = await tx.get(subDocRef);
-              if (!latestSnap.exists()) return false;
-              const latestData = latestSnap.data() as SubscriptionDoc;
-              if (!latestData.enabled) return false;
+            const claimed = adminDb
+              ? await adminDb.runTransaction(async (tx) => {
+                  const ref = adminDb.collection('push_subscriptions').doc(target.docId);
+                  const latestSnap = await tx.get(ref);
+                  if (!latestSnap.exists) return false;
+                  const latestData = latestSnap.data() as SubscriptionDoc;
+                  if (!latestData.enabled) return false;
 
-              const recheck = shouldSendNow({
-                data: latestData,
-                todayJst,
-                nowTotalMinutes,
-                force: forceSend,
-              });
-              if (!recheck.send || !recheck.timeKey) return false;
+                  const recheck = shouldSendNow({
+                    data: latestData,
+                    todayJst,
+                    nowTotalMinutes,
+                    force: forceSend,
+                  });
+                  if (!recheck.send || !recheck.timeKey) return false;
 
-              previousMark = {
-                lastSentDate: latestData.lastSentDate ?? null,
-                lastSentSchedule: latestData.lastSentSchedule ?? null,
-                lastSentAtMs:
-                  typeof latestData.lastSentAtMs === 'number'
-                    ? latestData.lastSentAtMs
-                    : null,
-              };
+                  previousMark = {
+                    lastSentDate: latestData.lastSentDate ?? null,
+                    lastSentSchedule: latestData.lastSentSchedule ?? null,
+                    lastSentAtMs:
+                      typeof latestData.lastSentAtMs === 'number'
+                        ? latestData.lastSentAtMs
+                        : null,
+                  };
 
-              tx.set(
-                subDocRef,
-                {
-                  lastSentDate: todayJst,
-                  lastSentSchedule: recheck.timeKey,
-                  lastSentAtMs: Date.now(),
-                },
-                { merge: true }
-              );
-              return true;
-            });
+                  tx.set(
+                    ref,
+                    {
+                      lastSentDate: todayJst,
+                      lastSentSchedule: recheck.timeKey,
+                      lastSentAtMs: Date.now(),
+                    },
+                    { merge: true }
+                  );
+                  return true;
+                })
+              : await runTransaction(db!, async (tx) => {
+                  const subDocRef = doc(db!, 'push_subscriptions', target.docId);
+                  const latestSnap = await tx.get(subDocRef);
+                  if (!latestSnap.exists()) return false;
+                  const latestData = latestSnap.data() as SubscriptionDoc;
+                  if (!latestData.enabled) return false;
+
+                  const recheck = shouldSendNow({
+                    data: latestData,
+                    todayJst,
+                    nowTotalMinutes,
+                    force: forceSend,
+                  });
+                  if (!recheck.send || !recheck.timeKey) return false;
+
+                  previousMark = {
+                    lastSentDate: latestData.lastSentDate ?? null,
+                    lastSentSchedule: latestData.lastSentSchedule ?? null,
+                    lastSentAtMs:
+                      typeof latestData.lastSentAtMs === 'number'
+                        ? latestData.lastSentAtMs
+                        : null,
+                  };
+
+                  tx.set(
+                    subDocRef,
+                    {
+                      lastSentDate: todayJst,
+                      lastSentSchedule: recheck.timeKey,
+                      lastSentAtMs: Date.now(),
+                    },
+                    { merge: true }
+                  );
+                  return true;
+                });
 
             if (!claimed) {
               skipped += 1;
@@ -398,16 +444,32 @@ export async function GET(req: NextRequest) {
               typeof errObj.body === 'string' && errObj.body ? errObj.body : undefined;
 
             if (statusCode === 410 || statusCode === 404) {
-              await deleteDoc(subDocRef).catch(console.error);
+              if (adminDb) {
+                await adminDb
+                  .collection('push_subscriptions')
+                  .doc(target.docId)
+                  .delete()
+                  .catch(console.error);
+              } else {
+                await deleteDoc(doc(db!, 'push_subscriptions', target.docId)).catch(
+                  console.error
+                );
+              }
               removed += 1;
             } else {
               // 一時的な送信失敗時は先取りロックを巻き戻して次回の1分後チェックで再送できるようにする
               if (previousMark) {
-                await setDoc(subDocRef, previousMark, { merge: true }).catch(
-                  (rollbackErr) => {
-                    console.error('Failed to rollback push lock:', target.docId, rollbackErr);
-                  }
-                );
+                const rollbackPromise = adminDb
+                  ? adminDb
+                      .collection('push_subscriptions')
+                      .doc(target.docId)
+                      .set(previousMark, { merge: true })
+                  : setDoc(doc(db!, 'push_subscriptions', target.docId), previousMark, {
+                      merge: true,
+                    });
+                await rollbackPromise.catch((rollbackErr) => {
+                  console.error('Failed to rollback push lock:', target.docId, rollbackErr);
+                });
               }
               console.error('Push send error:', {
                 docId: target.docId,

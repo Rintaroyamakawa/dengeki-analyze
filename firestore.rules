@@ -1,0 +1,17 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ユーザーごとのブックマーク・フォルダ・サイト設定は本人のみ読み書き可能
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // push_subscriptions はサーバー側 Firebase Admin SDK（/api/push/subscription・/api/cron/ichiniko-push）専用。
+    // Vercel 環境変数 FIREBASE_SERVICE_ACCOUNT_JSON を設定した後にこのルールを適用することで、
+    // クライアントからの直接読み書き・全購読鍵の露出を完全に遮断できます。
+    match /push_subscriptions/{subId} {
+      allow read, write: if false;
+    }
+  }
+}

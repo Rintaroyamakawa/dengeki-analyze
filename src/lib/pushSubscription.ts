@@ -13,8 +13,43 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
+import { subscriptionEndpointToDocId } from '@/lib/pushEndpoint';
 
 const VAPID_PUBLIC_KEY = (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '').trim();
+
+async function postPushSubscriptionApi(
+  payload: Record<string, unknown>
+): Promise<'handled' | 'fallback' | 'error'> {
+  try {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    const currentUser = auth?.currentUser;
+    if (currentUser) {
+      const idToken = await currentUser.getIdToken().catch(() => null);
+      if (idToken) {
+        headers.Authorization = `Bearer ${idToken}`;
+      }
+    }
+
+    const res = await fetch('/api/push/subscription', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
+
+    if (res.ok) return 'handled';
+    const json = (await res.json().catch(() => null)) as {
+      fallbackToClient?: boolean;
+    } | null;
+    if (res.status === 503 && json?.fallbackToClient) {
+      return 'fallback';
+    }
+    return 'error';
+  } catch {
+    return 'fallback';
+  }
+}
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -36,12 +71,7 @@ function uint8ArraysEqual(a: Uint8Array | null, b: Uint8Array): boolean {
 }
 
 function subscriptionToDocId(endpoint: string): string {
-  let hash = 0;
-  for (let i = 0; i < endpoint.length; i += 1) {
-    hash = (hash << 5) - hash + endpoint.charCodeAt(i);
-    hash |= 0;
-  }
-  return `sub_${Math.abs(hash)}`;
+  return subscriptionEndpointToDocId(endpoint);
 }
 
 function getClientJstDateKey(now = new Date()): string {
@@ -147,12 +177,20 @@ export async function syncPushSubscription(params: {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
     // 非対応ブラウザからでも、アカウントに紐づく他端末の時刻変更は反映させる
     if (resolvedUid && shouldPropagate) {
-      await syncAllUserPushSubscriptions({
-        uid: resolvedUid,
+      const apiStatus = await postPushSubscriptionApi({
+        action: 'sync_all_devices',
         enabled: params.enabled,
         notifyHours: params.notifyHours,
         notifyTime: resolvedNotifyTime,
       });
+      if (apiStatus === 'fallback') {
+        await syncAllUserPushSubscriptions({
+          uid: resolvedUid,
+          enabled: params.enabled,
+          notifyHours: params.notifyHours,
+          notifyTime: resolvedNotifyTime,
+        });
+      }
     }
     return { ok: false, reason: 'push unsupported' };
   }
@@ -168,8 +206,19 @@ export async function syncPushSubscription(params: {
   if (!params.enabled) {
     let currentDocId: string | undefined;
     if (existingSub) {
+      const apiStatus = await postPushSubscriptionApi({
+        action: 'disable',
+        endpoint: existingSub.endpoint,
+        notifyHours: params.notifyHours,
+        notifyTime: resolvedNotifyTime,
+        propagateToAllUserDevices: shouldPropagate,
+      });
+      if (apiStatus === 'handled') {
+        return { ok: true };
+      }
+
       currentDocId = subscriptionToDocId(existingSub.endpoint);
-      if (db) {
+      if (db && apiStatus === 'fallback') {
         // ドキュメントを削除せず enabled: false のみ記録することで、
         // OFF→ON 切り替え時に当日の lastSentDate（送信済み履歴）が消えて再送されるのを防ぐ
         const nowMs = Date.now();
@@ -218,9 +267,44 @@ export async function syncPushSubscription(params: {
     lastSentAtMs?: number;
   } = {};
 
+  let oldEndpointForMigration: string | undefined;
   if (subscription && (params.forceResubscribe || keyMismatch)) {
-    if (db) {
-      const oldDocId = subscriptionToDocId(subscription.endpoint);
+    oldEndpointForMigration = subscription.endpoint;
+    await subscription.unsubscribe().catch(console.error);
+    subscription = null;
+  }
+
+  const isNewlyCreatedSubscription = !subscription;
+  if (!subscription) {
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: targetAppServerKey.buffer as ArrayBuffer,
+    });
+  }
+
+  const jsonSub = subscription.toJSON();
+  const apiStatus = await postPushSubscriptionApi({
+    action: 'upsert',
+    endpoint: subscription.endpoint,
+    oldEndpoint: oldEndpointForMigration,
+    keys: jsonSub.keys ?? {},
+    notifyHours: params.notifyHours,
+    notifyTime: resolvedNotifyTime,
+    userAgent: navigator.userAgent,
+    propagateToAllUserDevices: shouldPropagate,
+    markScheduleUpdated:
+      params.markScheduleUpdated !== false || isNewlyCreatedSubscription,
+  });
+
+  if (apiStatus === 'handled') {
+    return { ok: true };
+  }
+
+  const docId = subscriptionToDocId(subscription.endpoint);
+
+  if (db && apiStatus === 'fallback') {
+    if (oldEndpointForMigration) {
+      const oldDocId = subscriptionToDocId(oldEndpointForMigration);
       try {
         const oldSnap = await getDoc(doc(db, 'push_subscriptions', oldDocId));
         if (oldSnap.exists()) {
@@ -242,22 +326,7 @@ export async function syncPushSubscription(params: {
       }
       await deleteDoc(doc(db, 'push_subscriptions', oldDocId)).catch(console.error);
     }
-    await subscription.unsubscribe().catch(console.error);
-    subscription = null;
-  }
 
-  const isNewlyCreatedSubscription = !subscription;
-  if (!subscription) {
-    subscription = await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: targetAppServerKey.buffer as ArrayBuffer,
-    });
-  }
-
-  const docId = subscriptionToDocId(subscription.endpoint);
-
-  if (db) {
-    const jsonSub = subscription.toJSON();
     const nowMs = Date.now();
     const shouldMarkScheduleUpdated =
       params.markScheduleUpdated !== false || isNewlyCreatedSubscription;
@@ -359,7 +428,6 @@ export async function getCurrentPushSubscriptionPayload(): Promise<{
 export async function detachPushSubscriptionFromUser(): Promise<void> {
   if (
     typeof window === 'undefined' ||
-    !db ||
     !('serviceWorker' in navigator) ||
     !('PushManager' in window)
   ) {
@@ -370,6 +438,13 @@ export async function detachPushSubscriptionFromUser(): Promise<void> {
     if (!registration) return;
     const existingSub = await registration.pushManager.getSubscription();
     if (!existingSub) return;
+
+    const apiStatus = await postPushSubscriptionApi({
+      action: 'detach',
+      endpoint: existingSub.endpoint,
+    });
+    if (apiStatus === 'handled' || !db) return;
+
     const docId = subscriptionToDocId(existingSub.endpoint);
     const nowMs = Date.now();
     await setDoc(
