@@ -5,7 +5,6 @@ import {
   type App,
   type ServiceAccount,
 } from 'firebase-admin/app';
-import { getAuth, type Auth } from 'firebase-admin/auth';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 
 let cachedApp: App | null = null;
@@ -90,8 +89,35 @@ export function getAdminFirestore(): Firestore | null {
   return getFirestore(app);
 }
 
-export function getAdminAuth(): Auth | null {
-  const app = getOrInitAdminApp();
-  if (!app) return null;
-  return getAuth(app);
+/**
+ * Firebase ID トークンを Google 公式 Identity Toolkit API（accounts:lookup）でサーバー検証し、uid を返す。
+ * firebase-admin/auth が依存する jwks-rsa → jose (ESM) の Vercel Node 実行時不整合を回避しつつ、
+ * 署名・有効期限・アカウント無効化まで確実に検証できる。
+ */
+export async function verifyFirebaseIdToken(idToken: string): Promise<string | null> {
+  const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim();
+  if (!apiKey || !idToken) return null;
+
+  try {
+    const res = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+        cache: 'no-store',
+      }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      users?: Array<{ localId?: string; disabled?: boolean }>;
+    };
+    const first = Array.isArray(data.users) ? data.users[0] : null;
+    if (!first || first.disabled || typeof first.localId !== 'string') {
+      return null;
+    }
+    return first.localId.trim() || null;
+  } catch {
+    return null;
+  }
 }

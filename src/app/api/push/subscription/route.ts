@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
-import { getAdminAuth, getAdminFirestore } from '@/lib/firebaseAdmin.server';
+import { getAdminFirestore, verifyFirebaseIdToken } from '@/lib/firebaseAdmin.server';
 import {
   isAllowedPushEndpoint,
   subscriptionEndpointToDocId,
@@ -51,14 +51,7 @@ async function resolveVerifiedUid(request: Request): Promise<string | null> {
   const idToken = authHeader.slice('Bearer '.length).trim();
   if (!idToken) return null;
 
-  const adminAuth = getAdminAuth();
-  if (!adminAuth) return null;
-  try {
-    const decoded = await adminAuth.verifyIdToken(idToken);
-    return decoded.uid || null;
-  } catch {
-    return null;
-  }
+  return verifyFirebaseIdToken(idToken);
 }
 
 export async function POST(request: Request) {
