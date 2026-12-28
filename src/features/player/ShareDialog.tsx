@@ -22,10 +22,12 @@ export default function ShareDialog({
 }: ShareDialogProps) {
   const [includeStartTime, setIncludeStartTime] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [helperNotice, setHelperNotice] = useState('');
   const [canNativeShare] = useState(
     () => typeof navigator !== 'undefined' && typeof navigator.share === 'function'
   );
   const copyTimerRef = useRef<number | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -46,6 +48,9 @@ export default function ShareDialog({
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
       }
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
     };
   }, []);
 
@@ -65,14 +70,11 @@ export default function ShareDialog({
   }
   const shareUrl = shareUrlObj.toString();
 
-  const youtubeUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}${
-    includeStartTime && safeSeconds > 0 ? `&t=${safeSeconds}s` : ''
-  }`;
-
   const headline = includeStartTime
     ? `【${timeLabel}】${sceneLabel}`
     : sceneLabel;
   const postText = `${headline}\n${videoTitle}\n#電撃ニコ #ニコすこ`;
+  const copyWithCaptionText = `${headline}\n${videoTitle}\n${shareUrl}`;
 
   const xShareHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
     postText
@@ -82,37 +84,42 @@ export default function ShareDialog({
     shareUrl
   )}&text=${encodeURIComponent(`${headline}｜${videoTitle}`)}`;
 
-  const blueskyShareHref = `https://bsky.app/intent/compose?text=${encodeURIComponent(
-    `${postText}\n${shareUrl}`
-  )}`;
-
-  const handleCopy = async () => {
-    let ok = false;
+  const writeToClipboard = async (text: string): Promise<boolean> => {
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        ok = true;
+        await navigator.clipboard.writeText(text);
+        return true;
       }
     } catch {
-      ok = false;
+      // fallback
     }
-
-    if (!ok) {
-      try {
-        const textarea = document.createElement('textarea');
-        textarea.value = shareUrl;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
-        ok = true;
-      } catch {
-        ok = false;
-      }
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return true;
+    } catch {
+      return false;
     }
+  };
 
+  const showHelperNotice = (msg: string) => {
+    setHelperNotice(msg);
+    if (noticeTimerRef.current !== null) {
+      window.clearTimeout(noticeTimerRef.current);
+    }
+    noticeTimerRef.current = window.setTimeout(() => {
+      setHelperNotice('');
+    }, 3500);
+  };
+
+  const handleCopy = async () => {
+    const ok = await writeToClipboard(shareUrl);
     if (ok) {
       setCopied(true);
       if (copyTimerRef.current !== null) {
@@ -121,6 +128,19 @@ export default function ShareDialog({
       copyTimerRef.current = window.setTimeout(() => {
         setCopied(false);
       }, 2200);
+    }
+  };
+
+  const handleInstagramShare = async () => {
+    await writeToClipboard(shareUrl);
+    showHelperNotice('URLをコピーしました！InstagramのストーリーズやDMに貼り付けて共有できます');
+    window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
+  };
+
+  const handleCopyWithCaption = async () => {
+    const ok = await writeToClipboard(copyWithCaptionText);
+    if (ok) {
+      showHelperNotice('シーン名＋URLをコピーしました！（Discordやメモにそのまま貼れます）');
     }
   };
 
@@ -231,39 +251,55 @@ export default function ShareDialog({
               <span className="text-[11px] font-bold text-nico-navy/85">LINE</span>
             </a>
 
-            <a
-              href={blueskyShareHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex flex-col items-center gap-1.5 min-w-[60px] group"
+            <button
+              type="button"
+              onClick={handleInstagramShare}
+              className="flex flex-col items-center gap-1.5 min-w-[64px] group cursor-pointer"
+              title="URLをコピーしてInstagramを開く"
             >
-              <span className="w-12 h-12 rounded-full bg-[#0085FF] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M5.202 2.857C7.954 4.922 10.913 9.11 12 11.358c1.087-2.247 4.046-6.436 6.798-8.501C20.783 1.366 24 .213 24 3.883c0 .732-.42 6.156-.667 7.037-.856 3.061-3.978 3.842-6.755 3.37 4.854.826 6.089 3.562 3.422 6.299-5.065 5.196-7.28-1.304-7.847-2.97-.104-.305-.152-.448-.153-.327 0-.121-.05.022-.153.327-.568 1.666-2.782 8.166-7.847 2.97-2.667-2.737-1.432-5.473 3.422-6.3-2.777.473-5.899-.308-6.755-3.369C.42 10.04 0 4.615 0 3.883c0-3.67 3.217-2.517 5.202-1.026" />
-                </svg>
-              </span>
-              <span className="text-[11px] font-bold text-nico-navy/85">Bluesky</span>
-            </a>
-
-            <a
-              href={youtubeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex flex-col items-center gap-1.5 min-w-[60px] group"
-            >
-              <span className="w-12 h-12 rounded-full bg-[#FF0000] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <span
+                className="w-12 h-12 rounded-full text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform"
+                style={{
+                  background:
+                    'radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%)',
+                }}
+              >
                 <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+                  <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
                 </svg>
               </span>
-              <span className="text-[11px] font-bold text-nico-navy/85">YouTube</span>
-            </a>
+              <span className="text-[11px] font-bold text-nico-navy/85">Instagram</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopyWithCaption}
+              className="flex flex-col items-center gap-1.5 min-w-[64px] group cursor-pointer"
+              title="シーン名・配信タイトル・URLをまとめてコピー"
+            >
+              <span className="w-12 h-12 rounded-full bg-nico-sub text-nico-navy border border-nico-navy/15 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+                <svg
+                  className="w-5 h-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+              </span>
+              <span className="text-[11px] font-bold text-nico-navy/85">文章コピー</span>
+            </button>
 
             {canNativeShare && (
               <button
                 type="button"
                 onClick={handleNativeShare}
-                className="flex flex-col items-center gap-1.5 min-w-[60px] group cursor-pointer"
+                className="flex flex-col items-center gap-1.5 min-w-[64px] group cursor-pointer"
               >
                 <span className="w-12 h-12 rounded-full bg-nico-main border border-nico-navy/15 text-nico-navy flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
                   <svg
@@ -287,6 +323,12 @@ export default function ShareDialog({
               </button>
             )}
           </div>
+
+          {helperNotice && (
+            <p className="text-[11px] font-bold text-nico-teal bg-nico-teal/10 border border-nico-teal/25 rounded-lg px-3 py-1.5 text-center">
+              {helperNotice}
+            </p>
+          )}
 
           {/* YouTube風 URL表示＋右端コピーボタン */}
           <div className="flex items-center gap-2 rounded-xl border border-nico-navy/20 bg-nico-main/35 p-1.5 pl-3">
