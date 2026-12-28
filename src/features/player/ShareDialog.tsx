@@ -1,0 +1,341 @@
+'use client';
+
+import { useState, useEffect, useRef } from 'react';
+import { formatSecondsToTimestamp } from '@/lib/format';
+
+type ShareDialogProps = {
+  isOpen: boolean;
+  videoId: string;
+  videoTitle: string;
+  sceneLabel: string;
+  initialSeconds: number;
+  onClose: () => void;
+};
+
+export default function ShareDialog({
+  isOpen,
+  videoId,
+  videoTitle,
+  sceneLabel,
+  initialSeconds,
+  onClose,
+}: ShareDialogProps) {
+  const [includeStartTime, setIncludeStartTime] = useState(true);
+  const [copied, setCopied] = useState(false);
+  const [canNativeShare] = useState(
+    () => typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+  );
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  if (!isOpen) return null;
+
+  const safeSeconds = Math.max(0, Math.floor(initialSeconds));
+  const timeLabel = formatSecondsToTimestamp(safeSeconds);
+  const origin =
+    typeof window !== 'undefined'
+      ? window.location.origin
+      : 'https://dengeki-analyze-bn51.vercel.app';
+
+  const shareUrlObj = new URL(origin);
+  shareUrlObj.searchParams.set('v', videoId);
+  if (includeStartTime && safeSeconds > 0) {
+    shareUrlObj.searchParams.set('t', String(safeSeconds));
+  }
+  const shareUrl = shareUrlObj.toString();
+
+  const youtubeUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}${
+    includeStartTime && safeSeconds > 0 ? `&t=${safeSeconds}s` : ''
+  }`;
+
+  const headline = includeStartTime
+    ? `【${timeLabel}】${sceneLabel}`
+    : sceneLabel;
+  const postText = `${headline}\n${videoTitle}\n#電撃ニコ #ニコすこ`;
+
+  const xShareHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
+    postText
+  )}&url=${encodeURIComponent(shareUrl)}`;
+
+  const lineShareHref = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(
+    shareUrl
+  )}&text=${encodeURIComponent(`${headline}｜${videoTitle}`)}`;
+
+  const blueskyShareHref = `https://bsky.app/intent/compose?text=${encodeURIComponent(
+    `${postText}\n${shareUrl}`
+  )}`;
+
+  const handleCopy = async () => {
+    let ok = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+
+    if (!ok) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = shareUrl;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        ok = true;
+      } catch {
+        ok = false;
+      }
+    }
+
+    if (ok) {
+      setCopied(true);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+      }, 2200);
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+      return;
+    }
+    try {
+      await navigator.share({
+        title: `${headline}｜ニコすこ！`,
+        text: `${headline}\n${videoTitle}`,
+        url: shareUrl,
+      });
+    } catch {
+      // ユーザーキャンセル時は何もしない
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-nico-navy/65 backdrop-blur-[2px] p-3 sm:p-4"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="share-dialog-title"
+    >
+      <div
+        className="w-full max-w-[460px] rounded-2xl bg-nico-base border border-nico-navy/15 shadow-2xl text-nico-navy overflow-hidden animate-fadeIn"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* ヘッダー */}
+        <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-nico-navy/10">
+          <h3
+            id="share-dialog-title"
+            className="font-heading font-normal text-base text-nico-navy"
+          >
+            共有
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="共有ダイアログを閉じる"
+            className="w-8 h-8 flex items-center justify-center rounded-full text-nico-navy/65 hover:text-nico-navy hover:bg-nico-main/70 transition-colors cursor-pointer"
+          >
+            <svg
+              className="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="px-5 py-4 space-y-4">
+          {/* 対象シーンのプレビュー */}
+          <div className="rounded-lg bg-nico-main/55 border border-nico-navy/10 px-3 py-2 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              {includeStartTime && (
+                <span className="font-mono tabular-nums font-bold text-nico-teal shrink-0">
+                  {timeLabel}
+                </span>
+              )}
+              <span className="font-bold text-nico-navy truncate">
+                {sceneLabel}
+              </span>
+            </div>
+            <p className="text-[11px] text-nico-navy/65 truncate mt-0.5">
+              {videoTitle}
+            </p>
+          </div>
+
+          {/* YouTube風 丸型SNSアイコン横並び */}
+          <div className="flex items-start justify-around gap-2 overflow-x-auto py-1">
+            <a
+              href={xShareHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex flex-col items-center gap-1.5 min-w-[60px] group"
+            >
+              <span className="w-12 h-12 rounded-full bg-[#141414] text-white border border-white/15 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+              </span>
+              <span className="text-[11px] font-bold text-nico-navy/85">X</span>
+            </a>
+
+            <a
+              href={lineShareHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex flex-col items-center gap-1.5 min-w-[60px] group"
+            >
+              <span className="w-12 h-12 rounded-full bg-[#06C755] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+                <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314" />
+                </svg>
+              </span>
+              <span className="text-[11px] font-bold text-nico-navy/85">LINE</span>
+            </a>
+
+            <a
+              href={blueskyShareHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex flex-col items-center gap-1.5 min-w-[60px] group"
+            >
+              <span className="w-12 h-12 rounded-full bg-[#0085FF] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M5.202 2.857C7.954 4.922 10.913 9.11 12 11.358c1.087-2.247 4.046-6.436 6.798-8.501C20.783 1.366 24 .213 24 3.883c0 .732-.42 6.156-.667 7.037-.856 3.061-3.978 3.842-6.755 3.37 4.854.826 6.089 3.562 3.422 6.299-5.065 5.196-7.28-1.304-7.847-2.97-.104-.305-.152-.448-.153-.327 0-.121-.05.022-.153.327-.568 1.666-2.782 8.166-7.847 2.97-2.667-2.737-1.432-5.473 3.422-6.3-2.777.473-5.899-.308-6.755-3.369C.42 10.04 0 4.615 0 3.883c0-3.67 3.217-2.517 5.202-1.026" />
+                </svg>
+              </span>
+              <span className="text-[11px] font-bold text-nico-navy/85">Bluesky</span>
+            </a>
+
+            <a
+              href={youtubeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex flex-col items-center gap-1.5 min-w-[60px] group"
+            >
+              <span className="w-12 h-12 rounded-full bg-[#FF0000] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+                <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+                </svg>
+              </span>
+              <span className="text-[11px] font-bold text-nico-navy/85">YouTube</span>
+            </a>
+
+            {canNativeShare && (
+              <button
+                type="button"
+                onClick={handleNativeShare}
+                className="flex flex-col items-center gap-1.5 min-w-[60px] group cursor-pointer"
+              >
+                <span className="w-12 h-12 rounded-full bg-nico-main border border-nico-navy/15 text-nico-navy flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+                  <svg
+                    className="w-5 h-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="18" cy="5" r="3" />
+                    <circle cx="6" cy="12" r="3" />
+                    <circle cx="18" cy="19" r="3" />
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                  </svg>
+                </span>
+                <span className="text-[11px] font-bold text-nico-navy/85">その他</span>
+              </button>
+            )}
+          </div>
+
+          {/* YouTube風 URL表示＋右端コピーボタン */}
+          <div className="flex items-center gap-2 rounded-xl border border-nico-navy/20 bg-nico-main/35 p-1.5 pl-3">
+            <input
+              id="share-url-input"
+              name="shareUrl"
+              type="text"
+              readOnly
+              value={shareUrl}
+              onFocus={(e) => e.currentTarget.select()}
+              aria-label="共有URL"
+              className="flex-1 min-w-0 bg-transparent text-xs font-mono text-nico-navy focus:outline-none truncate"
+            />
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="nico-btn-cta bg-nico-coral hover:bg-nico-coral/95 text-nico-navy font-extrabold text-xs px-4 py-2 rounded-full shrink-0 cursor-pointer whitespace-nowrap"
+            >
+              {copied ? '✓ コピー済' : 'コピー'}
+            </button>
+          </div>
+
+          {/* YouTube風 開始位置チェックボックス */}
+          {safeSeconds > 0 && (
+            <div className="border-t border-nico-navy/10 pt-3 flex items-center justify-between gap-2">
+              <label
+                htmlFor="share-start-time-checkbox"
+                className="inline-flex items-center gap-2.5 text-xs font-bold text-nico-navy cursor-pointer select-none"
+              >
+                <input
+                  id="share-start-time-checkbox"
+                  name="includeStartTime"
+                  type="checkbox"
+                  checked={includeStartTime}
+                  onChange={(e) => setIncludeStartTime(e.target.checked)}
+                  className="w-4 h-4 accent-nico-navy rounded cursor-pointer"
+                />
+                <span>開始位置</span>
+                <span className="font-mono tabular-nums px-2 py-0.5 rounded bg-nico-main/70 border border-nico-navy/15 text-nico-navy">
+                  {timeLabel}
+                </span>
+              </label>
+              <span className="text-[10px] text-nico-navy/55">
+                {includeStartTime ? 'このシーンから再生' : '配信の最初から共有'}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import BookmarkButton from '@/components/BookmarkButton';
+import ShareDialog from '@/features/player/ShareDialog';
 import { formatSecondsToTimestamp } from '@/lib/format';
 import type { TimestampItem } from '@/types/archive';
 
@@ -26,10 +27,12 @@ export default function VideoPlayerModal({
   const [displayPlayerSeconds, setDisplayPlayerSeconds] = useState(
     () => activeItem?.seconds ?? 0
   );
-  const [copiedShareUrl, setCopiedShareUrl] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [shareSnapshotSeconds, setShareSnapshotSeconds] = useState(
+    () => activeItem?.seconds ?? 0
+  );
   const youtubeIframeRef = useRef<HTMLIFrameElement | null>(null);
   const currentPlayerSecondsRef = useRef<number>(activeItem?.seconds ?? 0);
-  const copyTimerRef = useRef<number | null>(null);
 
   const seekYouTubeTo = useCallback((targetSeconds: number) => {
     const safeSec = Math.max(0, Math.floor(targetSeconds));
@@ -100,7 +103,7 @@ export default function VideoPlayerModal({
 
   // キーボードショートカット（Esc: 閉じる / ←→: ±5秒 / R: 初めへ / B: スタンプ）
   useEffect(() => {
-    if (!activeItem || !videoId) return;
+    if (!activeItem || !videoId || isShareOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -139,19 +142,12 @@ export default function VideoPlayerModal({
   }, [
     activeItem,
     videoId,
+    isShareOpen,
     onClose,
     handleSeekRelative,
     handleRewindToTimestampStart,
     onToggleBookmark,
   ]);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-    };
-  }, []);
 
   if (!activeItem || !videoId) return null;
 
@@ -165,49 +161,9 @@ export default function VideoPlayerModal({
     );
   };
 
-  const handleCopyShareUrl = async () => {
-    if (typeof window === 'undefined') return;
-    const shareSec = Math.max(0, Math.floor(currentPlayerSecondsRef.current));
-    const url = new URL(window.location.origin);
-    url.searchParams.set('v', videoId);
-    url.searchParams.set('t', String(shareSec));
-    const shareText = url.toString();
-
-    let copied = false;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareText);
-        copied = true;
-      }
-    } catch {
-      copied = false;
-    }
-
-    if (!copied) {
-      try {
-        const textarea = document.createElement('textarea');
-        textarea.value = shareText;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
-        copied = true;
-      } catch {
-        copied = false;
-      }
-    }
-
-    if (copied) {
-      setCopiedShareUrl(true);
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-      copyTimerRef.current = window.setTimeout(() => {
-        setCopiedShareUrl(false);
-      }, 2200);
-    }
+  const handleOpenShareDialog = () => {
+    setShareSnapshotSeconds(Math.max(0, Math.floor(currentPlayerSecondsRef.current)));
+    setIsShareOpen(true);
   };
 
   return (
@@ -237,43 +193,27 @@ export default function VideoPlayerModal({
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={handleCopyShareUrl}
-              className={`text-[11px] sm:text-xs font-bold px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer flex items-center gap-1.5 ${
-                copiedShareUrl
-                  ? 'bg-white/25 text-white border-white/30'
-                  : 'bg-white/10 hover:bg-white/20 text-white/90 border-white/15'
-              }`}
-              title="この見どころの共有URLをコピー"
+              onClick={handleOpenShareDialog}
+              className="text-[11px] sm:text-xs font-bold px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white/90 border-white/15"
+              title="この見どころを共有（X / LINE / URLコピー）"
             >
-              {copiedShareUrl ? (
-                <svg
-                  className="w-3.5 h-3.5 shrink-0"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              ) : (
-                <svg
-                  className="w-3.5 h-3.5 shrink-0"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                </svg>
-              )}
-              <span>{copiedShareUrl ? 'コピー済' : '共有'}</span>
+              <svg
+                className="w-3.5 h-3.5 shrink-0"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+              </svg>
+              <span>共有</span>
             </button>
             <button
               type="button"
@@ -413,6 +353,18 @@ export default function VideoPlayerModal({
           </div>
         </div>
       </div>
+
+      {isShareOpen && (
+        <ShareDialog
+          key={`share_${videoId}_${shareSnapshotSeconds}`}
+          isOpen={isShareOpen}
+          videoId={videoId}
+          videoTitle={videoTitle}
+          sceneLabel={activeItem.label}
+          initialSeconds={shareSnapshotSeconds}
+          onClose={() => setIsShareOpen(false)}
+        />
+      )}
     </div>
   );
 }
