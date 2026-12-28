@@ -2,8 +2,8 @@ name: Auto Sync Dengeki Nico Archives
 
 on:
   schedule:
-    # 5分おき巡回（配信終了5分後開始 → 5分間隔×2回はジョブ内連続実行 → その後30分間隔で2回連続変化なしまで点検）
-    - cron: "*/5 * * * *"
+    # 毎時バックアップ巡回（即時検知は cron-job.org → /api/cron/check-new-archive → workflow_dispatch が担当）
+    - cron: "0 * * * *"
     # 毎日 05:00 JST (20:00 UTC) 全体巡回
     - cron: "0 20 * * *"
   workflow_dispatch:
