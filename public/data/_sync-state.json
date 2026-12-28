@@ -38,12 +38,27 @@
       "stage": "slow_30m",
       "initialCollectedAt": "2026-12-28T10:24:16.693Z",
       "fastChecksDone": 2,
+      "slowChecksDone": 1,
+      "unchangedStreak": 0,
+      "lastCheckedAt": "2026-12-28T17:14:39.485Z",
+      "nextCheckAt": "2026-12-28T17:44:39.485Z",
+      "lastFingerprint": "64f61bc0057646b0866a3e43",
+      "lastTimestampCount": 40,
+      "lastChatCount": 0
+    },
+    "wvXLgRf2yvo": {
+      "videoId": "wvXLgRf2yvo",
+      "title": "【ポケモンブラック2/ BW2】#5 ジーニアス担当によるポケモンプレイ！5個目のバッジGETしに行くぞ！【電撃ニコ / ぽけぶい】【ホワイト2】",
+      "actualEndTime": "2026-12-28T15:17:26Z",
+      "stage": "slow_30m",
+      "initialCollectedAt": "2026-12-28T17:14:39.485Z",
+      "fastChecksDone": 2,
       "slowChecksDone": 0,
       "unchangedStreak": 0,
-      "lastCheckedAt": "2026-12-28T10:34:21.520Z",
-      "nextCheckAt": "2026-12-28T11:04:21.520Z",
-      "lastFingerprint": "b773217adfac169a3096c343",
-      "lastTimestampCount": 30,
+      "lastCheckedAt": "2026-12-28T17:24:45.089Z",
+      "nextCheckAt": "2026-12-28T17:54:45.089Z",
+      "lastFingerprint": "a983bcc221342aa20f7af839",
+      "lastTimestampCount": 49,
       "lastChatCount": 0
     }
   },
@@ -199,7 +214,7 @@
     "VeNDctKhtMQ": 5,
     "VHehY46S85Y": 4,
     "vj45qAv6o5o": 5,
-    "vPQ4RKf0Prs": 3,
+    "vPQ4RKf0Prs": 4,
     "Vr3B7ShcS5Y": 9,
     "vYJLKQ2msHo": 4,
     "W119G3oaMHM": 6,
@@ -235,6 +250,7 @@
     "_5iW_lpbm-Y": 7,
     "_G9Yo4b8o6M": 22,
     "_t6T_oZABn4": 18,
-    "jxH3vFQ2x1s": 2
+    "jxH3vFQ2x1s": 2,
+    "wvXLgRf2yvo": 5
   }
 }
