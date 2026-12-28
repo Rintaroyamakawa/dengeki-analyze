@@ -38,12 +38,12 @@
       "stage": "slow_30m",
       "initialCollectedAt": "2026-12-28T10:24:16.693Z",
       "fastChecksDone": 2,
-      "slowChecksDone": 1,
+      "slowChecksDone": 2,
       "unchangedStreak": 0,
-      "lastCheckedAt": "2026-12-28T17:14:39.485Z",
-      "nextCheckAt": "2026-12-28T17:44:39.485Z",
-      "lastFingerprint": "64f61bc0057646b0866a3e43",
-      "lastTimestampCount": 40,
+      "lastCheckedAt": "2026-12-28T17:46:01.596Z",
+      "nextCheckAt": "2026-12-28T18:16:01.596Z",
+      "lastFingerprint": "e6224be01167bafb33e85513",
+      "lastTimestampCount": 41,
       "lastChatCount": 0
     },
     "wvXLgRf2yvo": {
@@ -250,7 +250,7 @@
     "_5iW_lpbm-Y": 7,
     "_G9Yo4b8o6M": 22,
     "_t6T_oZABn4": 18,
-    "jxH3vFQ2x1s": 2,
+    "jxH3vFQ2x1s": 3,
     "wvXLgRf2yvo": 5
   }
 }
