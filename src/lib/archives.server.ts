@@ -254,6 +254,9 @@ type IchinikoCandidate = {
   count: number;
   chatPeakCount: number;
   chatNearSum: number;
+  chatLocalBaseline: number;
+  chatSpikeDelta: number;
+  chatSpikeRatio: number;
 };
 
 type EligibleArchive = {
@@ -295,6 +298,7 @@ export type IchinikoHistoryPayload = {
 const MIN_ARCHIVE_CANDIDATES = 3;
 const MIN_ARCHIVE_CHAT_COUNT = 20;
 const CHAT_WINDOW_SECONDS = 90;
+const CHAT_BASELINE_HALF_MINUTES = 12;
 
 export function getJstDateKey(now = new Date()): string {
   const formatter = new Intl.DateTimeFormat('en-CA', {
@@ -374,16 +378,33 @@ export function getSecondsUntilJstMidnight(now = new Date()): number {
 function measureChatAroundSeconds(
   heatmapPoints: Array<{ minute: number; count: number }>,
   targetSeconds: number
-): { chatPeakCount: number; chatNearSum: number } {
+): {
+  chatPeakCount: number;
+  chatNearSum: number;
+  chatLocalBaseline: number;
+  chatSpikeDelta: number;
+  chatSpikeRatio: number;
+} {
   if (heatmapPoints.length === 0) {
-    return { chatPeakCount: 0, chatNearSum: 0 };
+    return {
+      chatPeakCount: 0,
+      chatNearSum: 0,
+      chatLocalBaseline: 0,
+      chatSpikeDelta: 0,
+      chatSpikeRatio: 1,
+    };
   }
 
+  const centerMin = Math.floor(Math.max(0, targetSeconds) / 60);
   const startMin = Math.floor(Math.max(0, targetSeconds - CHAT_WINDOW_SECONDS) / 60);
   const endMin = Math.floor((targetSeconds + CHAT_WINDOW_SECONDS) / 60);
+  const baseStartMin = Math.max(0, centerMin - CHAT_BASELINE_HALF_MINUTES);
+  const baseEndMin = centerMin + CHAT_BASELINE_HALF_MINUTES;
 
   let chatPeakCount = 0;
   let chatNearSum = 0;
+  let baseSum = 0;
+  let baseCount = 0;
 
   for (const pt of heatmapPoints) {
     if (pt.minute >= startMin && pt.minute <= endMin) {
@@ -391,10 +412,23 @@ function measureChatAroundSeconds(
       if (pt.count > chatPeakCount) {
         chatPeakCount = pt.count;
       }
+    } else if (pt.minute >= baseStartMin && pt.minute <= baseEndMin) {
+      baseSum += pt.count;
+      baseCount += 1;
     }
   }
 
-  return { chatPeakCount, chatNearSum };
+  const chatLocalBaseline = baseCount > 0 ? baseSum / baseCount : 0;
+  const chatSpikeDelta = Math.max(0, chatPeakCount - chatLocalBaseline);
+  const chatSpikeRatio = chatPeakCount / Math.max(2, chatLocalBaseline);
+
+  return {
+    chatPeakCount,
+    chatNearSum,
+    chatLocalBaseline,
+    chatSpikeDelta,
+    chatSpikeRatio,
+  };
 }
 
 function pickBestCandidateInArchive(archive: EligibleArchive): IchinikoCandidate | null {
@@ -407,7 +441,31 @@ function pickBestCandidateInArchive(archive: EligibleArchive): IchinikoCandidate
   const sourceList =
     standaloneCandidates.length > 0 ? standaloneCandidates : archive.candidates;
 
+  const maxPeak = Math.max(0, ...sourceList.map((c) => c.chatPeakCount));
+  const maxSpikeDelta = Math.max(0, ...sourceList.map((c) => c.chatSpikeDelta));
+
+  const scoreCandidate = (c: IchinikoCandidate): number => {
+    const overlapBonus = Math.min(Math.max(0, c.count - 1), 3) * 0.18;
+    if (maxPeak <= 0) {
+      return overlapBonus;
+    }
+    const peakNorm = c.chatPeakCount / maxPeak;
+    const spikeDeltaNorm = maxSpikeDelta > 0 ? c.chatSpikeDelta / maxSpikeDelta : 0;
+    const spikeRatioNorm = Math.min(c.chatSpikeRatio, 5) / 5;
+    // 前後平均からの急上昇（スパイク）＋絶対チャット熱量＋タイムスタンプ重複の総合スコア
+    // 同接が多い序盤だけでなく、長時間配信の後半で急に跳ねた名シーンも拾いやすくする
+    return (
+      spikeDeltaNorm * 0.4 +
+      spikeRatioNorm * 0.25 +
+      peakNorm * 0.35 +
+      overlapBonus
+    );
+  };
+
   const sorted = [...sourceList].sort((a, b) => {
+    const scoreDiff = scoreCandidate(b) - scoreCandidate(a);
+    if (Math.abs(scoreDiff) > 1e-6) return scoreDiff;
+    if (b.chatSpikeDelta !== a.chatSpikeDelta) return b.chatSpikeDelta - a.chatSpikeDelta;
     if (b.chatPeakCount !== a.chatPeakCount) return b.chatPeakCount - a.chatPeakCount;
     if (b.chatNearSum !== a.chatNearSum) return b.chatNearSum - a.chatNearSum;
     if (b.count !== a.count) return b.count - a.count;
@@ -492,10 +550,13 @@ async function loadEligibleIchinikoPool(dateKey: string): Promise<EligibleArchiv
           typeof ts.seconds === 'number' && Number.isFinite(ts.seconds)
             ? Math.max(0, Math.floor(ts.seconds))
             : 0;
-        const { chatPeakCount, chatNearSum } = measureChatAroundSeconds(
-          normalizedHeatmap,
-          seconds
-        );
+        const {
+          chatPeakCount,
+          chatNearSum,
+          chatLocalBaseline,
+          chatSpikeDelta,
+          chatSpikeRatio,
+        } = measureChatAroundSeconds(normalizedHeatmap, seconds);
 
         const candidate: IchinikoCandidate = {
           videoId,
@@ -508,6 +569,9 @@ async function loadEligibleIchinikoPool(dateKey: string): Promise<EligibleArchiv
           count: typeof ts.count === 'number' && ts.count > 0 ? ts.count : 1,
           chatPeakCount,
           chatNearSum,
+          chatLocalBaseline,
+          chatSpikeDelta,
+          chatSpikeRatio,
         };
 
         allCandidates.push(candidate);

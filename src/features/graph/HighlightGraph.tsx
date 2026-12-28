@@ -408,6 +408,16 @@ export default function HighlightGraph({
 
   const interactiveBars = allTsBars.length > 0 ? allTsBars : fallbackHitZones;
   const tsYAxisMax = Math.max(2, maxOverlapCount);
+  const hourGridMarks: Array<{ hour: number; leftPercent: number }> = [];
+  if (effectiveDurationSeconds >= 3600) {
+    const totalHours = Math.floor(effectiveDurationSeconds / 3600);
+    for (let h = 1; h <= totalHours; h += 1) {
+      const leftPercent = ((h * 3600) / effectiveDurationSeconds) * 100;
+      if (leftPercent > 4 && leftPercent < 95) {
+        hourGridMarks.push({ hour: h, leftPercent });
+      }
+    }
+  }
   const barWidth =
     allTsBars.length > 180 ? 2.6 : allTsBars.length > 80 ? 3.4 : 4.6;
 
@@ -607,6 +617,25 @@ export default function HighlightGraph({
 
                 <div className="relative flex-1 h-24 sm:h-28 bg-nico-base border border-nico-navy/15 rounded overflow-visible select-none">
                   <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-nico-navy/10 pointer-events-none" />
+
+                  {hourGridMarks.map((mark) => (
+                    <div
+                      key={`hour_grid_${mark.hour}`}
+                      style={{ left: `${mark.leftPercent}%` }}
+                      className="absolute inset-y-0 border-l border-dashed border-nico-navy/10 opacity-65 pointer-events-none"
+                      aria-hidden="true"
+                    >
+                      <span
+                        className={`absolute bottom-0.5 left-0.5 text-[8px] sm:text-[9px] font-mono tabular-nums text-nico-navy/45 opacity-70 leading-none ${
+                          hourGridMarks.length > 7 && mark.hour % 2 === 1
+                            ? 'hidden sm:inline'
+                            : ''
+                        }`}
+                      >
+                        {mark.hour}h
+                      </span>
+                    </div>
+                  ))}
 
                   <svg
                     viewBox="0 0 1000 100"
