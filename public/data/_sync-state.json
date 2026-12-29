@@ -53,10 +53,10 @@
       "stage": "slow_30m",
       "initialCollectedAt": "2026-12-28T17:14:39.485Z",
       "fastChecksDone": 2,
-      "slowChecksDone": 30,
-      "unchangedStreak": 28,
-      "lastCheckedAt": "2026-12-29T14:16:04.008Z",
-      "nextCheckAt": "2026-12-29T14:46:04.008Z",
+      "slowChecksDone": 31,
+      "unchangedStreak": 29,
+      "lastCheckedAt": "2026-12-29T14:51:01.058Z",
+      "nextCheckAt": "2026-12-29T15:21:01.058Z",
       "lastFingerprint": "c3c9fd4a284ea3d83378c0f7",
       "lastTimestampCount": 61,
       "lastChatCount": 0
@@ -283,6 +283,6 @@
     "jxH3vFQ2x1s": 3,
     "wvXLgRf2yvo": 5,
     "O-PGdshs41Y": 5,
-    "3QddpXahzlw": 4
+    "3QddpXahzlw": 5
   }
 }
