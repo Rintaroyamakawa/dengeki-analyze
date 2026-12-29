@@ -1,9 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { onAuthStateChanged } from "firebase/auth";
-import { doc, onSnapshot } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import {
+  FIREBASE_ACTIVATE_EVENT,
+  FIREBASE_AUTH_HINT_KEY,
+  hasExistingFirebaseSession,
+  isFirebaseConfigured,
+  loadFirebaseClient,
+  markFirebaseAuthHint,
+} from "@/lib/firebaseLazy";
 import { syncPushSubscription } from "@/lib/pushSubscription";
 import { DEFAULT_UI_STYLE, normalizeUiStyle, type UiStyle } from "@/lib/settings";
 
@@ -211,66 +216,106 @@ export function ThemeSync() {
   }, []);
 
   // 全ページ共通：ログイン中ユーザーのクラウド設定をリアルタイム監視し、別端末・別ブラウザの変更を即時反映
+  // 未ログイン閲覧者には Firebase SDK を読み込まず、ログイン済みセッション検出時または連携操作時のみ遅延起動する
   useEffect(() => {
-    if (!auth || !db) return;
+    if (!isFirebaseConfigured) return;
 
+    let cancelled = false;
+    let activated = false;
+    let unsubscribeAuth: (() => void) | null = null;
     let unsubscribeDoc: (() => void) | null = null;
 
-    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-      if (unsubscribeDoc) {
-        unsubscribeDoc();
-        unsubscribeDoc = null;
-      }
-      lastPushSyncKeyRef.current = "";
+    const activateFirebaseSync = async () => {
+      if (activated || cancelled) return;
+      activated = true;
 
-      if (!user || !db) return;
+      const fb = await loadFirebaseClient();
+      if (!fb || cancelled) return;
 
-      const ref = doc(db, "users", user.uid, "settings", "ichiniko");
-      unsubscribeDoc = onSnapshot(
-        ref,
-        (snap) => {
-          if (!snap.exists() || snap.metadata.hasPendingWrites) return;
-          const remote = snap.data() as RemoteSettingsDoc;
-          const merged = mergeRemoteSettingsIntoLocalStorage(remote);
+      unsubscribeAuth = fb.authMod.onAuthStateChanged(fb.auth, (user) => {
+        if (cancelled) return;
+        markFirebaseAuthHint(Boolean(user));
 
-          applyGlobalTheme();
-          if (merged.changed) {
-            window.dispatchEvent(new Event("nicosuko-settings-change"));
-          }
-
-          // トップページ滞在中でも、通知許可済みブラウザの購読時刻をアカウント設定へ自動追従させる
-          if (
-            merged.notifyEnabled !== null &&
-            typeof window !== "undefined" &&
-            "Notification" in window &&
-            Notification.permission === "granted"
-          ) {
-            const hh = String(merged.notifyHour).padStart(2, "0");
-            const mm = String(merged.notifyMinute).padStart(2, "0");
-            const syncKey = `${user.uid}_${merged.notifyEnabled}_${hh}:${mm}`;
-            if (lastPushSyncKeyRef.current !== syncKey) {
-              lastPushSyncKeyRef.current = syncKey;
-              syncPushSubscription({
-                enabled: merged.notifyEnabled,
-                notifyHours: [merged.notifyHour],
-                notifyTime: `${hh}:${mm}`,
-                uid: user.uid,
-                propagateToAllUserDevices: false,
-                markScheduleUpdated: false,
-              }).catch((err) =>
-                console.error("バックグラウンドPush購読同期エラー:", err)
-              );
-            }
-          }
-        },
-        (err) => {
-          console.error("グローバル設定同期エラー:", err);
+        if (unsubscribeDoc) {
+          unsubscribeDoc();
+          unsubscribeDoc = null;
         }
-      );
-    });
+        lastPushSyncKeyRef.current = "";
+
+        if (!user) return;
+
+        const ref = fb.firestoreMod.doc(fb.db, "users", user.uid, "settings", "ichiniko");
+        unsubscribeDoc = fb.firestoreMod.onSnapshot(
+          ref,
+          (snap) => {
+            if (!snap.exists() || snap.metadata.hasPendingWrites) return;
+            const remote = snap.data() as RemoteSettingsDoc;
+            const merged = mergeRemoteSettingsIntoLocalStorage(remote);
+
+            applyGlobalTheme();
+            if (merged.changed) {
+              window.dispatchEvent(new Event("nicosuko-settings-change"));
+            }
+
+            // トップページ滞在中でも、通知許可済みブラウザの購読時刻をアカウント設定へ自動追従させる
+            if (
+              merged.notifyEnabled !== null &&
+              typeof window !== "undefined" &&
+              "Notification" in window &&
+              Notification.permission === "granted"
+            ) {
+              const hh = String(merged.notifyHour).padStart(2, "0");
+              const mm = String(merged.notifyMinute).padStart(2, "0");
+              const syncKey = `${user.uid}_${merged.notifyEnabled}_${hh}:${mm}`;
+              if (lastPushSyncKeyRef.current !== syncKey) {
+                lastPushSyncKeyRef.current = syncKey;
+                syncPushSubscription({
+                  enabled: merged.notifyEnabled,
+                  notifyHours: [merged.notifyHour],
+                  notifyTime: `${hh}:${mm}`,
+                  uid: user.uid,
+                  propagateToAllUserDevices: false,
+                  markScheduleUpdated: false,
+                }).catch((err) =>
+                  console.error("バックグラウンドPush購読同期エラー:", err)
+                );
+              }
+            }
+          },
+          (err) => {
+            console.error("グローバル設定同期エラー:", err);
+          }
+        );
+      });
+    };
+
+    const handleActivateEvent = () => {
+      void activateFirebaseSync();
+    };
+    const handleStorageActivate = (event: StorageEvent) => {
+      if (event.key === FIREBASE_AUTH_HINT_KEY && event.newValue === "1") {
+        void activateFirebaseSync();
+      }
+    };
+
+    window.addEventListener(FIREBASE_ACTIVATE_EVENT, handleActivateEvent);
+    window.addEventListener("storage", handleStorageActivate);
+
+    hasExistingFirebaseSession()
+      .then((hasSession) => {
+        if (!cancelled && hasSession) {
+          void activateFirebaseSync();
+        }
+      })
+      .catch(() => {
+        // ignore
+      });
 
     return () => {
-      unsubscribeAuth();
+      cancelled = true;
+      window.removeEventListener(FIREBASE_ACTIVATE_EVENT, handleActivateEvent);
+      window.removeEventListener("storage", handleStorageActivate);
+      if (unsubscribeAuth) unsubscribeAuth();
       if (unsubscribeDoc) unsubscribeDoc();
     };
   }, []);

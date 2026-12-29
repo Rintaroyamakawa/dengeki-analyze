@@ -2,17 +2,18 @@
 
 import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import {
-  doc,
-  getDoc,
-  setDoc,
-  onSnapshot,
-  writeBatch,
-  serverTimestamp,
-} from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase';
+  FIREBASE_ACTIVATE_EVENT,
+  FIREBASE_AUTH_HINT_KEY,
+  getLoadedFirebaseClient,
+  hasExistingFirebaseSession,
+  isFirebaseConfigured,
+  loadFirebaseClient,
+  markFirebaseAuthHint,
+} from '@/lib/firebaseLazy';
 import {
   detachPushSubscriptionFromUser,
   getCurrentPushSubscriptionPayload,
@@ -32,10 +33,11 @@ import {
   type UiStyle,
 } from '@/lib/settings';
 import { formatUserDisplayLabel } from '@/lib/nicknameAuth';
-import AuthModal from '@/components/AuthModal';
 import ToggleSwitch from '@/components/ToggleSwitch';
 import ToastSnackbar from '@/components/ToastSnackbar';
 import ScrollToTopButton from '@/components/ScrollToTopButton';
+
+const AuthModal = dynamic(() => import('@/components/AuthModal'), { ssr: false });
 
 type SettingsTab = 'general' | 'archive' | 'ichiniko';
 type ThemeMode = 'system' | 'light' | 'dark';
@@ -310,7 +312,7 @@ function SettingsPageContent() {
   const [syncingPush, setSyncingPush] = useState(false);
 
   const [user, setUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(() => isFirebaseConfigured);
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const isWritingRemoteRef = useRef(false);
@@ -477,15 +479,16 @@ function SettingsPageContent() {
 
   const persistUserIchinikoSettings = useCallback(
     async (uid: string, next: SiteSettings) => {
-      if (!db) return;
+      const fb = getLoadedFirebaseClient() ?? (await loadFirebaseClient());
+      if (!fb) return;
       isWritingRemoteRef.current = true;
       try {
         const notifyTime = formatTimeHHMM(
           next.ichinikoNotifyHour,
           next.ichinikoNotifyMinute
         );
-        await setDoc(
-          doc(db, 'users', uid, 'settings', 'ichiniko'),
+        await fb.firestoreMod.setDoc(
+          fb.firestoreMod.doc(fb.db, 'users', uid, 'settings', 'ichiniko'),
           {
             themeMode: next.themeMode,
             colorVision: next.colorVision,
@@ -500,7 +503,7 @@ function SettingsPageContent() {
             ichinikoNotifyTime: notifyTime,
             ichinikoCustomTimeEnabled: next.ichinikoCustomTimeEnabled,
             updatedAtMs: Date.now(),
-            updatedAt: serverTimestamp(),
+            updatedAt: fb.firestoreMod.serverTimestamp(),
           },
           { merge: true }
         );
@@ -514,82 +517,145 @@ function SettingsPageContent() {
   );
 
   useEffect(() => {
-    if (!auth) {
-      setAuthLoading(false);
+    if (!isFirebaseConfigured) {
       return;
     }
 
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setAuthLoading(false);
-    });
+    let cancelled = false;
+    let activated = false;
+    let unsubscribe: (() => void) | null = null;
 
-    return () => unsubscribe();
+    const activateAuth = async () => {
+      if (activated || cancelled) return;
+      activated = true;
+
+      const fb = await loadFirebaseClient();
+      if (!fb || cancelled) {
+        if (!cancelled) setAuthLoading(false);
+        return;
+      }
+
+      unsubscribe = fb.authMod.onAuthStateChanged(fb.auth, (currentUser) => {
+        if (cancelled) return;
+        markFirebaseAuthHint(Boolean(currentUser));
+        setUser(currentUser);
+        setAuthLoading(false);
+      });
+    };
+
+    const handleActivateEvent = () => {
+      void activateAuth();
+    };
+    const handleStorageActivate = (event: StorageEvent) => {
+      if (event.key === FIREBASE_AUTH_HINT_KEY && event.newValue === '1') {
+        void activateAuth();
+      }
+    };
+
+    window.addEventListener(FIREBASE_ACTIVATE_EVENT, handleActivateEvent);
+    window.addEventListener('storage', handleStorageActivate);
+
+    hasExistingFirebaseSession()
+      .then((hasSession) => {
+        if (cancelled) return;
+        if (hasSession) {
+          void activateAuth();
+        } else {
+          setAuthLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setAuthLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener(FIREBASE_ACTIVATE_EVENT, handleActivateEvent);
+      window.removeEventListener('storage', handleStorageActivate);
+      if (unsubscribe) unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
-    if (!user || !db) return;
+    if (!user) return;
+    let cancelled = false;
+    let unsubscribe: (() => void) | null = null;
 
-    const settingsDocRef = doc(db, 'users', user.uid, 'settings', 'ichiniko');
-    let isInitialSnapshot = true;
+    (async () => {
+      const fb = getLoadedFirebaseClient() ?? (await loadFirebaseClient());
+      if (!fb || cancelled) return;
 
-    const unsubscribe = onSnapshot(
-      settingsDocRef,
-      async (snap) => {
-        if (!snap.exists()) {
-          isInitialSnapshot = false;
-          return;
-        }
-        if (snap.metadata.hasPendingWrites || isWritingRemoteRef.current) {
-          isInitialSnapshot = false;
-          return;
-        }
+      const settingsDocRef = fb.firestoreMod.doc(
+        fb.db,
+        'users',
+        user.uid,
+        'settings',
+        'ichiniko'
+      );
+      let isInitialSnapshot = true;
 
-        const data = snap.data() as IchinikoDocData;
-        const nextMerged = mergeIchinikoDocIntoSettings(settingsRef.current, data);
-        settingsRef.current = nextMerged;
-        setSettings(nextMerged);
-        persistLocalSettings(nextMerged);
+      unsubscribe = fb.firestoreMod.onSnapshot(
+        settingsDocRef,
+        async (snap) => {
+          if (cancelled) return;
+          if (!snap.exists()) {
+            isInitialSnapshot = false;
+            return;
+          }
+          if (snap.metadata.hasPendingWrites || isWritingRemoteRef.current) {
+            isInitialSnapshot = false;
+            return;
+          }
 
-        const canSyncThisDevice =
-          !nextMerged.ichinikoNotifyEnabled ||
-          (typeof window !== 'undefined' &&
-            'Notification' in window &&
-            Notification.permission === 'granted');
+          const data = snap.data() as IchinikoDocData;
+          const nextMerged = mergeIchinikoDocIntoSettings(settingsRef.current, data);
+          settingsRef.current = nextMerged;
+          setSettings(nextMerged);
+          persistLocalSettings(nextMerged);
 
-        if (canSyncThisDevice) {
-          await runSubscriptionSync(
-            nextMerged.ichinikoNotifyEnabled,
-            nextMerged.ichinikoNotifyHour,
-            nextMerged.ichinikoNotifyMinute,
-            user.uid,
-            {
-              propagateToAllUserDevices: false,
-              silent: isInitialSnapshot,
-            }
-          );
-        }
+          const canSyncThisDevice =
+            !nextMerged.ichinikoNotifyEnabled ||
+            (typeof window !== 'undefined' &&
+              'Notification' in window &&
+              Notification.permission === 'granted');
 
-        if (!isInitialSnapshot) {
-          showSavedFeedback(
-            `別端末の設定変更を同期しました（${formatTimeHHMM(
+          if (canSyncThisDevice) {
+            await runSubscriptionSync(
+              nextMerged.ichinikoNotifyEnabled,
               nextMerged.ichinikoNotifyHour,
-              nextMerged.ichinikoNotifyMinute
-            )}）`
-          );
+              nextMerged.ichinikoNotifyMinute,
+              user.uid,
+              {
+                propagateToAllUserDevices: false,
+                silent: isInitialSnapshot,
+              }
+            );
+          }
+
+          if (!isInitialSnapshot) {
+            showSavedFeedback(
+              `別端末の設定変更を同期しました（${formatTimeHHMM(
+                nextMerged.ichinikoNotifyHour,
+                nextMerged.ichinikoNotifyMinute
+              )}）`
+            );
+          }
+          isInitialSnapshot = false;
+        },
+        (err) => {
+          console.error('ユーザー通知設定のリアルタイム同期エラー:', err);
         }
-        isInitialSnapshot = false;
-      },
-      (err) => {
-        console.error('ユーザー通知設定のリアルタイム同期エラー:', err);
-      }
-    );
+      );
 
-    getDoc(settingsDocRef).catch((err) =>
-      console.error('ユーザー通知設定の初期読み込みエラー:', err)
-    );
+      fb.firestoreMod
+        .getDoc(settingsDocRef)
+        .catch((err) => console.error('ユーザー通知設定の初期読み込みエラー:', err));
+    })();
 
-    return () => unsubscribe();
+    return () => {
+      cancelled = true;
+      if (unsubscribe) unsubscribe();
+    };
   }, [user, persistLocalSettings, runSubscriptionSync, showSavedFeedback]);
 
   const updateSettings = useCallback(
@@ -1033,16 +1099,21 @@ function SettingsPageContent() {
         );
         if (!user) {
           window.localStorage.setItem('nicosuko_guest_bookmarks_dirty_v1', '1');
-        } else if (db && cleanedBookmarks.length > 0) {
-          for (let i = 0; i < cleanedBookmarks.length; i += 450) {
-            const chunk = cleanedBookmarks.slice(i, i + 450);
-            const batch = writeBatch(db);
-            chunk.forEach((bm) => {
-              batch.set(doc(db!, 'users', user.uid, 'bookmarks', bm.id), bm, {
-                merge: true,
+        } else if (cleanedBookmarks.length > 0) {
+          const fb = getLoadedFirebaseClient() ?? (await loadFirebaseClient());
+          if (fb) {
+            for (let i = 0; i < cleanedBookmarks.length; i += 450) {
+              const chunk = cleanedBookmarks.slice(i, i + 450);
+              const batch = fb.firestoreMod.writeBatch(fb.db);
+              chunk.forEach((bm) => {
+                batch.set(
+                  fb.firestoreMod.doc(fb.db, 'users', user.uid, 'bookmarks', bm.id),
+                  bm,
+                  { merge: true }
+                );
               });
-            });
-            await batch.commit().catch(console.error);
+              await batch.commit().catch(console.error);
+            }
           }
         }
         restoredSomething = true;
@@ -1072,17 +1143,22 @@ function SettingsPageContent() {
         restoredSomething = true;
       }
 
-      if (user && db && (restoredFolders !== null || restoredDescs !== null)) {
-        await setDoc(
-          doc(db, 'users', user.uid, 'settings', 'ichiniko'),
-          {
-            ...(restoredFolders !== null ? { bookmarkFolders: restoredFolders } : {}),
-            ...(restoredDescs !== null ? { folderDescriptions: restoredDescs } : {}),
-            updatedAtMs: Date.now(),
-            updatedAt: serverTimestamp(),
-          },
-          { merge: true }
-        ).catch(console.error);
+      if (user && (restoredFolders !== null || restoredDescs !== null)) {
+        const fb = getLoadedFirebaseClient() ?? (await loadFirebaseClient());
+        if (fb) {
+          await fb.firestoreMod
+            .setDoc(
+              fb.firestoreMod.doc(fb.db, 'users', user.uid, 'settings', 'ichiniko'),
+              {
+                ...(restoredFolders !== null ? { bookmarkFolders: restoredFolders } : {}),
+                ...(restoredDescs !== null ? { folderDescriptions: restoredDescs } : {}),
+                updatedAtMs: Date.now(),
+                updatedAt: fb.firestoreMod.serverTimestamp(),
+              },
+              { merge: true }
+            )
+            .catch(console.error);
+        }
       }
 
       showSavedFeedback(
@@ -1097,12 +1173,14 @@ function SettingsPageContent() {
   };
 
   const handleLogout = async () => {
-    if (!auth) return;
     if (!window.confirm('マルチ端末連携を解除（ログアウト）しますか？')) return;
     try {
+      const fb = getLoadedFirebaseClient() ?? (await loadFirebaseClient());
+      if (!fb) return;
       await detachPushSubscriptionFromUser();
       clearAccountBookmarkCache();
-      await signOut(auth);
+      markFirebaseAuthHint(false);
+      await fb.authMod.signOut(fb.auth);
       showSavedFeedback('ログアウトしました');
     } catch (err) {
       console.error('ログアウトに失敗しました:', err);
@@ -2102,10 +2180,12 @@ function SettingsPageContent() {
         </div>
       </div>
 
-      <AuthModal
-        isOpen={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-      />
+      {authModalOpen && (
+        <AuthModal
+          isOpen={authModalOpen}
+          onClose={() => setAuthModalOpen(false)}
+        />
+      )}
 
       <ScrollToTopButton />
 

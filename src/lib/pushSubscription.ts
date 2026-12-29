@@ -1,21 +1,21 @@
 'use client';
 
 import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  setDoc,
-  deleteDoc,
-  where,
-  writeBatch,
-  serverTimestamp,
-} from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase';
+  getLoadedFirebaseClient,
+  hasExistingFirebaseSession,
+  loadFirebaseClient,
+} from '@/lib/firebaseLazy';
 import { subscriptionEndpointToDocId } from '@/lib/pushEndpoint';
 
 const VAPID_PUBLIC_KEY = (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '').trim();
+
+async function resolveCurrentAuthUser() {
+  let fb = getLoadedFirebaseClient();
+  if (!fb && (await hasExistingFirebaseSession())) {
+    fb = await loadFirebaseClient();
+  }
+  return fb?.auth.currentUser ?? null;
+}
 
 async function postPushSubscriptionApi(
   payload: Record<string, unknown>
@@ -24,7 +24,7 @@ async function postPushSubscriptionApi(
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
-    const currentUser = auth?.currentUser;
+    const currentUser = await resolveCurrentAuthUser();
     if (currentUser) {
       const idToken = await currentUser.getIdToken().catch(() => null);
       if (idToken) {
@@ -105,7 +105,12 @@ export async function syncAllUserPushSubscriptions(params: {
   notifyTime: string;
   excludeDocId?: string;
 }): Promise<number> {
-  if (!db || !params.uid) return 0;
+  if (!params.uid) return 0;
+  const fb = await loadFirebaseClient();
+  if (!fb) return 0;
+  const { db, firestoreMod } = fb;
+  const { collection, doc, getDocs, query, where, writeBatch, serverTimestamp } =
+    firestoreMod;
 
   try {
     const q = query(
@@ -124,7 +129,7 @@ export async function syncAllUserPushSubscriptions(params: {
         return;
       }
       batch.set(
-        doc(db!, 'push_subscriptions', docSnap.id),
+        doc(db, 'push_subscriptions', docSnap.id),
         {
           enabled: params.enabled,
           notifyHours: params.notifyHours,
@@ -165,7 +170,9 @@ export async function syncPushSubscription(params: {
   }
 
   const resolvedUid =
-    params.uid !== undefined ? params.uid : auth?.currentUser?.uid ?? null;
+    params.uid !== undefined
+      ? params.uid
+      : getLoadedFirebaseClient()?.auth.currentUser?.uid ?? null;
   const primaryHour =
     Array.isArray(params.notifyHours) && params.notifyHours.length > 0
       ? params.notifyHours[0]
@@ -218,19 +225,24 @@ export async function syncPushSubscription(params: {
       }
 
       currentDocId = subscriptionToDocId(existingSub.endpoint);
-      if (db && apiStatus === 'fallback') {
-        // ドキュメントを削除せず enabled: false のみ記録することで、
-        // OFF→ON 切り替え時に当日の lastSentDate（送信済み履歴）が消えて再送されるのを防ぐ
-        const nowMs = Date.now();
-        await setDoc(
-          doc(db, 'push_subscriptions', currentDocId),
-          {
-            enabled: false,
-            updatedAtMs: nowMs,
-            updatedAt: serverTimestamp(),
-          },
-          { merge: true }
-        ).catch(console.error);
+      if (apiStatus === 'fallback') {
+        const fb = await loadFirebaseClient();
+        if (fb) {
+          // ドキュメントを削除せず enabled: false のみ記録することで、
+          // OFF→ON 切り替え時に当日の lastSentDate（送信済み履歴）が消えて再送されるのを防ぐ
+          const nowMs = Date.now();
+          await fb.firestoreMod
+            .setDoc(
+              fb.firestoreMod.doc(fb.db, 'push_subscriptions', currentDocId),
+              {
+                enabled: false,
+                updatedAtMs: nowMs,
+                updatedAt: fb.firestoreMod.serverTimestamp(),
+              },
+              { merge: true }
+            )
+            .catch(console.error);
+        }
       }
     }
     if (resolvedUid && shouldPropagate) {
@@ -302,90 +314,106 @@ export async function syncPushSubscription(params: {
 
   const docId = subscriptionToDocId(subscription.endpoint);
 
-  if (db && apiStatus === 'fallback') {
-    if (oldEndpointForMigration) {
-      const oldDocId = subscriptionToDocId(oldEndpointForMigration);
-      try {
-        const oldSnap = await getDoc(doc(db, 'push_subscriptions', oldDocId));
-        if (oldSnap.exists()) {
-          const oldData = oldSnap.data();
-          if (typeof oldData.lastSentDate === 'string') {
-            preservedSentMeta = {
-              lastSentDate: oldData.lastSentDate,
-              ...(typeof oldData.lastSentSchedule === 'string'
-                ? { lastSentSchedule: oldData.lastSentSchedule }
-                : {}),
-              ...(typeof oldData.lastSentAtMs === 'number'
-                ? { lastSentAtMs: oldData.lastSentAtMs }
-                : {}),
-            };
+  if (apiStatus === 'fallback') {
+    const fb = await loadFirebaseClient();
+    if (fb) {
+      const { db, firestoreMod } = fb;
+      const {
+        collection,
+        doc,
+        getDoc,
+        getDocs,
+        query,
+        setDoc,
+        deleteDoc,
+        where,
+        serverTimestamp,
+      } = firestoreMod;
+
+      if (oldEndpointForMigration) {
+        const oldDocId = subscriptionToDocId(oldEndpointForMigration);
+        try {
+          const oldSnap = await getDoc(doc(db, 'push_subscriptions', oldDocId));
+          if (oldSnap.exists()) {
+            const oldData = oldSnap.data();
+            if (typeof oldData.lastSentDate === 'string') {
+              preservedSentMeta = {
+                lastSentDate: oldData.lastSentDate,
+                ...(typeof oldData.lastSentSchedule === 'string'
+                  ? { lastSentSchedule: oldData.lastSentSchedule }
+                  : {}),
+                ...(typeof oldData.lastSentAtMs === 'number'
+                  ? { lastSentAtMs: oldData.lastSentAtMs }
+                  : {}),
+              };
+            }
           }
+        } catch (err) {
+          console.error('既存Push購読の送信履歴引き継ぎに失敗しました:', err);
         }
-      } catch (err) {
-        console.error('既存Push購読の送信履歴引き継ぎに失敗しました:', err);
+        await deleteDoc(doc(db, 'push_subscriptions', oldDocId)).catch(console.error);
       }
-      await deleteDoc(doc(db, 'push_subscriptions', oldDocId)).catch(console.error);
-    }
 
-    const nowMs = Date.now();
-    const shouldMarkScheduleUpdated =
-      params.markScheduleUpdated !== false || isNewlyCreatedSubscription;
+      const nowMs = Date.now();
+      const shouldMarkScheduleUpdated =
+        params.markScheduleUpdated !== false || isNewlyCreatedSubscription;
 
-    // 新規購読（ブラウザ側のエンドポイント再発行等）でも、同一アカウントの他端末が
-    // 当日すでに受信済みなら lastSentDate を引き継いで同日2回目の誤送を防ぐ
-    if (isNewlyCreatedSubscription && !preservedSentMeta.lastSentDate && resolvedUid) {
-      try {
-        const todayJst = getClientJstDateKey();
-        const siblingSnap = await getDocs(
-          query(collection(db, 'push_subscriptions'), where('uid', '==', resolvedUid))
-        );
-        for (const sibling of siblingSnap.docs) {
-          const sData = sibling.data();
-          if (todayJst && sData.lastSentDate === todayJst) {
-            preservedSentMeta = {
-              lastSentDate: todayJst,
-              ...(typeof sData.lastSentSchedule === 'string'
-                ? { lastSentSchedule: sData.lastSentSchedule }
-                : {}),
-              ...(typeof sData.lastSentAtMs === 'number'
-                ? { lastSentAtMs: sData.lastSentAtMs }
-                : {}),
-            };
-            break;
+      // 新規購読（ブラウザ側のエンドポイント再発行等）でも、同一アカウントの他端末が
+      // 当日すでに受信済みなら lastSentDate を引き継いで同日2回目の誤送を防ぐ
+      if (isNewlyCreatedSubscription && !preservedSentMeta.lastSentDate && resolvedUid) {
+        try {
+          const todayJst = getClientJstDateKey();
+          const siblingSnap = await getDocs(
+            query(collection(db, 'push_subscriptions'), where('uid', '==', resolvedUid))
+          );
+          for (const sibling of siblingSnap.docs) {
+            const sData = sibling.data();
+            if (todayJst && sData.lastSentDate === todayJst) {
+              preservedSentMeta = {
+                lastSentDate: todayJst,
+                ...(typeof sData.lastSentSchedule === 'string'
+                  ? { lastSentSchedule: sData.lastSentSchedule }
+                  : {}),
+                ...(typeof sData.lastSentAtMs === 'number'
+                  ? { lastSentAtMs: sData.lastSentAtMs }
+                  : {}),
+              };
+              break;
+            }
           }
+        } catch (err) {
+          console.error('同アカウント送信履歴の確認に失敗しました:', err);
         }
-      } catch (err) {
-        console.error('同アカウント送信履歴の確認に失敗しました:', err);
       }
-    }
 
-    await setDoc(
-      doc(db, 'push_subscriptions', docId),
-      {
-        endpoint: subscription.endpoint,
-        keys: jsonSub.keys ?? {},
-        notifyHours: params.notifyHours,
-        notifyTime: resolvedNotifyTime,
-        enabled: true,
-        uid: resolvedUid,
-        userAgent: navigator.userAgent,
-        tz: 'Asia/Tokyo',
-        ...(shouldMarkScheduleUpdated ? { scheduleUpdatedAtMs: nowMs } : {}),
-        ...preservedSentMeta,
-        updatedAtMs: nowMs,
-        updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    );
+      await setDoc(
+        doc(db, 'push_subscriptions', docId),
+        {
+          endpoint: subscription.endpoint,
+          keys: jsonSub.keys ?? {},
+          notifyHours: params.notifyHours,
+          notifyTime: resolvedNotifyTime,
+          enabled: true,
+          uid: resolvedUid,
+          userAgent: navigator.userAgent,
+          tz: 'Asia/Tokyo',
+          ...(shouldMarkScheduleUpdated ? { scheduleUpdatedAtMs: nowMs } : {}),
+          ...preservedSentMeta,
+          updatedAtMs: nowMs,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
 
-    if (resolvedUid && shouldPropagate) {
-      await syncAllUserPushSubscriptions({
-        uid: resolvedUid,
-        enabled: true,
-        notifyHours: params.notifyHours,
-        notifyTime: resolvedNotifyTime,
-        excludeDocId: docId,
-      });
+      if (resolvedUid && shouldPropagate) {
+        await syncAllUserPushSubscriptions({
+          uid: resolvedUid,
+          enabled: true,
+          notifyHours: params.notifyHours,
+          notifyTime: resolvedNotifyTime,
+          excludeDocId: docId,
+        });
+      }
     }
   }
 
@@ -443,17 +471,20 @@ export async function detachPushSubscriptionFromUser(): Promise<void> {
       action: 'detach',
       endpoint: existingSub.endpoint,
     });
-    if (apiStatus === 'handled' || !db) return;
+    if (apiStatus === 'handled') return;
+
+    const fb = await loadFirebaseClient();
+    if (!fb) return;
 
     const docId = subscriptionToDocId(existingSub.endpoint);
     const nowMs = Date.now();
-    await setDoc(
-      doc(db, 'push_subscriptions', docId),
+    await fb.firestoreMod.setDoc(
+      fb.firestoreMod.doc(fb.db, 'push_subscriptions', docId),
       {
         uid: null,
         enabled: false,
         updatedAtMs: nowMs,
-        updatedAt: serverTimestamp(),
+        updatedAt: fb.firestoreMod.serverTimestamp(),
       },
       { merge: true }
     );

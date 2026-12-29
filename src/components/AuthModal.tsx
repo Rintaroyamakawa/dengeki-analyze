@@ -1,16 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import type { User } from 'firebase/auth';
 import {
-  onAuthStateChanged,
-  signInWithPopup,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  updateProfile,
-  signOut,
-  type User,
-} from 'firebase/auth';
-import { auth, googleProvider, isFirebaseConfigured } from '../lib/firebase';
+  getLoadedFirebaseClient,
+  isFirebaseConfigured,
+  loadFirebaseClient,
+  markFirebaseAuthHint,
+  notifyFirebaseActivated,
+} from '../lib/firebaseLazy';
 import {
   formatUserDisplayLabel,
   nicknameToVirtualEmail,
@@ -25,7 +23,7 @@ type AuthModalProps = {
 
 export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const [currentUser, setCurrentUser] = useState<User | null>(
-    () => auth?.currentUser ?? null
+    () => getLoadedFirebaseClient()?.auth.currentUser ?? null
   );
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [nickname, setNickname] = useState('');
@@ -34,9 +32,24 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    if (!auth) return;
-    return onAuthStateChanged(auth, (u) => setCurrentUser(u));
-  }, []);
+    if (!isOpen || !isFirebaseConfigured) return;
+    let cancelled = false;
+    let unsubscribe: (() => void) | null = null;
+
+    notifyFirebaseActivated();
+    loadFirebaseClient().then((fb) => {
+      if (!fb || cancelled) return;
+      setCurrentUser(fb.auth.currentUser);
+      unsubscribe = fb.authMod.onAuthStateChanged(fb.auth, (u) => {
+        if (!cancelled) setCurrentUser(u);
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      if (unsubscribe) unsubscribe();
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -72,11 +85,14 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   };
 
   const handleGoogleLogin = async () => {
-    if (!auth || !googleProvider) return;
     setLoading(true);
     setErrorMsg('');
     try {
-      await signInWithPopup(auth, googleProvider);
+      const fb = await loadFirebaseClient();
+      if (!fb) return;
+      await fb.authMod.signInWithPopup(fb.auth, fb.googleProvider);
+      markFirebaseAuthHint(true);
+      notifyFirebaseActivated();
       onClose();
     } catch (err: unknown) {
       const code =
@@ -91,7 +107,6 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
   const handleNicknameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth) return;
 
     const trimmedNickname = nickname.trim();
     if (trimmedNickname.length < 2) {
@@ -102,27 +117,35 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
     setLoading(true);
     setErrorMsg('');
     try {
+      const fb = await loadFirebaseClient();
+      if (!fb) return;
       const targetEmail = nicknameToVirtualEmail(trimmedNickname);
 
       if (mode === 'login') {
-        const cred = await signInWithEmailAndPassword(auth, targetEmail, password);
+        const cred = await fb.authMod.signInWithEmailAndPassword(
+          fb.auth,
+          targetEmail,
+          password
+        );
         if (!cred.user.displayName && trimmedNickname) {
-          await updateProfile(cred.user, { displayName: trimmedNickname }).catch(
-            console.error
-          );
+          await fb.authMod
+            .updateProfile(cred.user, { displayName: trimmedNickname })
+            .catch(console.error);
         }
       } else {
-        const cred = await createUserWithEmailAndPassword(
-          auth,
+        const cred = await fb.authMod.createUserWithEmailAndPassword(
+          fb.auth,
           targetEmail,
           password
         );
         if (trimmedNickname) {
-          await updateProfile(cred.user, { displayName: trimmedNickname }).catch(
-            console.error
-          );
+          await fb.authMod
+            .updateProfile(cred.user, { displayName: trimmedNickname })
+            .catch(console.error);
         }
       }
+      markFirebaseAuthHint(true);
+      notifyFirebaseActivated();
       setNickname('');
       setPassword('');
       onClose();
@@ -138,14 +161,16 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   };
 
   const handleDisconnect = async () => {
-    if (!auth) return;
     if (!window.confirm('マルチ端末連携を解除（ログアウト）しますか？')) return;
     setLoading(true);
     setErrorMsg('');
     try {
+      const fb = await loadFirebaseClient();
+      if (!fb) return;
       await detachPushSubscriptionFromUser();
       clearAccountBookmarkCache();
-      await signOut(auth);
+      markFirebaseAuthHint(false);
+      await fb.authMod.signOut(fb.auth);
       onClose();
     } catch (err) {
       console.error('連携解除エラー:', err);
