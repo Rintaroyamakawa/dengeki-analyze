@@ -24,6 +24,7 @@ export type ArchiveItem = {
   collectedAt?: string;
   timestampCount: number;
   category?: string;
+  categories?: string[];
   duration?: number;
   maxChatPerMin?: number;
   avgChatPerMin?: number;

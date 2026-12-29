@@ -202,6 +202,14 @@ function loadCategoryConfig() {
 
 function buildClassifier(cfg) {
   const available = new Set((cfg.categories || []).map(normalizeCategory));
+  const seriesMap = Object.fromEntries(
+    Object.entries(cfg.seriesMap || {}).map(([cat, series]) => [
+      normalizeCategory(cat),
+      series,
+    ])
+  );
+  const isGameSeriesCategory = (cat) => (seriesMap[cat] ?? 'その他') !== 'その他';
+
   const manual = new Map([
     ['Y6zCtzveayA', '☕ 雑談'],
     ['3P5GTXoTH_Q', '☕ 雑談'],
@@ -225,35 +233,65 @@ function buildClassifier(cfg) {
   }
   rules.sort((a, b) => b.kw.length - a.kw.length);
 
-  const matchText = (text) => {
+  const matchAll = (text) => {
     const norm = String(text || '').normalize('NFKC').trim();
-    if (!norm) return null;
-    const lower = norm.toLowerCase();
+    if (!norm) return [];
+    const lower = norm.toLowerCase().replace(/歌枠のお礼/g, '     ');
+    const consumed = new Array(lower.length).fill(false);
+    const found = [];
+
     for (const r of rules) {
-      if (norm.includes(r.kw) || lower.includes(r.kwLower)) return r.cat;
+      const len = r.kwLower.length;
+      if (len === 0) continue;
+      let pos = 0;
+      while (pos <= lower.length - len) {
+        const idx = lower.indexOf(r.kwLower, pos);
+        if (idx === -1) break;
+        let overlaps = false;
+        for (let k = idx; k < idx + len; k += 1) {
+          if (consumed[k]) {
+            overlaps = true;
+            break;
+          }
+        }
+        if (!overlaps) {
+          if (!found.includes(r.cat)) found.push(r.cat);
+          for (let k = idx; k < idx + len; k += 1) consumed[k] = true;
+        }
+        pos = idx + 1;
+      }
     }
-    return null;
+    return found;
   };
 
   return (videoId, rawTitle) => {
     const m = manual.get(videoId.trim());
-    if (m) return m;
+    if (m) return [m];
     const title = String(rawTitle || '').trim();
-    if (!title) return '☕ 雑談';
+    if (!title) return ['☕ 雑談'];
 
-    const brackets = title.match(/【([^】]+)】/g);
-    if (brackets) {
-      const inner = brackets
-        .map((b) => b.slice(1, -1))
-        .filter((s) => !s.includes('電撃ニコ'))
-        .join(' ');
-      if (inner) {
-        const hit = matchText(inner);
-        if (hit) return hit;
+    const cleanedTitle = title.replace(/【[^】]*電撃ニコ[^】]*】/g, ' ').trim();
+    const brackets = cleanedTitle.match(/【([^】]+)】/g);
+    const bracketText = brackets ? brackets.map((b) => b.slice(1, -1)).join(' ') : '';
+
+    const fromBracket = bracketText ? matchAll(bracketText) : [];
+    const fromTitle = matchAll(cleanedTitle);
+
+    const combined = [];
+    let hasGameCategory = false;
+    const tryPush = (cat) => {
+      if (combined.includes(cat)) return;
+      if (isGameSeriesCategory(cat)) {
+        if (hasGameCategory) return;
+        hasGameCategory = true;
       }
-    }
+      combined.push(cat);
+    };
 
-    return matchText(title) || '☕ 雑談';
+    for (const cat of fromBracket) tryPush(cat);
+    for (const cat of fromTitle) tryPush(cat);
+
+    return combined.length > 0 ? combined : ['☕ 雑談'];
   };
 }
 
@@ -327,6 +365,7 @@ function main() {
     }
 
     const fallbackDate = publishedAt || collectedAt || '1970-01-01T00:00:00.000Z';
+    const matchedCategories = classify(videoId, title);
     archives.push({
       videoId,
       title,
@@ -334,7 +373,8 @@ function main() {
       updatedAt: fallbackDate,
       collectedAt: collectedAt || fallbackDate,
       timestampCount,
-      category: classify(videoId, title),
+      category: matchedCategories[0] ?? '☕ 雑談',
+      ...(matchedCategories.length > 1 ? { categories: matchedCategories } : {}),
       ...(duration > 0 ? { duration } : {}),
       ...(maxChatPerMin > 0 ? { maxChatPerMin, avgChatPerMin } : {}),
       ...(topHighlight ? { topHighlight } : {}),

@@ -30,7 +30,7 @@ import {
   DEFAULT_CATEGORY_CONFIG,
   DEFAULT_SERIES_MAP,
   SERIES_OPTIONS,
-  createCategoryClassifier,
+  createMultiCategoryClassifier,
   normalizeLegacyCategoryName,
 } from '@/lib/categoryClassifier';
 import { formatSecondsToTimestamp, parseArchiveTimestamp } from '@/lib/format';
@@ -592,43 +592,46 @@ export default function ArchiveExplorer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // コンパイル済みカテゴリ判定関数（設定変更時のみ再構築）
-  const classifyVideo = useMemo(
+  // コンパイル済み複数カテゴリ判定関数（設定変更時のみ再構築）
+  const classifyVideoCategories = useMemo(
     () =>
-      createCategoryClassifier({
+      createMultiCategoryClassifier({
         categories,
+        seriesMap,
         manualAssignments,
         categoryKeywords,
       }),
-    [categories, manualAssignments, categoryKeywords]
+    [categories, seriesMap, manualAssignments, categoryKeywords]
   );
 
-  // 全動画のカテゴリ分類・カテゴリ別件数・最古配信日を O(N) で1回だけ計算
-  const { categoryByVideoId, categoryCounts, oldestTimeByCategory } = useMemo(() => {
-    const byId = new Map<string, string>();
+  // 全動画のカテゴリ分類・カテゴリ別件数・最古配信日を O(N) で1回だけ計算（複数カテゴリ対応）
+  const { categoriesByVideoId, categoryCounts, oldestTimeByCategory } = useMemo(() => {
+    const byId = new Map<string, string[]>();
     const counts = new Map<string, number>();
     const oldest = new Map<string, number>();
 
     for (const item of archives) {
-      const cat = classifyVideo(item.videoId, item.title);
-      byId.set(item.videoId, cat);
-      counts.set(cat, (counts.get(cat) ?? 0) + 1);
-
+      const cats = classifyVideoCategories(item.videoId, item.title);
+      byId.set(item.videoId, cats);
       const ms = parseArchiveTimestamp(item);
-      if (ms !== null) {
-        const prev = oldest.get(cat);
-        if (prev === undefined || ms < prev) {
-          oldest.set(cat, ms);
+
+      for (const cat of cats) {
+        counts.set(cat, (counts.get(cat) ?? 0) + 1);
+        if (ms !== null) {
+          const prev = oldest.get(cat);
+          if (prev === undefined || ms < prev) {
+            oldest.set(cat, ms);
+          }
         }
       }
     }
 
     return {
-      categoryByVideoId: byId,
+      categoriesByVideoId: byId,
       categoryCounts: counts,
       oldestTimeByCategory: oldest,
     };
-  }, [archives, classifyVideo]);
+  }, [archives, classifyVideoCategories]);
 
   const groupedCategorySections = useMemo(() => {
     const allKnownCats = Array.from(
@@ -663,8 +666,8 @@ export default function ArchiveExplorer({
 
     if (selectedCategory !== 'all' && selectedCategory !== 'bookmarks') {
       const normalizedSelected = normalizeLegacyCategoryName(selectedCategory);
-      result = result.filter(
-        (item) => categoryByVideoId.get(item.videoId) === normalizedSelected
+      result = result.filter((item) =>
+        (categoriesByVideoId.get(item.videoId) ?? []).includes(normalizedSelected)
       );
     }
 
@@ -680,7 +683,7 @@ export default function ArchiveExplorer({
     });
 
     return result;
-  }, [archives, selectedCategory, sortOrder, categoryByVideoId]);
+  }, [archives, selectedCategory, sortOrder, categoriesByVideoId]);
 
   const handleSelectArchive = useCallback(
     async (videoId: string, title?: string) => {

@@ -10,7 +10,7 @@ import type {
   SearchIndexTuple,
   SearchIndexVideoEntry,
 } from '@/types/archive';
-import { createCategoryClassifier } from '@/lib/categoryClassifier';
+import { createMultiCategoryClassifier } from '@/lib/categoryClassifier';
 import { loadServerCategoryConfigSafe } from '@/lib/categoryClassifier.server';
 import { formatSecondsToTimestamp } from '@/lib/format';
 import { isExcludedHighlightLabel } from '@/lib/highlightFilter';
@@ -166,7 +166,7 @@ function scanArchivesFromIndividualFiles(): {
   }
 
   const serverConfig = loadServerCategoryConfigSafe();
-  const classify = createCategoryClassifier(serverConfig);
+  const classifyMulti = createMultiCategoryClassifier(serverConfig);
   const files = fs.readdirSync(ARCHIVE_DATA_DIR).filter(isVideoArchiveJsonFile);
 
   const archives: ArchiveItem[] = [];
@@ -226,7 +226,7 @@ function scanArchivesFromIndividualFiles(): {
     }
 
     const fallbackDate = publishedAt || collectedAt || '1970-01-01T00:00:00.000Z';
-    const category = classify(videoId, title);
+    const matchedCategories = classifyMulti(videoId, title);
 
     archives.push({
       videoId,
@@ -235,7 +235,8 @@ function scanArchivesFromIndividualFiles(): {
       updatedAt: fallbackDate,
       collectedAt: collectedAt || fallbackDate,
       timestampCount,
-      category,
+      category: matchedCategories[0] ?? '☕ 雑談',
+      ...(matchedCategories.length > 1 ? { categories: matchedCategories } : {}),
       ...(duration > 0 ? { duration } : {}),
       ...(maxChatPerMin > 0 ? { maxChatPerMin, avgChatPerMin } : {}),
       ...(topHighlight ? { topHighlight } : {}),
@@ -306,16 +307,20 @@ export function rebuildArchiveIndexes(): {
 export function loadArchiveListServer(): ArchiveItem[] {
   try {
     const serverConfig = loadServerCategoryConfigSafe();
-    const classify = createCategoryClassifier(serverConfig);
+    const classifyMulti = createMultiCategoryClassifier(serverConfig);
 
     if (fs.existsSync(ARCHIVE_INDEX_PATH)) {
       const raw = fs.readFileSync(ARCHIVE_INDEX_PATH, 'utf-8');
       const parsed = JSON.parse(raw) as Partial<ArchiveIndexPayload>;
       if (Array.isArray(parsed.archives)) {
-        const list: ArchiveItem[] = parsed.archives.map((item) => ({
-          ...item,
-          category: classify(item.videoId, item.title),
-        }));
+        const list: ArchiveItem[] = parsed.archives.map((item) => {
+          const matchedCategories = classifyMulti(item.videoId, item.title);
+          return {
+            ...item,
+            category: matchedCategories[0] ?? '☕ 雑談',
+            ...(matchedCategories.length > 1 ? { categories: matchedCategories } : {}),
+          };
+        });
         return sortArchivesDesc(list);
       }
     }

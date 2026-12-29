@@ -88,6 +88,11 @@ export type CompiledCategoryMatcher = (
   title: string
 ) => string;
 
+export type CompiledMultiCategoryMatcher = (
+  videoId: string,
+  title: string
+) => string[];
+
 function compileKeywordRules(
   categoryKeywords: Record<string, string[]>,
   allowedCategories?: Set<string>
@@ -115,36 +120,83 @@ function compileKeywordRules(
   return rules;
 }
 
+function matchAllWithCompiledRules(
+  text: string,
+  rules: CompiledKeywordRule[]
+): string[] {
+  const normalizedText = text.normalize('NFKC').trim();
+  if (!normalizedText) return [];
+  // 「歌枠のお礼」は雑談であって歌枠本編ではないため除外マスクする
+  const lowerText = normalizedText
+    .toLowerCase()
+    .replace(/歌枠のお礼/g, '     ');
+
+  const consumed = new Array<boolean>(lowerText.length).fill(false);
+  const found: string[] = [];
+
+  for (const rule of rules) {
+    const kwLen = rule.keywordLower.length;
+    if (kwLen === 0) continue;
+    let pos = 0;
+    while (pos <= lowerText.length - kwLen) {
+      const idx = lowerText.indexOf(rule.keywordLower, pos);
+      if (idx === -1) break;
+      let overlaps = false;
+      for (let k = idx; k < idx + kwLen; k += 1) {
+        if (consumed[k]) {
+          overlaps = true;
+          break;
+        }
+      }
+      if (!overlaps) {
+        if (!found.includes(rule.category)) {
+          found.push(rule.category);
+        }
+        for (let k = idx; k < idx + kwLen; k += 1) {
+          consumed[k] = true;
+        }
+      }
+      pos = idx + 1;
+    }
+  }
+
+  return found;
+}
+
 function matchWithCompiledRules(
   text: string,
   rules: CompiledKeywordRule[]
 ): string | null {
-  const normalizedText = text.normalize('NFKC').trim();
-  if (!normalizedText) return null;
-  const lowerText = normalizedText.toLowerCase();
-
-  for (const rule of rules) {
-    if (
-      normalizedText.includes(rule.keywordNorm) ||
-      lowerText.includes(rule.keywordLower)
-    ) {
-      return rule.category;
-    }
-  }
-  return null;
+  return matchAllWithCompiledRules(text, rules)[0] ?? null;
 }
 
-export function createCategoryClassifier(options: {
+export function createMultiCategoryClassifier(options: {
   categories?: string[];
+  seriesMap?: Record<string, string>;
   manualAssignments?: Record<string, string>;
   categoryKeywords?: Record<string, string[]>;
-}): CompiledCategoryMatcher {
+}): CompiledMultiCategoryMatcher {
   const availableCats = new Set(
     (options.categories && options.categories.length > 0
       ? options.categories
       : DEFAULT_CATEGORIES
     ).map(normalizeLegacyCategoryName)
   );
+
+  const effectiveSeriesMap: Record<string, string> = {
+    ...DEFAULT_SERIES_MAP,
+    ...Object.fromEntries(
+      Object.entries(options.seriesMap ?? {}).map(([cat, series]) => [
+        normalizeLegacyCategoryName(cat),
+        series,
+      ])
+    ),
+  };
+
+  const isGameSeriesCategory = (cat: string): boolean => {
+    const series = effectiveSeriesMap[cat] ?? 'その他';
+    return series !== 'その他';
+  };
 
   const manualMap = new Map<string, string>();
   for (const [id, cat] of Object.entries(MANUAL_CATEGORY)) {
@@ -165,43 +217,71 @@ export function createCategoryClassifier(options: {
 
   const rules = compileKeywordRules(effectiveKeywords, availableCats);
 
-  return (videoId: string, rawTitle: string): string => {
+  return (videoId: string, rawTitle: string): string[] => {
     const cleanId = videoId.trim();
     const manualCat = manualMap.get(cleanId);
     if (manualCat && (availableCats.size === 0 || availableCats.has(manualCat))) {
-      return manualCat;
+      return [manualCat];
     }
 
     const title = (rawTitle || '').trim();
-    if (!title) return '☕ 雑談';
+    if (!title) return ['☕ 雑談'];
 
-    // 1. 【...】内のテキストを優先照合（「電撃ニコ」タグは除外）
-    const bracketMatches = title.match(/【([^】]+)】/g);
-    if (bracketMatches) {
-      const bracketText = bracketMatches
-        .map((m) => m.slice(1, -1))
-        .filter((inner) => !inner.includes('電撃ニコ'))
-        .join(' ');
-      if (bracketText) {
-        const fromBracket = matchWithCompiledRules(bracketText, rules);
-        if (fromBracket) return fromBracket;
+    // チャンネル名タグ（【電撃ニコ / ぽけぶい】等）を除去した本文を対象にする
+    const cleanedTitle = title.replace(/【[^】]*電撃ニコ[^】]*】/g, ' ').trim();
+
+    // 1. 【...】内のテキストを優先照合
+    const bracketMatches = cleanedTitle.match(/【([^】]+)】/g);
+    const bracketText = bracketMatches
+      ? bracketMatches.map((m) => m.slice(1, -1)).join(' ')
+      : '';
+
+    const fromBracket = bracketText
+      ? matchAllWithCompiledRules(bracketText, rules)
+      : [];
+    const fromTitle = matchAllWithCompiledRules(cleanedTitle, rules);
+
+    const combined: string[] = [];
+    let hasGameCategory = false;
+
+    const tryPush = (cat: string) => {
+      if (combined.includes(cat)) return;
+      if (isGameSeriesCategory(cat)) {
+        // ゲームタイトル系は1配信につき主タイトル1つのみ（「ブレワイの続編」等による他作品混入を防止）
+        if (hasGameCategory) return;
+        hasGameCategory = true;
       }
-    }
+      combined.push(cat);
+    };
 
-    // 2. タイトル全体で照合（長いキーワード優先）
-    const fromTitle = matchWithCompiledRules(title, rules);
-    if (fromTitle) return fromTitle;
+    for (const cat of fromBracket) tryPush(cat);
+    for (const cat of fromTitle) tryPush(cat);
+
+    if (combined.length > 0) {
+      return combined;
+    }
 
     if (
       title.startsWith('雑談') ||
       title.includes('歌枠のお礼') ||
       title.includes('振り返り')
     ) {
-      return '☕ 雑談';
+      return ['☕ 雑談'];
     }
 
-    return '☕ 雑談';
+    return ['☕ 雑談'];
   };
+}
+
+export function createCategoryClassifier(options: {
+  categories?: string[];
+  seriesMap?: Record<string, string>;
+  manualAssignments?: Record<string, string>;
+  categoryKeywords?: Record<string, string[]>;
+}): CompiledCategoryMatcher {
+  const classifyMulti = createMultiCategoryClassifier(options);
+  return (videoId: string, rawTitle: string): string =>
+    classifyMulti(videoId, rawTitle)[0] ?? '☕ 雑談';
 }
 
 export function matchCustomCategoryKeywords(
