@@ -19,6 +19,7 @@ import VideoPlayerModal from '@/features/player/VideoPlayerModal';
 import BookmarkSection from '@/features/bookmarks/BookmarkSection';
 import { useBookmarks, type BookmarkToastEvent } from '@/features/bookmarks/useBookmarks';
 import CategoryFilterBar from '@/features/archives/CategoryFilterBar';
+import SeriesHeatmapPanel from '@/features/archives/SeriesHeatmapPanel';
 import CrossSearchPanel, {
   prepareSearchIndexEntries,
   type PreparedSearchEntry,
@@ -1221,6 +1222,32 @@ export default function ArchiveExplorer({
                   onSelectCategory={setSelectedCategory}
                   onToggleMenu={() => setIsCategoryMenuOpen((prev) => !prev)}
                 />
+
+                {selectedCategory !== 'all' &&
+                  selectedCategory !== 'bookmarks' &&
+                  filteredArchives.length >= 2 && (
+                    <SeriesHeatmapPanel
+                      key={selectedCategory}
+                      categoryLabel={selectedCategory}
+                      archives={filteredArchives}
+                      activeVideoId={data?.videoId ?? null}
+                      onSelectArchive={handleSelectArchive}
+                      onPlayClip={(clip) =>
+                        handleOpenCrossHit({
+                          videoId: clip.videoId,
+                          videoTitle: clip.videoTitle,
+                          item: {
+                            time: clip.time,
+                            seconds: clip.seconds,
+                            label: clip.label,
+                            source: 'シリーズ最高潮',
+                            authors: [],
+                            count: 1,
+                          },
+                        })
+                      }
+                    />
+                  )}
 
                 {selectedCategory === 'bookmarks' ? (
                   <BookmarkSection

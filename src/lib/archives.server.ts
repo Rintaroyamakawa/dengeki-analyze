@@ -5,6 +5,7 @@ import type {
   ArchiveDetail,
   ArchiveIndexPayload,
   ArchiveItem,
+  ArchiveTopHighlight,
   SearchIndexPayload,
   SearchIndexTuple,
   SearchIndexVideoEntry,
@@ -45,6 +46,99 @@ function sortArchivesDesc(list: ArchiveItem[]): ArchiveItem[] {
   });
 }
 
+function summarizeHeatmapAndTopHighlight(
+  rawHeatmap: unknown,
+  tsTuples: SearchIndexTuple[]
+): {
+  maxChatPerMin: number;
+  avgChatPerMin: number;
+  topHighlight: ArchiveTopHighlight | null;
+} {
+  const heatmap: Array<{ minute: number; count: number }> = Array.isArray(rawHeatmap)
+    ? rawHeatmap
+        .filter(
+          (h): h is { minute: number; count: number } =>
+            Boolean(h) &&
+            typeof h.minute === 'number' &&
+            Number.isFinite(h.minute) &&
+            typeof h.count === 'number' &&
+            Number.isFinite(h.count)
+        )
+        .map((h) => ({
+          minute: Math.max(0, Math.floor(h.minute)),
+          count: Math.max(0, h.count),
+        }))
+    : [];
+
+  let maxChatPerMin = 0;
+  let chatSum = 0;
+  for (const pt of heatmap) {
+    if (pt.count > maxChatPerMin) maxChatPerMin = pt.count;
+    chatSum += pt.count;
+  }
+  const avgChatPerMin =
+    heatmap.length > 0 ? Math.round((chatSum / heatmap.length) * 10) / 10 : 0;
+
+  if (tsTuples.length === 0) {
+    return { maxChatPerMin, avgChatPerMin, topHighlight: null };
+  }
+
+  const eligible = tsTuples.filter(([, , label]) => !isExcludedHighlightLabel(label));
+  const basePool = eligible.length > 0 ? eligible : tsTuples;
+  const standalone = basePool.filter(([, , label]) => !/^[∟└┣├┗]/.test(label.trim()));
+  const pool = standalone.length > 0 ? standalone : basePool;
+
+  const scored = pool.map(([seconds, time, label, count]) => {
+    const measured = measureChatAroundSeconds(heatmap, seconds);
+    return {
+      seconds,
+      time,
+      label,
+      count,
+      chatPeak: measured.chatPeakCount,
+      chatSpike: Math.round(measured.chatSpikeDelta * 10) / 10,
+      chatSpikeRatio: measured.chatSpikeRatio,
+    };
+  });
+
+  const maxPeak = Math.max(0, ...scored.map((c) => c.chatPeak));
+  const maxSpike = Math.max(0, ...scored.map((c) => c.chatSpike));
+
+  const scoreOf = (c: (typeof scored)[number]): number => {
+    const overlapBonus = Math.min(Math.max(0, c.count - 1), 3) * 0.18;
+    if (maxPeak <= 0) return overlapBonus;
+    const peakNorm = c.chatPeak / maxPeak;
+    const spikeNorm = maxSpike > 0 ? c.chatSpike / maxSpike : 0;
+    const ratioNorm = Math.min(c.chatSpikeRatio, 5) / 5;
+    return spikeNorm * 0.4 + ratioNorm * 0.25 + peakNorm * 0.35 + overlapBonus;
+  };
+
+  scored.sort((a, b) => {
+    const diff = scoreOf(b) - scoreOf(a);
+    if (Math.abs(diff) > 1e-6) return diff;
+    if (b.chatSpike !== a.chatSpike) return b.chatSpike - a.chatSpike;
+    if (b.chatPeak !== a.chatPeak) return b.chatPeak - a.chatPeak;
+    if (b.count !== a.count) return b.count - a.count;
+    return a.seconds - b.seconds;
+  });
+
+  const best = scored[0];
+  return {
+    maxChatPerMin,
+    avgChatPerMin,
+    topHighlight: best
+      ? {
+          seconds: best.seconds,
+          time: best.time,
+          label: best.label,
+          count: best.count,
+          chatPeak: best.chatPeak,
+          chatSpike: best.chatSpike,
+        }
+      : null,
+  };
+}
+
 function scanArchivesFromIndividualFiles(): {
   archives: ArchiveItem[];
   searchItems: SearchIndexVideoEntry[];
@@ -67,7 +161,11 @@ function scanArchivesFromIndividualFiles(): {
     let title = videoId;
     let publishedAt: string | null = null;
     let collectedAt: string | null = null;
+    let duration = 0;
     let timestampCount = 0;
+    let maxChatPerMin = 0;
+    let avgChatPerMin = 0;
+    let topHighlight: ArchiveTopHighlight | null = null;
     const compactTimestamps: SearchIndexTuple[] = [];
 
     try {
@@ -81,6 +179,9 @@ function scanArchivesFromIndividualFiles(): {
       }
       if (typeof json.collectedAt === 'string' && json.collectedAt.trim()) {
         collectedAt = json.collectedAt;
+      }
+      if (typeof json.duration === 'number' && Number.isFinite(json.duration) && json.duration > 0) {
+        duration = Math.floor(json.duration);
       }
       if (Array.isArray(json.timestamps)) {
         timestampCount = json.timestamps.length;
@@ -98,6 +199,10 @@ function scanArchivesFromIndividualFiles(): {
           compactTimestamps.push([seconds, time, ts.label, count]);
         }
       }
+      const stats = summarizeHeatmapAndTopHighlight(json.heatmapData, compactTimestamps);
+      maxChatPerMin = stats.maxChatPerMin;
+      avgChatPerMin = stats.avgChatPerMin;
+      topHighlight = stats.topHighlight;
     } catch {
       // 個別JSON破損時はフォールバック値を使用
     }
@@ -113,6 +218,9 @@ function scanArchivesFromIndividualFiles(): {
       collectedAt: collectedAt || fallbackDate,
       timestampCount,
       category,
+      ...(duration > 0 ? { duration } : {}),
+      ...(maxChatPerMin > 0 ? { maxChatPerMin, avgChatPerMin } : {}),
+      ...(topHighlight ? { topHighlight } : {}),
     });
 
     if (compactTimestamps.length > 0) {

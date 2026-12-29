@@ -7,6 +7,15 @@ export const SERIES_OPTIONS = [
 
 export type SeriesOption = (typeof SERIES_OPTIONS)[number];
 
+export type ArchiveTopHighlight = {
+  seconds: number;
+  time: string;
+  label: string;
+  count: number;
+  chatPeak: number;
+  chatSpike: number;
+};
+
 export type ArchiveItem = {
   videoId: string;
   title: string;
@@ -15,6 +24,10 @@ export type ArchiveItem = {
   collectedAt?: string;
   timestampCount: number;
   category?: string;
+  duration?: number;
+  maxChatPerMin?: number;
+  avgChatPerMin?: number;
+  topHighlight?: ArchiveTopHighlight | null;
 };
 
 export type TimestampItem = {

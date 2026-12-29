@@ -13,6 +13,146 @@ const RESERVED_FILES = new Set([
   '_sync-state.json',
 ]);
 
+const EXCLUDED_HIGHLIGHT_PATTERNS = [
+  /ゲーム開始/,
+  /配信開始/,
+  /枠開始/,
+  /本編開始/,
+  /^開始$/,
+  /^(?:配信|枠|本編|ゲーム)?スタート[!！〜~ー]*$/,
+  /^op$/i,
+  /^オープニング(?:[\s・]|$)/,
+  /待機(?:枠|所|中)?/,
+  /^(?:開幕|はじまり|始まり)(?:[\s]|$)/,
+  /おは[ニコにこ]/,
+  /こん[ニコにこ]/,
+  /いらっしゃい/,
+  /おつ[ニコにこ]/,
+  /^(?:ご)?(?:挨拶|あいさつ)$/,
+  /(?:最初|はじめ|終わり|おわり|締め|しめ)の(?:ご)?(?:挨拶|あいさつ)/,
+  /^(?:ただいま|おかえり|おかえりなさい)$/,
+  /^(?:お疲れ|おつかれ)(?:様|さま|さまでした|さまです)?[!！〜~ー]*$/,
+  /配信終了/,
+  /枠終了/,
+  /本編終了/,
+  /枠移動/,
+  /オフラインになる/,
+  /(?:^|[\s【（(])終了(?:$|[\s】）)])/,
+  /^(?:閉幕|おわり|終わり)(?:[\s]|$)/,
+  /^ed$/i,
+  /^(?:配信|枠)?エンディング(?:[\s・]|$)/,
+  /^おやすみ[!！〜~ー]*$/,
+  /^(?:バイバイ|ばいばい)[!！〜~ー]*$/,
+  /^またね[!！〜~ー]*$/,
+  /スパチャ読み/,
+  /スーパーチャット読み/,
+  /メンバー(?:シップ)?読み/,
+  /^[（(【\[]?見どころ[）)】\]]?$/,
+];
+
+function isExcludedHighlightLabel(label) {
+  const normalized = String(label || '').normalize('NFKC').trim();
+  if (!normalized) return true;
+  return EXCLUDED_HIGHLIGHT_PATTERNS.some((p) => p.test(normalized));
+}
+
+function summarizeHeatmapAndTopHighlight(rawHeatmap, tsTuples) {
+  const heatmap = Array.isArray(rawHeatmap)
+    ? rawHeatmap
+        .filter(
+          (h) =>
+            h &&
+            typeof h.minute === 'number' &&
+            Number.isFinite(h.minute) &&
+            typeof h.count === 'number' &&
+            Number.isFinite(h.count)
+        )
+        .map((h) => ({
+          minute: Math.max(0, Math.floor(h.minute)),
+          count: Math.max(0, h.count),
+        }))
+    : [];
+
+  let maxChatPerMin = 0;
+  let chatSum = 0;
+  for (const pt of heatmap) {
+    if (pt.count > maxChatPerMin) maxChatPerMin = pt.count;
+    chatSum += pt.count;
+  }
+  const avgChatPerMin =
+    heatmap.length > 0 ? Math.round((chatSum / heatmap.length) * 10) / 10 : 0;
+
+  if (tsTuples.length === 0) {
+    return { maxChatPerMin, avgChatPerMin, topHighlight: null };
+  }
+
+  const eligible = tsTuples.filter(([, , label]) => !isExcludedHighlightLabel(label));
+  const basePool = eligible.length > 0 ? eligible : tsTuples;
+  const standalone = basePool.filter(([, , label]) => !/^[∟└┣├┗]/.test(label.trim()));
+  const pool = standalone.length > 0 ? standalone : basePool;
+
+  const scored = pool.map(([seconds, time, label, count]) => {
+    const centerMin = Math.floor(Math.max(0, seconds) / 60);
+    const startMin = Math.floor(Math.max(0, seconds - 90) / 60);
+    const endMin = Math.floor((seconds + 90) / 60);
+    const baseStartMin = Math.max(0, centerMin - 15);
+    const baseEndMin = centerMin + 15;
+
+    let chatPeak = 0;
+    let baseSum = 0;
+    let baseCount = 0;
+    for (const pt of heatmap) {
+      if (pt.minute >= startMin && pt.minute <= endMin) {
+        if (pt.count > chatPeak) chatPeak = pt.count;
+      } else if (pt.minute >= baseStartMin && pt.minute <= baseEndMin) {
+        baseSum += pt.count;
+        baseCount += 1;
+      }
+    }
+    const baseline = baseCount > 0 ? baseSum / baseCount : 0;
+    const chatSpike = Math.max(0, Math.round((chatPeak - baseline) * 10) / 10);
+    const chatSpikeRatio = chatPeak / Math.max(2, baseline);
+    return { seconds, time, label, count, chatPeak, chatSpike, chatSpikeRatio };
+  });
+
+  const maxPeak = Math.max(0, ...scored.map((c) => c.chatPeak));
+  const maxSpike = Math.max(0, ...scored.map((c) => c.chatSpike));
+
+  const scoreOf = (c) => {
+    const overlapBonus = Math.min(Math.max(0, c.count - 1), 3) * 0.18;
+    if (maxPeak <= 0) return overlapBonus;
+    const peakNorm = c.chatPeak / maxPeak;
+    const spikeNorm = maxSpike > 0 ? c.chatSpike / maxSpike : 0;
+    const ratioNorm = Math.min(c.chatSpikeRatio, 5) / 5;
+    return spikeNorm * 0.4 + ratioNorm * 0.25 + peakNorm * 0.35 + overlapBonus;
+  };
+
+  scored.sort((a, b) => {
+    const diff = scoreOf(b) - scoreOf(a);
+    if (Math.abs(diff) > 1e-6) return diff;
+    if (b.chatSpike !== a.chatSpike) return b.chatSpike - a.chatSpike;
+    if (b.chatPeak !== a.chatPeak) return b.chatPeak - a.chatPeak;
+    if (b.count !== a.count) return b.count - a.count;
+    return a.seconds - b.seconds;
+  });
+
+  const best = scored[0];
+  return {
+    maxChatPerMin,
+    avgChatPerMin,
+    topHighlight: best
+      ? {
+          seconds: best.seconds,
+          time: best.time,
+          label: best.label,
+          count: best.count,
+          chatPeak: best.chatPeak,
+          chatSpike: best.chatSpike,
+        }
+      : null,
+  };
+}
+
 function formatSeconds(totalSeconds) {
   const safe = Math.max(0, Math.floor(Number.isFinite(totalSeconds) ? totalSeconds : 0));
   const h = Math.floor(safe / 3600);
@@ -125,7 +265,11 @@ function main() {
     let title = videoId;
     let publishedAt = null;
     let collectedAt = null;
+    let duration = 0;
     let timestampCount = 0;
+    let maxChatPerMin = 0;
+    let avgChatPerMin = 0;
+    let topHighlight = null;
     const tsTuples = [];
 
     try {
@@ -136,6 +280,9 @@ function main() {
       }
       if (typeof json.collectedAt === 'string' && json.collectedAt.trim()) {
         collectedAt = json.collectedAt;
+      }
+      if (typeof json.duration === 'number' && Number.isFinite(json.duration) && json.duration > 0) {
+        duration = Math.floor(json.duration);
       }
       if (Array.isArray(json.timestamps)) {
         timestampCount = json.timestamps.length;
@@ -153,6 +300,10 @@ function main() {
           tsTuples.push([seconds, time, ts.label, count]);
         }
       }
+      const stats = summarizeHeatmapAndTopHighlight(json.heatmapData, tsTuples);
+      maxChatPerMin = stats.maxChatPerMin;
+      avgChatPerMin = stats.avgChatPerMin;
+      topHighlight = stats.topHighlight;
     } catch {
       // 読み込み失敗時はフォールバック
     }
@@ -166,6 +317,9 @@ function main() {
       collectedAt: collectedAt || fallbackDate,
       timestampCount,
       category: classify(videoId, title),
+      ...(duration > 0 ? { duration } : {}),
+      ...(maxChatPerMin > 0 ? { maxChatPerMin, avgChatPerMin } : {}),
+      ...(topHighlight ? { topHighlight } : {}),
     });
 
     if (tsTuples.length > 0) {
