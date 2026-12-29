@@ -53,10 +53,10 @@
       "stage": "slow_30m",
       "initialCollectedAt": "2026-12-28T17:14:39.485Z",
       "fastChecksDone": 2,
-      "slowChecksDone": 29,
-      "unchangedStreak": 27,
-      "lastCheckedAt": "2026-12-29T13:41:10.243Z",
-      "nextCheckAt": "2026-12-29T14:11:10.243Z",
+      "slowChecksDone": 30,
+      "unchangedStreak": 28,
+      "lastCheckedAt": "2026-12-29T14:16:04.008Z",
+      "nextCheckAt": "2026-12-29T14:46:04.008Z",
       "lastFingerprint": "c3c9fd4a284ea3d83378c0f7",
       "lastTimestampCount": 61,
       "lastChatCount": 0
@@ -68,12 +68,27 @@
       "stage": "slow_30m",
       "initialCollectedAt": "2026-12-29T08:25:47.452Z",
       "fastChecksDone": 2,
-      "slowChecksDone": 9,
-      "unchangedStreak": 5,
-      "lastCheckedAt": "2026-12-29T13:50:59.006Z",
-      "nextCheckAt": "2026-12-29T14:20:59.006Z",
+      "slowChecksDone": 10,
+      "unchangedStreak": 6,
+      "lastCheckedAt": "2026-12-29T14:21:06.699Z",
+      "nextCheckAt": "2026-12-29T14:51:06.699Z",
       "lastFingerprint": "c1761621ed9c35e12c0283ee",
       "lastTimestampCount": 68,
+      "lastChatCount": 0
+    },
+    "3QddpXahzlw": {
+      "videoId": "3QddpXahzlw",
+      "title": "【ポケモンブラック2/ BW2】#6 初心者によるポケモンプレイ！6個目のバッジGETしに行くぞ！【電撃ニコ / ぽけぶい】【ホワイト2】",
+      "actualEndTime": "2026-12-29T14:08:45Z",
+      "stage": "slow_30m",
+      "initialCollectedAt": "2026-12-29T14:16:04.008Z",
+      "fastChecksDone": 2,
+      "slowChecksDone": 0,
+      "unchangedStreak": 0,
+      "lastCheckedAt": "2026-12-29T14:26:08.799Z",
+      "nextCheckAt": "2026-12-29T14:56:08.799Z",
+      "lastFingerprint": "8e3e3f5e51e362f6599c4cb9",
+      "lastTimestampCount": 1,
       "lastChatCount": 0
     }
   },
@@ -267,6 +282,7 @@
     "_t6T_oZABn4": 18,
     "jxH3vFQ2x1s": 3,
     "wvXLgRf2yvo": 5,
-    "O-PGdshs41Y": 5
+    "O-PGdshs41Y": 5,
+    "3QddpXahzlw": 4
   }
 }
