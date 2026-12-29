@@ -71,15 +71,34 @@ function summarizeHeatmapAndTopHighlight(
     : [];
 
   let maxChatPerMin = 0;
+  let peakChatMinute = 0;
   let chatSum = 0;
   for (const pt of heatmap) {
-    if (pt.count > maxChatPerMin) maxChatPerMin = pt.count;
+    if (pt.count > maxChatPerMin) {
+      maxChatPerMin = pt.count;
+      peakChatMinute = pt.minute;
+    }
     chatSum += pt.count;
   }
   const avgChatPerMin =
     heatmap.length > 0 ? Math.round((chatSum / heatmap.length) * 10) / 10 : 0;
 
   if (tsTuples.length === 0) {
+    if (maxChatPerMin > 0) {
+      const sec = Math.max(0, peakChatMinute * 60);
+      return {
+        maxChatPerMin,
+        avgChatPerMin,
+        topHighlight: {
+          seconds: sec,
+          time: formatSecondsToTimestamp(sec),
+          label: `チャット最大瞬間風速（${maxChatPerMin}コメ/分）`,
+          count: 0,
+          chatPeak: maxChatPerMin,
+          chatSpike: Math.max(0, Math.round((maxChatPerMin - avgChatPerMin) * 10) / 10),
+        },
+      };
+    }
     return { maxChatPerMin, avgChatPerMin, topHighlight: null };
   }
 
@@ -104,21 +123,20 @@ function summarizeHeatmapAndTopHighlight(
   const maxPeak = Math.max(0, ...scored.map((c) => c.chatPeak));
   const maxSpike = Math.max(0, ...scored.map((c) => c.chatSpike));
 
+  // タイムスタンプ師の投稿数ブレに左右されないよう、チャット熱量（急上昇スパイク＋瞬間風速）のみで順位付け
   const scoreOf = (c: (typeof scored)[number]): number => {
-    const overlapBonus = Math.min(Math.max(0, c.count - 1), 3) * 0.18;
-    if (maxPeak <= 0) return overlapBonus;
+    if (maxPeak <= 0) return 0;
     const peakNorm = c.chatPeak / maxPeak;
     const spikeNorm = maxSpike > 0 ? c.chatSpike / maxSpike : 0;
     const ratioNorm = Math.min(c.chatSpikeRatio, 5) / 5;
-    return spikeNorm * 0.4 + ratioNorm * 0.25 + peakNorm * 0.35 + overlapBonus;
+    return spikeNorm * 0.45 + ratioNorm * 0.2 + peakNorm * 0.35;
   };
 
   scored.sort((a, b) => {
     const diff = scoreOf(b) - scoreOf(a);
     if (Math.abs(diff) > 1e-6) return diff;
-    if (b.chatSpike !== a.chatSpike) return b.chatSpike - a.chatSpike;
     if (b.chatPeak !== a.chatPeak) return b.chatPeak - a.chatPeak;
-    if (b.count !== a.count) return b.count - a.count;
+    if (b.chatSpike !== a.chatSpike) return b.chatSpike - a.chatSpike;
     return a.seconds - b.seconds;
   });
 

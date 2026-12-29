@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { formatPublishedDate } from '@/lib/format';
 import type { ArchiveItem } from '@/types/archive';
 
-type SeriesMetricMode = 'chat' | 'timestamps';
+type SeriesChatMetricMode = 'peak' | 'avg';
 
 type SeriesHeatmapPanelProps = {
   categoryLabel: string;
@@ -44,10 +44,10 @@ export default function SeriesHeatmapPanel({
   onPlayClip,
 }: SeriesHeatmapPanelProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [userMetricChoice, setUserMetricChoice] = useState<SeriesMetricMode | null>(null);
+  const [metricMode, setMetricMode] = useState<SeriesChatMetricMode>('peak');
   const [hoveredVideoId, setHoveredVideoId] = useState<string | null>(null);
 
-  // 古い順（ストーリー進行順：#1 → 最終回）に並べる
+  // 古い順（ストーリー進行順：#1 → 最新回）に並べる
   const episodes = useMemo(() => {
     const sorted = [...archives].sort((a, b) => {
       const tA = new Date(a.publishedAt || a.collectedAt || a.updatedAt || 0).getTime();
@@ -58,7 +58,7 @@ export default function SeriesHeatmapPanel({
       ...ep,
       shortLabel: extractEpisodeShortLabel(ep.title, idx),
       maxChat: ep.maxChatPerMin ?? 0,
-      tsCount: ep.timestampCount ?? 0,
+      avgChat: ep.avgChatPerMin ?? 0,
     }));
   }, [archives]);
 
@@ -67,77 +67,77 @@ export default function SeriesHeatmapPanel({
     [episodes]
   );
 
-  const metricMode: SeriesMetricMode = !hasChatData
-    ? 'timestamps'
-    : userMetricChoice ?? 'chat';
-
   const stats = useMemo(() => {
     let totalDuration = 0;
-    let totalTimestamps = 0;
     let maxChatOverall = 0;
-    let maxTsOverall = 0;
+    let maxAvgChatOverall = 0;
+    let avgSum = 0;
+    let avgCount = 0;
 
     for (const ep of episodes) {
       totalDuration += ep.duration ?? 0;
-      totalTimestamps += ep.tsCount;
       if (ep.maxChat > maxChatOverall) maxChatOverall = ep.maxChat;
-      if (ep.tsCount > maxTsOverall) maxTsOverall = ep.tsCount;
+      if (ep.avgChat > maxAvgChatOverall) maxAvgChatOverall = ep.avgChat;
+      if (ep.avgChat > 0) {
+        avgSum += ep.avgChat;
+        avgCount += 1;
+      }
     }
+
+    const seriesAvgChat =
+      avgCount > 0 ? Math.round((avgSum / avgCount) * 10) / 10 : 0;
 
     const peakEpisode = episodes.reduce<(typeof episodes)[number] | null>(
       (best, cur) => {
+        const curVal = metricMode === 'peak' ? cur.maxChat : cur.avgChat;
+        if (curVal <= 0) return best;
         if (!best) return cur;
-        const curVal = metricMode === 'chat' ? cur.maxChat : cur.tsCount;
-        const bestVal = metricMode === 'chat' ? best.maxChat : best.tsCount;
+        const bestVal = metricMode === 'peak' ? best.maxChat : best.avgChat;
         if (curVal !== bestVal) return curVal > bestVal ? cur : best;
-        return cur.tsCount > best.tsCount ? cur : best;
+        return cur.maxChat > best.maxChat ? cur : best;
       },
       null
     );
 
     const yMax = Math.max(
       1,
-      metricMode === 'chat' ? maxChatOverall : maxTsOverall
+      metricMode === 'peak' ? maxChatOverall : Math.ceil(maxAvgChatOverall)
     );
 
-    // シリーズ全回から最も盛り上がった場面 TOP 3（各回最大1件で多様性を確保）
+    // タイムスタンプ師の投稿数に左右されない純粋なチャット熱量ベースで TOP 3 を選出
     const topScenes = episodes
-      .filter((ep) => Boolean(ep.topHighlight?.label))
+      .filter(
+        (ep) => Boolean(ep.topHighlight?.label) && (ep.topHighlight?.chatPeak ?? 0) > 0
+      )
       .map((ep) => ({
         episode: ep,
         highlight: ep.topHighlight!,
       }))
       .sort((a, b) => {
-        if (metricMode === 'chat') {
-          if (b.highlight.chatPeak !== a.highlight.chatPeak) {
-            return b.highlight.chatPeak - a.highlight.chatPeak;
+        if (metricMode === 'avg') {
+          if (b.episode.avgChat !== a.episode.avgChat) {
+            return b.episode.avgChat - a.episode.avgChat;
           }
-          if (b.highlight.chatSpike !== a.highlight.chatSpike) {
-            return b.highlight.chatSpike - a.highlight.chatSpike;
-          }
-          return b.highlight.count - a.highlight.count;
+          return b.highlight.chatPeak - a.highlight.chatPeak;
         }
-        if (b.highlight.count !== a.highlight.count) {
-          return b.highlight.count - a.highlight.count;
+        if (b.highlight.chatPeak !== a.highlight.chatPeak) {
+          return b.highlight.chatPeak - a.highlight.chatPeak;
         }
-        if (b.episode.tsCount !== a.episode.tsCount) {
-          return b.episode.tsCount - a.episode.tsCount;
-        }
-        return b.highlight.chatPeak - a.highlight.chatPeak;
+        return b.highlight.chatSpike - a.highlight.chatSpike;
       })
       .slice(0, 3);
 
     return {
       totalDuration,
-      totalTimestamps,
       maxChatOverall,
+      seriesAvgChat,
       peakEpisode,
       yMax,
       topScenes,
     };
   }, [episodes, metricMode]);
 
-  if (episodes.length < 2) return null;
+  if (episodes.length < 2 || !hasChatData) return null;
 
   const focusedEpisode =
     (hoveredVideoId
@@ -149,7 +149,7 @@ export default function SeriesHeatmapPanel({
 
   return (
     <section
-      aria-label={`${categoryLabel} シリーズ熱量推移`}
+      aria-label={`${categoryLabel} シリーズチャット熱量推移`}
       className="bg-nico-base border border-nico-navy/15 rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-xs space-y-2.5"
     >
       {/* ヘッダー行（1行で省スペース） */}
@@ -170,55 +170,52 @@ export default function SeriesHeatmapPanel({
               </>
             )}
             <span aria-hidden="true">·</span>
-            <span>見どころ{stats.totalTimestamps.toLocaleString()}件</span>
-            {stats.maxChatOverall > 0 && (
+            <span className="text-nico-teal font-bold">
+              最高{stats.maxChatOverall}コメ/分
+            </span>
+            {stats.seriesAvgChat > 0 && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-nico-teal font-bold">
-                  最高{stats.maxChatOverall}コメ/分
-                </span>
+                <span>平均{stats.seriesAvgChat}コメ/分</span>
               </>
             )}
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {/* 2択切り替え（チャット熱量 / 見どころ数） */}
+          {/* 2択切り替え（瞬間最大風速 / 平均チャット熱量） */}
           <div
             role="group"
-            aria-label="表示指標の切り替え"
+            aria-label="チャット熱量の見方"
             className="inline-flex items-center rounded-lg bg-nico-main/70 border border-nico-navy/15 p-0.5 text-[11px] font-bold"
           >
             <button
               type="button"
-              onClick={() => setUserMetricChoice('chat')}
-              disabled={!hasChatData}
-              className={`px-2 py-0.5 rounded-md transition-colors inline-flex items-center gap-1 ${
-                !hasChatData
-                  ? 'text-nico-navy/35 cursor-not-allowed'
-                  : metricMode === 'chat'
-                  ? 'bg-nico-sub text-nico-navy shadow-2xs cursor-pointer'
-                  : 'text-nico-navy/65 hover:text-nico-navy cursor-pointer'
-              }`}
-            >
-              <span className="nico-emoji" aria-hidden="true">
-                🔥
-              </span>
-              <span>チャット熱量</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setUserMetricChoice('timestamps')}
+              onClick={() => setMetricMode('peak')}
               className={`px-2 py-0.5 rounded-md transition-colors inline-flex items-center gap-1 cursor-pointer ${
-                metricMode === 'timestamps'
+                metricMode === 'peak'
                   ? 'bg-nico-sub text-nico-navy shadow-2xs'
                   : 'text-nico-navy/65 hover:text-nico-navy'
               }`}
             >
               <span className="nico-emoji" aria-hidden="true">
-                📌
+                🔥
               </span>
-              <span>見どころ数</span>
+              <span>瞬間風速</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMetricMode('avg')}
+              className={`px-2 py-0.5 rounded-md transition-colors inline-flex items-center gap-1 cursor-pointer ${
+                metricMode === 'avg'
+                  ? 'bg-nico-sub text-nico-navy shadow-2xs'
+                  : 'text-nico-navy/65 hover:text-nico-navy'
+              }`}
+            >
+              <span className="nico-emoji" aria-hidden="true">
+                💬
+              </span>
+              <span>平均熱量</span>
             </button>
           </div>
 
@@ -247,18 +244,24 @@ export default function SeriesHeatmapPanel({
                     ({formatPublishedDate(focusedEpisode.publishedAt || focusedEpisode.updatedAt)})
                   </span>
                   <span className="truncate text-nico-navy/85">
-                    {focusedEpisode.topHighlight?.label || focusedEpisode.title}
+                    {focusedEpisode.maxChat > 0
+                      ? focusedEpisode.topHighlight?.label || focusedEpisode.title
+                      : `${focusedEpisode.title}（チャットデータなし）`}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums">
-                  {focusedEpisode.maxChat > 0 && (
-                    <span className="text-nico-teal font-bold">
-                      {focusedEpisode.maxChat}コメ/分
-                    </span>
+                  {focusedEpisode.maxChat > 0 ? (
+                    <>
+                      <span className="text-nico-teal font-bold">
+                        最高{focusedEpisode.maxChat}コメ/分
+                      </span>
+                      <span className="text-nico-navy/65 hidden sm:inline">
+                        平均{focusedEpisode.avgChat}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-nico-navy/45">集計対象外</span>
                   )}
-                  <span className="text-nico-navy/70">
-                    {focusedEpisode.tsCount}件
-                  </span>
                   <span className="text-nico-navy/60 hidden sm:inline font-sans">
                     クリックで解析 →
                   </span>
@@ -271,7 +274,9 @@ export default function SeriesHeatmapPanel({
                     👑
                   </span>
                   <span className="font-bold text-nico-navy shrink-0">
-                    最高潮 {stats.peakEpisode.shortLabel}
+                    {metricMode === 'peak'
+                      ? `最高風速 ${stats.peakEpisode.shortLabel}（${stats.peakEpisode.maxChat}コメ/分）`
+                      : `平均熱量1位 ${stats.peakEpisode.shortLabel}（平均${stats.peakEpisode.avgChat}コメ/分）`}
                   </span>
                   <span className="truncate text-nico-navy/70">
                     {stats.peakEpisode.topHighlight?.label || stats.peakEpisode.title}
@@ -284,7 +289,7 @@ export default function SeriesHeatmapPanel({
             ) : null}
           </div>
 
-          {/* 省スペース棒グラフ（#1 → 最新回のストーリー順） */}
+          {/* 省スペース棒グラフ（#1 → 最新回のストーリー順・純粋なチャット熱量） */}
           <div className="flex items-stretch gap-1.5">
             <div className="flex flex-col justify-between text-[9px] font-mono tabular-nums text-nico-navy/50 py-1 select-none shrink-0 text-right w-9">
               <span>{stats.yMax}</span>
@@ -301,21 +306,20 @@ export default function SeriesHeatmapPanel({
                 <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-nico-navy/10 pointer-events-none" />
 
                 {episodes.map((ep) => {
-                  const val = metricMode === 'chat' ? ep.maxChat : ep.tsCount;
-                  const heightPercent =
-                    val > 0 ? Math.max(8, Math.round((val / stats.yMax) * 100)) : 2;
-                  const isPeak = stats.peakEpisode?.videoId === ep.videoId && val > 0;
+                  const hasEpChat = ep.maxChat > 0;
+                  const val = metricMode === 'peak' ? ep.maxChat : ep.avgChat;
+                  const heightPercent = hasEpChat
+                    ? Math.max(8, Math.round((val / stats.yMax) * 100))
+                    : 10;
+                  const isPeak = stats.peakEpisode?.videoId === ep.videoId && hasEpChat;
                   const isSelected = activeVideoId === ep.videoId;
                   const isHovered = hoveredVideoId === ep.videoId;
 
-                  const barColorClass =
-                    metricMode === 'chat'
-                      ? isPeak
-                        ? 'bg-nico-teal ring-2 ring-nico-sub'
-                        : 'bg-nico-teal/75 hover:bg-nico-teal'
-                      : isPeak
-                      ? 'bg-nico-coral ring-2 ring-nico-sub'
-                      : 'bg-nico-coral/75 hover:bg-nico-coral';
+                  const barColorClass = !hasEpChat
+                    ? 'bg-nico-navy/15 border border-dashed border-nico-navy/30'
+                    : isPeak
+                    ? 'bg-nico-teal ring-2 ring-nico-sub'
+                    : 'bg-nico-teal/75 hover:bg-nico-teal';
 
                   return (
                     <button
@@ -324,7 +328,11 @@ export default function SeriesHeatmapPanel({
                       onMouseEnter={() => setHoveredVideoId(ep.videoId)}
                       onFocus={() => setHoveredVideoId(ep.videoId)}
                       onClick={() => onSelectArchive(ep.videoId)}
-                      title={`${ep.shortLabel}: ${ep.title}（見どころ${ep.tsCount}件${ep.maxChat > 0 ? ` / 最高${ep.maxChat}コメ/分` : ''}）`}
+                      title={
+                        hasEpChat
+                          ? `${ep.shortLabel}: ${ep.title}（最高${ep.maxChat}コメ/分・平均${ep.avgChat}コメ/分）`
+                          : `${ep.shortLabel}: ${ep.title}（チャットデータなし）`
+                      }
                       className="relative flex-1 h-full flex flex-col justify-end items-center group cursor-pointer focus:outline-none min-w-[6px]"
                     >
                       {isPeak && (
@@ -370,7 +378,7 @@ export default function SeriesHeatmapPanel({
             </div>
           </div>
 
-          {/* シリーズ最高潮シーン TOP 3（コンパクト1段横並び・即再生） */}
+          {/* チャット熱量ベース 最高潮シーン TOP 3（コンパクト1段横並び・即再生） */}
           {stats.topScenes.length > 0 && (
             <div className="pt-1 border-t border-nico-navy/10">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
@@ -400,15 +408,11 @@ export default function SeriesHeatmapPanel({
                         <span className="text-nico-navy/55 shrink-0">
                           {highlight.time}
                         </span>
-                        {metricMode === 'chat' && highlight.chatPeak > 0 ? (
-                          <span className="text-nico-teal font-bold truncate">
-                            {highlight.chatPeak}コメ/分
-                          </span>
-                        ) : highlight.count >= 2 ? (
-                          <span className="text-nico-teal font-bold shrink-0">
-                            {highlight.count}人
-                          </span>
-                        ) : null}
+                        <span className="text-nico-teal font-bold truncate">
+                          {metricMode === 'avg'
+                            ? `平均${episode.avgChat}コメ/分`
+                            : `${highlight.chatPeak}コメ/分`}
+                        </span>
                       </div>
                       <p className="text-xs font-bold text-nico-navy truncate mt-0.5">
                         {highlight.label}
