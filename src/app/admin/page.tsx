@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_CATEGORY_KEYWORDS,
   DEFAULT_SERIES_MAP,
   SERIES_OPTIONS,
+  createMultiCategoryClassifier,
   normalizeLegacyCategoryName as normalizeCategoryName,
 } from '@/lib/categoryClassifier';
 import type { ArchiveItem, SeriesOption } from '@/types/archive';
@@ -31,6 +32,11 @@ type FiveAmRunItem = {
   missingInfoNotes: string[];
   url: string;
 };
+
+type NoticeState = {
+  text: string;
+  tone: 'success' | 'error';
+} | null;
 
 const DEFAULT_CHANNEL_ID = '@DengekiNico';
 
@@ -71,6 +77,7 @@ export default function AdminPage() {
   const [archives, setArchives] = useState<ArchiveItem[]>([]);
   const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
   const [seriesMap, setSeriesMap] = useState<Record<string, string>>(DEFAULT_SERIES_MAP);
+  const [manualAssignments, setManualAssignments] = useState<Record<string, string>>({});
   const [categoryKeywords, setCategoryKeywords] =
     useState<Record<string, string[]>>(DEFAULT_CATEGORY_KEYWORDS);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -92,9 +99,10 @@ export default function AdminPage() {
 
   const [loading, setLoading] = useState(true);
 
-  // 📂 開閉ステート
+  // 📂 開閉＆絞り込みステート
   const [isCategoryListOpen, setIsCategoryListOpen] = useState(true);
   const [isSavedListOpen, setIsSavedListOpen] = useState(true);
+  const [savedListQuery, setSavedListQuery] = useState('');
 
   // ⏰ 5時巡回履歴ステート
   const [fiveAmRuns, setFiveAmRuns] = useState<FiveAmRunItem[]>([]);
@@ -115,7 +123,27 @@ export default function AdminPage() {
   const [isPushing, setIsPushing] = useState(false);
   const [bulkUrls, setBulkUrls] = useState('');
   const [statusText, setStatusText] = useState('準備完了');
-  const [noticeMessage, setNoticeMessage] = useState('');
+  const [notice, setNotice] = useState<NoticeState>(null);
+  const noticeTimerRef = useRef<number | null>(null);
+
+  const showNotice = useCallback((text: string, tone: 'success' | 'error' = 'success') => {
+    setNotice({ text, tone });
+    if (noticeTimerRef.current !== null) {
+      window.clearTimeout(noticeTimerRef.current);
+    }
+    noticeTimerRef.current = window.setTimeout(() => {
+      setNotice(null);
+      noticeTimerRef.current = null;
+    }, 4500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
+    };
+  }, []);
 
   const fetchFiveAmRuns = useCallback(async () => {
     setLoadingFiveAm(true);
@@ -145,12 +173,24 @@ export default function AdminPage() {
       nextSeriesMap: Record<string, string>,
       nextManualAssignments: Record<string, string>,
       nextKeywords: Record<string, string[]>
-    ) => {
+    ): Promise<{ ok: boolean; error?: string }> => {
       const uniqueCats = Array.from(new Set(nextCategories.map(normalizeCategoryName)));
-      localStorage.setItem('custom_categories', JSON.stringify(uniqueCats));
-      localStorage.setItem('category_series_map', JSON.stringify(nextSeriesMap));
-      localStorage.setItem('manual_assignments', JSON.stringify(nextManualAssignments));
-      localStorage.setItem('category_keywords', JSON.stringify(nextKeywords));
+      const cleanManual: Record<string, string> = {};
+      for (const [vid, cat] of Object.entries(nextManualAssignments)) {
+        const trimmed = normalizeCategoryName(cat || '');
+        if (vid.trim() && trimmed) {
+          cleanManual[vid.trim()] = trimmed;
+        }
+      }
+
+      try {
+        localStorage.setItem('custom_categories', JSON.stringify(uniqueCats));
+        localStorage.setItem('category_series_map', JSON.stringify(nextSeriesMap));
+        localStorage.setItem('manual_assignments', JSON.stringify(cleanManual));
+        localStorage.setItem('category_keywords', JSON.stringify(nextKeywords));
+      } catch {
+        // ignore storage errors
+      }
 
       try {
         const res = await fetch('/api/category-config', {
@@ -159,48 +199,33 @@ export default function AdminPage() {
           body: JSON.stringify({
             categories: uniqueCats,
             seriesMap: nextSeriesMap,
-            manualAssignments: nextManualAssignments,
+            manualAssignments: cleanManual,
             categoryKeywords: nextKeywords,
           }),
         });
         if (!res.ok) {
           const errJson = await res.json().catch(() => null);
-          console.error(
-            '設定ファイル保存エラー:',
-            res.status,
-            errJson?.error || res.statusText
-          );
+          const errMsg = errJson?.error || `HTTP ${res.status}`;
+          console.error('設定ファイル保存エラー:', res.status, errMsg);
+          return { ok: false, error: errMsg };
         }
-      } catch (e) {
+        return { ok: true };
+      } catch (e: unknown) {
+        const errMsg = e instanceof Error ? e.message : '通信エラー';
         console.error('設定ファイル保存エラー:', e);
+        return { ok: false, error: errMsg };
       }
     },
     []
   );
 
-  const buildManualAssignments = useCallback((list: ArchiveItem[]) => {
-    const manualMap: Record<string, string> = {};
-    list.forEach((item) => {
-      if (item.category) {
-        manualMap[item.videoId] = normalizeCategoryName(item.category);
-      }
-    });
-    return manualMap;
-  }, []);
-
-  const fetchArchives = useCallback(async (overrideManualMap?: Record<string, string>) => {
+  const fetchArchives = useCallback(async () => {
     try {
-      const res = await fetch('/api/data');
+      const res = await fetch('/api/data', { cache: 'no-store' });
       if (res.ok) {
-        const list = await res.json();
-        const manualMap: Record<string, string> =
-          overrideManualMap ?? JSON.parse(localStorage.getItem('manual_assignments') || '{}');
-        const initialized = list.map((item: ArchiveItem) => ({
-          ...item,
-          category: normalizeCategoryName(manualMap[item.videoId] || ''),
-        }));
-        setArchives(initialized);
-        return initialized as ArchiveItem[];
+        const list = (await res.json()) as ArchiveItem[];
+        setArchives(Array.isArray(list) ? list : []);
+        return Array.isArray(list) ? list : [];
       }
     } catch (e) {
       console.error('データ取得エラー:', e);
@@ -210,152 +235,201 @@ export default function AdminPage() {
     return [];
   }, []);
 
+  const loadConfigFromServer = useCallback(async () => {
+    try {
+      const cfgRes = await fetch('/api/category-config', { cache: 'no-store' });
+      if (cfgRes.ok) {
+        // category-config.json を唯一の正解（Single Source of Truth）としてそのまま採用し、
+        // 古い localStorage による削除済み項目・解除済み手動設定の復活を防ぐ
+        const serverCfg = await cfgRes.json();
+        const nextCategories: string[] = Array.isArray(serverCfg.categories)
+          ? Array.from(
+              new Set(
+                serverCfg.categories
+                  .filter((c: unknown): c is string => typeof c === 'string')
+                  .map(normalizeCategoryName)
+                  .filter(Boolean)
+              )
+            )
+          : [...DEFAULT_CATEGORIES];
+
+        const nextSeriesMap: Record<string, string> = {};
+        if (serverCfg.seriesMap && typeof serverCfg.seriesMap === 'object') {
+          for (const [k, v] of Object.entries(serverCfg.seriesMap as Record<string, unknown>)) {
+            if (typeof v === 'string') {
+              nextSeriesMap[normalizeCategoryName(k)] = v;
+            }
+          }
+        }
+        nextCategories.forEach((cat) => {
+          if (!nextSeriesMap[cat]) {
+            nextSeriesMap[cat] = DEFAULT_SERIES_MAP[cat] || 'その他';
+          }
+        });
+
+        const nextManual: Record<string, string> = {};
+        if (serverCfg.manualAssignments && typeof serverCfg.manualAssignments === 'object') {
+          for (const [k, v] of Object.entries(
+            serverCfg.manualAssignments as Record<string, unknown>
+          )) {
+            if (typeof v === 'string' && v.trim()) {
+              nextManual[k.trim()] = normalizeCategoryName(v);
+            }
+          }
+        }
+
+        const nextKeywords: Record<string, string[]> = {};
+        if (serverCfg.categoryKeywords && typeof serverCfg.categoryKeywords === 'object') {
+          for (const [k, v] of Object.entries(
+            serverCfg.categoryKeywords as Record<string, unknown>
+          )) {
+            if (Array.isArray(v)) {
+              nextKeywords[normalizeCategoryName(k)] = Array.from(
+                new Set(
+                  v
+                    .filter((kw): kw is string => typeof kw === 'string')
+                    .map((kw) => kw.trim())
+                    .filter(Boolean)
+                )
+              );
+            }
+          }
+        }
+
+        setCategories(nextCategories);
+        setSeriesMap(nextSeriesMap);
+        setManualAssignments(nextManual);
+        setCategoryKeywords(nextKeywords);
+
+        try {
+          localStorage.setItem('custom_categories', JSON.stringify(nextCategories));
+          localStorage.setItem('category_series_map', JSON.stringify(nextSeriesMap));
+          localStorage.setItem('manual_assignments', JSON.stringify(nextManual));
+          localStorage.setItem('category_keywords', JSON.stringify(nextKeywords));
+        } catch {
+          // ignore
+        }
+        return true;
+      }
+    } catch (e) {
+      console.error('サーバー設定の読み込み失敗:', e);
+    }
+    return false;
+  }, []);
+
   useEffect(() => {
     const init = async () => {
-      let baseCategories = [...DEFAULT_CATEGORIES];
-      let baseSeriesMap: Record<string, string> = { ...DEFAULT_SERIES_MAP };
-      let baseAssignments: Record<string, string> = {};
-      let baseKeywords: Record<string, string[]> = { ...DEFAULT_CATEGORY_KEYWORDS };
-
-      const savedCategories = localStorage.getItem('custom_categories');
-      if (savedCategories) {
+      const loadedFromServer = await loadConfigFromServer();
+      if (!loadedFromServer) {
+        // サーバー未応答時のみ localStorage へフォールバック
         try {
-          const parsed = JSON.parse(savedCategories);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            baseCategories = Array.from(
-              new Set([
-                ...DEFAULT_CATEGORIES,
-                ...parsed
-                  .filter((c): c is string => typeof c === 'string')
-                  .map(normalizeCategoryName),
-              ])
-            );
+          const savedCategories = localStorage.getItem('custom_categories');
+          if (savedCategories) {
+            const parsed = JSON.parse(savedCategories);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setCategories(
+                Array.from(
+                  new Set(
+                    parsed
+                      .filter((c): c is string => typeof c === 'string')
+                      .map(normalizeCategoryName)
+                  )
+                )
+              );
+            }
+          }
+          const savedSeriesMap = localStorage.getItem('category_series_map');
+          if (savedSeriesMap) {
+            setSeriesMap({ ...DEFAULT_SERIES_MAP, ...JSON.parse(savedSeriesMap) });
+          }
+          const savedAssignments = localStorage.getItem('manual_assignments');
+          if (savedAssignments) {
+            setManualAssignments(JSON.parse(savedAssignments));
+          }
+          const savedKeywords = localStorage.getItem('category_keywords');
+          if (savedKeywords) {
+            setCategoryKeywords({ ...DEFAULT_CATEGORY_KEYWORDS, ...JSON.parse(savedKeywords) });
           }
         } catch (e) {
           console.error(e);
         }
       }
-
-      const savedSeriesMap = localStorage.getItem('category_series_map');
-      if (savedSeriesMap) {
-        try {
-          baseSeriesMap = { ...baseSeriesMap, ...JSON.parse(savedSeriesMap) };
-        } catch (e) {
-          console.error(e);
-        }
-      }
-
-      const savedAssignments = localStorage.getItem('manual_assignments');
-      if (savedAssignments) {
-        try {
-          baseAssignments = JSON.parse(savedAssignments);
-        } catch (e) {
-          console.error(e);
-        }
-      }
-
-      const savedKeywords = localStorage.getItem('category_keywords');
-      if (savedKeywords) {
-        try {
-          const parsedKw = JSON.parse(savedKeywords);
-          if (parsedKw && typeof parsedKw === 'object') {
-            baseKeywords = { ...baseKeywords, ...parsedKw };
-          }
-        } catch (e) {
-          console.error(e);
-        }
-      }
-
-      try {
-        const cfgRes = await fetch('/api/category-config');
-        if (cfgRes.ok) {
-          const serverCfg = await cfgRes.json();
-          if (Array.isArray(serverCfg.categories) && serverCfg.categories.length > 0) {
-            baseCategories = Array.from(
-              new Set([
-                ...DEFAULT_CATEGORIES,
-                ...serverCfg.categories
-                  .filter((c: unknown): c is string => typeof c === 'string')
-                  .map(normalizeCategoryName),
-              ])
-            );
-          }
-          if (serverCfg.seriesMap && typeof serverCfg.seriesMap === 'object') {
-            baseSeriesMap = { ...baseSeriesMap, ...serverCfg.seriesMap };
-          }
-          if (serverCfg.manualAssignments && typeof serverCfg.manualAssignments === 'object') {
-            baseAssignments = { ...baseAssignments, ...serverCfg.manualAssignments };
-            localStorage.setItem('manual_assignments', JSON.stringify(baseAssignments));
-          }
-          if (serverCfg.categoryKeywords && typeof serverCfg.categoryKeywords === 'object') {
-            baseKeywords = { ...baseKeywords, ...serverCfg.categoryKeywords };
-          }
-        }
-      } catch (e) {
-        console.error(e);
-      }
-
-      baseCategories.forEach((cat) => {
-        if (!baseSeriesMap[cat]) {
-          baseSeriesMap[cat] = DEFAULT_SERIES_MAP[cat] || 'その他';
-        }
-        if (!baseKeywords[cat] && DEFAULT_CATEGORY_KEYWORDS[cat]) {
-          baseKeywords[cat] = DEFAULT_CATEGORY_KEYWORDS[cat];
-        }
-      });
-
-      setCategories(baseCategories);
-      setSeriesMap(baseSeriesMap);
-      setCategoryKeywords(baseKeywords);
 
       const savedChannel = localStorage.getItem('sync_channel_input');
       if (savedChannel && (savedChannel.startsWith('UC') || savedChannel.startsWith('@'))) {
         setChannelInput(savedChannel);
       }
-      await fetchArchives(baseAssignments);
+      await fetchArchives();
       await fetchFiveAmRuns();
     };
     init();
-  }, [fetchArchives, fetchFiveAmRuns]);
+  }, [loadConfigFromServer, fetchArchives, fetchFiveAmRuns]);
 
-  const showNotice = (msg: string) => {
-    setNoticeMessage(msg);
-    setTimeout(() => setNoticeMessage(''), 3000);
-  };
+  // 現在の設定での自動判定プレビュー（複数カテゴリ対応）
+  const classifyVideoCategories = useMemo(
+    () =>
+      createMultiCategoryClassifier({
+        categories,
+        seriesMap,
+        manualAssignments,
+        categoryKeywords,
+      }),
+    [categories, seriesMap, manualAssignments, categoryKeywords]
+  );
+
+  const visibleArchives = useMemo(() => {
+    const q = savedListQuery.trim().toLowerCase();
+    if (!q) return archives;
+    return archives.filter((item) => {
+      const matchedCats = classifyVideoCategories(item.videoId, item.title);
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item.videoId.toLowerCase().includes(q) ||
+        matchedCats.some((c) => c.toLowerCase().includes(q))
+      );
+    });
+  }, [archives, savedListQuery, classifyVideoCategories]);
 
   const handleGitPush = async () => {
     setIsPushing(true);
-    setStatusText('キーワード設定を保存中...');
+    setStatusText('設定を保存中...');
     try {
-      const currentManualAssignments = buildManualAssignments(archives);
-      await persistConfig(
+      const saveResult = await persistConfig(
         categories,
         seriesMap,
-        currentManualAssignments,
+        manualAssignments,
         categoryKeywords
       );
+      if (!saveResult.ok) {
+        throw new Error(`設定の保存に失敗しました: ${saveResult.error || '不明なエラー'}`);
+      }
 
-      setStatusText('GitHubへ変更をプッシュ中...');
+      setStatusText('GitHubと同期・プッシュ中...');
       const res = await fetch('/api/git-push', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          categories,
-          seriesMap,
-          manualAssignments: currentManualAssignments,
-          categoryKeywords,
-        }),
       });
-      const result = await res.json().catch(() => ({}));
+      const result = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        pushed?: boolean;
+        message?: string;
+        error?: string;
+      };
       if (!res.ok) {
         throw new Error(result.error || 'GitHubへのプッシュに失敗しました');
       }
-      setStatusText('GitHubへの更新が完了しました（Vercelの反映をお待ちください）');
-      showNotice('キーワード設定を保存してGitHubへ更新しました！');
+
+      // リモートの auto-sync 取り込み分を管理画面の一覧にも即反映
+      await Promise.all([loadConfigFromServer(), fetchArchives()]);
+
+      const doneMsg =
+        result.message || 'GitHubへの更新が完了しました（Vercelの反映をお待ちください）';
+      setStatusText(doneMsg);
+      showNotice(doneMsg, 'success');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'GitHub更新エラーが発生しました';
       setStatusText(`エラー: ${msg}`);
-      showNotice(`GitHub更新に失敗しました: ${msg}`);
+      showNotice(`GitHub更新に失敗しました: ${msg}`, 'error');
     } finally {
       setIsPushing(false);
     }
@@ -392,6 +466,7 @@ export default function AdminPage() {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : '同期エラーが発生しました';
       setStatusText(`エラー: ${msg}`);
+      showNotice(msg, 'error');
     } finally {
       setIsSyncing(false);
     }
@@ -452,7 +527,9 @@ export default function AdminPage() {
     }
 
     if (targetUncollected.length === 0) {
-      showNotice('新着の未収集配信はありませんでした！（先に「チャンネルを同期する」を押してみてください）');
+      showNotice(
+        '新着の未収集配信はありませんでした！（先に「チャンネルを同期する」を押してみてください）'
+      );
       return;
     }
 
@@ -481,7 +558,9 @@ export default function AdminPage() {
       const data = await res.json();
       if (res.ok) {
         const collectedIds = new Set(updatedList.map((a) => a.videoId));
-        setUncollectedVideos((data.videos || []).filter((v: SyncedVideo) => !collectedIds.has(v.videoId)));
+        setUncollectedVideos(
+          (data.videos || []).filter((v: SyncedVideo) => !collectedIds.has(v.videoId))
+        );
       }
     } catch (e) {
       console.error(e);
@@ -490,18 +569,32 @@ export default function AdminPage() {
     setStatusText(`完了！（${successCount}/${total}件保存完了。GitHubへ自動反映中...）`);
     try {
       const pushRes = await fetch('/api/git-push', { method: 'POST' });
+      const pushJson = (await pushRes.json().catch(() => ({}))) as {
+        message?: string;
+        error?: string;
+      };
       if (pushRes.ok) {
+        await fetchArchives();
+        setStatusText(`完了！（${successCount}/${total}件の保存とGitHub同期が完了）`);
         showNotice(`${successCount}件の収集 ＆ GitHubへの自動反映が完了しました！`);
       } else {
-        console.warn('Git自動プッシュに失敗しました');
-        showNotice(`${successCount}件保存しましたが、GitHubへの反映は手動で行ってください。`);
+        const errMsg = pushJson.error || 'GitHub自動プッシュ失敗';
+        setStatusText(`${successCount}/${total}件保存済み（GitHub反映エラー: ${errMsg}）`);
+        showNotice(
+          `${successCount}件保存しましたが、GitHubへの反映に失敗しました。右上の「GitHub更新」をお試しください。`,
+          'error'
+        );
       }
     } catch (pushErr) {
       console.error('Git自動プッシュエラー:', pushErr);
+      setStatusText(`${successCount}/${total}件保存済み（GitHub自動反映で通信エラー）`);
+      showNotice(
+        `${successCount}件保存しましたが、GitHub自動反映に失敗しました。右上の「GitHub更新」をお試しください。`,
+        'error'
+      );
+    } finally {
+      setIsCollecting(false);
     }
-
-    setIsCollecting(false);
-    setStatusText(`完了！（${successCount}/${total}件の保存とGitHub同期が完了）`);
   };
 
   const handleCollectBulkUrls = async () => {
@@ -529,16 +622,29 @@ export default function AdminPage() {
     setBulkUrls('');
     await fetchArchives();
 
-    setStatusText(`完了！（個別保存完了。GitHubへ自動反映中...）`);
+    setStatusText('完了！（個別保存完了。GitHubへ自動反映中...）');
     try {
-      await fetch('/api/git-push', { method: 'POST' });
+      const pushRes = await fetch('/api/git-push', { method: 'POST' });
+      const pushJson = (await pushRes.json().catch(() => ({}))) as { error?: string };
+      if (pushRes.ok) {
+        setStatusText(`完了！（${successCount}/${lines.length}件をJSON保存＆GitHub同期しました）`);
+        showNotice(`${successCount}件の個別データを収集・GitHub反映しました！`);
+      } else {
+        setStatusText(
+          `${successCount}/${lines.length}件保存済み（GitHub反映エラー: ${pushJson.error || '不明'}）`
+        );
+        showNotice(
+          `${successCount}件保存しましたが、GitHubへの反映に失敗しました。右上の「GitHub更新」をお試しください。`,
+          'error'
+        );
+      }
     } catch (e) {
       console.error('Git自動プッシュエラー:', e);
+      setStatusText(`${successCount}/${lines.length}件保存済み（GitHub反映で通信エラー）`);
+      showNotice(`${successCount}件保存しましたが、GitHub反映は手動でお試しください。`, 'error');
+    } finally {
+      setIsCollecting(false);
     }
-
-    setIsCollecting(false);
-    setStatusText(`完了！（${successCount}/${lines.length}件をJSON保存＆GitHub同期しました）`);
-    showNotice(`${successCount}件の個別データを収集・保存しました！`);
   };
 
   const handleAddCategory = async (e: React.FormEvent) => {
@@ -546,7 +652,7 @@ export default function AdminPage() {
     const trimmed = normalizeCategoryName(newCategoryName);
     if (!trimmed) return;
     if (categories.includes(trimmed)) {
-      alert('すでに存在する項目です');
+      showNotice('すでに存在する項目です', 'error');
       return;
     }
 
@@ -569,16 +675,20 @@ export default function AdminPage() {
     setCategories(updatedCategories);
     setSeriesMap(updatedSeriesMap);
     setCategoryKeywords(updatedKeywords);
-    await persistConfig(
+    const res = await persistConfig(
       updatedCategories,
       updatedSeriesMap,
-      buildManualAssignments(archives),
+      manualAssignments,
       updatedKeywords
     );
+    if (!res.ok) {
+      showNotice(`保存に失敗しました: ${res.error}`, 'error');
+      return;
+    }
 
     setNewCategoryName('');
     setNewCategoryKeywords('');
-    showNotice(`「${trimmed}」を追加しました！`);
+    showNotice(`「${trimmed}」を追加しました！（公開するには右上の「GitHub更新」を押してください）`);
   };
 
   const handleSeriesChange = async (cat: string, nextSeries: string) => {
@@ -587,12 +697,16 @@ export default function AdminPage() {
       [cat]: nextSeries,
     };
     setSeriesMap(updatedSeriesMap);
-    await persistConfig(
+    const res = await persistConfig(
       categories,
       updatedSeriesMap,
-      buildManualAssignments(archives),
+      manualAssignments,
       categoryKeywords
     );
+    if (!res.ok) {
+      showNotice(`保存に失敗しました: ${res.error}`, 'error');
+      return;
+    }
     showNotice(`「${cat}」の分類を「${nextSeries}」に変更しました！`);
   };
 
@@ -616,13 +730,17 @@ export default function AdminPage() {
 
     setCategoryKeywords(updatedKeywords);
     setAddKeywordText('');
-    await persistConfig(
+    const res = await persistConfig(
       categories,
       seriesMap,
-      buildManualAssignments(archives),
+      manualAssignments,
       updatedKeywords
     );
-    showNotice(`「${cat}」にキーワードを追加しました！（GitHub更新で反映）`);
+    if (!res.ok) {
+      showNotice(`保存に失敗しました: ${res.error}`, 'error');
+      return;
+    }
+    showNotice(`「${cat}」にキーワードを追加しました！（GitHub更新で公開反映）`);
   };
 
   const handleConfirmRenameKeyword = async () => {
@@ -645,13 +763,17 @@ export default function AdminPage() {
 
     setCategoryKeywords(updatedKeywords);
     setRenamingKeyword(null);
-    await persistConfig(
+    const res = await persistConfig(
       categories,
       seriesMap,
-      buildManualAssignments(archives),
+      manualAssignments,
       updatedKeywords
     );
-    showNotice(`「${category}」のキーワードを更新しました！（GitHub更新で反映）`);
+    if (!res.ok) {
+      showNotice(`保存に失敗しました: ${res.error}`, 'error');
+      return;
+    }
+    showNotice(`「${category}」のキーワードを更新しました！（GitHub更新で公開反映）`);
   };
 
   const handleDeleteKeywordFromCategory = async (cat: string, targetIndex: number) => {
@@ -667,13 +789,17 @@ export default function AdminPage() {
     }
 
     setCategoryKeywords(updatedKeywords);
-    await persistConfig(
+    const res = await persistConfig(
       categories,
       seriesMap,
-      buildManualAssignments(archives),
+      manualAssignments,
       updatedKeywords
     );
-    showNotice(`「${cat}」からキーワードを削除しました！（GitHub更新で反映）`);
+    if (!res.ok) {
+      showNotice(`保存に失敗しました: ${res.error}`, 'error');
+      return;
+    }
+    showNotice(`「${cat}」からキーワードを削除しました！（GitHub更新で公開反映）`);
   };
 
   const startRenameCategory = (cat: string) => {
@@ -686,7 +812,7 @@ export default function AdminPage() {
   const handleConfirmRenameCategory = async (oldName: string) => {
     const trimmed = normalizeCategoryName(editingCategoryName);
     if (!trimmed) {
-      alert('項目名を入力してください');
+      showNotice('項目名を入力してください', 'error');
       return;
     }
     if (trimmed === oldName) {
@@ -694,7 +820,7 @@ export default function AdminPage() {
       return;
     }
     if (categories.includes(trimmed)) {
-      alert('すでに存在する項目名です');
+      showNotice('すでに存在する項目名です', 'error');
       return;
     }
 
@@ -709,20 +835,25 @@ export default function AdminPage() {
       delete updatedKeywords[oldName];
     }
 
-    const updatedArchives = archives.map((item) =>
-      item.category === oldName ? { ...item, category: trimmed } : item
-    );
+    const updatedManual: Record<string, string> = {};
+    for (const [vid, cat] of Object.entries(manualAssignments)) {
+      updatedManual[vid] = cat === oldName ? trimmed : cat;
+    }
 
     setCategories(updatedCategories);
     setSeriesMap(updatedSeriesMap);
     setCategoryKeywords(updatedKeywords);
-    setArchives(updatedArchives);
-    await persistConfig(
+    setManualAssignments(updatedManual);
+    const res = await persistConfig(
       updatedCategories,
       updatedSeriesMap,
-      buildManualAssignments(updatedArchives),
+      updatedManual,
       updatedKeywords
     );
+    if (!res.ok) {
+      showNotice(`保存に失敗しました: ${res.error}`, 'error');
+      return;
+    }
 
     setEditingCategory(null);
     setEditingCategoryName('');
@@ -730,7 +861,11 @@ export default function AdminPage() {
   };
 
   const handleDeleteCategory = async (targetCat: string) => {
-    if (!confirm(`項目「${targetCat}」を削除しますか？（この項目が手動設定されていた配信は未設定に戻ります）`)) {
+    if (
+      !confirm(
+        `項目「${targetCat}」を削除しますか？（この項目が手動設定されていた配信は自動判定に戻ります）`
+      )
+    ) {
       return;
     }
 
@@ -741,6 +876,13 @@ export default function AdminPage() {
     const updatedKeywords: Record<string, string[]> = { ...categoryKeywords };
     delete updatedKeywords[targetCat];
 
+    const updatedManual: Record<string, string> = {};
+    for (const [vid, cat] of Object.entries(manualAssignments)) {
+      if (cat !== targetCat) {
+        updatedManual[vid] = cat;
+      }
+    }
+
     if (editingCategory === targetCat) {
       setEditingCategory(null);
       setEditingCategoryName('');
@@ -749,44 +891,56 @@ export default function AdminPage() {
       setOpenKeywordsCategory(null);
     }
 
-    const updatedArchives = archives.map((item) =>
-      item.category === targetCat ? { ...item, category: '' } : item
-    );
-
     setCategories(updatedCategories);
     setSeriesMap(updatedSeriesMap);
     setCategoryKeywords(updatedKeywords);
-    setArchives(updatedArchives);
-    await persistConfig(
+    setManualAssignments(updatedManual);
+    const res = await persistConfig(
       updatedCategories,
       updatedSeriesMap,
-      buildManualAssignments(updatedArchives),
+      updatedManual,
       updatedKeywords
     );
+    if (!res.ok) {
+      showNotice(`保存に失敗しました: ${res.error}`, 'error');
+      return;
+    }
 
     showNotice(`項目「${targetCat}」を削除しました！`);
   };
 
   const handleCategoryChange = async (videoId: string, newCat: string) => {
     const normalizedCat = newCat ? normalizeCategoryName(newCat) : '';
-    const updated = archives.map((item) =>
-      item.videoId === videoId ? { ...item, category: normalizedCat } : item
-    );
-    setArchives(updated);
-    await persistConfig(
+    const updatedManual: Record<string, string> = { ...manualAssignments };
+    if (normalizedCat) {
+      updatedManual[videoId] = normalizedCat;
+    } else {
+      delete updatedManual[videoId];
+    }
+
+    setManualAssignments(updatedManual);
+    const res = await persistConfig(
       categories,
       seriesMap,
-      buildManualAssignments(updated),
+      updatedManual,
       categoryKeywords
     );
-    showNotice('項目設定を保存しました！');
+    if (!res.ok) {
+      showNotice(`保存に失敗しました: ${res.error}`, 'error');
+      return;
+    }
+    showNotice(
+      normalizedCat
+        ? `項目を「${normalizedCat}」に手動固定しました！`
+        : '自動判定に戻しました！'
+    );
   };
 
   return (
-    <main className="min-h-screen bg-white text-gray-900 font-sans pb-20">
-      <header className="bg-white border-b sticky top-0 z-30">
-        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
-          <h1 className="text-xl font-extrabold tracking-tight text-gray-900">
+    <main className="min-h-screen bg-nico-base text-nico-navy font-sans pb-20">
+      <header className="bg-nico-base/95 backdrop-blur-xs border-b border-nico-navy/15 sticky top-0 z-30">
+        <div className="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+          <h1 className="font-heading font-normal text-lg sm:text-xl tracking-wide text-nico-navy">
             ローカルデータ収集ダッシュボード
           </h1>
           <div className="flex items-center gap-2">
@@ -794,13 +948,13 @@ export default function AdminPage() {
               type="button"
               onClick={handleGitPush}
               disabled={isPushing || isSyncing || isCollecting}
-              className="text-xs font-bold bg-gray-900 hover:bg-gray-800 disabled:bg-gray-400 text-white px-3 py-1.5 rounded transition-colors cursor-pointer"
+              className="nico-btn-cta text-xs font-extrabold bg-nico-coral hover:bg-nico-coral/90 disabled:opacity-50 text-nico-navy px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer"
             >
               {isPushing ? 'GitHub更新中...' : '🐙 GitHub更新'}
             </button>
             <Link
               href="/"
-              className="text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded transition-colors"
+              className="nico-btn-soft text-xs font-bold bg-nico-main/60 hover:bg-nico-main text-nico-navy border border-nico-navy/15 px-3 py-1.5 rounded-lg transition-colors"
             >
               🏠 サイトに戻る
             </Link>
@@ -808,20 +962,28 @@ export default function AdminPage() {
         </div>
       </header>
 
-      <div className="max-w-4xl mx-auto px-4 pt-6 space-y-8">
-        {noticeMessage && (
-          <div className="bg-green-50 border border-green-200 text-green-700 p-3 rounded-lg text-sm font-bold">
-            ✨ {noticeMessage}
+      <div className="max-w-4xl mx-auto px-4 pt-6 space-y-6">
+        {notice && (
+          <div
+            role="status"
+            className={`p-3 rounded-xl text-xs sm:text-sm font-bold border ${
+              notice.tone === 'error'
+                ? 'bg-nico-coral/15 border-nico-coral/40 text-nico-navy'
+                : 'bg-nico-sub/45 border-nico-navy/20 text-nico-navy'
+            }`}
+          >
+            {notice.tone === 'error' ? '⚠️ ' : '✨ '}
+            {notice.text}
           </div>
         )}
 
-        <section className="bg-blue-50/70 border border-blue-200 rounded-xl p-5 space-y-3">
+        <section className="bg-nico-main/50 border border-nico-navy/15 rounded-xl p-5 space-y-3">
           <div className="space-y-1">
-            <h2 className="text-sm font-extrabold text-blue-950">
+            <h2 className="text-sm font-extrabold text-nico-navy">
               YouTubeチャンネル自動同期センター
             </h2>
-            <p className="text-xs text-blue-800">
-              1. チャンネルIDで同期して全配信をリストに登録し、2. 未収集の配信を一括で自動取得できます。
+            <p className="text-xs text-nico-navy/75">
+              1. チャンネルIDで同期して未収集配信を確認し、2. 一括取得＆GitHub反映まで実行できます。
             </p>
           </div>
 
@@ -832,13 +994,13 @@ export default function AdminPage() {
               onChange={(e) => setChannelInput(e.target.value)}
               disabled={isSyncing || isCollecting}
               placeholder="チャンネルID (UC...) または @ハンドル"
-              className="border border-blue-300 bg-white px-3 py-2 flex-1 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="border border-nico-navy/25 bg-nico-base text-nico-navy px-3 py-2 flex-1 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-nico-sub"
             />
             <button
               type="button"
               onClick={handleSyncChannel}
               disabled={isSyncing || isCollecting || !channelInput.trim()}
-              className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-bold text-xs px-5 py-2.5 rounded-lg transition-colors shrink-0"
+              className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 disabled:opacity-50 text-nico-navy font-extrabold text-xs px-5 py-2.5 rounded-lg transition-colors shrink-0 cursor-pointer"
             >
               {isSyncing ? '同期中...' : 'チャンネルを同期する'}
             </button>
@@ -848,7 +1010,7 @@ export default function AdminPage() {
             type="button"
             onClick={handleAutoCollectAll}
             disabled={isCollecting || isSyncing || !channelInput.trim()}
-            className="w-full py-2.5 rounded-lg font-bold text-xs text-white transition-colors bg-purple-600 hover:bg-purple-700 shadow-sm disabled:bg-gray-400"
+            className="w-full py-2.5 rounded-lg font-extrabold text-xs text-nico-navy bg-nico-base hover:bg-nico-sub/40 border border-nico-navy/20 transition-colors disabled:opacity-50 cursor-pointer"
           >
             🚀 未収集の配信 ({uncollectedVideos.length}件) をすべて一括で自動収集する
           </button>
@@ -858,38 +1020,39 @@ export default function AdminPage() {
               <button
                 type="button"
                 onClick={() => setShowUncollectedList((prev) => !prev)}
-                className="w-full flex items-center justify-between bg-white hover:bg-blue-50 border border-blue-200 text-blue-900 font-bold text-xs px-3.5 py-2 rounded-lg transition-colors"
+                className="w-full flex items-center justify-between bg-nico-base hover:bg-nico-main/50 border border-nico-navy/15 text-nico-navy font-bold text-xs px-3.5 py-2 rounded-lg transition-colors cursor-pointer"
               >
                 <span>📋 未収集の配信一覧を確認する（{uncollectedVideos.length}件）</span>
                 <span>{showUncollectedList ? '▲ 閉じる' : '▼ 開く'}</span>
               </button>
 
               {showUncollectedList && (
-                <div className="mt-2 bg-white border border-blue-200 rounded-lg max-h-80 overflow-y-auto divide-y divide-gray-100">
+                <div className="mt-2 bg-nico-base border border-nico-navy/15 rounded-lg max-h-80 overflow-y-auto divide-y divide-nico-navy/10">
                   {uncollectedVideos.map((video, index) => (
                     <div
                       key={video.videoId}
-                      className="p-2.5 flex items-center justify-between gap-3 hover:bg-gray-50"
+                      className="p-2.5 flex items-center justify-between gap-3 hover:bg-nico-main/30"
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <span className="text-[11px] font-mono text-gray-400 w-6 text-right shrink-0">
+                        <span className="text-[11px] font-mono text-nico-navy/50 w-6 text-right shrink-0">
                           {index + 1}.
                         </span>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={`https://i.ytimg.com/vi/${video.videoId}/mqdefault.jpg`}
                           alt={video.title}
-                          className="w-20 aspect-video object-cover rounded shrink-0 bg-gray-900"
+                          className="w-20 aspect-video object-cover rounded shrink-0 bg-nico-navy"
                         />
                         <div className="min-w-0 flex-1">
                           <a
                             href={`https://www.youtube.com/watch?v=${video.videoId}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs font-bold text-gray-800 hover:text-blue-600 line-clamp-1 block"
+                            className="text-xs font-bold text-nico-navy hover:text-nico-teal line-clamp-1 block"
                           >
                             {video.title}
                           </a>
-                          <div className="flex items-center gap-3 text-[11px] text-gray-500 mt-0.5 font-mono">
+                          <div className="flex items-center gap-3 text-[11px] text-nico-navy/60 mt-0.5 font-mono">
                             <span>
                               投稿・配信日時:{' '}
                               {video.publishedAt
@@ -902,7 +1065,7 @@ export default function AdminPage() {
                                   })
                                 : '不明'}
                             </span>
-                            <span className="text-gray-400">ID: {video.videoId}</span>
+                            <span className="text-nico-navy/45">ID: {video.videoId}</span>
                           </div>
                         </div>
                       </div>
@@ -914,41 +1077,41 @@ export default function AdminPage() {
           )}
         </section>
 
-        <section className="space-y-2.5">
-          <label className="block text-xs font-extrabold text-gray-800">
+        <section className="bg-nico-base border border-nico-navy/15 rounded-xl p-4 space-y-2.5">
+          <label className="block text-xs font-extrabold text-nico-navy">
             個別収集したい配信のURL（1行に1つ）
           </label>
           <textarea
-            rows={4}
+            rows={3}
             value={bulkUrls}
             onChange={(e) => setBulkUrls(e.target.value)}
             disabled={isCollecting}
             placeholder="https://www.youtube.com/watch?v=xxxxx"
-            className="w-full border border-gray-300 rounded-lg p-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg p-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-nico-sub"
           />
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={handleCollectBulkUrls}
               disabled={isCollecting || !bulkUrls.trim()}
-              className="bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-400 text-white font-bold text-xs px-5 py-2.5 rounded-lg transition-colors"
+              className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 disabled:opacity-50 text-nico-navy font-extrabold text-xs px-5 py-2 rounded-lg transition-colors cursor-pointer"
             >
               選択したURLのデータを収集する
             </button>
-            <span className="text-xs font-bold text-gray-600">
+            <span className="text-xs font-bold text-nico-navy/75">
               ステータス: {statusText}
             </span>
           </div>
         </section>
 
-        <section className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
+        <section className="bg-nico-main/50 border border-nico-navy/15 rounded-xl p-4 space-y-3">
           <div className="space-y-0.5">
-            <h2 className="text-sm font-extrabold text-gray-800 flex items-center gap-1.5">
+            <h2 className="text-sm font-extrabold text-nico-navy flex items-center gap-1.5">
               <span>➕</span>
               <span>項目・自動判定キーワードの管理</span>
             </h2>
-            <p className="text-[11px] text-gray-500">
-              0件でも公開版に表示されます。各キーワードの名称変更・削除・追加が可能です（変更後は右上の「GitHub更新」で反映）。
+            <p className="text-[11px] text-nico-navy/70">
+              0件でも公開版に表示されます。変更後は右上の「🐙 GitHub更新」を押すとリモートと自動同期して本番へ反映されます。
             </p>
           </div>
 
@@ -959,12 +1122,12 @@ export default function AdminPage() {
                 value={newCategoryName}
                 onChange={(e) => setNewCategoryName(e.target.value)}
                 placeholder="項目名（例: 🔴 ポケモン赤緑）"
-                className="border border-gray-300 bg-white px-2.5 py-1.5 flex-1 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="border border-nico-navy/25 bg-nico-base text-nico-navy px-2.5 py-1.5 flex-1 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-nico-sub"
               />
               <select
                 value={newCategorySeries}
                 onChange={(e) => setNewCategorySeries(e.target.value as SeriesOption)}
-                className="border border-gray-300 bg-white px-2.5 py-1.5 rounded-lg text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 shrink-0"
+                className="border border-nico-navy/25 bg-nico-base px-2.5 py-1.5 rounded-lg text-xs font-bold text-nico-navy focus:outline-none focus:ring-2 focus:ring-nico-sub shrink-0"
               >
                 {SERIES_OPTIONS.map((series) => (
                   <option key={series} value={series}>
@@ -974,7 +1137,7 @@ export default function AdminPage() {
               </select>
               <button
                 type="submit"
-                className="bg-blue-600 text-white font-bold text-xs px-4 py-1.5 rounded-lg hover:bg-blue-700 transition-colors shrink-0 cursor-pointer"
+                className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 text-nico-navy font-extrabold text-xs px-4 py-1.5 rounded-lg transition-colors shrink-0 cursor-pointer"
               >
                 項目を追加
               </button>
@@ -985,26 +1148,26 @@ export default function AdminPage() {
               value={newCategoryKeywords}
               onChange={(e) => setNewCategoryKeywords(e.target.value)}
               placeholder="自動判定キーワード（カンマ区切り・任意 例: 赤緑, ポケモン赤, ポケットモンスター 緑）"
-              className="w-full border border-gray-300 bg-white px-2.5 py-1 rounded-lg text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy px-2.5 py-1.5 rounded-lg text-[11px] focus:outline-none focus:ring-2 focus:ring-nico-sub"
             />
           </form>
 
           <div className="space-y-1.5 pt-0.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-[11px] font-bold text-gray-600">
+              <div className="text-[11px] font-bold text-nico-navy/75">
                 登録済み項目一覧（{categories.length}件・枠内スクロール可）
               </div>
               <button
                 type="button"
                 onClick={() => setIsCategoryListOpen((prev) => !prev)}
-                className="bg-white hover:bg-gray-100 text-gray-700 font-bold text-[11px] px-2.5 py-1 rounded-lg border border-gray-300 transition-colors shrink-0 cursor-pointer"
+                className="bg-nico-base hover:bg-nico-main/50 text-nico-navy font-bold text-[11px] px-2.5 py-1 rounded-lg border border-nico-navy/20 transition-colors shrink-0 cursor-pointer"
               >
                 {isCategoryListOpen ? '▲ 一覧を閉じる' : '▼ 一覧を開く'}
               </button>
             </div>
 
             {isCategoryListOpen && (
-              <div className="bg-white border border-gray-200 rounded-lg max-h-72 overflow-y-auto divide-y divide-gray-100">
+              <div className="bg-nico-base border border-nico-navy/15 rounded-lg max-h-72 overflow-y-auto divide-y divide-nico-navy/10">
                 {categories.map((cat) => {
                   const isEditing = editingCategory === cat;
                   const isKwPanelOpen = openKeywordsCategory === cat;
@@ -1028,19 +1191,19 @@ export default function AdminPage() {
                               }
                             }}
                             autoFocus
-                            className="border border-blue-400 rounded px-2 py-0.5 text-xs font-bold flex-1 min-w-0 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className="border border-nico-teal rounded px-2 py-0.5 text-xs font-bold bg-nico-base text-nico-navy flex-1 min-w-0 focus:outline-none focus:ring-2 focus:ring-nico-sub"
                           />
                           <button
                             type="button"
                             onClick={() => handleConfirmRenameCategory(cat)}
-                            className="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold px-2 py-0.5 rounded shrink-0 cursor-pointer"
+                            className="bg-nico-sub text-nico-navy text-[10px] font-extrabold px-2 py-0.5 rounded shrink-0 cursor-pointer"
                           >
                             確定
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingCategory(null)}
-                            className="bg-gray-100 hover:bg-gray-200 text-gray-600 text-[10px] font-bold px-2 py-0.5 rounded shrink-0 cursor-pointer"
+                            className="bg-nico-main/60 text-nico-navy/75 text-[10px] font-bold px-2 py-0.5 rounded shrink-0 cursor-pointer"
                           >
                             取消
                           </button>
@@ -1048,8 +1211,8 @@ export default function AdminPage() {
                       ) : (
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
                           <div className="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <span className="text-xs font-bold text-gray-800 truncate">{cat}</span>
-                            <span className="text-[10px] text-gray-400 truncate">
+                            <span className="text-xs font-bold text-nico-navy truncate">{cat}</span>
+                            <span className="text-[10px] text-nico-navy/55 truncate">
                               {currentKeywords.length > 0
                                 ? `[${currentKeywords.join(', ')}]`
                                 : '[キーワードなし]'}
@@ -1060,7 +1223,7 @@ export default function AdminPage() {
                               aria-label={`${cat} のシリーズ別分類`}
                               value={currentSeries}
                               onChange={(e) => handleSeriesChange(cat, e.target.value)}
-                              className="border border-gray-300 bg-gray-50 hover:bg-white px-1.5 py-0.5 rounded text-[10px] font-bold text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                              className="border border-nico-navy/20 bg-nico-main/40 hover:bg-nico-base px-1.5 py-0.5 rounded text-[10px] font-bold text-nico-navy focus:outline-none focus:ring-1 focus:ring-nico-sub cursor-pointer"
                             >
                               {SERIES_OPTIONS.map((series) => (
                                 <option key={series} value={series}>
@@ -1073,8 +1236,8 @@ export default function AdminPage() {
                               onClick={() => toggleKeywordsPanel(cat)}
                               className={`text-[10px] font-bold px-2 py-0.5 rounded border transition-colors cursor-pointer ${
                                 isKwPanelOpen
-                                  ? 'bg-emerald-600 text-white border-emerald-600'
-                                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+                                  ? 'bg-nico-sub text-nico-navy border-nico-navy/25'
+                                  : 'bg-nico-teal/10 hover:bg-nico-teal/20 text-nico-navy border-nico-teal/30'
                               }`}
                             >
                               🔑 キーワード ({currentKeywords.length})
@@ -1082,14 +1245,14 @@ export default function AdminPage() {
                             <button
                               type="button"
                               onClick={() => startRenameCategory(cat)}
-                              className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold px-2 py-0.5 rounded transition-colors cursor-pointer"
+                              className="bg-nico-main/60 hover:bg-nico-sub/40 text-nico-navy border border-nico-navy/15 text-[10px] font-bold px-2 py-0.5 rounded transition-colors cursor-pointer"
                             >
                               ✏️ 名前変更
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDeleteCategory(cat)}
-                              className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[10px] font-bold px-2 py-0.5 rounded transition-colors cursor-pointer"
+                              className="bg-nico-coral/15 hover:bg-nico-coral/25 text-nico-navy border border-nico-coral/35 text-[10px] font-bold px-2 py-0.5 rounded transition-colors cursor-pointer"
                             >
                               🗑️ 削除
                             </button>
@@ -1098,10 +1261,10 @@ export default function AdminPage() {
                       )}
 
                       {isKwPanelOpen && (
-                        <div className="bg-emerald-50/50 border border-emerald-200 rounded-md p-2 space-y-1.5">
+                        <div className="bg-nico-main/45 border border-nico-navy/15 rounded-md p-2 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-1">
                             {currentKeywords.length === 0 ? (
-                              <span className="text-[10px] text-gray-400">
+                              <span className="text-[10px] text-nico-navy/50">
                                 登録キーワードはありません
                               </span>
                             ) : (
@@ -1112,7 +1275,7 @@ export default function AdminPage() {
                                 return isRenamingThis ? (
                                   <span
                                     key={`${cat}_kw_edit_${idx}`}
-                                    className="inline-flex items-center gap-1 bg-white border border-emerald-400 rounded px-1.5 py-0.5"
+                                    className="inline-flex items-center gap-1 bg-nico-base border border-nico-teal rounded px-1.5 py-0.5"
                                   >
                                     <input
                                       type="text"
@@ -1132,19 +1295,19 @@ export default function AdminPage() {
                                         }
                                       }}
                                       autoFocus
-                                      className="text-[10px] font-bold w-24 focus:outline-none"
+                                      className="text-[10px] font-bold bg-nico-base text-nico-navy w-24 focus:outline-none"
                                     />
                                     <button
                                       type="button"
                                       onClick={handleConfirmRenameKeyword}
-                                      className="text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                                      className="text-[10px] font-bold text-nico-teal hover:underline cursor-pointer"
                                     >
                                       確定
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => setRenamingKeyword(null)}
-                                      className="text-[10px] text-gray-400 hover:underline cursor-pointer"
+                                      className="text-[10px] text-nico-navy/55 hover:underline cursor-pointer"
                                     >
                                       取消
                                     </button>
@@ -1152,7 +1315,7 @@ export default function AdminPage() {
                                 ) : (
                                   <span
                                     key={`${cat}_kw_${idx}`}
-                                    className="inline-flex items-center gap-1 bg-white border border-emerald-200 text-gray-800 text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                    className="inline-flex items-center gap-1 bg-nico-base border border-nico-navy/20 text-nico-navy text-[10px] font-bold px-2 py-0.5 rounded-full"
                                   >
                                     <span>{kw}</span>
                                     <button
@@ -1165,7 +1328,7 @@ export default function AdminPage() {
                                         })
                                       }
                                       title="キーワードの名称変更"
-                                      className="text-amber-700 hover:text-amber-900 cursor-pointer"
+                                      className="text-nico-navy/70 hover:text-nico-navy cursor-pointer"
                                     >
                                       ✏️
                                     </button>
@@ -1173,7 +1336,7 @@ export default function AdminPage() {
                                       type="button"
                                       onClick={() => handleDeleteKeywordFromCategory(cat, idx)}
                                       title="キーワードを削除"
-                                      className="text-red-500 hover:text-red-700 font-bold cursor-pointer"
+                                      className="text-nico-coral hover:opacity-80 font-bold cursor-pointer"
                                     >
                                       ✕
                                     </button>
@@ -1195,12 +1358,12 @@ export default function AdminPage() {
                                 }
                               }}
                               placeholder="キーワードを追加（複数可: ワード1, ワード2）"
-                              className="border border-emerald-300 bg-white rounded px-2 py-0.5 text-[11px] flex-1 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                              className="border border-nico-navy/25 bg-nico-base text-nico-navy rounded px-2 py-0.5 text-[11px] flex-1 focus:outline-none focus:ring-1 focus:ring-nico-sub"
                             />
                             <button
                               type="button"
                               onClick={() => handleAddKeywordToCategory(cat)}
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold px-2.5 py-1 rounded shrink-0 cursor-pointer"
+                              className="bg-nico-sub hover:bg-nico-sub/90 text-nico-navy text-[10px] font-extrabold px-2.5 py-1 rounded shrink-0 cursor-pointer"
                             >
                               追加
                             </button>
@@ -1216,87 +1379,113 @@ export default function AdminPage() {
         </section>
 
         <section className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-extrabold text-gray-900">
-                ローカル保存済みデータ一覧（{archives.length}件）
+              <h2 className="text-base font-extrabold text-nico-navy">
+                ローカル保存済みデータ一覧（{visibleArchives.length} / {archives.length}件）
               </h2>
-              <p className="text-xs text-gray-500">
-                dataフォルダに実ファイルとして保存されているデータです。プルダウンから表示項目（カテゴリ）を個別に変更できます。
+              <p className="text-xs text-nico-navy/65">
+                現在の自動判定カテゴリを確認でき、必要時のみプルダウンで手動固定できます。
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setIsSavedListOpen((prev) => !prev)}
-              className="bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs px-3.5 py-2 rounded-lg border border-gray-300 transition-colors shrink-0 cursor-pointer"
-            >
-              {isSavedListOpen ? '▲ 一覧を閉じる' : '▼ 一覧を開く'}
-            </button>
+            <div className="flex items-center gap-2">
+              {isSavedListOpen && (
+                <input
+                  type="text"
+                  value={savedListQuery}
+                  onChange={(e) => setSavedListQuery(e.target.value)}
+                  placeholder="タイトル・カテゴリで絞り込み..."
+                  className="border border-nico-navy/25 bg-nico-base text-nico-navy px-2.5 py-1.5 rounded-lg text-xs w-48 sm:w-56 focus:outline-none focus:ring-2 focus:ring-nico-sub"
+                />
+              )}
+              <button
+                type="button"
+                onClick={() => setIsSavedListOpen((prev) => !prev)}
+                className="bg-nico-main/60 hover:bg-nico-main text-nico-navy font-bold text-xs px-3 py-1.5 rounded-lg border border-nico-navy/20 transition-colors shrink-0 cursor-pointer"
+              >
+                {isSavedListOpen ? '▲ 閉じる' : '▼ 開く'}
+              </button>
+            </div>
           </div>
 
           {isSavedListOpen && (
             <>
               {loading ? (
-                <div className="text-center py-8 text-gray-400 text-sm">読み込み中...</div>
+                <div className="text-center py-8 text-nico-navy/55 text-sm">読み込み中...</div>
               ) : (
-                <div className="border border-gray-200 rounded-xl overflow-hidden divide-y">
-                  {archives.map((item) => (
-                    <div
-                      key={item.videoId}
-                      className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white hover:bg-gray-50 transition-colors"
-                    >
-                      <div className="flex items-center gap-3 flex-1 min-w-0">
-                        <img
-                          src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`}
-                          alt={item.title}
-                          className="w-24 aspect-video object-cover rounded shrink-0 bg-gray-900"
-                        />
-                        <div className="space-y-1 min-w-0">
-                          <h3 className="text-xs font-bold text-gray-800 line-clamp-2">
-                            {item.title}
-                          </h3>
-                          <div className="flex items-center gap-3 text-[10px] text-gray-400 font-mono">
-                            <span>ID: {item.videoId}</span>
-                            {item.updatedAt && (
-                              <span>更新: {new Date(item.updatedAt).toLocaleString('ja-JP')}</span>
-                            )}
+                <div className="border border-nico-navy/15 rounded-xl overflow-hidden divide-y divide-nico-navy/10 bg-nico-base">
+                  {visibleArchives.map((item) => {
+                    const manualCat = manualAssignments[item.videoId] || '';
+                    const resolvedCats = classifyVideoCategories(item.videoId, item.title);
+
+                    return (
+                      <div
+                        key={item.videoId}
+                        className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-nico-base hover:bg-nico-main/30 transition-colors"
+                      >
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`}
+                            alt={item.title}
+                            loading="lazy"
+                            className="w-24 aspect-video object-cover rounded shrink-0 bg-nico-navy"
+                          />
+                          <div className="space-y-1 min-w-0">
+                            <h3 className="text-xs font-bold text-nico-navy line-clamp-2">
+                              {item.title}
+                            </h3>
+                            <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                              {resolvedCats.map((c) => (
+                                <span
+                                  key={`${item.videoId}_${c}`}
+                                  className="px-1.5 py-0.5 rounded-full bg-nico-main/70 border border-nico-navy/15 text-nico-navy font-bold"
+                                >
+                                  {c}
+                                </span>
+                              ))}
+                              <span className="text-nico-navy/50 font-mono">
+                                ID: {item.videoId}
+                              </span>
+                            </div>
                           </div>
                         </div>
-                      </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs text-gray-500 font-bold">項目:</span>
-                        <select
-                          value={item.category || ''}
-                          onChange={(e) => handleCategoryChange(item.videoId, e.target.value)}
-                          className="border border-gray-300 bg-white px-3 py-1.5 rounded-lg text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        >
-                          <option value="">（自動判定に任せる）</option>
-                          {categories.map((cat) => (
-                            <option key={cat} value={cat}>
-                              {cat}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-xs text-nico-navy/65 font-bold">手動:</span>
+                          <select
+                            aria-label={`${item.title} の手動カテゴリ設定`}
+                            value={manualCat}
+                            onChange={(e) => handleCategoryChange(item.videoId, e.target.value)}
+                            className="border border-nico-navy/25 bg-nico-base px-2.5 py-1.5 rounded-lg text-xs font-bold text-nico-navy focus:outline-none focus:ring-2 focus:ring-nico-sub"
+                          >
+                            <option value="">（自動判定に任せる）</option>
+                            {categories.map((cat) => (
+                              <option key={cat} value={cat}>
+                                {cat}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </>
           )}
         </section>
 
-        <section className="bg-amber-50/60 border border-amber-200 rounded-xl p-4 space-y-2.5">
+        <section className="bg-nico-main/50 border border-nico-navy/15 rounded-xl p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-extrabold text-amber-950 flex items-center gap-1.5">
+              <h2 className="text-sm font-extrabold text-nico-navy flex items-center gap-1.5">
                 <span>⏰</span>
                 <span>
                   {isFiveAmFiltered ? '5時巡回の実行履歴' : '自動巡回ワークフローの直近履歴'}
                 </span>
               </h2>
-              <p className="text-[11px] text-amber-800">
+              <p className="text-[11px] text-nico-navy/70">
                 開始時刻（JST）・完遂状況・不足情報やエラーの有無（枠内スクロール可）
               </p>
             </div>
@@ -1305,7 +1494,7 @@ export default function AdminPage() {
                 type="button"
                 onClick={fetchFiveAmRuns}
                 disabled={loadingFiveAm}
-                className="text-[11px] font-bold bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                className="text-[11px] font-bold bg-nico-base hover:bg-nico-sub/40 text-nico-navy border border-nico-navy/20 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
               >
                 {loadingFiveAm ? '更新中...' : '🔄 更新'}
               </button>
@@ -1313,7 +1502,7 @@ export default function AdminPage() {
                 href={fiveAmActionsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[11px] font-bold text-amber-900 underline px-1.5 py-1"
+                className="text-[11px] font-bold text-nico-teal underline px-1.5 py-1"
               >
                 GitHubログ ↗
               </a>
@@ -1321,22 +1510,22 @@ export default function AdminPage() {
           </div>
 
           {fiveAmError ? (
-            <div className="bg-white border border-red-200 text-red-700 rounded-lg p-2.5 text-xs space-y-0.5">
+            <div className="bg-nico-base border border-nico-coral/40 text-nico-navy rounded-lg p-2.5 text-xs space-y-0.5">
               <p className="font-bold">⚠️ {fiveAmError}</p>
-              <p className="text-[11px] text-gray-500">
+              <p className="text-[11px] text-nico-navy/65">
                 プライベートリポジトリの場合は環境変数 <code className="font-mono">GITHUB_TOKEN</code> を設定するか、右上の「GitHubログ」から直接確認してください。
               </p>
             </div>
           ) : loadingFiveAm && fiveAmRuns.length === 0 ? (
-            <div className="bg-white border border-amber-200 rounded-lg p-3 text-xs text-gray-500">
+            <div className="bg-nico-base border border-nico-navy/15 rounded-lg p-3 text-xs text-nico-navy/60">
               履歴を読み込み中...
             </div>
           ) : fiveAmRuns.length === 0 ? (
-            <div className="bg-white border border-amber-200 rounded-lg p-3 text-xs text-gray-500">
+            <div className="bg-nico-base border border-nico-navy/15 rounded-lg p-3 text-xs text-nico-navy/60">
               表示できる実行履歴が見つかりませんでした。
             </div>
           ) : (
-            <div className="bg-white border border-amber-200 rounded-lg max-h-56 overflow-y-auto divide-y divide-amber-100">
+            <div className="bg-nico-base border border-nico-navy/15 rounded-lg max-h-56 overflow-y-auto divide-y divide-nico-navy/10">
               {fiveAmRuns.map((run) => (
                 <div
                   key={run.id}
@@ -1344,29 +1533,29 @@ export default function AdminPage() {
                 >
                   <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono font-bold text-gray-900 text-[11px]">
+                      <span className="font-mono font-bold text-nico-navy text-[11px]">
                         開始: {formatDateTimeJp(run.startedAt)}
                       </span>
-                      <span className="font-mono text-[10px] text-gray-400">
+                      <span className="font-mono text-[10px] text-nico-navy/50">
                         #{run.runNumber} ({run.event})
                       </span>
                       {run.completedNormally ? (
-                        <span className="bg-emerald-100 text-emerald-800 font-bold text-[10px] px-2 py-0.5 rounded-full">
+                        <span className="bg-nico-teal/15 text-nico-teal font-bold text-[10px] px-2 py-0.5 rounded-full">
                           ✅ 完遂（不足情報なし）
                         </span>
                       ) : run.status !== 'completed' ? (
-                        <span className="bg-blue-100 text-blue-800 font-bold text-[10px] px-2 py-0.5 rounded-full">
+                        <span className="bg-nico-sub text-nico-navy font-bold text-[10px] px-2 py-0.5 rounded-full">
                           ⏳ 進行中・未完遂
                         </span>
                       ) : (
-                        <span className="bg-red-100 text-red-700 font-bold text-[10px] px-2 py-0.5 rounded-full">
+                        <span className="bg-nico-coral/20 text-nico-navy font-bold text-[10px] px-2 py-0.5 rounded-full">
                           ⚠️ 未完遂・要確認
                         </span>
                       )}
                     </div>
 
                     {run.missingInfoNotes.length > 0 && (
-                      <ul className="text-[10px] text-red-700 bg-red-50/80 border border-red-100 rounded px-2 py-1 space-y-0.5">
+                      <ul className="text-[10px] text-nico-navy bg-nico-coral/10 border border-nico-coral/30 rounded px-2 py-1 space-y-0.5">
                         {run.missingInfoNotes.map((note, idx) => (
                           <li key={idx}>・{note}</li>
                         ))}
@@ -1378,7 +1567,7 @@ export default function AdminPage() {
                     href={run.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[11px] font-bold text-blue-600 hover:underline shrink-0 self-end sm:self-center"
+                    className="text-[11px] font-bold text-nico-teal hover:underline shrink-0 self-end sm:self-center"
                   >
                     詳細ログ ↗
                   </a>
