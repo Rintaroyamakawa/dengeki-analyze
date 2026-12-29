@@ -126,7 +126,18 @@ function readLocalBookmarks(): MyBookmark[] {
   }
 }
 
-export function useBookmarks() {
+export type BookmarkToastEvent = {
+  message: string;
+  undoItems?: MyBookmark[];
+};
+
+export function useBookmarks(options?: {
+  onToast?: (event: BookmarkToastEvent) => void;
+}) {
+  const onToastRef = useRef(options?.onToast);
+  useEffect(() => {
+    onToastRef.current = options?.onToast;
+  }, [options?.onToast]);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isAuthReady, setIsAuthReady] = useState(() => !auth || !db);
   const [syncingBookmarks, setSyncingBookmarks] = useState(false);
@@ -413,6 +424,44 @@ export function useBookmarks() {
     [myBookmarks]
   );
 
+  const restoreBookmarks = useCallback(
+    async (items: MyBookmark[]) => {
+      if (!Array.isArray(items) || items.length === 0) return;
+      const existingIds = new Set(bookmarksRef.current.map((b) => b.id));
+      const toRestore = items.filter((b) => b?.id && !existingIds.has(b.id));
+      if (toRestore.length === 0) return;
+
+      const updated = [...toRestore, ...bookmarksRef.current].sort(
+        (a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0)
+      );
+      bookmarksRef.current = updated;
+      setMyBookmarks(updated);
+      try {
+        localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(updated));
+        if (!currentUser) {
+          localStorage.setItem(GUEST_DIRTY_KEY, '1');
+        }
+      } catch {
+        // ignore
+      }
+
+      if (currentUser && db) {
+        const firestore = db;
+        for (let i = 0; i < toRestore.length; i += BATCH_CHUNK_SIZE) {
+          const chunk = toRestore.slice(i, i + BATCH_CHUNK_SIZE);
+          const batch = writeBatch(firestore);
+          chunk.forEach((bm) => {
+            batch.set(doc(firestore, 'users', currentUser.uid, 'bookmarks', bm.id), bm, {
+              merge: true,
+            });
+          });
+          await batch.commit().catch(console.error);
+        }
+      }
+    },
+    [currentUser]
+  );
+
   const toggleBookmarkForTarget = useCallback(
     async (
       targetVideoId: string,
@@ -422,9 +471,9 @@ export function useBookmarks() {
       if (!targetVideoId) return;
       const clipId = `${targetVideoId}_${item.seconds}`;
       const currentList = bookmarksRef.current;
-      const exists = currentList.some((b) => b.id === clipId);
+      const existingItem = currentList.find((b) => b.id === clipId);
 
-      if (exists) {
+      if (existingItem) {
         const updated = currentList.filter((b) => b.id !== clipId);
         bookmarksRef.current = updated;
         setMyBookmarks(updated);
@@ -440,6 +489,10 @@ export function useBookmarks() {
             console.error
           );
         }
+        onToastRef.current?.({
+          message: '切り抜きポイントを解除しました',
+          undoItems: [existingItem],
+        });
       } else {
         const nowMs = Date.now();
         const newBookmark: MyBookmark = {
@@ -470,6 +523,9 @@ export function useBookmarks() {
             newBookmark
           ).catch(console.error);
         }
+        onToastRef.current?.({
+          message: 'マイ切り抜きポイントに追加しました',
+        });
       }
     },
     [currentUser]
@@ -479,6 +535,7 @@ export function useBookmarks() {
     (id: string, e: React.MouseEvent) => {
       e.stopPropagation();
       if (dismissingBookmarkIds.includes(id)) return;
+      const targetItem = bookmarksRef.current.find((b) => b.id === id);
 
       setDismissingBookmarkIds((prev) => [...prev, id]);
 
@@ -487,6 +544,13 @@ export function useBookmarks() {
         deleteDoc(doc(db, 'users', currentUser.uid, 'bookmarks', id)).catch(
           console.error
         );
+      }
+
+      if (targetItem) {
+        onToastRef.current?.({
+          message: '切り抜きポイントを解除しました',
+          undoItems: [targetItem],
+        });
       }
 
       window.setTimeout(() => {
@@ -557,7 +621,15 @@ export function useBookmarks() {
     }
 
     const targetIds = [...visibleSelectedIds];
+    const removedItems = bookmarksRef.current.filter((b) => targetIds.includes(b.id));
     setDismissingBookmarkIds((prev) => Array.from(new Set([...prev, ...targetIds])));
+
+    if (removedItems.length > 0) {
+      onToastRef.current?.({
+        message: `${removedItems.length}件の切り抜きポイントを削除しました`,
+        undoItems: removedItems,
+      });
+    }
 
     // Firestore 削除を即座に発火（500件バッチ上限対策で450件ずつ分割）
     if (currentUser && db) {
@@ -739,6 +811,7 @@ export function useBookmarks() {
     dismissingBookmarkIds,
     toggleBookmarkForTarget,
     removeBookmark,
+    restoreBookmarks,
     toggleSelectBookmark,
     toggleSelectAllBookmarks,
     handleBulkRemoveBookmarks,

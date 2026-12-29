@@ -212,126 +212,147 @@ function NavContent({
 }
 
 /**
- * スマホ・タブレット（lg未満）向け：ヘッダー直下に常時出る1タップ横スクロール上部ナビ
+ * スマホ・タブレット（lg未満）向け：YouTube / X 風の画面下固定ボトムナビゲーションバー。
+ * 片手操作で親指が届く範囲に主要4タブ（解析所・いちニコ・切り抜き・設定）を配置。
  */
-export function MobileTopNavigation({
+export function MobileBottomNavigation({
   activeSection,
   isBookmarksSelected,
   bookmarkCount,
-  isLocal,
-  isSynced,
   onSelectArchives,
   onSelectIchiniko,
   onSelectBookmarks,
-  onOpenSyncModal,
-  onOpenContact,
-  onOpenCredit,
-}: Omit<NavigationSharedProps, 'lastUpdatedTime'>) {
+}: Pick<
+  NavigationSharedProps,
+  | 'activeSection'
+  | 'isBookmarksSelected'
+  | 'bookmarkCount'
+  | 'onSelectArchives'
+  | 'onSelectIchiniko'
+  | 'onSelectBookmarks'
+>) {
   const isArchivesActive = activeSection === 'archives' && !isBookmarksSelected;
   const isIchinikoActive = activeSection === 'ichiniko';
   const isBookmarksActive = activeSection === 'archives' && isBookmarksSelected;
 
-  const pillClass = (active: boolean) =>
-    `inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs whitespace-nowrap shrink-0 cursor-pointer ${
+  const tabClass = (active: boolean) =>
+    `flex-1 flex flex-col items-center justify-center gap-0.5 py-2 px-1 text-[10px] leading-tight transition-colors cursor-pointer relative ${
       active
-        ? 'nico-btn-sub bg-nico-sub text-nico-navy font-extrabold ring-1 ring-nico-navy/15'
-        : 'nico-btn-soft bg-nico-main/55 hover:bg-nico-main text-nico-navy/90 font-bold border border-nico-navy/10'
+        ? 'text-nico-navy font-extrabold'
+        : 'text-nico-navy/60 hover:text-nico-navy font-bold'
     }`;
 
   return (
     <nav
-      aria-label="モバイルメニュー"
-      className="lg:hidden border-t border-nico-navy/10 bg-nico-base/95"
+      aria-label="モバイル下部メニュー"
+      className="nico-bottom-nav lg:hidden fixed bottom-0 inset-x-0 z-30 bg-nico-base/95 backdrop-blur-sm border-t border-nico-navy/15 shadow-[0_-4px_16px_rgba(53,44,78,0.08)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="flex items-center gap-1.5 overflow-x-auto px-2.5 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex items-stretch max-w-lg mx-auto">
         <button
           type="button"
           onClick={onSelectArchives}
-          className={pillClass(isArchivesActive)}
+          className={tabClass(isArchivesActive)}
           aria-current={isArchivesActive ? 'page' : undefined}
         >
-          <span className="nico-emoji" aria-hidden="true">🎬</span>
-          <span>アーカイブ解析所</span>
+          <span
+            className={`w-10 h-6 rounded-full flex items-center justify-center transition-colors ${
+              isArchivesActive ? 'bg-nico-sub text-nico-navy' : ''
+            }`}
+          >
+            <svg
+              className="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="2" y="4" width="20" height="16" rx="2" />
+              <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" />
+            </svg>
+          </span>
+          <span>解析所</span>
         </button>
 
         <button
           type="button"
           onClick={onSelectIchiniko}
-          className={pillClass(isIchinikoActive)}
+          className={tabClass(isIchinikoActive)}
           aria-current={isIchinikoActive ? 'page' : undefined}
         >
-          <span className="nico-emoji" aria-hidden="true">✨</span>
-          <span>今日のいちニコ</span>
+          <span
+            className={`w-10 h-6 rounded-full flex items-center justify-center transition-colors ${
+              isIchinikoActive ? 'bg-nico-sub text-nico-navy' : ''
+            }`}
+          >
+            <svg
+              className="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+          </span>
+          <span>いちニコ</span>
         </button>
 
         <button
           type="button"
           onClick={onSelectBookmarks}
-          className={pillClass(isBookmarksActive)}
+          className={tabClass(isBookmarksActive)}
           aria-current={isBookmarksActive ? 'page' : undefined}
         >
-          <img
-            src="/lottie/nicosuko_bookmark_on_picture.png"
-            alt=""
-            aria-hidden="true"
-            className="nico-emoji w-4 h-4 object-contain shrink-0 select-none pointer-events-none"
-          />
-          <span>マイ切り抜き</span>
-          {bookmarkCount > 0 && (
-            <span className="font-mono tabular-nums text-[10px] bg-nico-base/80 text-nico-navy px-1.5 py-0.2 rounded-full">
-              {bookmarkCount}
-            </span>
-          )}
+          <span
+            className={`relative w-10 h-6 rounded-full flex items-center justify-center transition-colors ${
+              isBookmarksActive ? 'bg-nico-sub text-nico-navy' : ''
+            }`}
+          >
+            <svg
+              className="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+            </svg>
+            {bookmarkCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-nico-navy text-nico-sub font-mono tabular-nums text-[9px] font-extrabold flex items-center justify-center leading-none shadow-xs">
+                {bookmarkCount > 99 ? '99+' : bookmarkCount}
+              </span>
+            )}
+          </span>
+          <span>切り抜き</span>
         </button>
 
-        <span
-          className="h-4 w-px bg-nico-navy/15 shrink-0 mx-0.5"
-          aria-hidden="true"
-        />
-
-        <Link href="/settings" className={pillClass(false)}>
-          <span className="nico-emoji" aria-hidden="true">⚙️</span>
+        <Link href="/settings" className={tabClass(false)}>
+          <span className="w-10 h-6 rounded-full flex items-center justify-center">
+            <svg
+              className="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </span>
           <span>設定</span>
         </Link>
-
-        <button
-          type="button"
-          onClick={onOpenSyncModal}
-          className={pillClass(false)}
-        >
-          <span className="nico-emoji" aria-hidden="true">☁️</span>
-          <span>マルチ端末連携</span>
-          {isSynced && (
-            <span className="text-[9px] font-extrabold bg-nico-teal/15 text-nico-teal px-1.5 py-0.2 rounded-full">
-              連携中
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenContact}
-          className={pillClass(false)}
-        >
-          <span className="nico-emoji" aria-hidden="true">✉️</span>
-          <span>お問い合わせ</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenCredit}
-          className={pillClass(false)}
-        >
-          <span className="nico-emoji" aria-hidden="true">📜</span>
-          <span>クレジット</span>
-        </button>
-
-        {isLocal && (
-          <Link href="/admin" className={pillClass(false)}>
-            <span className="nico-emoji" aria-hidden="true">🛠️</span>
-            <span>データ管理</span>
-          </Link>
-        )}
       </div>
     </nav>
   );

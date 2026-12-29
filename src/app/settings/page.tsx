@@ -33,6 +33,9 @@ import {
 } from '@/lib/settings';
 import { formatUserDisplayLabel } from '@/lib/nicknameAuth';
 import AuthModal from '@/components/AuthModal';
+import ToggleSwitch from '@/components/ToggleSwitch';
+import ToastSnackbar from '@/components/ToastSnackbar';
+import ScrollToTopButton from '@/components/ScrollToTopButton';
 
 type SettingsTab = 'general' | 'archive' | 'ichiniko';
 type ThemeMode = 'system' | 'light' | 'dark';
@@ -1250,18 +1253,6 @@ function SettingsPageContent() {
           </button>
         </div>
 
-        {(savedNotice || syncingPush) && (
-          <div
-            className={`border text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl ${
-              isDarkActive
-                ? 'bg-emerald-950/70 border-emerald-800 text-emerald-300'
-                : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-            }`}
-          >
-            {syncingPush ? '🔄 端末の通知購読を同期中...' : `✅ ${savedNotice}`}
-          </div>
-        )}
-
         {activeTab === 'general' ? (
           <section
             className={`nico-panel border rounded-2xl p-4 sm:p-6 shadow-sm space-y-6 transition-colors ${
@@ -1635,7 +1626,7 @@ function SettingsPageContent() {
                 }`}
               >
                 <span className="nico-emoji" aria-hidden="true">📊</span>
-                <span className="nico-heading-accent">アーカイブ集計所の設定</span>
+                <span className="nico-heading-accent">アーカイブ解析所の設定</span>
               </h2>
               <p
                 className={`text-xs mt-1 ${
@@ -1655,8 +1646,8 @@ function SettingsPageContent() {
                 配信の盛り上がりグラフの初期表示
               </div>
 
-              <label
-                className={`flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer select-none transition-colors ${
+              <div
+                className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-colors ${
                   isDarkActive
                     ? 'border-white/10 hover:bg-[#2D2638]'
                     : 'border-slate-200 hover:bg-slate-50'
@@ -1678,18 +1669,18 @@ function SettingsPageContent() {
                     視聴者が付けたタイムスタンプ位置を棒グラフで表示します
                   </div>
                 </div>
-                <input
-                  type="checkbox"
+                <ToggleSwitch
+                  id="toggle-default-ts-line"
                   checked={settings.defaultShowTsLine}
-                  onChange={(e) =>
-                    updateSettings({ defaultShowTsLine: e.target.checked })
+                  onChange={(next) =>
+                    updateSettings({ defaultShowTsLine: next })
                   }
-                  className="w-5 h-5 text-blue-600 rounded border-slate-300 cursor-pointer shrink-0"
+                  ariaLabel="赤棒：全タイムスタンプを初期表示する"
                 />
-              </label>
+              </div>
 
-              <label
-                className={`flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer select-none transition-colors ${
+              <div
+                className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-colors ${
                   isDarkActive
                     ? 'border-white/10 hover:bg-[#2D2638]'
                     : 'border-slate-200 hover:bg-slate-50'
@@ -1711,15 +1702,15 @@ function SettingsPageContent() {
                     配信中のコメント速度の盛り上がりを折れ線で表示します
                   </div>
                 </div>
-                <input
-                  type="checkbox"
+                <ToggleSwitch
+                  id="toggle-default-chat-line"
                   checked={settings.defaultShowChatLine}
-                  onChange={(e) =>
-                    updateSettings({ defaultShowChatLine: e.target.checked })
+                  onChange={(next) =>
+                    updateSettings({ defaultShowChatLine: next })
                   }
-                  className="w-5 h-5 text-blue-600 rounded border-slate-300 cursor-pointer shrink-0"
+                  ariaLabel="青線：ライブチャット量を初期表示する"
                 />
-              </label>
+              </div>
             </div>
           </section>
         ) : (
@@ -1838,12 +1829,11 @@ function SettingsPageContent() {
                   </div>
                 </div>
 
-                <input
-                  type="checkbox"
+                <ToggleSwitch
+                  id="toggle-ichiniko-notify"
                   checked={settings.ichinikoNotifyEnabled}
-                  onChange={(e) => toggleNotifyEnabled(e.target.checked)}
-                  aria-label="今日のいちニコ通知をオンにする"
-                  className="w-5 h-5 text-amber-500 rounded border-slate-300 cursor-pointer shrink-0"
+                  onChange={(next) => toggleNotifyEnabled(next)}
+                  ariaLabel="今日のいちニコ通知をオンにする"
                 />
               </div>
 
@@ -1973,7 +1963,7 @@ function SettingsPageContent() {
                       : 'bg-slate-50 border-slate-200'
                   }`}
                 >
-                  <label className="flex items-center justify-between gap-3 cursor-pointer select-none">
+                  <div className="flex items-center justify-between gap-3">
                     <div>
                       <div
                         className={`text-xs font-extrabold ${
@@ -1990,14 +1980,14 @@ function SettingsPageContent() {
                         分単位まで細かく通知時刻を指定したい場合に選びます
                       </div>
                     </div>
-                    <input
-                      type="checkbox"
+                    <ToggleSwitch
+                      id="toggle-custom-notify-time"
                       disabled={!settings.ichinikoNotifyEnabled}
                       checked={settings.ichinikoCustomTimeEnabled}
-                      onChange={(e) => toggleCustomTime(e.target.checked)}
-                      className="w-4 h-4 text-amber-500 rounded border-slate-300 cursor-pointer shrink-0"
+                      onChange={(next) => toggleCustomTime(next)}
+                      ariaLabel="分単位まで細かく通知時刻を指定する"
                     />
-                  </label>
+                  </div>
 
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <select
@@ -2115,6 +2105,19 @@ function SettingsPageContent() {
       <AuthModal
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
+      />
+
+      <ScrollToTopButton />
+
+      <ToastSnackbar
+        snackbar={
+          syncingPush
+            ? { id: 0, message: '端末の通知購読を同期中...' }
+            : savedNotice
+            ? { id: 1, message: savedNotice }
+            : null
+        }
+        onDismiss={() => setSavedNotice('')}
       />
     </main>
   );

@@ -11,11 +11,13 @@ import {
 import dynamic from 'next/dynamic';
 import type { IchinikoPlayPayload } from '@/components/IchinikoCard';
 import IchinikoView from '@/components/IchinikoView';
-import SideNavigation, { MobileTopNavigation } from '@/components/SideNavigation';
+import SideNavigation, { MobileBottomNavigation } from '@/components/SideNavigation';
+import ScrollToTopButton from '@/components/ScrollToTopButton';
+import ToastSnackbar, { type SnackbarState } from '@/components/ToastSnackbar';
 import HighlightGraph from '@/features/graph/HighlightGraph';
 import VideoPlayerModal from '@/features/player/VideoPlayerModal';
 import BookmarkSection from '@/features/bookmarks/BookmarkSection';
-import { useBookmarks } from '@/features/bookmarks/useBookmarks';
+import { useBookmarks, type BookmarkToastEvent } from '@/features/bookmarks/useBookmarks';
 import CategoryFilterBar from '@/features/archives/CategoryFilterBar';
 import CrossSearchPanel, {
   prepareSearchIndexEntries,
@@ -136,8 +138,49 @@ export default function ArchiveExplorer({
 
   const archiveRequestSeqRef = useRef(0);
   const siteSettingsRef = useRef<ExplorerSiteSettings>(DEFAULT_EXPLORER_SITE_SETTINGS);
+  const [snackbar, setSnackbar] = useState<SnackbarState | null>(null);
+  const snackbarTimerRef = useRef<number | null>(null);
+  const restoreBookmarksRef = useRef<((items: import('@/types/archive').MyBookmark[]) => void) | null>(null);
 
-  const bookmarks = useBookmarks();
+  const handleBookmarkToast = useCallback((event: BookmarkToastEvent) => {
+    const id = Date.now();
+    const undoItems = event.undoItems;
+    setSnackbar({
+      id,
+      message: event.message,
+      ...(undoItems && undoItems.length > 0
+        ? {
+            actionLabel: '元に戻す',
+            onAction: () => {
+              restoreBookmarksRef.current?.(undoItems);
+            },
+          }
+        : {}),
+    });
+    if (snackbarTimerRef.current !== null) {
+      window.clearTimeout(snackbarTimerRef.current);
+    }
+    snackbarTimerRef.current = window.setTimeout(
+      () => {
+        setSnackbar((prev) => (prev?.id === id ? null : prev));
+      },
+      undoItems && undoItems.length > 0 ? 5000 : 2400
+    );
+  }, []);
+
+  const bookmarks = useBookmarks({ onToast: handleBookmarkToast });
+
+  useEffect(() => {
+    restoreBookmarksRef.current = bookmarks.restoreBookmarks;
+  }, [bookmarks.restoreBookmarks]);
+
+  useEffect(() => {
+    return () => {
+      if (snackbarTimerRef.current !== null) {
+        window.clearTimeout(snackbarTimerRef.current);
+      }
+    };
+  }, []);
 
   // 検索欄にフォーカス／入力されたときだけ軽量検索インデックスを1回だけ取得
   const ensureSearchIndexLoaded = useCallback(async () => {
@@ -961,7 +1004,7 @@ export default function ArchiveExplorer({
   }, [archives, data]);
 
   return (
-    <main className="nico-page-bg min-h-screen bg-nico-base text-nico-navy font-sans pb-16">
+    <main className="nico-page-bg min-h-screen bg-nico-base text-nico-navy font-sans pb-24 lg:pb-16">
       <header className="nico-header bg-nico-base/95 backdrop-blur-xs border-b-2 border-nico-sub sticky top-0 z-30 shadow-xs">
         <div className="max-w-[1800px] mx-auto px-2 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
@@ -1016,20 +1059,6 @@ export default function ArchiveExplorer({
             )}
           </div>
         </div>
-
-        <MobileTopNavigation
-          activeSection={activeSection}
-          isBookmarksSelected={selectedCategory === 'bookmarks'}
-          bookmarkCount={bookmarks.myBookmarks.length}
-          isLocal={isLocal}
-          isSynced={Boolean(bookmarks.currentUser)}
-          onSelectArchives={handleSelectArchivesNav}
-          onSelectIchiniko={handleSelectIchinikoNav}
-          onSelectBookmarks={handleSelectBookmarksNav}
-          onOpenSyncModal={() => setIsAuthModalOpen(true)}
-          onOpenContact={() => setIsContactModalOpen(true)}
-          onOpenCredit={() => setIsCreditModalOpen(true)}
-        />
       </header>
 
       <div className="max-w-[1800px] mx-auto px-2 sm:px-3 pt-3 sm:pt-4 lg:grid lg:grid-cols-[max-content_minmax(0,1fr)] lg:items-start lg:gap-3 xl:gap-4">
@@ -1262,11 +1291,15 @@ export default function ArchiveExplorer({
 
       {activeItem && currentModalVideoId && (
         <VideoPlayerModal
-          key={`${currentModalVideoId}_${activeItem.seconds}`}
+          key={currentModalVideoId}
           activeItem={activeItem}
           videoId={currentModalVideoId}
           videoTitle={currentModalVideoTitle}
           isBookmarked={isCurrentModalBookmarked}
+          timestamps={
+            data?.videoId === currentModalVideoId ? data.timestamps : []
+          }
+          onSelectItem={(nextItem) => setActiveItem(nextItem)}
           onClose={() => setActiveItem(null)}
           onToggleBookmark={() => {
             bookmarks.toggleBookmarkForTarget(currentModalVideoId, currentModalVideoTitle, {
@@ -1277,6 +1310,22 @@ export default function ArchiveExplorer({
           }}
         />
       )}
+
+      <MobileBottomNavigation
+        activeSection={activeSection}
+        isBookmarksSelected={selectedCategory === 'bookmarks'}
+        bookmarkCount={bookmarks.myBookmarks.length}
+        onSelectArchives={handleSelectArchivesNav}
+        onSelectIchiniko={handleSelectIchinikoNav}
+        onSelectBookmarks={handleSelectBookmarksNav}
+      />
+
+      <ScrollToTopButton />
+
+      <ToastSnackbar
+        snackbar={snackbar}
+        onDismiss={() => setSnackbar(null)}
+      />
     </main>
   );
 }

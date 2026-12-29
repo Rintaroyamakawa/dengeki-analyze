@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import BookmarkButton from '@/components/BookmarkButton';
 import ShareDialog from '@/features/player/ShareDialog';
 import { formatSecondsToTimestamp } from '@/lib/format';
@@ -11,6 +11,8 @@ type VideoPlayerModalProps = {
   videoId: string;
   videoTitle: string;
   isBookmarked: boolean;
+  timestamps?: TimestampItem[];
+  onSelectItem?: (item: TimestampItem) => void;
   onClose: () => void;
   onToggleBookmark: () => void;
 };
@@ -20,6 +22,8 @@ export default function VideoPlayerModal({
   videoId,
   videoTitle,
   isBookmarked,
+  timestamps = [],
+  onSelectItem,
   onClose,
   onToggleBookmark,
 }: VideoPlayerModalProps) {
@@ -28,11 +32,47 @@ export default function VideoPlayerModal({
     () => activeItem?.seconds ?? 0
   );
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isChaptersOpen, setIsChaptersOpen] = useState(false);
   const [shareSnapshotSeconds, setShareSnapshotSeconds] = useState(
     () => activeItem?.seconds ?? 0
   );
   const youtubeIframeRef = useRef<HTMLIFrameElement | null>(null);
   const currentPlayerSecondsRef = useRef<number>(activeItem?.seconds ?? 0);
+  const [initialStartSeconds] = useState<number>(() => activeItem?.seconds ?? 0);
+
+  const sortedChapters = useMemo(() => {
+    if (!Array.isArray(timestamps) || timestamps.length === 0) return [];
+    return [...timestamps].sort((a, b) => a.seconds - b.seconds);
+  }, [timestamps]);
+
+  const currentChapterIndex = useMemo(() => {
+    if (!activeItem || sortedChapters.length === 0) return -1;
+    const exact = sortedChapters.findIndex(
+      (c) => c.seconds === activeItem.seconds && c.label === activeItem.label
+    );
+    if (exact >= 0) return exact;
+    const bySec = sortedChapters.findIndex(
+      (c) => Math.abs(c.seconds - activeItem.seconds) <= 2
+    );
+    if (bySec >= 0) return bySec;
+    // 現在秒数より前の直近チャプター
+    let nearest = -1;
+    for (let i = 0; i < sortedChapters.length; i += 1) {
+      if (sortedChapters[i].seconds <= activeItem.seconds) {
+        nearest = i;
+      } else {
+        break;
+      }
+    }
+    return nearest;
+  }, [activeItem, sortedChapters]);
+
+  const prevChapter =
+    currentChapterIndex > 0 ? sortedChapters[currentChapterIndex - 1] : null;
+  const nextChapter =
+    sortedChapters.length > 0 && currentChapterIndex < sortedChapters.length - 1
+      ? sortedChapters[currentChapterIndex + 1]
+      : null;
 
   const seekYouTubeTo = useCallback((targetSeconds: number) => {
     const safeSec = Math.max(0, Math.floor(targetSeconds));
@@ -71,6 +111,14 @@ export default function VideoPlayerModal({
     if (!activeItem) return;
     seekYouTubeTo(activeItem.seconds);
   }, [activeItem, seekYouTubeTo]);
+
+  const handleJumpToChapter = useCallback(
+    (item: TimestampItem) => {
+      seekYouTubeTo(item.seconds);
+      onSelectItem?.(item);
+    },
+    [onSelectItem, seekYouTubeTo]
+  );
 
   useEffect(() => {
     if (!activeItem) return;
@@ -122,6 +170,12 @@ export default function VideoPlayerModal({
       if (event.key === 'Escape') {
         event.preventDefault();
         onClose();
+      } else if (event.key === 'ArrowLeft' && event.shiftKey && prevChapter) {
+        event.preventDefault();
+        handleJumpToChapter(prevChapter);
+      } else if (event.key === 'ArrowRight' && event.shiftKey && nextChapter) {
+        event.preventDefault();
+        handleJumpToChapter(nextChapter);
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
         handleSeekRelative(-5);
@@ -146,6 +200,9 @@ export default function VideoPlayerModal({
     onClose,
     handleSeekRelative,
     handleRewindToTimestampStart,
+    handleJumpToChapter,
+    prevChapter,
+    nextChapter,
     onToggleBookmark,
   ]);
 
@@ -248,7 +305,7 @@ export default function VideoPlayerModal({
           )}
           <iframe
             ref={youtubeIframeRef}
-            src={`https://www.youtube.com/embed/${videoId}?start=${activeItem.seconds}&autoplay=1&enablejsapi=1${
+            src={`https://www.youtube.com/embed/${videoId}?start=${initialStartSeconds}&autoplay=1&enablejsapi=1${
               typeof window !== 'undefined'
                 ? `&origin=${encodeURIComponent(window.location.origin)}`
                 : ''
@@ -345,8 +402,121 @@ export default function VideoPlayerModal({
             </div>
           </div>
 
+          {sortedChapters.length > 1 && onSelectItem && (
+            <div className="flex items-center justify-between gap-1.5 pt-1.5 border-t border-white/10">
+              <button
+                type="button"
+                disabled={!prevChapter}
+                onClick={() => prevChapter && handleJumpToChapter(prevChapter)}
+                title={
+                  prevChapter
+                    ? `前の見どころ: ${prevChapter.time} ${prevChapter.label} (Shift+←)`
+                    : 'これより前の見どころはありません'
+                }
+                className="bg-white/10 hover:bg-white/20 disabled:opacity-35 disabled:cursor-not-allowed text-white/90 border border-white/15 font-bold px-2 sm:px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1 min-w-0 max-w-[36%]"
+              >
+                <svg
+                  className="w-3.5 h-3.5 shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polygon points="19 20 9 12 19 4 19 20" fill="currentColor" />
+                  <line x1="5" y1="19" x2="5" y2="5" />
+                </svg>
+                <span className="truncate text-[11px]">
+                  {prevChapter ? `前: ${prevChapter.label}` : '前の見どころ'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsChaptersOpen((v) => !v)}
+                aria-expanded={isChaptersOpen}
+                className={`px-2.5 py-1 rounded-lg border font-bold text-[11px] transition-colors cursor-pointer shrink-0 whitespace-nowrap flex items-center gap-1 ${
+                  isChaptersOpen
+                    ? 'bg-nico-sub text-nico-navy border-nico-sub'
+                    : 'bg-white/10 hover:bg-white/20 text-white/90 border-white/15'
+                }`}
+              >
+                <span>チャプター ({sortedChapters.length})</span>
+                <span aria-hidden="true">{isChaptersOpen ? '▲' : '▼'}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={!nextChapter}
+                onClick={() => nextChapter && handleJumpToChapter(nextChapter)}
+                title={
+                  nextChapter
+                    ? `次の見どころ: ${nextChapter.time} ${nextChapter.label} (Shift+→)`
+                    : 'これより次の見どころはありません'
+                }
+                className="bg-white/10 hover:bg-white/20 disabled:opacity-35 disabled:cursor-not-allowed text-white/90 border border-white/15 font-bold px-2 sm:px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1 min-w-0 max-w-[36%]"
+              >
+                <span className="truncate text-[11px]">
+                  {nextChapter ? `次: ${nextChapter.label}` : '次の見どころ'}
+                </span>
+                <svg
+                  className="w-3.5 h-3.5 shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polygon points="5 4 15 12 5 20 5 4" fill="currentColor" />
+                  <line x1="19" y1="5" x2="19" y2="19" />
+                </svg>
+              </button>
+            </div>
+          )}
+
+          {isChaptersOpen && sortedChapters.length > 0 && onSelectItem && (
+            <div className="mt-1.5 max-h-40 sm:max-h-48 overflow-y-auto rounded-xl border border-white/15 bg-black/25 divide-y divide-white/10">
+              {sortedChapters.map((ch, idx) => {
+                const isActive = idx === currentChapterIndex;
+                return (
+                  <button
+                    key={`${ch.seconds}_${idx}`}
+                    type="button"
+                    onClick={() => handleJumpToChapter(ch)}
+                    className={`w-full text-left px-3 py-2 flex items-center gap-2.5 transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-nico-sub/25 text-white font-extrabold'
+                        : 'hover:bg-white/10 text-white/85 font-medium'
+                    }`}
+                  >
+                    <span
+                      className={`font-mono tabular-nums text-[11px] shrink-0 ${
+                        isActive ? 'text-nico-sub font-bold' : 'text-white/65'
+                      }`}
+                    >
+                      {ch.time}
+                    </span>
+                    <span className="text-[11px] sm:text-xs truncate flex-1">
+                      {ch.label}
+                    </span>
+                    {isActive && (
+                      <span className="text-[10px] font-bold text-nico-sub shrink-0">
+                        再生中
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           <div className="hidden sm:flex items-center justify-end gap-3 text-[10px] text-white/45 font-mono">
             <span>← / → : ±5秒</span>
+            {sortedChapters.length > 1 && <span>Shift+← / → : 前後の見どころ</span>}
             <span>R : 初めへ</span>
             <span>B : スタンプ</span>
             <span>Esc : 閉じる</span>

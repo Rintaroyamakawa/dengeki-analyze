@@ -1463,3 +1463,66 @@ html[data-theme="dark"][data-ui-style="guidebook"] .nico-heading-accent {
     rgba(242, 212, 126, 0.38) 58%
   );
 }
+
+/* =========================================================
+   ボトムナビ・スナックバー・トップへ戻る・トグルスイッチのダーク＆スタイル調整
+   ========================================================= */
+html.dark .nico-snackbar,
+html[data-theme="dark"] .nico-snackbar {
+  background-color: #2D2638 !important;
+  color: #F6F3FA !important;
+  border-color: rgba(242, 212, 126, 0.35) !important;
+}
+
+html.dark[data-ui-style="contemporary"] .nico-snackbar,
+html[data-theme="dark"][data-ui-style="contemporary"] .nico-snackbar {
+  background-color: #171717 !important;
+  color: #fafafa !important;
+  border-color: #f5cf42 !important;
+}
+
+html.dark .nico-bottom-nav,
+html[data-theme="dark"] .nico-bottom-nav {
+  background-color: rgba(27, 23, 36, 0.96) !important;
+  border-top-color: rgba(242, 212, 126, 0.22) !important;
+}
+
+html.dark[data-ui-style="contemporary"] .nico-bottom-nav,
+html[data-theme="dark"][data-ui-style="contemporary"] .nico-bottom-nav {
+  background-color: rgba(17, 17, 17, 0.96) !important;
+  border-top-color: #f5cf42 !important;
+}
+
+html.dark .nico-bottom-nav .bg-nico-navy,
+html[data-theme="dark"] .nico-bottom-nav .bg-nico-navy {
+  background-color: #352C4E !important;
+  color: #F2D47E !important;
+}
+
+html.dark[data-ui-style="contemporary"] .nico-bottom-nav .bg-nico-navy,
+html[data-theme="dark"][data-ui-style="contemporary"] .nico-bottom-nav .bg-nico-navy {
+  background-color: #141414 !important;
+  color: #f5cf42 !important;
+  border: 1px solid #f5cf42;
+}
+
+html[data-ui-style="famicom"] .nico-scroll-top,
+html[data-ui-style="famicom"] .nico-snackbar {
+  border-radius: 0px !important;
+}
+
+html.dark .nico-toggle-switch[aria-checked="false"],
+html[data-theme="dark"] .nico-toggle-switch[aria-checked="false"] {
+  background-color: rgba(215, 209, 227, 0.22) !important;
+  border-color: rgba(215, 209, 227, 0.28) !important;
+}
+
+html.dark .nico-toggle-switch[aria-checked="true"] > span,
+html[data-theme="dark"] .nico-toggle-switch[aria-checked="true"] > span {
+  background-color: #352C4E !important;
+}
+
+html.dark[data-ui-style="contemporary"] .nico-toggle-switch[aria-checked="true"] > span,
+html[data-theme="dark"][data-ui-style="contemporary"] .nico-toggle-switch[aria-checked="true"] > span {
+  background-color: #141414 !important;
+}
