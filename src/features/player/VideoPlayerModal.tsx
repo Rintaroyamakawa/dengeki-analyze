@@ -479,7 +479,7 @@ export default function VideoPlayerModal({
           )}
 
           {isChaptersOpen && sortedChapters.length > 0 && onSelectItem && (
-            <div className="mt-1.5 max-h-40 sm:max-h-48 overflow-y-auto rounded-xl border border-white/15 bg-black/25 divide-y divide-white/10">
+            <div className="mt-1.5 max-h-40 sm:max-h-48 overflow-y-auto rounded-xl border border-white/15 bg-white/5 divide-y divide-white/10">
               {sortedChapters.map((ch, idx) => {
                 const isActive = idx === currentChapterIndex;
                 return (

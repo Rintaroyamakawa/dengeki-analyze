@@ -145,7 +145,7 @@ export default function SeriesHeatmapPanel({
       : null) ?? null;
 
   const totalHoursText = formatTotalHours(stats.totalDuration);
-  const xLabelStep = episodes.length > 18 ? 3 : episodes.length > 11 ? 2 : 1;
+  const xLabelStep = episodes.length > 18 ? 4 : episodes.length > 10 ? 2 : 1;
 
   return (
     <section
@@ -358,19 +358,33 @@ export default function SeriesHeatmapPanel({
                 })}
               </div>
 
-              {/* X軸ラベル（間引き表示で重なり防止） */}
-              <div className="flex items-center gap-[3px] sm:gap-1 px-1.5 mt-1 select-none">
+              {/* X軸ラベル（間引き＋中央配置でスマホ狭幅でも省略・重なりを防止） */}
+              <div className="flex items-center gap-[3px] sm:gap-1 px-1.5 mt-1 h-3.5 select-none overflow-hidden">
                 {episodes.map((ep, idx) => {
+                  const isFirst = idx === 0;
+                  const isLast = idx === episodes.length - 1;
+                  const tooCloseToLast =
+                    !isLast && episodes.length - 1 - idx < Math.max(1, Math.floor(xLabelStep / 2));
                   const showLabel =
-                    idx === 0 ||
-                    idx === episodes.length - 1 ||
-                    idx % xLabelStep === 0;
+                    isFirst || isLast || (!tooCloseToLast && idx % xLabelStep === 0);
                   return (
                     <div
                       key={`x_${ep.videoId}`}
-                      className="flex-1 min-w-[6px] text-center text-[9px] font-mono tabular-nums text-nico-navy/55 truncate"
+                      className="relative flex-1 min-w-[6px] h-full"
                     >
-                      {showLabel ? ep.shortLabel : ''}
+                      {showLabel && (
+                        <span
+                          className={`absolute top-0 text-[9px] font-mono tabular-nums text-nico-navy/55 whitespace-nowrap leading-none ${
+                            isFirst
+                              ? 'left-0'
+                              : isLast
+                              ? 'right-0'
+                              : 'left-1/2 -translate-x-1/2'
+                          }`}
+                        >
+                          {ep.shortLabel}
+                        </span>
+                      )}
                     </div>
                   );
                 })}

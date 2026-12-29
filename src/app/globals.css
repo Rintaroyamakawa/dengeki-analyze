@@ -1082,13 +1082,23 @@ html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-base\/95 {
 }
 
 html.dark[data-ui-style="contemporary"] .bg-nico-main,
+html.dark[data-ui-style="contemporary"] .bg-nico-main\/30,
+html.dark[data-ui-style="contemporary"] .bg-nico-main\/35,
+html.dark[data-ui-style="contemporary"] .bg-nico-main\/40,
+html.dark[data-ui-style="contemporary"] .bg-nico-main\/45,
+html.dark[data-ui-style="contemporary"] .bg-nico-main\/50,
 html.dark[data-ui-style="contemporary"] .bg-nico-main\/55,
 html.dark[data-ui-style="contemporary"] .bg-nico-main\/60,
-html.dark[data-ui-style="contemporary"] .bg-nico-main\/35,
+html.dark[data-ui-style="contemporary"] .bg-nico-main\/70,
 html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/30,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/35,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/40,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/45,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/50,
 html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/55,
 html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/60,
-html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/35 {
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/70 {
   background-color: #1c1c1c !important;
   color: #fafafa !important;
 }
