@@ -35,13 +35,13 @@
       "videoId": "jxH3vFQ2x1s",
       "title": "【スーパーマリオ オデッセイ】#7 完全初見プレイ！パワームーン全部GETまであと半分！【電撃ニコ / ぽけぶい】【switch2】",
       "actualEndTime": "2026-12-28T08:17:03Z",
-      "stage": "slow_30m",
+      "stage": "completed",
       "initialCollectedAt": "2026-12-28T10:24:16.693Z",
       "fastChecksDone": 2,
-      "slowChecksDone": 21,
-      "unchangedStreak": 14,
-      "lastCheckedAt": "2026-12-29T06:40:58.611Z",
-      "nextCheckAt": "2026-12-29T07:10:58.611Z",
+      "slowChecksDone": 22,
+      "unchangedStreak": 15,
+      "lastCheckedAt": "2026-12-29T08:25:47.452Z",
+      "nextCheckAt": null,
       "lastFingerprint": "687495d1509b990263695d43",
       "lastTimestampCount": 92,
       "lastChatCount": 0
@@ -53,12 +53,27 @@
       "stage": "slow_30m",
       "initialCollectedAt": "2026-12-28T17:14:39.485Z",
       "fastChecksDone": 2,
-      "slowChecksDone": 19,
-      "unchangedStreak": 17,
-      "lastCheckedAt": "2026-12-29T06:40:58.611Z",
-      "nextCheckAt": "2026-12-29T07:10:58.611Z",
+      "slowChecksDone": 20,
+      "unchangedStreak": 18,
+      "lastCheckedAt": "2026-12-29T08:25:47.452Z",
+      "nextCheckAt": "2026-12-29T08:55:47.452Z",
       "lastFingerprint": "c3c9fd4a284ea3d83378c0f7",
       "lastTimestampCount": 61,
+      "lastChatCount": 0
+    },
+    "O-PGdshs41Y": {
+      "videoId": "O-PGdshs41Y",
+      "title": "【PUBG】初めてのPUBG！カツドンってのがあるらしい！！【電撃ニコ / ぽけぶい】",
+      "actualEndTime": "2026-12-29T07:09:17Z",
+      "stage": "slow_30m",
+      "initialCollectedAt": "2026-12-29T08:25:47.452Z",
+      "fastChecksDone": 2,
+      "slowChecksDone": 0,
+      "unchangedStreak": 0,
+      "lastCheckedAt": "2026-12-29T08:35:53.178Z",
+      "nextCheckAt": "2026-12-29T09:05:53.178Z",
+      "lastFingerprint": "f448accd6a0310491a8b5466",
+      "lastTimestampCount": 36,
       "lastChatCount": 0
     }
   },
@@ -251,6 +266,7 @@
     "_G9Yo4b8o6M": 22,
     "_t6T_oZABn4": 18,
     "jxH3vFQ2x1s": 3,
-    "wvXLgRf2yvo": 5
+    "wvXLgRf2yvo": 5,
+    "O-PGdshs41Y": 5
   }
 }
