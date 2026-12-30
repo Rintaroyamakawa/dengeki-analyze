@@ -745,7 +745,7 @@ export default function HighlightGraph({
                           className="nico-icon-btn absolute pointer-events-auto z-20 p-1 sm:p-1.5 rounded-full hover:scale-125 active:scale-95 transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-nico-sub focus:outline-none"
                         >
                           <img
-                            src="/lottie/highlight-icon.png"
+                            src="/lottie/highlight-icon.png?v=2"
                             alt=""
                             aria-hidden="true"
                             className="w-5 h-5 sm:w-6 sm:h-6 object-contain drop-shadow-sm select-none pointer-events-none"
