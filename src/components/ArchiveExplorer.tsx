@@ -1011,7 +1011,7 @@ export default function ArchiveExplorer({
   return (
     <main className="nico-page-bg min-h-screen bg-nico-base text-nico-navy font-sans pb-24 lg:pb-16">
       <header className="nico-header bg-nico-base/95 backdrop-blur-xs border-b-2 border-nico-sub sticky top-0 z-30 shadow-xs">
-        <div className="max-w-[1800px] mx-auto px-2 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="max-w-[1800px] mx-auto px-2 sm:px-3 py-1.5 sm:py-2 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <button
               type="button"
@@ -1035,9 +1035,9 @@ export default function ArchiveExplorer({
               </h1>
 
               {/* 通常系スタイル：自作横長タイトルロゴ（ライト／ダーク専用版） */}
-              <span className="nico-header-title-graphic inline-flex items-center gap-2.5 min-w-0">
-                <BrandTitleLogo className="h-9 sm:h-11 lg:h-12 w-auto max-w-[210px] sm:max-w-none group-hover:scale-[1.02] transition-transform" />
-                <span className="hidden md:inline text-xs font-bold text-nico-navy/65 border-l border-nico-navy/20 pl-2.5 whitespace-nowrap">
+              <span className="nico-header-title-graphic inline-flex items-center gap-3 min-w-0">
+                <BrandTitleLogo className="h-11 sm:h-14 lg:h-16 w-auto max-w-[245px] sm:max-w-none group-hover:scale-[1.02] transition-transform" />
+                <span className="hidden md:inline text-xs lg:text-sm font-bold text-nico-navy/65 border-l border-nico-navy/20 pl-3 whitespace-nowrap">
                   電撃ニコ 見どころアーカイブ解析所
                 </span>
               </span>
