@@ -12,7 +12,7 @@ import dynamic from 'next/dynamic';
 import type { IchinikoPlayPayload } from '@/components/IchinikoCard';
 import IchinikoView from '@/components/IchinikoView';
 import SideNavigation, { MobileBottomNavigation } from '@/components/SideNavigation';
-import BrandLogoMark from '@/components/BrandLogoMark';
+import BrandLogoMark, { BrandTitleLogo } from '@/components/BrandLogoMark';
 import ScrollToTopButton from '@/components/ScrollToTopButton';
 import ToastSnackbar, { type SnackbarState } from '@/components/ToastSnackbar';
 import HighlightGraph from '@/features/graph/HighlightGraph';
@@ -1030,16 +1030,31 @@ export default function ArchiveExplorer({
               onClick={handleSelectArchivesNav}
               className="flex items-center gap-2 sm:gap-2.5 min-w-0 text-left cursor-pointer group"
             >
-              <BrandLogoMark
-                variant="compact"
-                className="w-8 h-8 sm:w-10 sm:h-10 lg:w-11 lg:h-11 group-hover:scale-105 transition-transform"
-              />
-              <h1 className="font-heading font-normal text-lg sm:text-xl lg:text-2xl tracking-wide text-nico-navy whitespace-nowrap">
-                <span className="sm:hidden">ニコすこ！</span>
-                <span className="hidden sm:inline">
-                  ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
-                </span>
+              <h1 className="sr-only">
+                ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
               </h1>
+
+              {/* 通常系スタイル：自作横長タイトルロゴ（ライト／ダーク専用版） */}
+              <span className="nico-header-title-graphic inline-flex items-center gap-2.5 min-w-0">
+                <BrandTitleLogo className="h-9 sm:h-11 lg:h-12 w-auto max-w-[210px] sm:max-w-none group-hover:scale-[1.02] transition-transform" />
+                <span className="hidden md:inline text-xs font-bold text-nico-navy/65 border-l border-nico-navy/20 pl-2.5 whitespace-nowrap">
+                  電撃ニコ 見どころアーカイブ解析所
+                </span>
+              </span>
+
+              {/* コンテンポラリ（ミニマル）時：モノクロマーク＋ゴシック表記 */}
+              <span className="nico-header-title-minimal hidden items-center gap-2 sm:gap-2.5 min-w-0">
+                <BrandLogoMark
+                  variant="compact"
+                  className="w-8 h-8 sm:w-9 sm:h-9 group-hover:scale-105 transition-transform"
+                />
+                <span className="font-heading font-normal text-lg sm:text-xl lg:text-2xl tracking-wide text-nico-navy whitespace-nowrap">
+                  <span className="sm:hidden">ニコすこ！</span>
+                  <span className="hidden sm:inline">
+                    ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
+                  </span>
+                </span>
+              </span>
             </button>
           </div>
 

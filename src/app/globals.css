@@ -1173,6 +1173,15 @@ html[data-theme="dark"][data-ui-style="contemporary"] .nico-brand-logo .nico-log
   display: block !important;
 }
 
+/* コンテンポラリ（ミニマル）時はヘッダーもモノクロロゴ＋ゴシック表記へ切替 */
+html[data-ui-style="contemporary"] .nico-header-title-graphic {
+  display: none !important;
+}
+
+html[data-ui-style="contemporary"] .nico-header-title-minimal {
+  display: inline-flex !important;
+}
+
 html[data-ui-style="contemporary"] .nico-search-input {
   padding-left: 0.75rem !important;
 }

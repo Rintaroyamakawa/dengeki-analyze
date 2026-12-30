@@ -69,3 +69,36 @@ export default function BrandLogoMark({
     </span>
   );
 }
+
+type BrandTitleLogoProps = {
+  className?: string;
+};
+
+/**
+ * ニコすこ！横長タイトルロゴ（640×120）。
+ * ライトモード・ダークモードそれぞれ専用デザインへ CSS のみで即時切替する。
+ */
+export function BrandTitleLogo({
+  className = 'h-9 sm:h-11 lg:h-12 w-auto',
+}: BrandTitleLogoProps) {
+  return (
+    <span className="inline-flex items-center shrink-0 select-none">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/logo/title-light.png"
+        alt="ニコすこ！"
+        width={640}
+        height={120}
+        className={`${className} object-contain block dark:hidden`}
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/logo/title-dark.png"
+        alt="ニコすこ！"
+        width={640}
+        height={120}
+        className={`${className} object-contain hidden dark:block`}
+      />
+    </span>
+  );
+}
