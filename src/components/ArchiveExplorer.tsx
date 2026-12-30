@@ -1028,13 +1028,13 @@ export default function ArchiveExplorer({
             <button
               type="button"
               onClick={handleSelectArchivesNav}
-              className="flex items-center gap-1.5 sm:gap-2 min-w-0 text-left cursor-pointer group"
+              className="flex items-center gap-2 sm:gap-2.5 min-w-0 text-left cursor-pointer group"
             >
               <BrandLogoMark
                 variant="compact"
-                className="w-7 h-7 sm:w-8 sm:h-8 group-hover:scale-105 transition-transform"
+                className="w-8 h-8 sm:w-10 sm:h-10 lg:w-11 lg:h-11 group-hover:scale-105 transition-transform"
               />
-              <h1 className="font-heading font-normal text-sm sm:text-lg tracking-wide text-nico-navy whitespace-nowrap">
+              <h1 className="font-heading font-normal text-lg sm:text-xl lg:text-2xl tracking-wide text-nico-navy whitespace-nowrap">
                 <span className="sm:hidden">ニコすこ！</span>
                 <span className="hidden sm:inline">
                   ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
