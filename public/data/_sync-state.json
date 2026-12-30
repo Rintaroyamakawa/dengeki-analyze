@@ -65,13 +65,13 @@
       "videoId": "O-PGdshs41Y",
       "title": "【PUBG】初めてのPUBG！カツドンってのがあるらしい！！【電撃ニコ / ぽけぶい】",
       "actualEndTime": "2026-12-29T07:09:17Z",
-      "stage": "slow_30m",
+      "stage": "completed",
       "initialCollectedAt": "2026-12-29T08:25:47.452Z",
       "fastChecksDone": 2,
-      "slowChecksDone": 33,
-      "unchangedStreak": 18,
-      "lastCheckedAt": "2026-12-30T04:10:54.434Z",
-      "nextCheckAt": "2026-12-30T04:40:54.434Z",
+      "slowChecksDone": 34,
+      "unchangedStreak": 19,
+      "lastCheckedAt": "2026-12-30T11:22:59.747Z",
+      "nextCheckAt": null,
       "lastFingerprint": "dc2db095763f8819f297555f",
       "lastTimestampCount": 103,
       "lastChatCount": 0
@@ -83,12 +83,27 @@
       "stage": "slow_30m",
       "initialCollectedAt": "2026-12-29T14:16:04.008Z",
       "fastChecksDone": 2,
-      "slowChecksDone": 23,
-      "unchangedStreak": 15,
-      "lastCheckedAt": "2026-12-30T04:10:54.434Z",
-      "nextCheckAt": "2026-12-30T04:40:54.434Z",
+      "slowChecksDone": 24,
+      "unchangedStreak": 16,
+      "lastCheckedAt": "2026-12-30T11:22:59.747Z",
+      "nextCheckAt": "2026-12-30T11:52:59.747Z",
       "lastFingerprint": "0baa106318d3da52dfd28220",
       "lastTimestampCount": 54,
+      "lastChatCount": 0
+    },
+    "oiVRjtzZqVw": {
+      "videoId": "oiVRjtzZqVw",
+      "title": "【PUBG】初心者だけどドン勝したい！！【電撃ニコ / ぽけぶい】",
+      "actualEndTime": "2026-12-30T07:56:40Z",
+      "stage": "slow_30m",
+      "initialCollectedAt": "2026-12-30T11:22:59.747Z",
+      "fastChecksDone": 2,
+      "slowChecksDone": 0,
+      "unchangedStreak": 0,
+      "lastCheckedAt": "2026-12-30T11:33:05.643Z",
+      "nextCheckAt": "2026-12-30T12:03:05.643Z",
+      "lastFingerprint": "5b5c6ef67abfa530f9f4e012",
+      "lastTimestampCount": 76,
       "lastChatCount": 0
     }
   },
@@ -283,6 +298,7 @@
     "jxH3vFQ2x1s": 3,
     "wvXLgRf2yvo": 5,
     "O-PGdshs41Y": 5,
-    "3QddpXahzlw": 5
+    "3QddpXahzlw": 6,
+    "oiVRjtzZqVw": 3
   }
 }
