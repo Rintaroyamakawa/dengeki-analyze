@@ -77,6 +77,17 @@ const THEME_INIT_SCRIPT = `
     root.dataset.colorVision = vision;
     root.dataset.uiStyle = uiStyle;
     root.style.colorScheme = isDark ? "dark" : "light";
+    const favHref = isDark ? "/icon-48-darkbg.png?v=3" : "/icon-48-yellow.png?v=3";
+    let link = document.getElementById("nico-dynamic-favicon");
+    if (!link) {
+      link = document.createElement("link");
+      link.id = "nico-dynamic-favicon";
+      link.rel = "icon";
+      link.type = "image/png";
+      link.sizes = "48x48";
+      document.head.appendChild(link);
+    }
+    link.href = favHref;
   } catch (_) {}
 })();
 `;
@@ -100,26 +111,22 @@ export const metadata: Metadata = {
   ],
   icons: {
     icon: [
+      { url: "/favicon.ico?v=3", sizes: "any" },
       {
-        url: "/icon-48-light.png?v=2",
+        url: "/icon-48-yellow.png?v=3",
         sizes: "48x48",
         type: "image/png",
         media: "(prefers-color-scheme: light)",
       },
       {
-        url: "/icon-48-dark.png?v=2",
+        url: "/icon-48-darkbg.png?v=3",
         sizes: "48x48",
         type: "image/png",
         media: "(prefers-color-scheme: dark)",
       },
-      { url: "/favicon.ico?v=2", sizes: "any" },
-      { url: "/icon-48.png?v=2", sizes: "48x48", type: "image/png" },
-      { url: "/icon-192.png?v=2", sizes: "192x192", type: "image/png" },
-      { url: "/icon-512.png?v=2", sizes: "512x512", type: "image/png" },
     ],
-    shortcut: "/favicon.ico?v=2",
     apple: [
-      { url: "/apple-touch-icon.png?v=2", sizes: "180x180", type: "image/png" },
+      { url: "/apple-touch-icon.png?v=3", sizes: "180x180", type: "image/png" },
     ],
   },
   alternates: {

@@ -206,6 +206,25 @@ const applyAppearanceToDocument = (
     root.dataset.colorVision = vision;
     root.dataset.uiStyle = uiStyle;
     root.style.colorScheme = isDark ? 'dark' : 'light';
+    try {
+      const targetHref = isDark
+        ? '/icon-48-darkbg.png?v=3'
+        : '/icon-48-yellow.png?v=3';
+      let link = document.getElementById('nico-dynamic-favicon') as HTMLLinkElement | null;
+      if (!link) {
+        link = document.createElement('link');
+        link.id = 'nico-dynamic-favicon';
+        link.rel = 'icon';
+        link.type = 'image/png';
+        link.sizes = '48x48';
+        document.head.appendChild(link);
+      }
+      if (link.getAttribute('href') !== targetHref) {
+        link.setAttribute('href', targetHref);
+      }
+    } catch {
+      // ignore
+    }
   }
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event('nicosuko-theme-change'));
