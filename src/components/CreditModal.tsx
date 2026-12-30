@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import BrandLogoMark from '@/components/BrandLogoMark';
 
 type CreditModalProps = {
   isOpen: boolean;
@@ -86,15 +87,19 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
         </div>
 
         <section className="space-y-1.5">
-          <h3 className="text-xs font-extrabold text-nico-navy inline-flex items-center gap-1">
-            <span className="nico-emoji" aria-hidden="true">⚡</span>
-            <span>ニコすこ！について</span>
-          </h3>
-          <p className="text-xs text-nico-navy/75 leading-relaxed">
-            「ニコすこ！｜電撃ニコ 見どころアーカイブ解析所」は、電撃ニコ（ぽけぶい）さんの配信アーカイブの見どころ・タイムスタンプをまとめた
-            <strong className="text-nico-navy">非公式ファンサイト</strong>
-            です。ご本人様および所属・関係各社様とは一切関係ありません。
-          </p>
+          <div className="flex items-start gap-3">
+            <BrandLogoMark variant="detail" className="w-12 h-12 mt-0.5" />
+            <div className="space-y-1.5 min-w-0 flex-1">
+              <h3 className="text-xs font-extrabold text-nico-navy inline-flex items-center gap-1">
+                <span>ニコすこ！について</span>
+              </h3>
+              <p className="text-xs text-nico-navy/75 leading-relaxed">
+                「ニコすこ！｜電撃ニコ 見どころアーカイブ解析所」は、電撃ニコ（ぽけぶい）さんの配信アーカイブの見どころ・タイムスタンプをまとめた
+                <strong className="text-nico-navy">非公式ファンサイト</strong>
+                です。ご本人様および所属・関係各社様とは一切関係ありません。
+              </p>
+            </div>
+          </div>
           <a
             href="https://www.youtube.com/@DengekiNico"
             target="_blank"

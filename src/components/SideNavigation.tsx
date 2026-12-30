@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import BrandLogoMark from '@/components/BrandLogoMark';
 import type { ExplorerSection } from '@/lib/viewState';
 
 export type NavigationSharedProps = {
@@ -396,7 +397,7 @@ export default function SideNavigation(props: SideNavigationProps) {
           <div className="relative z-10 w-60 max-w-[80vw] h-full bg-nico-base border-r border-nico-navy/15 shadow-xl p-3 flex flex-col gap-3 overflow-y-auto">
             <div className="flex items-center justify-between border-b border-nico-navy/10 pb-2.5">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="nico-emoji text-lg shrink-0" aria-hidden="true">⚡</span>
+                <BrandLogoMark variant="compact" className="w-6 h-6" />
                 <span className="font-heading font-normal text-sm text-nico-navy whitespace-nowrap">
                   ニコすこ！メニュー
                 </span>

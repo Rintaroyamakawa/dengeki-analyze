@@ -321,7 +321,7 @@ export async function GET(req: NextRequest) {
       body: `${sceneLabel} — ${videoTitle}`,
       url: `/?ichiniko=1&play=1`,
       icon: '/icon.png',
-      badge: '/icon.png',
+      badge: '/badge-96.png',
     });
 
     for (let i = 0; i < targets.length; i += PUSH_CONCURRENCY) {

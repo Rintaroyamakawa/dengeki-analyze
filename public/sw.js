@@ -12,7 +12,7 @@ self.addEventListener('push', (event) => {
     body: '今日のピックアップシーンをチェックしよう！',
     url: '/?ichiniko=1',
     icon: '/icon.png',
-    badge: '/icon.png',
+    badge: '/badge-96.png',
   };
 
   if (event.data) {

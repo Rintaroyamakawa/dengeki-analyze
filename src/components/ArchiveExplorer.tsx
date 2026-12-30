@@ -12,6 +12,7 @@ import dynamic from 'next/dynamic';
 import type { IchinikoPlayPayload } from '@/components/IchinikoCard';
 import IchinikoView from '@/components/IchinikoView';
 import SideNavigation, { MobileBottomNavigation } from '@/components/SideNavigation';
+import BrandLogoMark from '@/components/BrandLogoMark';
 import ScrollToTopButton from '@/components/ScrollToTopButton';
 import ToastSnackbar, { type SnackbarState } from '@/components/ToastSnackbar';
 import HighlightGraph from '@/features/graph/HighlightGraph';
@@ -1029,7 +1030,10 @@ export default function ArchiveExplorer({
               onClick={handleSelectArchivesNav}
               className="flex items-center gap-1.5 sm:gap-2 min-w-0 text-left cursor-pointer group"
             >
-              <span className="nico-emoji text-lg sm:text-2xl shrink-0" aria-hidden="true">⚡</span>
+              <BrandLogoMark
+                variant="compact"
+                className="w-7 h-7 sm:w-8 sm:h-8 group-hover:scale-105 transition-transform"
+              />
               <h1 className="font-heading font-normal text-sm sm:text-lg tracking-wide text-nico-navy whitespace-nowrap">
                 <span className="sm:hidden">ニコすこ！</span>
                 <span className="hidden sm:inline">

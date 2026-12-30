@@ -62,7 +62,7 @@ export async function POST(request: Request) {
         : 'サーバーからの Web Push 配信が正常に届いています！',
       url: '/?ichiniko=1&play=1',
       icon: '/icon.png',
-      badge: '/icon.png',
+      badge: '/badge-96.png',
     });
 
     await webpush.sendNotification(
