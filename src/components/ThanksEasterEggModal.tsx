@@ -40,7 +40,7 @@ export default function ThanksEasterEggModal({
         <div className="bg-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/logo/thanks-secret.jpg"
+            src="/logo/thanks-secret.jpg?v=2"
             alt="THANKS for using!!"
             width={1200}
             height={600}
