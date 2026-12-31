@@ -81,12 +81,9 @@ function applyGlobalTheme() {
   root.dataset.uiStyle = uiStyle;
   root.style.colorScheme = isDark ? "dark" : "light";
 
-  // サイトのライト／ダーク設定に連動してブラウザタブのアイコンも即時切替
-  // ライト: 黄色背景＋黒線画 / ダーク: 紫紺背景＋白線画
+  // ブラウザタブのアイコンを最新バージョンへ同期
   try {
-    const targetHref = isDark
-      ? "/icon-48-darkbg.png?v=4"
-      : "/icon-48-yellow.png?v=4";
+    const targetHref = "/icon-48.png?v=5";
     let link = document.getElementById("nico-dynamic-favicon") as HTMLLinkElement | null;
     if (!link) {
       link = document.createElement("link");

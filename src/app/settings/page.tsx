@@ -207,9 +207,7 @@ const applyAppearanceToDocument = (
     root.dataset.uiStyle = uiStyle;
     root.style.colorScheme = isDark ? 'dark' : 'light';
     try {
-      const targetHref = isDark
-        ? '/icon-48-darkbg.png?v=4'
-        : '/icon-48-yellow.png?v=4';
+      const targetHref = '/icon-48.png?v=5';
       let link = document.getElementById('nico-dynamic-favicon') as HTMLLinkElement | null;
       if (!link) {
         link = document.createElement('link');

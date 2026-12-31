@@ -17,10 +17,8 @@ export default function BrandLogoMark({
   className = 'w-7 h-7',
   alt = '',
 }: BrandLogoMarkProps) {
-  const colorLightSrc =
-    variant === 'detail' ? '/logo/detail-light.png?v=4' : '/logo/mark-light.png?v=4';
-  const colorDarkSrc =
-    variant === 'detail' ? '/logo/detail-dark.png?v=4' : '/logo/mark-dark.png?v=4';
+  const colorSrc =
+    variant === 'detail' ? '/logo/detail-light.png?v=5' : '/logo/mark-light.png?v=5';
   const monoLightSrc =
     variant === 'detail' ? '/logo/mono-detail-light.png' : '/logo/mono-mark-light.png';
   const monoDarkSrc =
@@ -32,22 +30,14 @@ export default function BrandLogoMark({
       className={`nico-brand-logo inline-flex items-center justify-center shrink-0 select-none ${className}`}
       aria-hidden={alt === '' ? true : undefined}
     >
-      {/* カラー差し色版（通常スタイル用） */}
+      {/* カラー差し色版（通常スタイル用：ダークモードでは白背景タイルで黒線画をくっきり表示） */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={colorLightSrc}
+        src={colorSrc}
         alt={alt}
         width={size}
         height={size}
-        className="nico-logo-color w-full h-full object-contain block dark:hidden"
-      />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={colorDarkSrc}
-        alt={alt}
-        width={size}
-        height={size}
-        className="nico-logo-color w-full h-full object-contain hidden dark:block"
+        className="nico-logo-color w-full h-full object-contain block dark:bg-white dark:rounded-md dark:p-[1.5px]"
       />
       {/* モノクロ線画版（コンテンポラリ／ミニマル専用） */}
       {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -77,7 +77,7 @@ const THEME_INIT_SCRIPT = `
     root.dataset.colorVision = vision;
     root.dataset.uiStyle = uiStyle;
     root.style.colorScheme = isDark ? "dark" : "light";
-    const favHref = isDark ? "/icon-48-darkbg.png?v=4" : "/icon-48-yellow.png?v=4";
+    const favHref = "/icon-48.png?v=5";
     let link = document.getElementById("nico-dynamic-favicon");
     if (!link) {
       link = document.createElement("link");
@@ -111,22 +111,15 @@ export const metadata: Metadata = {
   ],
   icons: {
     icon: [
-      { url: "/favicon.ico?v=4", sizes: "any" },
+      { url: "/favicon.ico?v=5", sizes: "any" },
       {
-        url: "/icon-48-yellow.png?v=4",
+        url: "/icon-48.png?v=5",
         sizes: "48x48",
         type: "image/png",
-        media: "(prefers-color-scheme: light)",
-      },
-      {
-        url: "/icon-48-darkbg.png?v=4",
-        sizes: "48x48",
-        type: "image/png",
-        media: "(prefers-color-scheme: dark)",
       },
     ],
     apple: [
-      { url: "/apple-touch-icon.png?v=4", sizes: "180x180", type: "image/png" },
+      { url: "/apple-touch-icon.png?v=5", sizes: "180x180", type: "image/png" },
     ],
   },
   alternates: {
