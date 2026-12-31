@@ -80,7 +80,11 @@ function NavContent({
             )}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/logo/analytics-mark.png"
+              src={
+                isArchivesActive
+                  ? '/logo/analytics-mark-active.png'
+                  : '/logo/analytics-mark.png'
+              }
               alt=""
               aria-hidden="true"
               className={`${mainIconPopClass} ${
