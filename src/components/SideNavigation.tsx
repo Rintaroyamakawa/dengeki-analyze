@@ -53,8 +53,13 @@ function NavContent({
         : 'text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy font-bold transition-colors'
     }`;
 
-  const mainIconPopClass =
-    'nico-emoji w-7 h-7 object-contain shrink-0 select-none pointer-events-none transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] will-change-transform group-hover:scale-125 group-hover:-rotate-3 group-hover:drop-shadow-xs motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-hover:rotate-0';
+  const mainIconSlotClass =
+    'nico-emoji relative w-7 h-7 shrink-0 flex items-center justify-center overflow-visible';
+
+  // 28px枠の中に36px原寸で配置し、通常時0.78倍→ホバー時1.0倍（原寸）にすることで
+  // GPU拡大によるぼやけ・画質低下を防ぎ、くっきり拡大する
+  const mainIconImgClass =
+    'w-9 h-9 max-w-none object-contain select-none pointer-events-none scale-[0.78] transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-100 motion-reduce:transition-none motion-reduce:group-hover:scale-[0.78]';
 
   return (
     <nav aria-label="サイトメニュー" className="space-y-2.5">
@@ -78,21 +83,23 @@ function NavContent({
                 ▶
               </span>
             )}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={
-                isArchivesActive
-                  ? '/logo/analytics-mark-active.png'
-                  : '/logo/analytics-mark.png'
-              }
-              alt=""
-              aria-hidden="true"
-              className={`${mainIconPopClass} ${
-                isArchivesActive
-                  ? ''
-                  : 'rounded-md dark:bg-[#F8F2E4]/95 dark:p-[2px]'
-              }`}
-            />
+            <span className={mainIconSlotClass} aria-hidden="true">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={
+                  isArchivesActive
+                    ? '/logo/analytics-mark-active.png'
+                    : '/logo/analytics-mark.png'
+                }
+                alt=""
+                aria-hidden="true"
+                className={`${mainIconImgClass} ${
+                  isArchivesActive
+                    ? ''
+                    : 'rounded-md dark:bg-[#F8F2E4]/95 dark:p-[2px]'
+                }`}
+              />
+            </span>
             <span>アーカイブ解析所</span>
           </span>
         </button>
@@ -112,17 +119,19 @@ function NavContent({
                 ▶
               </span>
             )}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/logo/ichiniko-mark.png?v=3"
-              alt=""
-              aria-hidden="true"
-              className={`${mainIconPopClass} ${
-                isIchinikoActive
-                  ? ''
-                  : 'rounded-md dark:bg-[#F8F2E4]/95 dark:p-[2px]'
-              }`}
-            />
+            <span className={mainIconSlotClass} aria-hidden="true">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo/ichiniko-mark.png?v=3"
+                alt=""
+                aria-hidden="true"
+                className={`${mainIconImgClass} ${
+                  isIchinikoActive
+                    ? ''
+                    : 'rounded-md dark:bg-[#F8F2E4]/95 dark:p-[2px]'
+                }`}
+              />
+            </span>
             <span>今日のいちニコ</span>
           </span>
         </button>
@@ -142,13 +151,15 @@ function NavContent({
                 ▶
               </span>
             )}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/lottie/nicosuko_bookmark_on_picture.png"
-              alt=""
-              aria-hidden="true"
-              className={mainIconPopClass}
-            />
+            <span className={mainIconSlotClass} aria-hidden="true">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/lottie/nicosuko_bookmark_on_picture.png"
+                alt=""
+                aria-hidden="true"
+                className={mainIconImgClass}
+              />
+            </span>
             <span>マイ切り抜き</span>
           </span>
           {bookmarkCount > 0 && (
