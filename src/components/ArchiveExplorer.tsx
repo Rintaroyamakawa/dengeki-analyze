@@ -126,9 +126,14 @@ export default function ArchiveExplorer({
   const [isCreditModalOpen, setIsCreditModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isThanksEggOpen, setIsThanksEggOpen] = useState(false);
-  const headerLogoTapRef = useRef<{ count: number; lastAt: number }>({
+  const headerLogoTapRef = useRef<{
+    count: number;
+    lastAt: number;
+    confirmTimerId: number | null;
+  }>({
     count: 0,
     lastAt: 0,
+    confirmTimerId: null,
   });
 
   const [analyzing, setAnalyzing] = useState(false);
@@ -997,16 +1002,35 @@ export default function ArchiveExplorer({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (headerLogoTapRef.current.confirmTimerId !== null) {
+        window.clearTimeout(headerLogoTapRef.current.confirmTimerId);
+      }
+    };
+  }, []);
+
   const handleHeaderLogoClick = useCallback(() => {
     const now = Date.now();
     const prev = headerLogoTapRef.current;
-    const nextCount = now - prev.lastAt <= 2500 ? prev.count + 1 : 1;
-    if (nextCount >= 25) {
-      headerLogoTapRef.current = { count: 0, lastAt: 0 };
-      setIsThanksEggOpen(true);
-      return;
+    if (prev.confirmTimerId !== null) {
+      window.clearTimeout(prev.confirmTimerId);
     }
-    headerLogoTapRef.current = { count: nextCount, lastAt: now };
+    const nextCount = now - prev.lastAt <= 2500 ? prev.count + 1 : 1;
+    let confirmTimerId: number | null = null;
+    if (nextCount === 25) {
+      confirmTimerId = window.setTimeout(() => {
+        if (headerLogoTapRef.current.count === 25) {
+          headerLogoTapRef.current = { count: 0, lastAt: 0, confirmTimerId: null };
+          setIsThanksEggOpen(true);
+        }
+      }, 1000);
+    }
+    headerLogoTapRef.current = {
+      count: nextCount,
+      lastAt: now,
+      confirmTimerId,
+    };
     handleSelectArchivesNav();
   }, [handleSelectArchivesNav]);
 
