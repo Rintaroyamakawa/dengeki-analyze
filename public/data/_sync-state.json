@@ -113,13 +113,28 @@
       "stage": "slow_30m",
       "initialCollectedAt": "2026-12-31T15:50:08.338Z",
       "fastChecksDone": 2,
-      "slowChecksDone": 0,
+      "slowChecksDone": 1,
       "unchangedStreak": 0,
-      "lastCheckedAt": "2026-12-31T16:23:57.706Z",
-      "nextCheckAt": "2026-12-31T16:30:14.051Z",
-      "lastFingerprint": "9ad0784d2fb43fc362f59f39",
+      "lastCheckedAt": "2026-12-31T21:36:44.002Z",
+      "nextCheckAt": "2026-12-31T22:06:44.002Z",
+      "lastFingerprint": "c009939f96cea1b2ae92e014",
       "lastTimestampCount": 68,
       "lastChatCount": 2778
+    },
+    "sfNcGQEJbDs": {
+      "videoId": "sfNcGQEJbDs",
+      "title": "【 #福ぶいカスタム2027 】2027年のPUBG福はぼくのものだぁああああ！！【#キズナアイ10周年 】【電撃ニコ/ぽけぶい】",
+      "actualEndTime": "2026-12-31T17:27:36Z",
+      "stage": "slow_30m",
+      "initialCollectedAt": "2026-12-31T21:36:44.002Z",
+      "fastChecksDone": 2,
+      "slowChecksDone": 0,
+      "unchangedStreak": 0,
+      "lastCheckedAt": "2026-12-31T21:46:49.404Z",
+      "nextCheckAt": "2026-12-31T22:16:49.404Z",
+      "lastFingerprint": "2258e5718c8044af419eb2f2",
+      "lastTimestampCount": 87,
+      "lastChatCount": 0
     }
   },
   "knownCommentCounts": {
@@ -315,6 +330,7 @@
     "O-PGdshs41Y": 5,
     "3QddpXahzlw": 6,
     "oiVRjtzZqVw": 3,
-    "i8_ouZJNl54": 3
+    "i8_ouZJNl54": 4,
+    "sfNcGQEJbDs": 3
   }
 }
