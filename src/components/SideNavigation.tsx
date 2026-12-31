@@ -122,7 +122,7 @@ function NavContent({
             <span className={mainIconSlotClass} aria-hidden="true">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/logo/ichiniko-mark.png?v=3"
+                src="/logo/ichiniko-mark.png?v=4"
                 alt=""
                 aria-hidden="true"
                 className={`${mainIconImgClass} ${
