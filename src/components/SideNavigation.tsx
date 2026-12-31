@@ -110,7 +110,7 @@ function NavContent({
             )}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/logo/ichiniko-mark.png?v=2"
+              src="/logo/ichiniko-mark.png?v=3"
               alt=""
               aria-hidden="true"
               className={`${mainIconPopClass} ${

@@ -189,7 +189,7 @@ export default function IchinikoCard({
             <div className="flex flex-wrap items-center gap-1.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/logo/ichiniko-mark.png?v=2"
+                src="/logo/ichiniko-mark.png?v=3"
                 alt=""
                 aria-hidden="true"
                 className="nico-emoji w-6 h-6 sm:w-7 sm:h-7 object-contain shrink-0 rounded-md dark:bg-[#F8F2E4]/95 dark:p-0.5 select-none pointer-events-none"
