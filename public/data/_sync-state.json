@@ -40,11 +40,11 @@
       "fastChecksDone": 2,
       "slowChecksDone": 22,
       "unchangedStreak": 15,
-      "lastCheckedAt": "2026-12-29T08:25:47.452Z",
+      "lastCheckedAt": "2026-12-31T08:15:20.434Z",
       "nextCheckAt": null,
-      "lastFingerprint": "687495d1509b990263695d43",
+      "lastFingerprint": "6c2a2c82c93e7b71c78217b1",
       "lastTimestampCount": 92,
-      "lastChatCount": 0
+      "lastChatCount": 2180
     },
     "wvXLgRf2yvo": {
       "videoId": "wvXLgRf2yvo",
@@ -55,11 +55,11 @@
       "fastChecksDone": 2,
       "slowChecksDone": 32,
       "unchangedStreak": 30,
-      "lastCheckedAt": "2026-12-29T15:25:53.858Z",
+      "lastCheckedAt": "2026-12-31T08:15:01.339Z",
       "nextCheckAt": null,
-      "lastFingerprint": "c3c9fd4a284ea3d83378c0f7",
+      "lastFingerprint": "51a0edae87b0d7ad0ca090d0",
       "lastTimestampCount": 61,
-      "lastChatCount": 0
+      "lastChatCount": 2821
     },
     "O-PGdshs41Y": {
       "videoId": "O-PGdshs41Y",
@@ -70,11 +70,11 @@
       "fastChecksDone": 2,
       "slowChecksDone": 34,
       "unchangedStreak": 19,
-      "lastCheckedAt": "2026-12-30T11:22:59.747Z",
+      "lastCheckedAt": "2026-12-31T08:14:40.032Z",
       "nextCheckAt": null,
-      "lastFingerprint": "dc2db095763f8819f297555f",
+      "lastFingerprint": "dc70863b266fc1389318db76",
       "lastTimestampCount": 103,
-      "lastChatCount": 0
+      "lastChatCount": 2153
     },
     "3QddpXahzlw": {
       "videoId": "3QddpXahzlw",
@@ -85,11 +85,11 @@
       "fastChecksDone": 2,
       "slowChecksDone": 25,
       "unchangedStreak": 17,
-      "lastCheckedAt": "2026-12-30T18:47:11.112Z",
+      "lastCheckedAt": "2026-12-31T08:14:20.959Z",
       "nextCheckAt": null,
-      "lastFingerprint": "0baa106318d3da52dfd28220",
+      "lastFingerprint": "68d75c378d065d94a3273e74",
       "lastTimestampCount": 54,
-      "lastChatCount": 0
+      "lastChatCount": 1995
     },
     "oiVRjtzZqVw": {
       "videoId": "oiVRjtzZqVw",
@@ -100,11 +100,11 @@
       "fastChecksDone": 2,
       "slowChecksDone": 4,
       "unchangedStreak": 3,
-      "lastCheckedAt": "2026-12-31T07:29:50.279Z",
+      "lastCheckedAt": "2026-12-31T08:14:00.557Z",
       "nextCheckAt": "2026-12-31T07:59:50.279Z",
-      "lastFingerprint": "e7dcf478caa37099c0841c9e",
+      "lastFingerprint": "1b30b49ec44980bd3af5f0b5",
       "lastTimestampCount": 110,
-      "lastChatCount": 0
+      "lastChatCount": 2093
     }
   },
   "knownCommentCounts": {
