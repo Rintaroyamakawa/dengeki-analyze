@@ -95,16 +95,31 @@
       "videoId": "oiVRjtzZqVw",
       "title": "【PUBG】初心者だけどドン勝したい！！【電撃ニコ / ぽけぶい】",
       "actualEndTime": "2026-12-30T07:56:40Z",
-      "stage": "slow_30m",
+      "stage": "completed",
       "initialCollectedAt": "2026-12-30T11:22:59.747Z",
       "fastChecksDone": 2,
-      "slowChecksDone": 4,
-      "unchangedStreak": 3,
-      "lastCheckedAt": "2026-12-31T08:14:00.557Z",
-      "nextCheckAt": "2026-12-31T07:59:50.279Z",
+      "slowChecksDone": 5,
+      "unchangedStreak": 4,
+      "lastCheckedAt": "2026-12-31T15:50:08.338Z",
+      "nextCheckAt": null,
       "lastFingerprint": "1b30b49ec44980bd3af5f0b5",
       "lastTimestampCount": 110,
       "lastChatCount": 2093
+    },
+    "i8_ouZJNl54": {
+      "videoId": "i8_ouZJNl54",
+      "title": "【マシュマロ配信】今だから言えるぶっちゃけ話の暴露大会！！【電撃ニコ / ぽけぶい】",
+      "actualEndTime": "2026-12-31T11:44:04Z",
+      "stage": "slow_30m",
+      "initialCollectedAt": "2026-12-31T15:50:08.338Z",
+      "fastChecksDone": 2,
+      "slowChecksDone": 0,
+      "unchangedStreak": 0,
+      "lastCheckedAt": "2026-12-31T16:00:14.051Z",
+      "nextCheckAt": "2026-12-31T16:30:14.051Z",
+      "lastFingerprint": "84ec79f1759265c913eef4f3",
+      "lastTimestampCount": 68,
+      "lastChatCount": 0
     }
   },
   "knownCommentCounts": {
@@ -299,6 +314,7 @@
     "wvXLgRf2yvo": 5,
     "O-PGdshs41Y": 5,
     "3QddpXahzlw": 6,
-    "oiVRjtzZqVw": 3
+    "oiVRjtzZqVw": 3,
+    "i8_ouZJNl54": 3
   }
 }
