@@ -1016,7 +1016,7 @@ export default function ArchiveExplorer({
     if (prev.confirmTimerId !== null) {
       window.clearTimeout(prev.confirmTimerId);
     }
-    const nextCount = now - prev.lastAt <= 2500 ? prev.count + 1 : 1;
+    const nextCount = now - prev.lastAt <= 3000 ? prev.count + 1 : 1;
     if (nextCount > 25) {
       headerLogoTapRef.current = { count: 0, lastAt: 0, confirmTimerId: null };
       handleSelectArchivesNav();
@@ -1029,7 +1029,7 @@ export default function ArchiveExplorer({
           headerLogoTapRef.current = { count: 0, lastAt: 0, confirmTimerId: null };
           setIsThanksEggOpen(true);
         }
-      }, 1000);
+      }, 500);
     }
     headerLogoTapRef.current = {
       count: nextCount,
