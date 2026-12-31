@@ -255,7 +255,7 @@ export default function IchinikoView({
           <div className="flex flex-wrap items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/logo/ichiniko-mark.png"
+              src="/logo/ichiniko-mark.png?v=2"
               alt=""
               aria-hidden="true"
               className="nico-emoji w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 rounded-xl dark:bg-[#F8F2E4]/95 dark:p-1 shadow-2xs select-none pointer-events-none"
