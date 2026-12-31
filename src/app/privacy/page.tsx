@@ -237,16 +237,11 @@ export default function PrivacyPage() {
             <span>6. 改定・お問い合わせ窓口</span>
           </h2>
           <p className="text-xs sm:text-sm text-nico-navy/80 leading-relaxed">
-            本ポリシーは必要に応じて予告なく改定することがあります。権利者様からの削除・非表示のご要請、データ削除のご依頼、その他のお問い合わせは、トップページ左メニューの「お問い合わせ」フォーム、または制作者（山川 リン /{' '}
-            <a
-              href="https://x.com/Rin_Yamakawa_"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-bold text-nico-teal hover:underline"
-            >
-              X @Rin_Yamakawa_ ↗
-            </a>
-            ）までご連絡ください。
+            本ポリシーは必要に応じて予告なく改定することがあります。権利者様からの削除・非表示のご要請、データ削除のご依頼、その他本サイトに関するお問い合わせは、すべて本サイト内（
+            <Link href="/" className="font-bold text-nico-teal underline hover:opacity-80">
+              トップページ
+            </Link>
+            左メニュー）の「お問い合わせ」フォームよりご連絡ください。
           </p>
           <p className="text-[11px] font-mono text-nico-navy/55 pt-1">
             制定日：2026年12月31日 ／ 運営：山川 リン
