@@ -151,18 +151,19 @@ export const metadata: Metadata = {
     locale: "ja_JP",
     images: [
       {
-        url: "/icon-512.png",
-        width: 512,
-        height: 512,
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        type: "image/png",
         alt: "ニコすこ！⚡ 電撃ニコ 見どころアーカイブ解析所",
       },
     ],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: ["/icon-512.png"],
+    images: ["/og-image.png"],
   },
 };
 
@@ -174,7 +175,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     alternateName: ["ニコすこ", "電撃ニコ 見どころアーカイブ解析所"],
     url: SITE_URL,
     description: SITE_DESCRIPTION,
-    image: `${SITE_URL}/icon-512.png`,
+    image: `${SITE_URL}/og-image.png`,
     publisher: {
       "@type": "Organization",
       name: "ニコすこ！⚡",
