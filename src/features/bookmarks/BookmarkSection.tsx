@@ -355,7 +355,7 @@ export default function BookmarkSection({
         <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-8 sm:p-10 text-center text-nico-navy/70 text-sm space-y-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/logo/empty-mascot.png"
+            src="/logo/question-mascot.png"
             alt=""
             aria-hidden="true"
             className="nico-emoji w-20 h-20 sm:w-24 sm:h-24 mx-auto object-contain select-none pointer-events-none"
@@ -378,7 +378,7 @@ export default function BookmarkSection({
         <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-8 text-center text-nico-navy/70 text-xs space-y-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/logo/empty-mascot.png"
+            src="/logo/question-mascot.png"
             alt=""
             aria-hidden="true"
             className="nico-emoji w-16 h-16 sm:w-20 sm:h-20 mx-auto object-contain select-none pointer-events-none"

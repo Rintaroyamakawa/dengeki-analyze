@@ -146,7 +146,7 @@ export default function CrossSearchPanel({
         <div className="py-5 text-center space-y-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/logo/empty-mascot.png"
+            src="/logo/question-mascot.png"
             alt=""
             aria-hidden="true"
             className="nico-emoji w-16 h-16 sm:w-20 sm:h-20 mx-auto object-contain select-none pointer-events-none"

@@ -438,9 +438,15 @@ export default function HighlightGraph({
   return (
     <section className="nico-panel bg-nico-base border border-nico-navy/15 rounded-xl p-4 sm:p-5 shadow-xs">
       {error && (
-        <div className="bg-nico-teal/12 border border-nico-teal/35 text-nico-navy p-3 rounded-lg text-sm font-bold">
-          <span className="nico-emoji mr-1" aria-hidden="true">⚠️</span>
-          {error}
+        <div className="bg-nico-teal/12 border border-nico-teal/35 text-nico-navy p-3 rounded-lg text-sm font-bold flex items-center gap-2.5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo/empty-mascot.png"
+            alt=""
+            aria-hidden="true"
+            className="nico-emoji w-10 h-10 object-contain shrink-0 select-none pointer-events-none"
+          />
+          <span>{error}</span>
         </div>
       )}
 
@@ -840,9 +846,18 @@ export default function HighlightGraph({
           {data && (
             <div className="border border-nico-navy/15 rounded-lg divide-y divide-nico-navy/10 bg-nico-base max-h-[340px] sm:max-h-[380px] overflow-y-auto">
               {data.timestamps.length === 0 ? (
-                <p className="p-4 text-sm text-nico-navy/65">
-                  タイムスタンプが見つかりませんでした
-                </p>
+                <div className="p-6 text-center space-y-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/logo/question-mascot.png"
+                    alt=""
+                    aria-hidden="true"
+                    className="nico-emoji w-16 h-16 mx-auto object-contain select-none pointer-events-none"
+                  />
+                  <p className="text-sm text-nico-navy/65">
+                    タイムスタンプが見つかりませんでした
+                  </p>
+                </div>
               ) : (
                 data.timestamps.map((item, idx) => {
                   const authorName = item.authors?.[0] || '視聴者';
