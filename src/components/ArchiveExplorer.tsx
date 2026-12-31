@@ -22,6 +22,7 @@ import BookmarkSection from '@/features/bookmarks/BookmarkSection';
 import { useBookmarks, type BookmarkToastEvent } from '@/features/bookmarks/useBookmarks';
 import CategoryFilterBar from '@/features/archives/CategoryFilterBar';
 import SeriesHeatmapPanel from '@/features/archives/SeriesHeatmapPanel';
+import GlobalHeatRankingPanel from '@/features/archives/GlobalHeatRankingPanel';
 import CrossSearchPanel, {
   prepareSearchIndexEntries,
   type PreparedSearchEntry,
@@ -1259,6 +1260,28 @@ export default function ArchiveExplorer({
                   onSelectCategory={setSelectedCategory}
                   onToggleMenu={() => setIsCategoryMenuOpen((prev) => !prev)}
                 />
+
+                {selectedCategory === 'all' && archives.length >= 2 && (
+                  <GlobalHeatRankingPanel
+                    archives={archives}
+                    activeVideoId={data?.videoId ?? null}
+                    onSelectArchive={handleSelectArchive}
+                    onPlayClip={(clip) =>
+                      handleOpenCrossHit({
+                        videoId: clip.videoId,
+                        videoTitle: clip.videoTitle,
+                        item: {
+                          time: clip.time,
+                          seconds: clip.seconds,
+                          label: clip.label,
+                          source: '全配信ランキング',
+                          authors: [],
+                          count: 1,
+                        },
+                      })
+                    }
+                  />
+                )}
 
                 {selectedCategory !== 'all' &&
                   selectedCategory !== 'bookmarks' &&
