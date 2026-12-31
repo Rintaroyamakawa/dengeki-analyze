@@ -43,14 +43,14 @@ export default function ScrollToTopButton({
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       aria-label="ページの先頭へ戻る"
       title="ページの先頭へ戻る"
-      className={`nico-scroll-top group fixed right-3.5 sm:right-5 bottom-20 lg:bottom-6 z-30 w-28 sm:w-36 h-11 bg-transparent border-0 shadow-none hover:-translate-y-0.5 active:translate-y-0.5 text-nico-navy/35 hover:text-nico-navy/65 dark:text-[#F8F2E4]/40 dark:hover:text-[#F8F2E4]/75 flex items-center justify-center transition-all duration-200 cursor-pointer ${
+      className={`nico-scroll-top group fixed right-3.5 sm:right-5 bottom-20 lg:bottom-6 z-30 w-28 sm:w-36 h-11 bg-transparent border-0 shadow-none hover:-translate-y-0.5 active:translate-y-0.5 text-nico-navy/60 hover:text-nico-navy/90 dark:text-[#F8F2E4]/65 dark:hover:text-[#F8F2E4]/95 flex items-center justify-center transition-all duration-200 cursor-pointer ${
         visible
           ? 'opacity-100 translate-y-0 pointer-events-auto'
           : 'opacity-0 translate-y-3 pointer-events-none'
       }`}
     >
       <svg
-        className="w-12 sm:w-16 h-5 shrink-0"
+        className="w-12 sm:w-16 h-5 shrink-0 drop-shadow-[0_1px_2px_rgba(255,255,255,0.85)] dark:drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]"
         viewBox="0 0 64 22"
         fill="none"
         stroke="currentColor"
