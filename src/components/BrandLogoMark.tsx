@@ -93,7 +93,7 @@ export function BrandTitleLogo({
       />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/logo/title-dark.png"
+        src="/logo/title-dark.png?v=2"
         alt="ニコすこ！"
         width={640}
         height={120}
