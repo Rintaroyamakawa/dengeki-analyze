@@ -143,9 +143,18 @@ export default function CrossSearchPanel({
           検索インデックスを読み込んでいます...
         </p>
       ) : hits.length === 0 ? (
-        <p className="text-xs text-nico-navy/70 py-3">
-          該当するタイムスタンプは見つかりませんでした。
-        </p>
+        <div className="py-5 text-center space-y-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo/empty-mascot.png"
+            alt=""
+            aria-hidden="true"
+            className="nico-emoji w-16 h-16 sm:w-20 sm:h-20 mx-auto object-contain select-none pointer-events-none"
+          />
+          <p className="text-xs text-nico-navy/70">
+            該当するタイムスタンプは見つかりませんでした。
+          </p>
+        </div>
       ) : (
         <>
           {totalHits > hits.length && (

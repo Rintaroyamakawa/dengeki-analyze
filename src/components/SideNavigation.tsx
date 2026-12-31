@@ -47,15 +47,18 @@ function NavContent({
   const isBookmarksActive = activeSection === 'archives' && isBookmarksSelected;
 
   const itemClass = (active: boolean) =>
-    `w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs whitespace-nowrap cursor-pointer text-left ${
+    `group relative hover:z-10 w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs whitespace-nowrap cursor-pointer text-left ${
       active
         ? 'nico-btn-sub bg-nico-sub text-nico-navy font-extrabold ring-1 ring-nico-navy/15'
         : 'text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy font-bold transition-colors'
     }`;
 
+  const mainIconPopClass =
+    'nico-emoji w-7 h-7 object-contain shrink-0 select-none pointer-events-none transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] will-change-transform group-hover:scale-125 group-hover:-rotate-3 group-hover:drop-shadow-xs motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-hover:rotate-0';
+
   return (
     <nav aria-label="サイトメニュー" className="space-y-2.5">
-      <div className="space-y-0.5">
+      <div className="space-y-1">
         <div className="px-2 pb-0.5 text-[10px] font-extrabold tracking-wider text-nico-navy/50 whitespace-nowrap">
           メイン
         </div>
@@ -69,13 +72,23 @@ function NavContent({
           className={itemClass(isArchivesActive)}
           aria-current={isArchivesActive ? 'page' : undefined}
         >
-          <span className="flex items-center gap-1.5 whitespace-nowrap">
+          <span className="flex items-center gap-2 whitespace-nowrap">
             {isArchivesActive && (
               <span className="nico-nav-cursor" aria-hidden="true">
                 ▶
               </span>
             )}
-            <span className="nico-emoji shrink-0" aria-hidden="true">🎬</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo/analytics-mark.png"
+              alt=""
+              aria-hidden="true"
+              className={`${mainIconPopClass} ${
+                isArchivesActive
+                  ? ''
+                  : 'rounded-md dark:bg-[#F8F2E4]/95 dark:p-[2px]'
+              }`}
+            />
             <span>アーカイブ解析所</span>
           </span>
         </button>
@@ -89,7 +102,7 @@ function NavContent({
           className={itemClass(isIchinikoActive)}
           aria-current={isIchinikoActive ? 'page' : undefined}
         >
-          <span className="flex items-center gap-1.5 whitespace-nowrap">
+          <span className="flex items-center gap-2 whitespace-nowrap">
             {isIchinikoActive && (
               <span className="nico-nav-cursor" aria-hidden="true">
                 ▶
@@ -100,10 +113,10 @@ function NavContent({
               src="/logo/ichiniko-mark.png"
               alt=""
               aria-hidden="true"
-              className={`nico-emoji w-4 h-4 object-contain shrink-0 select-none pointer-events-none ${
+              className={`${mainIconPopClass} ${
                 isIchinikoActive
                   ? ''
-                  : 'rounded-[3px] dark:bg-[#F8F2E4]/95 dark:p-[1px]'
+                  : 'rounded-md dark:bg-[#F8F2E4]/95 dark:p-[2px]'
               }`}
             />
             <span>今日のいちニコ</span>
@@ -119,17 +132,18 @@ function NavContent({
           className={itemClass(isBookmarksActive)}
           aria-current={isBookmarksActive ? 'page' : undefined}
         >
-          <span className="flex items-center gap-1.5 whitespace-nowrap">
+          <span className="flex items-center gap-2 whitespace-nowrap">
             {isBookmarksActive && (
               <span className="nico-nav-cursor" aria-hidden="true">
                 ▶
               </span>
             )}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/lottie/nicosuko_bookmark_on_picture.png"
               alt=""
               aria-hidden="true"
-              className="nico-emoji w-4 h-4 object-contain shrink-0 select-none pointer-events-none"
+              className={mainIconPopClass}
             />
             <span>マイ切り抜き</span>
           </span>

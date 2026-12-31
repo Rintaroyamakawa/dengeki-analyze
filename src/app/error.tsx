@@ -17,6 +17,13 @@ export default function GlobalError({
   return (
     <main className="nico-page-bg min-h-screen bg-nico-base text-nico-navy flex items-center justify-center px-4 py-16">
       <div className="nico-panel bg-nico-base border border-nico-navy/15 rounded-2xl shadow-sm max-w-md w-full p-6 sm:p-8 text-center space-y-4">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/logo/empty-mascot.png"
+          alt=""
+          aria-hidden="true"
+          className="nico-emoji w-24 h-24 sm:w-28 sm:h-28 mx-auto object-contain select-none pointer-events-none"
+        />
         <h1 className="font-heading font-normal text-lg sm:text-xl text-nico-navy">
           画面の表示中にエラーが発生しました
         </h1>

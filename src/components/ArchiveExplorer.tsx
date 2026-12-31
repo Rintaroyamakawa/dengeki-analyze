@@ -1159,9 +1159,23 @@ export default function ArchiveExplorer({
               <section className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
                   <h2 className="font-heading font-normal text-base sm:text-lg text-nico-navy flex items-center gap-2">
-                    <span className="nico-emoji" aria-hidden="true">
-                      {selectedCategory === 'bookmarks' ? '⭐' : '🎬'}
-                    </span>
+                    {selectedCategory === 'bookmarks' ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src="/lottie/nicosuko_bookmark_on_picture.png"
+                        alt=""
+                        aria-hidden="true"
+                        className="nico-emoji w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0 select-none pointer-events-none"
+                      />
+                    ) : (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src="/logo/analytics-mark.png"
+                        alt=""
+                        aria-hidden="true"
+                        className="nico-emoji w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0 select-none pointer-events-none rounded-md dark:bg-[#F8F2E4]/95 dark:p-[2px]"
+                      />
+                    )}
                     <span className="nico-heading-accent">
                       {selectedCategory === 'bookmarks'
                         ? 'マイ切り抜きポイント一覧'
@@ -1299,8 +1313,15 @@ export default function ArchiveExplorer({
                     アーカイブを読み込み中...
                   </div>
                 ) : filteredArchives.length === 0 ? (
-                  <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-8 text-center text-nico-navy/70 text-sm">
-                    該当するアーカイブが見つかりませんでした。
+                  <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-8 text-center text-nico-navy/70 text-sm space-y-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/logo/empty-mascot.png"
+                      alt=""
+                      aria-hidden="true"
+                      className="nico-emoji w-20 h-20 sm:w-24 sm:h-24 mx-auto object-contain select-none pointer-events-none"
+                    />
+                    <p>該当するアーカイブが見つかりませんでした。</p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
