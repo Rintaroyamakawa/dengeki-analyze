@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import type { User } from 'firebase/auth';
 import {
   getLoadedFirebaseClient,
@@ -406,6 +407,17 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                     </button>
                     <p className="text-[10px] text-nico-navy/60 text-center">
                       ※Googleのパスワードは当サイトへ共有されません。機種変更時の復元も安心です。
+                    </p>
+                    <p className="text-[10px] text-nico-navy/55 text-center pt-1">
+                      連携機能のご利用には{' '}
+                      <Link
+                        href="/privacy"
+                        onClick={onClose}
+                        className="font-bold text-nico-teal hover:underline"
+                      >
+                        利用規約・プライバシーポリシー
+                      </Link>{' '}
+                      が適用されます。
                     </p>
                   </div>
                 </>

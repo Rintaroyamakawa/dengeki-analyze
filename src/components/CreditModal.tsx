@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import Link from 'next/link';
 import BrandLogoMark from '@/components/BrandLogoMark';
 
 type CreditModalProps = {
@@ -163,8 +164,44 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
             主な技術構成：Next.js / TypeScript / Firebase / Vercel / YouTube Data API
           </p>
           <p className="text-[11px] text-nico-navy/60">
-            フォント：けいふぉんと！（すもももじ様 / Apache License 2.0）・DotGothic16（SIL OFL 1.1）
+            フォント：けいふぉんと！（Apache 2.0）・DotGothic16 / Geist / Noto Sans JP（SIL OFL 1.1）
           </p>
+        </section>
+
+        <section className="space-y-1.5 border-t border-nico-navy/10 pt-3.5">
+          <h3 className="text-xs font-extrabold text-nico-navy inline-flex items-center gap-1">
+            <span className="nico-emoji" aria-hidden="true">🔒</span>
+            <span>規約・プライバシー・YouTube API について</span>
+          </h3>
+          <p className="text-[11px] text-nico-navy/75 leading-relaxed">
+            本サイトは YouTube API サービスを利用しています。ご利用により{' '}
+            <a
+              href="https://www.youtube.com/t/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-nico-teal hover:underline"
+            >
+              YouTube 利用規約 ↗
+            </a>
+            に同意したものとみなされます（
+            <a
+              href="https://policies.google.com/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-nico-teal hover:underline"
+            >
+              Google プライバシーポリシー ↗
+            </a>
+            ）。権利者様・コメント投稿者様からの削除依頼はお問い合わせから速やかに対応いたします。
+          </p>
+          <Link
+            href="/privacy"
+            onClick={onClose}
+            className="inline-flex items-center gap-1 text-xs font-bold text-nico-teal hover:underline"
+          >
+            <span>利用規約・プライバシーポリシー全文を見る</span>
+            <span aria-hidden="true">→</span>
+          </Link>
         </section>
 
         <section className="space-y-1 border-t border-nico-navy/10 pt-3.5">

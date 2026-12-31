@@ -188,6 +188,15 @@ function NavContent({
           <span>クレジット</span>
         </button>
 
+        <Link
+          href="/privacy"
+          onClick={() => onAfterNavigate?.()}
+          className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-bold text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy whitespace-nowrap transition-colors"
+        >
+          <span className="nico-emoji shrink-0" aria-hidden="true">🔒</span>
+          <span>規約・ポリシー</span>
+        </Link>
+
         {isLocal && (
           <Link
             href="/admin"
