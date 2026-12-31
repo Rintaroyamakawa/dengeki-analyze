@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import MascotLoader from '@/components/MascotLoader';
 import { formatPublishedDate } from '@/lib/format';
 import {
   createSearchMatcher,
@@ -139,9 +140,11 @@ export default function CrossSearchPanel({
       </div>
 
       {isLoadingIndex && entries.length === 0 ? (
-        <p className="text-xs text-nico-navy/70 py-3">
-          検索インデックスを読み込んでいます...
-        </p>
+        <MascotLoader
+          size="sm"
+          label="検索インデックスを読み込んでいます..."
+          className="py-4"
+        />
       ) : hits.length === 0 ? (
         <div className="py-5 text-center space-y-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -1559,3 +1559,66 @@ html.dark[data-ui-style="contemporary"] .nico-toggle-switch[aria-checked="true"]
 html[data-theme="dark"][data-ui-style="contemporary"] .nico-toggle-switch[aria-checked="true"] > span {
   background-color: #141414 !important;
 }
+
+/* =========================================================
+   読み込み中マスコット（ぴょこぴょこ弾む＋影＋ミニマルフォールバック）
+   ========================================================= */
+@keyframes nico-mascot-hop {
+  0%,
+  100% {
+    transform: translateY(0) scaleX(1.06) scaleY(0.92) rotate(-2deg);
+  }
+  18% {
+    transform: translateY(2px) scaleX(1.1) scaleY(0.88) rotate(-3deg);
+  }
+  52% {
+    transform: translateY(-10px) scaleX(0.95) scaleY(1.06) rotate(4deg);
+  }
+  82% {
+    transform: translateY(0) scaleX(1.04) scaleY(0.95) rotate(-1deg);
+  }
+}
+
+@keyframes nico-mascot-shadow {
+  0%,
+  100% {
+    transform: scaleX(1.05);
+    opacity: 0.45;
+  }
+  52% {
+    transform: scaleX(0.68);
+    opacity: 0.18;
+  }
+}
+
+.nico-mascot-hop {
+  transform-origin: center bottom;
+  animation: nico-mascot-hop 0.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.nico-mascot-shadow {
+  animation: nico-mascot-shadow 0.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+html[data-ui-style="famicom"] .nico-mascot-hop {
+  animation: nico-mascot-hop 0.72s steps(4, end) infinite;
+}
+
+html[data-ui-style="famicom"] .nico-mascot-shadow {
+  animation: nico-mascot-shadow 0.72s steps(4, end) infinite;
+}
+
+html[data-ui-style="contemporary"] .nico-mascot-loader-art {
+  display: none !important;
+}
+
+html[data-ui-style="contemporary"] .nico-mascot-loader-minimal {
+  display: block !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nico-mascot-hop,
+  .nico-mascot-shadow {
+    animation: none !important;
+  }
+}

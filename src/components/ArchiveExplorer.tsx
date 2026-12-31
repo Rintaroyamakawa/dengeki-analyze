@@ -13,6 +13,7 @@ import type { IchinikoPlayPayload } from '@/components/IchinikoCard';
 import IchinikoView from '@/components/IchinikoView';
 import SideNavigation, { MobileBottomNavigation } from '@/components/SideNavigation';
 import BrandLogoMark, { BrandTitleLogo } from '@/components/BrandLogoMark';
+import MascotLoader from '@/components/MascotLoader';
 import ScrollToTopButton from '@/components/ScrollToTopButton';
 import ToastSnackbar, { type SnackbarState } from '@/components/ToastSnackbar';
 import HighlightGraph from '@/features/graph/HighlightGraph';
@@ -1309,9 +1310,7 @@ export default function ArchiveExplorer({
                     onPlayClip={handlePlayIchinikoClip}
                   />
                 ) : loadingArchives ? (
-                  <div className="text-center py-12 text-nico-navy/50 text-sm">
-                    アーカイブを読み込み中...
-                  </div>
+                  <MascotLoader label="アーカイブを読み込み中..." className="py-12" />
                 ) : filteredArchives.length === 0 ? (
                   <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-8 text-center text-nico-navy/70 text-sm space-y-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
