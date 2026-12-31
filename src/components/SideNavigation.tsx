@@ -54,16 +54,16 @@ function NavContent({
     }`;
 
   const mainIconSlotClass =
-    'nico-emoji relative w-7 h-7 shrink-0 flex items-center justify-center overflow-visible';
+    'nico-emoji relative w-9 h-9 shrink-0 flex items-center justify-center overflow-visible';
 
-  // 28px枠の中に36px原寸で配置し、通常時0.78倍→ホバー時1.0倍（原寸）にすることで
-  // GPU拡大によるぼやけ・画質低下を防ぎ、くっきり拡大する
+  // 36px枠の中に48px原寸で配置し、通常時0.75倍→ホバー時1.0倍（原寸）にすることで
+  // 存在感を出しつつGPU拡大によるぼやけ・画質低下を防ぎ、くっきり拡大する
   const mainIconImgClass =
-    'w-9 h-9 max-w-none object-contain select-none pointer-events-none scale-[0.78] transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-100 motion-reduce:transition-none motion-reduce:group-hover:scale-[0.78]';
+    'w-12 h-12 max-w-none object-contain select-none pointer-events-none scale-[0.75] transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-100 motion-reduce:transition-none motion-reduce:group-hover:scale-[0.75]';
 
   return (
     <nav aria-label="サイトメニュー" className="space-y-2.5">
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <div className="px-2 pb-0.5 text-[10px] font-extrabold tracking-wider text-nico-navy/50 whitespace-nowrap">
           メイン
         </div>

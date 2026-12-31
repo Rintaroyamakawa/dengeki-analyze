@@ -37,7 +37,6 @@ import {
   normalizeLegacyCategoryName,
 } from '@/lib/categoryClassifier';
 import { formatSecondsToTimestamp, parseArchiveTimestamp } from '@/lib/format';
-import { formatUserDisplayLabel } from '@/lib/nicknameAuth';
 import {
   DEFAULT_EXPLORER_SITE_SETTINGS,
   loadExplorerSiteSettings,
@@ -1058,30 +1057,6 @@ export default function ArchiveExplorer({
                 </span>
               </span>
             </button>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {bookmarks.isAuthReady && bookmarks.currentUser && (
-              <div className="flex items-center gap-1.5 sm:gap-2 bg-nico-teal/10 border border-nico-teal/30 px-2.5 py-1 rounded-full text-[11px]">
-                <span className="text-nico-teal font-bold truncate max-w-[96px] sm:max-w-[180px] inline-flex items-center gap-1">
-                  <span className="nico-emoji shrink-0" aria-hidden="true">
-                    {bookmarks.syncingBookmarks ? '🔄' : '☁️'}
-                  </span>
-                  <span className="truncate">
-                    {bookmarks.syncingBookmarks
-                      ? '同期中...'
-                      : formatUserDisplayLabel(bookmarks.currentUser)}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  onClick={bookmarks.handleLogout}
-                  className="text-nico-navy/70 hover:text-nico-teal font-bold underline cursor-pointer shrink-0 whitespace-nowrap"
-                >
-                  解除
-                </button>
-              </div>
-            )}
           </div>
         </div>
       </header>
