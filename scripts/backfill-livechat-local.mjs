@@ -1,0 +1,461 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
+
+const REPO_ROOT = path.resolve(import.meta.dirname, '..');
+const DATA_DIR = path.join(REPO_ROOT, 'public', 'data');
+const SYNC_STATE_PATH = path.join(DATA_DIR, '_sync-state.json');
+const LOG_DIR = path.join(REPO_ROOT, 'logs');
+const LOG_FILE = path.join(LOG_DIR, 'local-chat-backfill.log');
+const LOCK_FILE = path.join(os.tmpdir(), 'nicosuko_local_chat_backfill.lock');
+
+const RESERVED_FILES = new Set(['index.json', 'search-index.json', '_sync-state.json']);
+const LOCK_STALE_MS = 25 * 60 * 1000;
+const DELAY_BETWEEN_VIDEOS_MS = 2000;
+
+const args = process.argv.slice(2);
+const NO_GIT = args.includes('--no-git');
+const limitArg = args.find((a) => a.startsWith('--limit='));
+const MAX_LIMIT = limitArg ? Number(limitArg.split('=')[1]) : 0;
+
+function log(message) {
+  const ts = new Date().toISOString();
+  const line = `[${ts}] ${message}`;
+  console.log(line);
+  try {
+    if (!fs.existsSync(LOG_DIR)) fs.mkdirSync(LOG_DIR, { recursive: true });
+    let existing = [];
+    if (fs.existsSync(LOG_FILE)) {
+      existing = fs.readFileSync(LOG_FILE, 'utf8').split(/\r?\n/).filter(Boolean);
+    }
+    existing.push(line);
+    if (existing.length > 300) {
+      existing = existing.slice(existing.length - 300);
+    }
+    fs.writeFileSync(LOG_FILE, existing.join('\n') + '\n', 'utf8');
+  } catch {
+    // ignore log write failure
+  }
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function resolveExecutable(name, fallbacks = []) {
+  for (const candidate of fallbacks) {
+    if (candidate && fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return name;
+}
+
+function findWingetYtDlp() {
+  const localAppData = process.env.LOCALAPPDATA || '';
+  if (!localAppData) return null;
+  const pkgsDir = path.join(localAppData, 'Microsoft', 'WinGet', 'Packages');
+  try {
+    if (!fs.existsSync(pkgsDir)) return null;
+    for (const dir of fs.readdirSync(pkgsDir)) {
+      if (dir.toLowerCase().startsWith('yt-dlp.yt-dlp')) {
+        const exe = path.join(pkgsDir, dir, 'yt-dlp.exe');
+        if (fs.existsSync(exe)) return exe;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  const wingetLink = path.join(localAppData, 'Microsoft', 'WinGet', 'Links', 'yt-dlp.exe');
+  return fs.existsSync(wingetLink) ? wingetLink : null;
+}
+
+const GIT_BIN = resolveExecutable('git', [
+  'C:\\Program Files\\Git\\cmd\\git.exe',
+  'C:\\Program Files (x86)\\Git\\cmd\\git.exe',
+]);
+
+const YTDLP_BIN = resolveExecutable('yt-dlp', [findWingetYtDlp()]);
+
+function acquireLock() {
+  try {
+    if (fs.existsSync(LOCK_FILE)) {
+      const stat = fs.statSync(LOCK_FILE);
+      if (Date.now() - stat.mtimeMs < LOCK_STALE_MS) {
+        return false;
+      }
+      fs.unlinkSync(LOCK_FILE);
+    }
+    fs.writeFileSync(LOCK_FILE, String(process.pid), { flag: 'wx' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function releaseLock() {
+  try {
+    if (fs.existsSync(LOCK_FILE)) fs.unlinkSync(LOCK_FILE);
+  } catch {
+    // ignore
+  }
+}
+
+async function runGit(gitArgs) {
+  const { stdout, stderr } = await execFileAsync(GIT_BIN, gitArgs, {
+    cwd: REPO_ROOT,
+    timeout: 2 * 60 * 1000,
+    maxBuffer: 10 * 1024 * 1024,
+  });
+  return { stdout: stdout.trim(), stderr: stderr.trim() };
+}
+
+async function hasNonDataWorkingTreeChanges() {
+  const { stdout } = await runGit(['status', '--porcelain']);
+  if (!stdout) return false;
+  const lines = stdout.split(/\r?\n/).filter(Boolean);
+  for (const line of lines) {
+    const filePath = line.slice(3).trim().replace(/^"|"$/g, '');
+    if (!filePath.startsWith('public/data/')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function formatMinuteAxisLabel(minute) {
+  const safe = Math.max(0, Math.floor(minute));
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
+  return h > 0 ? `${h}h${m}m` : `${m}m`;
+}
+
+function findOffsetMs(obj) {
+  if (!obj || typeof obj !== 'object') return 0;
+  const item = obj.item;
+  const addChat = obj.addChatItemAction;
+  const addChatItem = addChat?.item;
+
+  const directCandidates = [
+    obj.video_offset_time_msec,
+    obj.videoOffsetTimeMsec,
+    item?.video_offset_time_msec,
+    item?.videoOffsetTimeMsec,
+    addChatItem?.liveChatTextMessageRenderer?.videoOffsetTimeMsec,
+    addChatItem?.liveChatPaidMessageRenderer?.videoOffsetTimeMsec,
+    addChatItem?.liveChatMembershipItemRenderer?.videoOffsetTimeMsec,
+    addChatItem?.liveChatViewerEngagementMessageRenderer?.videoOffsetTimeMsec,
+  ];
+
+  for (const val of directCandidates) {
+    const num = Number(val);
+    if (Number.isFinite(num) && num > 0) return num;
+  }
+
+  const visited = new Set();
+  const stack = [obj];
+  while (stack.length > 0) {
+    const curr = stack.pop();
+    if (!curr || typeof curr !== 'object' || visited.has(curr)) continue;
+    visited.add(curr);
+    for (const [k, v] of Object.entries(curr)) {
+      if (
+        (k === 'videoOffsetTimeMsec' || k === 'video_offset_time_msec') &&
+        v !== undefined &&
+        v !== null
+      ) {
+        const num = Number(v);
+        if (Number.isFinite(num) && num > 0) return num;
+      }
+      if (v && typeof v === 'object') {
+        stack.push(v);
+      }
+    }
+  }
+  return 0;
+}
+
+function parseLiveChatJsonFile(filePath) {
+  const minuteMap = new Map();
+  let chatFetchedCount = 0;
+  const raw = fs.readFileSync(filePath, 'utf8');
+  for (const line of raw.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      const parsed = JSON.parse(line);
+      const offsetMs = findOffsetMs(parsed);
+      if (offsetMs > 0) {
+        const minuteKey = Math.floor(Math.floor(offsetMs / 1000) / 60);
+        minuteMap.set(minuteKey, (minuteMap.get(minuteKey) ?? 0) + 1);
+        chatFetchedCount += 1;
+      }
+    } catch {
+      // ignore malformed line
+    }
+  }
+  return { minuteMap, chatFetchedCount };
+}
+
+function cleanupTempFiles(tmpDir, prefix) {
+  try {
+    if (!fs.existsSync(tmpDir)) return;
+    for (const f of fs.readdirSync(tmpDir)) {
+      if (f.startsWith(prefix)) {
+        try {
+          fs.unlinkSync(path.join(tmpDir, f));
+        } catch {
+          // ignore
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
+async function collectLiveChatMinuteMap(videoId) {
+  const minuteMap = new Map();
+  let chatFetchedCount = 0;
+  const tmpDir = path.join(os.tmpdir(), 'dengekiniko_local_backfill_livechat');
+  if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
+
+  const uniquePrefix = `chat_${videoId}_${Date.now()}`;
+  const outTemplate = path.join(tmpDir, uniquePrefix);
+  const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
+
+  try {
+    await execFileAsync(
+      YTDLP_BIN,
+      [
+        '--skip-download',
+        '--write-subs',
+        '--sub-langs',
+        'live_chat',
+        '--no-warnings',
+        '-o',
+        outTemplate,
+        videoUrl,
+      ],
+      {
+        timeout: 8 * 60 * 1000,
+        maxBuffer: 20 * 1024 * 1024,
+      }
+    );
+
+    const chatFile = fs
+      .readdirSync(tmpDir)
+      .find((f) => f.startsWith(uniquePrefix) && f.endsWith('.json'));
+
+    if (chatFile) {
+      const parsed = parseLiveChatJsonFile(path.join(tmpDir, chatFile));
+      parsed.minuteMap.forEach((v, k) => minuteMap.set(k, v));
+      chatFetchedCount = parsed.chatFetchedCount;
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message.split(/\r?\n/)[0] : String(err);
+    log(`yt-dlp failed for ${videoId}: ${msg}`);
+  } finally {
+    cleanupTempFiles(tmpDir, uniquePrefix);
+  }
+
+  return { minuteMap, chatFetchedCount };
+}
+
+function computeArchiveFingerprint(detail) {
+  const normalizedTs = [...(detail.timestamps || [])]
+    .sort((a, b) => a.seconds - b.seconds)
+    .map((t) => ({
+      s: Math.floor(t.seconds || 0),
+      l: (t.label || '').trim(),
+      c: t.count || 1,
+      a: [...(t.authors || [])].sort(),
+    }));
+  const hmSummary = (detail.heatmapData || [])
+    .filter((h) => (h.count || 0) > 0)
+    .map((h) => `${h.minute}:${h.count}`);
+
+  const payload = JSON.stringify({
+    title: detail.title || '',
+    duration: Math.floor(detail.duration || 0),
+    timestamps: normalizedTs,
+    heatmap: hmSummary,
+  });
+
+  return crypto.createHash('sha256').update(payload).digest('hex').slice(0, 24);
+}
+
+function findMissingHeatmapArchives() {
+  if (!fs.existsSync(DATA_DIR)) return [];
+  const files = fs
+    .readdirSync(DATA_DIR)
+    .filter((f) => f.endsWith('.json') && !RESERVED_FILES.has(f));
+
+  const missing = [];
+  for (const file of files) {
+    const fullPath = path.join(DATA_DIR, file);
+    try {
+      const detail = JSON.parse(fs.readFileSync(fullPath, 'utf8'));
+      if (!detail?.videoId) continue;
+      if (!Array.isArray(detail.heatmapData) || detail.heatmapData.length === 0) {
+        missing.push({ file, fullPath, detail });
+      }
+    } catch {
+      // ignore broken json
+    }
+  }
+
+  // Sort newest publishedAt first
+  missing.sort((a, b) => {
+    const ta = a.detail.publishedAt ? new Date(a.detail.publishedAt).getTime() : 0;
+    const tb = b.detail.publishedAt ? new Date(b.detail.publishedAt).getTime() : 0;
+    return tb - ta;
+  });
+
+  return MAX_LIMIT > 0 ? missing.slice(0, MAX_LIMIT) : missing;
+}
+
+async function main() {
+  if (!acquireLock()) {
+    log('Another local backfill instance is already running. Exiting.');
+    return;
+  }
+
+  try {
+    let canUseGit = !NO_GIT;
+    if (canUseGit) {
+      if (await hasNonDataWorkingTreeChanges()) {
+        log('Detected uncommitted edits outside public/data/. Skipping git sync to protect active work.');
+        canUseGit = false;
+      } else {
+        try {
+          await runGit(['fetch', 'origin', 'main']);
+          await runGit(['pull', '--rebase', '--autostash', 'origin', 'main']);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message.split(/\r?\n/)[0] : String(err);
+          log(`git pull skipped (${msg}); continuing locally.`);
+        }
+      }
+    }
+
+    const targets = findMissingHeatmapArchives();
+    if (targets.length === 0) {
+      log('No archives missing live chat heatmapData. Done.');
+      return;
+    }
+
+    log(`Found ${targets.length} archive(s) missing heatmapData. Starting yt-dlp backfill...`);
+
+    let syncState = null;
+    try {
+      if (fs.existsSync(SYNC_STATE_PATH)) {
+        syncState = JSON.parse(fs.readFileSync(SYNC_STATE_PATH, 'utf8'));
+      }
+    } catch {
+      syncState = null;
+    }
+
+    const updatedIds = [];
+
+    for (let i = 0; i < targets.length; i++) {
+      const { fullPath, detail } = targets[i];
+      const videoId = detail.videoId;
+      log(`[${i + 1}/${targets.length}] Fetching live_chat for ${videoId}...`);
+
+      const { minuteMap, chatFetchedCount } = await collectLiveChatMinuteMap(videoId);
+      if (chatFetchedCount > 0) {
+        const maxChatMin =
+          minuteMap.size > 0 ? Math.max(...Array.from(minuteMap.keys())) : 0;
+        const maxTsSec = Array.isArray(detail.timestamps) && detail.timestamps.length > 0
+          ? Math.max(...detail.timestamps.map((t) => t.seconds || 0))
+          : 0;
+        const effectiveDuration = Math.max(
+          Number(detail.duration) || 0,
+          maxTsSec,
+          (maxChatMin + 1) * 60,
+          60
+        );
+        const totalMinutes = Math.max(1, Math.ceil(effectiveDuration / 60));
+
+        const heatmapData = [];
+        for (let m = 0; m < totalMinutes; m++) {
+          heatmapData.push({
+            minute: m,
+            timeLabel: formatMinuteAxisLabel(m),
+            count: minuteMap.get(m) ?? 0,
+          });
+        }
+
+        const nowIso = new Date().toISOString();
+        const nextDetail = {
+          ...detail,
+          updatedAt: nowIso,
+          duration: Math.max(Number(detail.duration) || 0, effectiveDuration > 60 ? effectiveDuration : Number(detail.duration) || 0),
+          heatmapData,
+        };
+
+        fs.writeFileSync(fullPath, JSON.stringify(nextDetail, null, 2), 'utf8');
+        updatedIds.push(videoId);
+
+        const peak = Math.max(0, ...heatmapData.map((b) => b.count));
+        log(`  -> OK ${videoId}: ${chatFetchedCount} chats, ${heatmapData.length} buckets, peak=${peak}/min`);
+
+        if (syncState?.items?.[videoId]) {
+          syncState.items[videoId].lastChatCount = chatFetchedCount;
+          syncState.items[videoId].lastFingerprint = computeArchiveFingerprint(nextDetail);
+          syncState.items[videoId].lastCheckedAt = nowIso;
+        }
+      } else {
+        log(`  -> No live_chat available yet for ${videoId} (chatFetchedCount=0).`);
+      }
+
+      if (i < targets.length - 1) {
+        await sleep(DELAY_BETWEEN_VIDEOS_MS);
+      }
+    }
+
+    if (updatedIds.length === 0) {
+      log('No new live chat data retrieved this cycle.');
+      return;
+    }
+
+    if (syncState) {
+      fs.writeFileSync(SYNC_STATE_PATH, JSON.stringify(syncState, null, 2), 'utf8');
+    }
+
+    log('Rebuilding index.json and search-index.json...');
+    await execFileAsync(process.execPath, [path.join(REPO_ROOT, 'scripts', 'build-indexes.mjs')], {
+      cwd: REPO_ROOT,
+      timeout: 2 * 60 * 1000,
+    });
+
+    if (!canUseGit) {
+      log(`Updated ${updatedIds.length} archive(s) locally (${updatedIds.join(', ')}). Git push skipped.`);
+      return;
+    }
+
+    await runGit(['add', 'public/data/']);
+    const { stdout: staged } = await runGit(['diff', '--cached', '--name-only']);
+    if (!staged) {
+      log('No staged changes in public/data/.');
+      return;
+    }
+
+    const commitMsg = `chore(local-chat): backfill live chat heatmap for ${updatedIds.length} archive(s)`;
+    await runGit(['commit', '-m', commitMsg]);
+    await runGit(['pull', '--rebase', '--autostash', '-X', 'theirs', 'origin', 'main']);
+    await runGit(['push', 'origin', 'main']);
+    log(`Successfully pushed live chat backfill for: ${updatedIds.join(', ')}`);
+  } catch (err) {
+    log(`Unexpected error: ${err instanceof Error ? err.message : String(err)}`);
+    process.exitCode = 1;
+  } finally {
+    releaseLock();
+  }
+}
+
+main();
