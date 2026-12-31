@@ -9,6 +9,14 @@ export const metadata: Metadata = {
   alternates: {
     canonical: 'https://dengeki-analyze-bn51.vercel.app/privacy',
   },
+  robots: {
+    index: false,
+    follow: true,
+  },
+  openGraph: {
+    title: '利用規約・プライバシーポリシー｜ニコすこ！⚡',
+    url: 'https://dengeki-analyze-bn51.vercel.app/privacy',
+  },
 };
 
 const EXTERNAL_SERVICES = [
