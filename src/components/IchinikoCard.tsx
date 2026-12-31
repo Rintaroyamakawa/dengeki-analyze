@@ -187,8 +187,15 @@ export default function IchinikoCard({
 
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo/ichiniko-mark.png"
+                alt=""
+                aria-hidden="true"
+                className="nico-emoji w-6 h-6 sm:w-7 sm:h-7 object-contain shrink-0 rounded-md dark:bg-[#F8F2E4]/95 dark:p-0.5 select-none pointer-events-none"
+              />
               <span className="bg-nico-sub text-nico-navy ring-1 ring-nico-navy/15 font-heading font-normal text-[11px] sm:text-xs px-2.5 py-0.5 rounded-full">
-                ✨ 今日のいちニコ
+                今日のいちニコ
               </span>
               {dateLabel && (
                 <span className="text-[10px] font-mono text-nico-navy/70">

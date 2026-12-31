@@ -95,7 +95,17 @@ function NavContent({
                 ▶
               </span>
             )}
-            <span className="nico-emoji shrink-0" aria-hidden="true">✨</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo/ichiniko-mark.png"
+              alt=""
+              aria-hidden="true"
+              className={`nico-emoji w-4 h-4 object-contain shrink-0 select-none pointer-events-none ${
+                isIchinikoActive
+                  ? ''
+                  : 'rounded-[3px] dark:bg-[#F8F2E4]/95 dark:p-[1px]'
+              }`}
+            />
             <span>今日のいちニコ</span>
           </span>
         </button>

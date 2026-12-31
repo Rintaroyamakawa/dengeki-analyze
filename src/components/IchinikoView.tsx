@@ -245,9 +245,15 @@ export default function IchinikoView({
         className="nico-panel bg-gradient-to-br from-nico-main via-nico-main/85 to-nico-sub/35 border border-nico-sub rounded-xl p-4 sm:p-5 shadow-xs space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo/ichiniko-mark.png"
+              alt=""
+              aria-hidden="true"
+              className="nico-emoji w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 rounded-xl dark:bg-[#F8F2E4]/95 dark:p-1 shadow-2xs select-none pointer-events-none"
+            />
             <span className="bg-nico-sub text-nico-navy ring-1 ring-nico-navy/15 font-heading font-normal text-xs sm:text-sm px-3 py-1 rounded-full inline-flex items-center gap-1">
-              <span className="nico-emoji" aria-hidden="true">✨</span>
               <span>今日のいちニコ</span>
             </span>
             {dateLabel && (
