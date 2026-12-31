@@ -19,7 +19,7 @@ type AllTsBar = {
   hitEndPercent: number;
   overlapCount: number;
   tsNormalized: number;
-  maxChatNearPerSec: number;
+  chatPerMinAtScene: number;
   chatNormalizedNear: number;
   isHighlight: boolean;
   targetSeconds: number;
@@ -36,9 +36,7 @@ type WavePoint = {
   targetLabel: string;
   tsCount: number;
   rawTsOverlapCount: number;
-  rawChatIntensity: number;
-  rawChatPerSec: number;
-  smoothChat: number;
+  chatPerMin: number;
   xPercent: number;
   tsNormalized: number;
   chatNormalized: number;
@@ -50,7 +48,7 @@ type HoverPreview = {
   targetLabel: string;
   targetSeconds: number;
   overlapCount: number;
-  maxChatNearPerSec: number;
+  chatPerMinAtScene: number;
   isHighlight: boolean;
   barIndex: number;
 };
@@ -95,6 +93,7 @@ export default function HighlightGraph({
     videoId: string;
     preview: HoverPreview;
   } | null>(null);
+  const [showGraphGuide, setShowGraphGuide] = useState(false);
   const activeVideoId = data?.videoId ?? '';
   const hoverPreview =
     hoverState && hoverState.videoId === activeVideoId ? hoverState.preview : null;
@@ -122,7 +121,8 @@ export default function HighlightGraph({
     hasChatData,
     maxOverlapCount,
     multiOverlapCount,
-    maxChatPerSec,
+    maxChatPerMin,
+    totalChatCount,
   } = useMemo(() => {
     const timestamps = data?.timestamps ?? [];
     const rawHeatmap = data?.heatmapData ?? [];
@@ -145,9 +145,12 @@ export default function HighlightGraph({
     const anyChat = rawHeatmap.some((h) => (h.count || 0) > 0);
 
     const chatByMinute = new Map<number, number>();
+    let chatTotal = 0;
     rawHeatmap.forEach((hm) => {
       const m = Math.max(0, Math.floor(hm.minute || 0));
-      chatByMinute.set(m, (chatByMinute.get(m) ?? 0) + Math.max(0, hm.count || 0));
+      const c = Math.max(0, hm.count || 0);
+      chatByMinute.set(m, (chatByMinute.get(m) ?? 0) + c);
+      chatTotal += c;
     });
 
     const totalMinutes = Math.max(1, Math.ceil(totalSec / 60));
@@ -165,42 +168,32 @@ export default function HighlightGraph({
 
       const startMin = Math.floor(startSec / 60);
       const endMinExclusive = Math.max(startMin + 1, Math.ceil(endSec / 60));
-      let rawChatCount = 0;
+      let peakInStep = 0;
       for (let m = startMin; m < endMinExclusive; m++) {
-        rawChatCount += chatByMinute.get(m) ?? 0;
+        const c = chatByMinute.get(m) ?? 0;
+        if (c > peakInStep) peakInStep = c;
       }
-      const coveredSeconds = Math.max(60, (endMinExclusive - startMin) * 60);
-      const rawChatPerSec = rawChatCount / coveredSeconds;
 
       return {
         index: idx,
         midSec,
         timeLabel,
-        rawChatIntensity: rawChatCount,
-        rawChatPerSec,
+        chatPerMin: peakInStep,
       };
     });
 
-    const smoothedChat = rawScores.map((pt, i) => {
-      const prev = rawScores[Math.max(0, i - 1)];
-      const next = rawScores[Math.min(rawScores.length - 1, i + 1)];
-      const smoothChatPerSec =
-        prev.rawChatPerSec * 0.15 + pt.rawChatPerSec * 0.7 + next.rawChatPerSec * 0.15;
-      return { ...pt, smoothChat: smoothChatPerSec };
-    });
-
-    const maxChatSpeed = Math.max(0.1, ...smoothedChat.map((p) => p.smoothChat));
+    const maxChatPeak = Math.max(1, ...rawScores.map((p) => p.chatPerMin));
     const avgChat =
-      smoothedChat.reduce((acc, p) => acc + p.smoothChat, 0) /
-      Math.max(1, smoothedChat.length);
-    const chatHighlightThreshold = Math.max(avgChat * 1.8, maxChatSpeed * 0.75);
+      rawScores.reduce((acc, p) => acc + p.chatPerMin, 0) /
+      Math.max(1, rawScores.length);
+    const chatHighlightThreshold = Math.max(avgChat * 1.8, maxChatPeak * 0.75);
 
-    const points: WavePoint[] = smoothedChat.map((pt) => {
+    const points: WavePoint[] = rawScores.map((pt) => {
       const xPercent = Math.min(100, Math.max(0, ((pt.index * stepSec) / totalSec) * 100));
       const chatNormalized =
-        pt.smoothChat <= 0 ? 0.02 : Math.max(0.03, Math.min(1, pt.smoothChat / maxChatSpeed));
+        pt.chatPerMin <= 0 ? 0 : Math.min(1, pt.chatPerMin / maxChatPeak);
       const isChatPeak =
-        anyChat && pt.smoothChat > 0 && pt.smoothChat >= chatHighlightThreshold;
+        anyChat && pt.chatPerMin > 0 && pt.chatPerMin >= chatHighlightThreshold;
 
       return {
         ...pt,
@@ -219,11 +212,11 @@ export default function HighlightGraph({
     const linePath = points
       .map((pt, idx) => {
         const x = (pt.xPercent / 100) * 1000;
-        const y = 96 - pt.chatNormalized * 78;
+        const y = 96 - pt.chatNormalized * 92;
         return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
       })
       .join(' ');
-    const areaPath = linePath ? `${linePath} L 1000 100 L 0 100 Z` : '';
+    const areaPath = linePath ? `${linePath} L 1000 96 L 0 96 Z` : '';
 
     const sortedItems = [...timestamps].sort((a, b) => a.seconds - b.seconds);
     const maxCount = Math.max(1, ...sortedItems.map((t) => Math.max(1, t.count || 1)));
@@ -259,26 +252,26 @@ export default function HighlightGraph({
           ? 0.24
           : Math.max(0.42, Math.min(1, count / maxCount));
 
-      let maxChatNearPerSec = 0;
-      let highlightChatNearPerSec = 0;
+      // その時刻ちょうど（該当1分間）の実測チャット数
+      const exactMinute = Math.floor(safeSec / 60);
+      const chatPerMinAtScene = chatByMinute.get(exactMinute) ?? 0;
+
+      let highlightChatNearPerMin = 0;
       for (const p of points) {
         const dist = Math.abs(p.midSec - safeSec);
-        if (dist <= 120 && p.smoothChat > maxChatNearPerSec) {
-          maxChatNearPerSec = p.smoothChat;
-        }
-        if (dist <= 90 && p.smoothChat > highlightChatNearPerSec) {
+        if (dist <= 90 && p.chatPerMin > highlightChatNearPerMin) {
           const isNearExcludedBoundary = excludedBoundarySeconds.some(
             (es) => Math.abs(p.midSec - es) <= 60
           );
           if (!isNearExcludedBoundary) {
-            highlightChatNearPerSec = p.smoothChat;
+            highlightChatNearPerMin = p.chatPerMin;
           }
         }
       }
       const chatNormalizedNear =
-        maxChatNearPerSec <= 0
-          ? 0.02
-          : Math.max(0.03, Math.min(1, maxChatNearPerSec / maxChatSpeed));
+        chatPerMinAtScene <= 0
+          ? 0
+          : Math.min(1, chatPerMinAtScene / maxChatPeak);
 
       return {
         index: idx,
@@ -288,8 +281,8 @@ export default function HighlightGraph({
         hitEndPercent,
         overlapCount: count,
         tsNormalized,
-        maxChatNearPerSec,
-        highlightChatNearPerSec,
+        chatPerMinAtScene,
+        highlightChatNearPerMin,
         chatNormalizedNear,
         isExcluded,
         targetSeconds: safeSec,
@@ -315,8 +308,8 @@ export default function HighlightGraph({
       eligibleMaxCount * 0.72
     );
     const eligibleMaxChat = Math.max(
-      0.1,
-      ...eligibleBars.map((b) => b.highlightChatNearPerSec)
+      1,
+      ...eligibleBars.map((b) => b.highlightChatNearPerMin)
     );
     const eligibleChatThreshold = Math.max(avgChat * 1.35, eligibleMaxChat * 0.75);
 
@@ -328,8 +321,8 @@ export default function HighlightGraph({
       const isChatPeakNear =
         !bar.isExcluded &&
         anyChat &&
-        bar.highlightChatNearPerSec > 0 &&
-        bar.highlightChatNearPerSec >= eligibleChatThreshold;
+        bar.highlightChatNearPerMin > 0 &&
+        bar.highlightChatNearPerMin >= eligibleChatThreshold;
 
       return {
         index: bar.index,
@@ -339,7 +332,7 @@ export default function HighlightGraph({
         hitEndPercent: bar.hitEndPercent,
         overlapCount: bar.overlapCount,
         tsNormalized: bar.tsNormalized,
-        maxChatNearPerSec: bar.maxChatNearPerSec,
+        chatPerMinAtScene: bar.chatPerMinAtScene,
         chatNormalizedNear: bar.chatNormalizedNear,
         isHighlight: isTsPeak || isChatPeakNear,
         targetSeconds: bar.targetSeconds,
@@ -349,7 +342,7 @@ export default function HighlightGraph({
     });
 
     const highlightScoreMap = new Map(
-      draftBars.map((b) => [b.index, b.highlightChatNearPerSec])
+      draftBars.map((b) => [b.index, b.highlightChatNearPerMin])
     );
     const candidates = builtAllBars
       .filter((b) => b.isHighlight)
@@ -373,6 +366,7 @@ export default function HighlightGraph({
         : Array.from({ length: Math.max(1, Math.ceil(totalSec / 600)) }, (_, idx) => {
             const startSec = idx * 600;
             const endSec = Math.min(totalSec, (idx + 1) * 600);
+            const midMinute = Math.floor((startSec + endSec) / 2 / 60);
             return {
               index: idx,
               seconds: startSec,
@@ -381,7 +375,7 @@ export default function HighlightGraph({
               hitEndPercent: (endSec / totalSec) * 100,
               overlapCount: 0,
               tsNormalized: 0,
-              maxChatNearPerSec: 0,
+              chatPerMinAtScene: chatByMinute.get(midMinute) ?? 0,
               chatNormalizedNear: 0,
               isHighlight: false,
               targetSeconds: startSec,
@@ -401,9 +395,10 @@ export default function HighlightGraph({
       hasChatData: anyChat,
       maxOverlapCount: maxCount,
       multiOverlapCount: multiItems.length,
-      maxChatPerSec: maxChatSpeed,
+      maxChatPerMin: maxChatPeak,
+      totalChatCount: chatTotal,
     };
-  }, [data?.timestamps, data?.duration, data?.heatmapData]);
+  }, [data]);
 
   if (!data && !analyzing && !error) return null;
 
@@ -467,14 +462,34 @@ export default function HighlightGraph({
                   activeArchiveTitle ||
                   (analyzing ? '配信情報を読み込み中...' : 'タイトル不明')}
               </h3>
-              <p className="text-[11px] sm:text-xs text-nico-navy/65 mt-1">
+              <p className="text-[11px] sm:text-xs text-nico-navy/65 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 {data ? (
                   <>
-                    {formattedDate && <>配信日: {formattedDate} ／ </>}
-                    総時間: {hours}時間{mins}分 ／ 抽出タイムスタンプ:{' '}
-                    <span className="font-bold text-nico-teal">
-                      {data.timestamps.length}件
+                    {formattedDate && <span>配信日: {formattedDate}</span>}
+                    <span>総時間: {hours}時間{mins}分</span>
+                    <span>
+                      タイムスタンプ:{' '}
+                      <span className="font-bold font-mono tabular-nums text-nico-teal">
+                        {data.timestamps.length}件
+                      </span>
                     </span>
+                    {hasChatData && (
+                      <span>
+                        チャット:{' '}
+                        <span className="font-bold font-mono tabular-nums text-nico-teal">
+                          {totalChatCount.toLocaleString('ja-JP')}件
+                        </span>
+                      </span>
+                    )}
+                    <a
+                      href={`https://www.youtube.com/watch?v=${data.videoId}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-nico-teal hover:underline font-bold inline-flex items-center gap-0.5"
+                    >
+                      <span>YouTube元動画</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
                   </>
                 ) : (
                   'データを解析中...'
@@ -512,18 +527,42 @@ export default function HighlightGraph({
           {data && (
             <div className="nico-graph-zone bg-nico-main/35 border border-nico-navy/15 rounded-lg p-3 sm:p-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-2">
-                <h4 className="font-heading font-normal text-xs sm:text-sm text-nico-navy flex items-center gap-1.5">
-                  <span className="nico-emoji" aria-hidden="true">📈</span>
-                  <span>配信の盛り上がり推移</span>
-                  <span className="font-sans text-[10px] font-normal text-nico-navy/65">
-                    （全{allTsBars.length}件
-                    {multiOverlapCount > 0 ? `／うち重複${multiOverlapCount}箇所` : ''}）
-                  </span>
-                </h4>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h4 className="font-heading font-normal text-xs sm:text-sm text-nico-navy flex items-center gap-1.5">
+                    <span className="nico-emoji" aria-hidden="true">📈</span>
+                    <span>配信の盛り上がり推移</span>
+                    <span className="font-sans text-[10px] font-normal text-nico-navy/65">
+                      （全{allTsBars.length}件
+                      {multiOverlapCount > 0 ? `／うち複数人${multiOverlapCount}箇所` : ''}）
+                    </span>
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => setShowGraphGuide((prev) => !prev)}
+                    aria-expanded={showGraphGuide}
+                    className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-nico-base border border-nico-navy/15 text-nico-navy/75 hover:text-nico-navy hover:bg-nico-main/60 transition-colors cursor-pointer"
+                  >
+                    {showGraphGuide ? '見方を閉じる ▴' : '？グラフの見方'}
+                  </button>
+                </div>
                 <span className="text-[10px] sm:text-[11px] text-nico-navy/60 font-normal">
                   クリックするとその付近の動画が開きます
                 </span>
               </div>
+
+              {showGraphGuide && (
+                <div className="mb-2 px-3 py-2 rounded-lg bg-nico-base border border-nico-navy/15 text-[11px] text-nico-navy/80 space-y-1 leading-relaxed">
+                  <p>
+                    <strong className="text-nico-coral">赤棒</strong>：YouTubeコメント欄のタイムスタンプ（何人の視聴者が同じ場面に付けたか）
+                  </p>
+                  <p>
+                    <strong className="text-nico-teal">青線</strong>：配信中のライブチャット数（1分あたりの実測件数・山が高いほど大盛り上がり）
+                  </p>
+                  <p className="text-[10px] text-nico-navy/60">
+                    ※YouTubeの公開コメント・チャットリプレイからの自動集計です。炎マークは特に盛り上がった場面の目安です。
+                  </p>
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-2.5 py-1.5 rounded bg-nico-base border border-nico-navy/15 text-[10px] sm:text-[11px]">
                 <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -562,9 +601,9 @@ export default function HighlightGraph({
                     }
                   >
                     <span className="w-3 h-[2.5px] rounded-full bg-nico-teal inline-block" />
-                    <span className="font-bold">青線：ライブチャット量（毎分）</span>
+                    <span className="font-bold">青線：ライブチャット量</span>
                     <span className="text-nico-navy/65 hidden md:inline">
-                      {hasChatData ? '（チャット速度・個/sec.）' : '（データなし）'}
+                      {hasChatData ? '（1分あたりの件数）' : '（データなし）'}
                     </span>
                   </button>
                 </div>
@@ -592,9 +631,9 @@ export default function HighlightGraph({
                       )}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      {hasChatData && hoverPreview.maxChatNearPerSec > 0 && (
-                        <span className="text-[10px] text-nico-navy/65 hidden sm:inline font-mono">
-                          チャット {hoverPreview.maxChatNearPerSec.toFixed(1)}個/sec.
+                      {hasChatData && hoverPreview.chatPerMinAtScene > 0 && (
+                        <span className="text-[10px] text-nico-navy/65 hidden sm:inline font-mono tabular-nums">
+                          チャット {hoverPreview.chatPerMinAtScene}件/分
                         </span>
                       )}
                       <span className="text-[10px] text-[#D44E32] font-bold">
@@ -732,17 +771,17 @@ export default function HighlightGraph({
                               count: Math.max(1, bar.overlapCount),
                             })
                           }
-                          onMouseEnter={() =>
-                            setHoverPreview({
-                              displayTime: bar.displayTime,
-                              targetLabel: bar.targetLabel,
-                              targetSeconds: bar.targetSeconds,
-                              overlapCount: bar.overlapCount,
-                              maxChatNearPerSec: bar.maxChatNearPerSec,
-                              isHighlight: bar.isHighlight,
-                              barIndex: bar.index,
-                            })
-                          }
+                            onMouseEnter={() =>
+                              setHoverPreview({
+                                displayTime: bar.displayTime,
+                                targetLabel: bar.targetLabel,
+                                targetSeconds: bar.targetSeconds,
+                                overlapCount: bar.overlapCount,
+                                chatPerMinAtScene: bar.chatPerMinAtScene,
+                                isHighlight: bar.isHighlight,
+                                barIndex: bar.index,
+                              })
+                            }
                           aria-label={`${bar.displayTime} ${bar.targetLabel} を再生`}
                           style={{
                             left: `${bar.xCenterPercent}%`,
@@ -777,17 +816,17 @@ export default function HighlightGraph({
                             left: `${bar.hitStartPercent}%`,
                             width: `${widthPct}%`,
                           }}
-                          onMouseEnter={() =>
-                            setHoverPreview({
-                              displayTime: bar.displayTime,
-                              targetLabel: bar.targetLabel,
-                              targetSeconds: bar.targetSeconds,
-                              overlapCount: bar.overlapCount,
-                              maxChatNearPerSec: bar.maxChatNearPerSec,
-                              isHighlight: bar.isHighlight,
-                              barIndex: bar.index,
-                            })
-                          }
+                            onMouseEnter={() =>
+                              setHoverPreview({
+                                displayTime: bar.displayTime,
+                                targetLabel: bar.targetLabel,
+                                targetSeconds: bar.targetSeconds,
+                                overlapCount: bar.overlapCount,
+                                chatPerMinAtScene: bar.chatPerMinAtScene,
+                                isHighlight: bar.isHighlight,
+                                barIndex: bar.index,
+                              })
+                            }
                           onMouseLeave={() =>
                             setHoverPreview((prev) =>
                               prev?.barIndex === bar.index ? null : prev
@@ -799,7 +838,7 @@ export default function HighlightGraph({
                               targetLabel: bar.targetLabel,
                               targetSeconds: bar.targetSeconds,
                               overlapCount: bar.overlapCount,
-                              maxChatNearPerSec: bar.maxChatNearPerSec,
+                              chatPerMinAtScene: bar.chatPerMinAtScene,
                               isHighlight: bar.isHighlight,
                               barIndex: bar.index,
                             })
@@ -828,10 +867,10 @@ export default function HighlightGraph({
                 </div>
 
                 {showChatLine && hasChatData && (
-                  <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-nico-teal py-0.5 select-none shrink-0 text-left w-12 sm:w-14">
-                    <span>{maxChatPerSec.toFixed(1)}/s</span>
-                    <span>{(maxChatPerSec / 2).toFixed(1)}/s</span>
-                    <span>0個/s</span>
+                  <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono tabular-nums text-nico-teal py-0.5 select-none shrink-0 text-left w-12 sm:w-14">
+                    <span>{maxChatPerMin}件/分</span>
+                    <span>{Math.round(maxChatPerMin / 2)}件/分</span>
+                    <span>0件/分</span>
                   </div>
                 )}
               </div>

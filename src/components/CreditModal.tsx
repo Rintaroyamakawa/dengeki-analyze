@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import BrandLogoMark from '@/components/BrandLogoMark';
+import ThanksEasterEggModal from '@/components/ThanksEasterEggModal';
 
 type CreditModalProps = {
   isOpen: boolean;
@@ -41,17 +42,45 @@ const CREATOR_LINKS = [
 ];
 
 export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
+  const [logoTapCount, setLogoTapCount] = useState(0);
+  const [isThanksOpen, setIsThanksOpen] = useState(false);
+  const logoTapTimerRef = useRef<number | null>(null);
+
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !isThanksOpen) {
         e.preventDefault();
         onClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, isThanksOpen, onClose]);
+
+  useEffect(() => {
+    return () => {
+      if (logoTapTimerRef.current !== null) {
+        window.clearTimeout(logoTapTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleSecretLogoTap = () => {
+    if (logoTapTimerRef.current !== null) {
+      window.clearTimeout(logoTapTimerRef.current);
+    }
+    const next = logoTapCount + 1;
+    if (next >= 3) {
+      setLogoTapCount(0);
+      setIsThanksOpen(true);
+      return;
+    }
+    setLogoTapCount(next);
+    logoTapTimerRef.current = window.setTimeout(() => {
+      setLogoTapCount(0);
+    }, 2000);
+  };
 
   if (!isOpen) return null;
 
@@ -89,7 +118,14 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
 
         <section className="space-y-1.5">
           <div className="flex items-start gap-3">
-            <BrandLogoMark variant="detail" className="w-12 h-12 mt-0.5" />
+            <button
+              type="button"
+              onClick={handleSecretLogoTap}
+              aria-label="ニコすこ！ロゴ"
+              className="shrink-0 mt-0.5 rounded-xl cursor-pointer active:scale-90 transition-transform focus:outline-none"
+            >
+              <BrandLogoMark variant="detail" className="w-12 h-12" />
+            </button>
             <div className="space-y-1.5 min-w-0 flex-1">
               <h3 className="text-xs font-extrabold text-nico-navy inline-flex items-center gap-1">
                 <span>ニコすこ！について</span>
@@ -214,7 +250,15 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
           </p>
         </section>
 
-        <div className="flex justify-end pt-1">
+        <div className="flex items-center justify-between pt-1">
+          <button
+            type="button"
+            onClick={() => setIsThanksOpen(true)}
+            aria-label="ひみつ"
+            className="text-[11px] text-nico-navy/15 hover:text-nico-sub transition-colors cursor-pointer px-1 py-0.5 select-none"
+          >
+            ⚡
+          </button>
           <button
             type="button"
             onClick={onClose}
@@ -224,6 +268,11 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
           </button>
         </div>
       </div>
+
+      <ThanksEasterEggModal
+        isOpen={isThanksOpen}
+        onClose={() => setIsThanksOpen(false)}
+      />
     </div>
   );
 }

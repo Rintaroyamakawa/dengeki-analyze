@@ -184,8 +184,10 @@ function parseLiveChatJsonFile(filePath) {
   const minuteMap = new Map();
   let chatFetchedCount = 0;
   const raw = fs.readFileSync(filePath, 'utf8');
+  const spamPattern = /#acvr|#ozeu|\bozeu\b|おぜうさいつお/i;
   for (const line of raw.split(/\r?\n/)) {
     if (!line.trim()) continue;
+    if (spamPattern.test(line)) continue;
     try {
       const parsed = JSON.parse(line);
       const offsetMs = findOffsetMs(parsed);

@@ -108,13 +108,14 @@ export function mergeTimestampLists(
       const fallbackAuthors = cleanAuthors.length > 0 ? cleanAuthors : ['視聴者'];
 
       if (!prev) {
+        const uniqueAuthors = Array.from(new Set(fallbackAuthors));
         mergedMap.set(bucketKey, {
           time: ts.time || formatSecondsClock(safeSec),
           seconds: safeSec,
           label: ts.label || '（見どころ）',
           source: ts.source || 'コメント',
-          authors: Array.from(new Set(fallbackAuthors)),
-          count: Math.max(1, ts.count || fallbackAuthors.length),
+          authors: uniqueAuthors,
+          count: uniqueAuthors.length,
         });
       } else {
         for (const author of fallbackAuthors) {
@@ -122,7 +123,7 @@ export function mergeTimestampLists(
             prev.authors.push(author);
           }
         }
-        prev.count = Math.max(prev.count, prev.authors.length, ts.count || 1);
+        prev.count = prev.authors.length;
 
         if (
           (isPlaceholderLabel(prev.label) && !isPlaceholderLabel(ts.label)) ||

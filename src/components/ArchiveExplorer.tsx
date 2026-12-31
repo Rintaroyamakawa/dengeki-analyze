@@ -62,6 +62,10 @@ import type {
 const AuthModal = dynamic(() => import('@/components/AuthModal'), { ssr: false });
 const ContactModal = dynamic(() => import('@/components/ContactModal'), { ssr: false });
 const CreditModal = dynamic(() => import('@/components/CreditModal'), { ssr: false });
+const ThanksEasterEggModal = dynamic(
+  () => import('@/components/ThanksEasterEggModal'),
+  { ssr: false }
+);
 
 export type { ArchiveItem };
 
@@ -121,6 +125,11 @@ export default function ArchiveExplorer({
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [isCreditModalOpen, setIsCreditModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isThanksEggOpen, setIsThanksEggOpen] = useState(false);
+  const headerLogoTapRef = useRef<{ count: number; lastAt: number }>({
+    count: 0,
+    lastAt: 0,
+  });
 
   const [analyzing, setAnalyzing] = useState(false);
   const [activeArchiveTitle, setActiveArchiveTitle] = useState<string>('');
@@ -988,6 +997,19 @@ export default function ArchiveExplorer({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const handleHeaderLogoClick = useCallback(() => {
+    const now = Date.now();
+    const prev = headerLogoTapRef.current;
+    const nextCount = now - prev.lastAt <= 2500 ? prev.count + 1 : 1;
+    if (nextCount >= 5) {
+      headerLogoTapRef.current = { count: 0, lastAt: 0 };
+      setIsThanksEggOpen(true);
+      return;
+    }
+    headerLogoTapRef.current = { count: nextCount, lastAt: now };
+    handleSelectArchivesNav();
+  }, [handleSelectArchivesNav]);
+
   const handleSelectIchinikoNav = useCallback(() => {
     setActiveSection('ichiniko');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1028,7 +1050,7 @@ export default function ArchiveExplorer({
 
             <button
               type="button"
-              onClick={handleSelectArchivesNav}
+              onClick={handleHeaderLogoClick}
               className="flex items-center gap-2 sm:gap-2.5 min-w-0 text-left cursor-pointer group"
             >
               <h1 className="sr-only">
@@ -1353,6 +1375,13 @@ export default function ArchiveExplorer({
         <CreditModal
           isOpen={isCreditModalOpen}
           onClose={() => setIsCreditModalOpen(false)}
+        />
+      )}
+
+      {isThanksEggOpen && (
+        <ThanksEasterEggModal
+          isOpen={isThanksEggOpen}
+          onClose={() => setIsThanksEggOpen(false)}
         />
       )}
 

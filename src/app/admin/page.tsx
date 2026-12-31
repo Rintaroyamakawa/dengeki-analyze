@@ -1576,6 +1576,100 @@ export default function AdminPage() {
             </div>
           )}
         </section>
+
+        {/* 📐 計算ロジック・データ整合性チェック（ローカル管理専用） */}
+        <section className="nico-panel bg-nico-base border border-nico-navy/15 rounded-xl p-4 sm:p-5 space-y-3 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-heading font-normal text-sm sm:text-base text-nico-navy flex items-center gap-1.5">
+              <span>📐 計算ロジック・データ整合性チェック（ローカル管理用）</span>
+            </h2>
+            <span className="font-mono text-[11px] text-nico-navy/60">
+              公開版には簡潔な見方のみ表示
+            </span>
+          </div>
+
+          {(() => {
+            const totalCount = archives.length;
+            const chatCoveredCount = archives.filter(
+              (a) => (a.maxChatPerMin ?? 0) > 0
+            ).length;
+            const tsCoveredCount = archives.filter(
+              (a) => (a.timestampCount ?? 0) > 0
+            ).length;
+            const chatRate =
+              totalCount > 0 ? Math.round((chatCoveredCount / totalCount) * 1000) / 10 : 0;
+            const top3Peak = [...archives]
+              .filter((a) => (a.maxChatPerMin ?? 0) > 0)
+              .sort((a, b) => (b.maxChatPerMin ?? 0) - (a.maxChatPerMin ?? 0))
+              .slice(0, 3);
+
+            return (
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                  <div className="bg-nico-main/50 border border-nico-navy/12 rounded-lg p-3">
+                    <div className="text-[11px] text-nico-navy/60">収集済みアーカイブ</div>
+                    <div className="font-mono tabular-nums text-lg font-extrabold text-nico-navy mt-0.5">
+                      {totalCount}件
+                    </div>
+                  </div>
+                  <div className="bg-nico-main/50 border border-nico-navy/12 rounded-lg p-3">
+                    <div className="text-[11px] text-nico-navy/60">
+                      ライブチャット（青線）実測率
+                    </div>
+                    <div className="font-mono tabular-nums text-lg font-extrabold text-nico-teal mt-0.5">
+                      {chatCoveredCount} / {totalCount} ({chatRate}%)
+                    </div>
+                  </div>
+                  <div className="bg-nico-main/50 border border-nico-navy/12 rounded-lg p-3">
+                    <div className="text-[11px] text-nico-navy/60">
+                      タイムスタンプ（赤棒）収録
+                    </div>
+                    <div className="font-mono tabular-nums text-lg font-extrabold text-nico-navy mt-0.5">
+                      {tsCoveredCount} / {totalCount}件
+                    </div>
+                  </div>
+                </div>
+
+                {top3Peak.length > 0 && (
+                  <div className="bg-nico-main/35 border border-nico-navy/12 rounded-lg p-3 space-y-1.5 text-xs">
+                    <div className="font-bold text-nico-navy">
+                      瞬間風速 TOP 3（異常スパイク目視チェック）
+                    </div>
+                    <ul className="space-y-1 text-[11px] text-nico-navy/80">
+                      {top3Peak.map((ep, idx) => (
+                        <li key={ep.videoId} className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono font-bold text-nico-teal">
+                            #{idx + 1} {ep.maxChatPerMin}件/分
+                          </span>
+                          <span className="font-mono text-nico-navy/60">
+                            (平均 {ep.avgChatPerMin ?? 0}件/分)
+                          </span>
+                          <span className="truncate">{ep.title}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="bg-nico-base border border-nico-navy/12 rounded-lg p-3 space-y-1.5 text-[11px] text-nico-navy/80 leading-relaxed">
+                  <div className="font-bold text-xs text-nico-navy">集計・描画ロジック仕様</div>
+                  <p>
+                    ・<strong>赤棒（タイムスタンプ）</strong>：YouTube 公開コメント＆概要欄のタイムスタンプを 5 秒バケット単位で統合し、<strong>ユニーク投稿者数</strong>をカウント（同一人物の連続記載は 1 人として集計）。
+                  </p>
+                  <p>
+                    ・<strong>青線（ライブチャット量）</strong>：ローカル／同期時の <code className="font-mono">yt-dlp live_chat</code> を 1 分バケット単位で実測集計（既知ボット荒らし文字列 <code className="font-mono">#acvr / #ozeu</code> は除外）。グラフ Y 軸・描画高さともに <code className="font-mono">件/分</code> で完全線形一致。
+                  </p>
+                  <p>
+                    ・<strong>注目炎マーク</strong>：挨拶・開始・終了・スパチャ読みを除外し、複数人重複またはチャット量が「平均の1.35倍 かつ 最高値の75%以上」の候補から 30 分以上離して最大 2 箇所を選出。
+                  </p>
+                  <p>
+                    ・<strong>全配信／シリーズランキング</strong>：タイムスタンプ投稿数の偏りを排除し、純粋なライブチャット実測値（最大瞬間風速・平均熱量）のみで順位付け。
+                  </p>
+                </div>
+              </div>
+            );
+          })()}
+        </section>
       </div>
     </main>
   );

@@ -117,7 +117,9 @@ function parseLiveChatJsonFile(filePath: string): {
   const raw = fs.readFileSync(filePath, 'utf-8');
   const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
 
+  const spamPattern = /#acvr|#ozeu|\bozeu\b|おぜうさいつお/i;
   for (const line of lines) {
+    if (spamPattern.test(line)) continue;
     try {
       const parsed = JSON.parse(line);
       const offsetMs = findOffsetMs(parsed);
@@ -341,10 +343,10 @@ export async function POST(req: NextRequest) {
 
       if (foundKey !== -1) {
         const group = mergedMap.get(foundKey)!;
-        group.count += 1;
         if (!group.authors.includes(item.author)) {
           group.authors.push(item.author);
         }
+        group.count = group.authors.length;
         if (group.label === '（見どころ）' && item.label !== '（見どころ）') {
           group.label = item.label;
           group.time = item.time;
@@ -369,11 +371,10 @@ export async function POST(req: NextRequest) {
 
     const totalMinutes = Math.ceil(duration / 60);
     const heatmapData = [];
-    let maxCount = 1;
+    const maxCount = Math.max(1, ...allTimestamps.map((t) => t.count || 1));
 
     for (let m = 0; m < totalMinutes; m++) {
       const count = minuteMap[m] || 0;
-      if (count > maxCount) maxCount = count;
 
       const hours = Math.floor(m / 60);
       const mins = m % 60;
