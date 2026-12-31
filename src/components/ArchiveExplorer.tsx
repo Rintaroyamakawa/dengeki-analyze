@@ -1017,6 +1017,11 @@ export default function ArchiveExplorer({
       window.clearTimeout(prev.confirmTimerId);
     }
     const nextCount = now - prev.lastAt <= 2500 ? prev.count + 1 : 1;
+    if (nextCount > 25) {
+      headerLogoTapRef.current = { count: 0, lastAt: 0, confirmTimerId: null };
+      handleSelectArchivesNav();
+      return;
+    }
     let confirmTimerId: number | null = null;
     if (nextCount === 25) {
       confirmTimerId = window.setTimeout(() => {
