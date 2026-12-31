@@ -1001,7 +1001,7 @@ export default function ArchiveExplorer({
     const now = Date.now();
     const prev = headerLogoTapRef.current;
     const nextCount = now - prev.lastAt <= 2500 ? prev.count + 1 : 1;
-    if (nextCount >= 5) {
+    if (nextCount >= 25) {
       headerLogoTapRef.current = { count: 0, lastAt: 0 };
       setIsThanksEggOpen(true);
       return;
