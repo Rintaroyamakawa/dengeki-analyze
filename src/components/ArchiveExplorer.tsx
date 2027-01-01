@@ -1067,13 +1067,12 @@ export default function ArchiveExplorer({
       headerLogoAnimRef.current = el.animate(
         [
           { transform: 'translateX(0) rotate(0deg)' },
-          { transform: 'translateX(-1px) rotate(-0.5deg)', offset: 0.25 },
-          { transform: 'translateX(0.9px) rotate(0.45deg)', offset: 0.55 },
-          { transform: 'translateX(-0.4px) rotate(-0.2deg)', offset: 0.8 },
+          { transform: 'translateX(-0.45px) rotate(-0.28deg)', offset: 0.35 },
+          { transform: 'translateX(0.35px) rotate(0.2deg)', offset: 0.72 },
           { transform: 'translateX(0) rotate(0deg)' },
         ],
         {
-          duration: 320,
+          duration: 680,
           easing: 'ease-in-out',
         }
       );
