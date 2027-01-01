@@ -137,6 +137,87 @@ body {
   }
 }
 
+/* タイトルロゴクリック時の元気な押し込み＆左右交互にプルッと揺れる手応え演出 */
+@keyframes logoTapWiggleL {
+  0% {
+    transform: scale(1) translateY(0) rotate(0deg);
+  }
+  22% {
+    transform: scale(0.92, 0.89) translateY(2.5px) rotate(-3.2deg);
+  }
+  54% {
+    transform: scale(1.05, 1.06) translateY(-2px) rotate(2.6deg);
+  }
+  78% {
+    transform: scale(0.99) translateY(0.5px) rotate(-1deg);
+  }
+  100% {
+    transform: scale(1) translateY(0) rotate(0deg);
+  }
+}
+
+@keyframes logoTapWiggleR {
+  0% {
+    transform: scale(1) translateY(0) rotate(0deg);
+  }
+  22% {
+    transform: scale(0.92, 0.89) translateY(2.5px) rotate(3.2deg);
+  }
+  54% {
+    transform: scale(1.05, 1.06) translateY(-2px) rotate(-2.6deg);
+  }
+  78% {
+    transform: scale(0.99) translateY(0.5px) rotate(1deg);
+  }
+  100% {
+    transform: scale(1) translateY(0) rotate(0deg);
+  }
+}
+
+@keyframes logoTapJackpot {
+  0% {
+    transform: scale(1) translateY(0) rotate(0deg);
+  }
+  22% {
+    transform: scale(0.88, 0.84) translateY(3px) rotate(-4.5deg);
+  }
+  52% {
+    transform: scale(1.1, 1.12) translateY(-4px) rotate(4.2deg);
+    filter: drop-shadow(0 0 12px rgba(242, 212, 126, 0.92));
+  }
+  76% {
+    transform: scale(1.03) translateY(-1px) rotate(-2deg);
+    filter: drop-shadow(0 0 6px rgba(242, 212, 126, 0.55));
+  }
+  100% {
+    transform: scale(1) translateY(0) rotate(0deg);
+    filter: none;
+  }
+}
+
+.animate-logo-tap-l {
+  animation: logoTapWiggleL 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.animate-logo-tap-r {
+  animation: logoTapWiggleR 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.animate-logo-jackpot {
+  animation: logoTapJackpot 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, filter;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-logo-tap-l,
+  .animate-logo-tap-r,
+  .animate-logo-jackpot {
+    animation: none;
+  }
+}
+
 /* ダーク面（動画モーダル等）用の目立ちにくいカスタムスクロールバー */
 .nico-dark-scroll {
   scrollbar-width: thin;

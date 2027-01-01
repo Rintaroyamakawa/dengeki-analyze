@@ -161,6 +161,7 @@ export default function ArchiveExplorer({
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isThanksEggOpen, setIsThanksEggOpen] = useState(false);
   const [isHeaderLogoLocked, setIsHeaderLogoLocked] = useState(false);
+  const headerLogoVisualRef = useRef<HTMLSpanElement | null>(null);
   const headerLogoTapRef = useRef<{
     count: number;
     lastAt: number;
@@ -1051,6 +1052,18 @@ export default function ArchiveExplorer({
     };
   }, []);
 
+  const triggerHeaderLogoBounce = useCallback((tapCount: number, isJackpot: boolean) => {
+    const el = headerLogoVisualRef.current;
+    if (!el) return;
+    el.classList.remove('animate-logo-tap-l', 'animate-logo-tap-r', 'animate-logo-jackpot');
+    void el.offsetWidth;
+    if (isJackpot) {
+      el.classList.add('animate-logo-jackpot');
+    } else {
+      el.classList.add(tapCount % 2 === 1 ? 'animate-logo-tap-l' : 'animate-logo-tap-r');
+    }
+  }, []);
+
   const handleHeaderLogoClick = useCallback(() => {
     const now = Date.now();
     const prev = headerLogoTapRef.current;
@@ -1076,6 +1089,7 @@ export default function ArchiveExplorer({
       // 25回目を踏んだ瞬間に成功ファンファーレを即再生＋クリック完全ロック→0.3秒後にボイス＆イラスト表示
       locked = true;
       setIsHeaderLogoLocked(true);
+      triggerHeaderLogoBounce(nextCount, true);
       playEasterSuccessSfx();
       confirmTimerId = window.setTimeout(() => {
         headerLogoTapRef.current = {
@@ -1090,6 +1104,7 @@ export default function ArchiveExplorer({
       }, 300);
     } else {
       // 1〜24回目：前の音を即カットして半音ずつ（2^(n/12)）上げて単音再生
+      triggerHeaderLogoBounce(nextCount, false);
       playEasterStepNote(nextCount - 1);
     }
     headerLogoTapRef.current = {
@@ -1099,7 +1114,7 @@ export default function ArchiveExplorer({
       confirmTimerId,
     };
     handleSelectArchivesNav();
-  }, [handleSelectArchivesNav]);
+  }, [handleSelectArchivesNav, triggerHeaderLogoBounce]);
 
   const handleSelectIchinikoNav = useCallback(() => {
     setActiveSection('ichiniko');
@@ -1145,30 +1160,35 @@ export default function ArchiveExplorer({
               onPointerEnter={prefetchEasterStepRaw}
               onPointerDown={warmUpEasterSfxOnGesture}
               onClick={handleHeaderLogoClick}
-              className="flex items-center gap-2 sm:gap-2.5 min-w-0 text-left cursor-pointer disabled:cursor-default group"
+              className="flex items-center gap-2 sm:gap-2.5 min-w-0 text-left cursor-pointer disabled:cursor-default select-none group rounded-xl px-1 -mx-1 transition-transform duration-75 active:scale-[0.93] active:translate-y-[2px]"
             >
               <h1 className="sr-only">
                 ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
               </h1>
 
-              {/* 通常系スタイル：自作横長タイトルロゴ（ライト／ダーク専用版） */}
-              <span className="nico-header-title-graphic inline-flex items-center gap-3 min-w-0">
-                <BrandTitleLogo className="h-11 sm:h-14 lg:h-16 w-auto max-w-[245px] sm:max-w-none group-hover:scale-[1.02] transition-transform" />
-                <span className="hidden md:inline text-xs lg:text-sm font-bold text-nico-navy/65 border-l border-nico-navy/20 pl-3 whitespace-nowrap">
-                  電撃ニコ 見どころアーカイブ解析所
+              <span
+                ref={headerLogoVisualRef}
+                className="inline-flex items-center gap-2 sm:gap-2.5 min-w-0 origin-center"
+              >
+                {/* 通常系スタイル：自作横長タイトルロゴ（ライト／ダーク専用版） */}
+                <span className="nico-header-title-graphic inline-flex items-center gap-3 min-w-0">
+                  <BrandTitleLogo className="h-11 sm:h-14 lg:h-16 w-auto max-w-[245px] sm:max-w-none group-hover:scale-[1.02] transition-transform" />
+                  <span className="hidden md:inline text-xs lg:text-sm font-bold text-nico-navy/65 border-l border-nico-navy/20 pl-3 whitespace-nowrap">
+                    電撃ニコ 見どころアーカイブ解析所
+                  </span>
                 </span>
-              </span>
 
-              {/* コンテンポラリ（ミニマル）時：モノクロマーク＋ゴシック表記 */}
-              <span className="nico-header-title-minimal hidden items-center gap-2 sm:gap-2.5 min-w-0">
-                <BrandLogoMark
-                  variant="compact"
-                  className="w-8 h-8 sm:w-9 sm:h-9 group-hover:scale-105 transition-transform"
-                />
-                <span className="font-heading font-normal text-lg sm:text-xl lg:text-2xl tracking-wide text-nico-navy whitespace-nowrap">
-                  <span className="sm:hidden">ニコすこ！</span>
-                  <span className="hidden sm:inline">
-                    ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
+                {/* コンテンポラリ（ミニマル）時：モノクロマーク＋ゴシック表記 */}
+                <span className="nico-header-title-minimal hidden items-center gap-2 sm:gap-2.5 min-w-0">
+                  <BrandLogoMark
+                    variant="compact"
+                    className="w-8 h-8 sm:w-9 sm:h-9 group-hover:scale-105 transition-transform"
+                  />
+                  <span className="font-heading font-normal text-lg sm:text-xl lg:text-2xl tracking-wide text-nico-navy whitespace-nowrap">
+                    <span className="sm:hidden">ニコすこ！</span>
+                    <span className="hidden sm:inline">
+                      ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
+                    </span>
                   </span>
                 </span>
               </span>
