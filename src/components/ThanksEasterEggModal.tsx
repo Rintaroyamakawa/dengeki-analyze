@@ -34,7 +34,7 @@ export default function ThanksEasterEggModal({
       aria-label="Thanks for using!!"
     >
       <div
-        className="w-full max-w-xl rounded-2xl bg-nico-base border-2 border-nico-sub shadow-2xl overflow-hidden text-nico-navy"
+        className="w-full max-w-4xl rounded-2xl bg-nico-base border-2 border-nico-sub shadow-2xl overflow-hidden text-nico-navy"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="bg-white">
@@ -44,7 +44,7 @@ export default function ThanksEasterEggModal({
             alt="THANKS for using!!"
             width={1200}
             height={600}
-            className="w-full h-auto block select-none"
+            className="w-full max-h-[75vh] object-contain block mx-auto select-none"
           />
         </div>
         <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3 bg-nico-base border-t border-nico-navy/12">
