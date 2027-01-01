@@ -14,6 +14,7 @@ export type NavigationSharedProps = {
   isSynced: boolean;
   lastUpdatedTime?: string;
   onSelectArchives: () => void;
+  onSelectRanking: () => void;
   onSelectIchiniko: () => void;
   onSelectBookmarks: () => void;
   onOpenSyncModal: () => void;
@@ -34,6 +35,7 @@ function NavContent({
   isLocal,
   isSynced,
   onSelectArchives,
+  onSelectRanking,
   onSelectIchiniko,
   onSelectBookmarks,
   onOpenSyncModal,
@@ -44,6 +46,7 @@ function NavContent({
   onAfterNavigate?: () => void;
 }) {
   const isArchivesActive = activeSection === 'archives' && !isBookmarksSelected;
+  const isRankingActive = activeSection === 'ranking';
   const isIchinikoActive = activeSection === 'ichiniko';
   const isBookmarksActive = activeSection === 'archives' && isBookmarksSelected;
 
@@ -102,6 +105,30 @@ function NavContent({
               />
             </span>
             <span>アーカイブ解析所</span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            onSelectRanking();
+            onAfterNavigate?.();
+          }}
+          className={itemClass(isRankingActive)}
+          aria-current={isRankingActive ? 'page' : undefined}
+        >
+          <span className="flex items-center gap-2 whitespace-nowrap">
+            {isRankingActive && (
+              <span className="nico-nav-cursor" aria-hidden="true">
+                ▶
+              </span>
+            )}
+            <span className={mainIconSlotClass} aria-hidden="true">
+              <span className="w-8 h-8 rounded-lg bg-nico-main/85 border border-nico-navy/15 flex items-center justify-center text-lg transition-transform duration-200 group-hover:scale-115">
+                🏆
+              </span>
+            </span>
+            <span>人気TOP10</span>
           </span>
         </button>
 
@@ -269,6 +296,7 @@ export function MobileBottomNavigation({
   isBookmarksSelected,
   bookmarkCount,
   onSelectArchives,
+  onSelectRanking,
   onSelectIchiniko,
   onSelectBookmarks,
 }: Pick<
@@ -278,10 +306,12 @@ export function MobileBottomNavigation({
   | 'isBookmarksSelected'
   | 'bookmarkCount'
   | 'onSelectArchives'
+  | 'onSelectRanking'
   | 'onSelectIchiniko'
   | 'onSelectBookmarks'
 >) {
   const isArchivesActive = activeSection === 'archives' && !isBookmarksSelected;
+  const isRankingActive = activeSection === 'ranking';
   const isIchinikoActive = activeSection === 'ichiniko';
   const isBookmarksActive = activeSection === 'archives' && isBookmarksSelected;
 
@@ -324,6 +354,38 @@ export function MobileBottomNavigation({
             </svg>
           </span>
           <span>解析所</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onSelectRanking}
+          className={tabClass(isRankingActive)}
+          aria-current={isRankingActive ? 'page' : undefined}
+        >
+          <span
+            className={`w-10 h-6 rounded-full flex items-center justify-center transition-colors ${
+              isRankingActive ? 'bg-nico-sub text-nico-navy' : ''
+            }`}
+          >
+            <svg
+              className="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+              <path d="M4 22h16" />
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+            </svg>
+          </span>
+          <span>TOP10</span>
         </button>
 
         <button

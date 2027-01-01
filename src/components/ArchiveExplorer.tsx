@@ -22,7 +22,7 @@ import BookmarkSection from '@/features/bookmarks/BookmarkSection';
 import { useBookmarks, type BookmarkToastEvent } from '@/features/bookmarks/useBookmarks';
 import CategoryFilterBar from '@/features/archives/CategoryFilterBar';
 import SeriesHeatmapPanel from '@/features/archives/SeriesHeatmapPanel';
-import GlobalHeatRankingPanel from '@/features/archives/GlobalHeatRankingPanel';
+import PopularRankingView from '@/features/archives/PopularRankingView';
 import CrossSearchPanel, {
   prepareSearchIndexEntries,
   type PreparedSearchEntry,
@@ -136,7 +136,6 @@ export default function ArchiveExplorer({
     useState<boolean>(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState<boolean>(false);
-  const [isRankingOpen, setIsRankingOpen] = useState<boolean>(false);
   const [visibleArchiveCount, setVisibleArchiveCount] = useState<number>(
     INITIAL_ARCHIVE_PAGE_SIZE
   );
@@ -1385,6 +1384,11 @@ export default function ArchiveExplorer({
     handleSelectArchivesNav();
   }, [handleSelectArchivesNav, triggerHeaderLogoBounce]);
 
+  const handleSelectRankingNav = useCallback(() => {
+    setActiveSection('ranking');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   const handleSelectIchinikoNav = useCallback(() => {
     setActiveSection('ichiniko');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1512,6 +1516,7 @@ export default function ArchiveExplorer({
           isMobileOpen={isMobileMenuOpen}
           onCloseMobile={() => setIsMobileMenuOpen(false)}
           onSelectArchives={handleSelectArchivesNav}
+          onSelectRanking={handleSelectRankingNav}
           onSelectIchiniko={handleSelectIchinikoNav}
           onSelectBookmarks={handleSelectBookmarksNav}
           onOpenSyncModal={() => setIsAuthModalOpen(true)}
@@ -1520,7 +1525,24 @@ export default function ArchiveExplorer({
         />
 
         <div className="min-w-0 space-y-6 sm:space-y-7">
-          {activeSection === 'ichiniko' ? (
+          {activeSection === 'ranking' ? (
+            <PopularRankingView
+              archives={archives}
+              searchEntries={searchEntries}
+              isLoadingSearchIndex={isLoadingSearchIndex}
+              onEnsureSearchIndex={ensureSearchIndexLoaded}
+              bookmarkedClipIds={bookmarks.bookmarkedClipIds}
+              onToggleBookmark={(payload) =>
+                bookmarks.toggleBookmarkForTarget(payload.videoId, payload.videoTitle, {
+                  time: payload.time,
+                  seconds: payload.seconds,
+                  label: payload.label,
+                })
+              }
+              onSelectArchive={handleOpenArchiveFromIchiniko}
+              onPlayClip={handlePlayIchinikoClip}
+            />
+          ) : activeSection === 'ichiniko' ? (
             <IchinikoView
               onPlayTimestamp={handlePlayIchinikoClip}
               onOpenArchive={handleOpenArchiveFromIchiniko}
@@ -1642,22 +1664,6 @@ export default function ArchiveExplorer({
                         )}
                       </div>
 
-                      {selectedCategory === 'all' && archives.length >= 2 && (
-                        <button
-                          type="button"
-                          onClick={() => setIsRankingOpen((prev) => !prev)}
-                          aria-expanded={isRankingOpen}
-                          className={`inline-flex items-center gap-1 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-extrabold border transition-all active:translate-y-[1px] active:shadow-none cursor-pointer shrink-0 shadow-[0_2px_0_rgba(53,44,78,0.14)] ${
-                            isRankingOpen
-                              ? 'nico-btn-sub bg-nico-sub text-nico-navy border-nico-navy/25 ring-1 ring-nico-navy/15'
-                              : 'nico-btn-soft bg-nico-main/90 hover:bg-nico-sub/70 text-nico-navy border-nico-navy/20'
-                          }`}
-                        >
-                          <span className="nico-emoji" aria-hidden="true">🏆</span>
-                          <span>人気TOP10</span>
-                        </button>
-                      )}
-
                       <div className="relative flex-1 min-w-[180px] sm:flex-none sm:w-64">
                         <span className="nico-emoji absolute left-3 top-1/2 -translate-y-1/2 text-nico-navy/50 text-xs pointer-events-none" aria-hidden="true">
                           🔍
@@ -1715,30 +1721,6 @@ export default function ArchiveExplorer({
                     entries={searchEntries}
                     isLoadingIndex={isLoadingSearchIndex}
                     onSelectHit={handleOpenCrossHit}
-                  />
-                )}
-
-                {selectedCategory === 'all' && archives.length >= 2 && (
-                  <GlobalHeatRankingPanel
-                    archives={archives}
-                    activeVideoId={data?.videoId ?? null}
-                    isOpen={isRankingOpen}
-                    onClose={() => setIsRankingOpen(false)}
-                    onSelectArchive={handleSelectArchive}
-                    onPlayClip={(clip) =>
-                      handleOpenCrossHit({
-                        videoId: clip.videoId,
-                        videoTitle: clip.videoTitle,
-                        item: {
-                          time: clip.time,
-                          seconds: clip.seconds,
-                          label: clip.label,
-                          source: '全配信ランキング',
-                          authors: [],
-                          count: 1,
-                        },
-                      })
-                    }
                   />
                 )}
 
@@ -1935,6 +1917,7 @@ export default function ArchiveExplorer({
         isBookmarksSelected={selectedCategory === 'bookmarks'}
         bookmarkCount={bookmarks.myBookmarks.length}
         onSelectArchives={handleSelectArchivesNav}
+        onSelectRanking={handleSelectRankingNav}
         onSelectIchiniko={handleSelectIchinikoNav}
         onSelectBookmarks={handleSelectBookmarksNav}
       />
