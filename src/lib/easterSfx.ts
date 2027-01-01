@@ -1,11 +1,12 @@
 import { loadSfxVolume, normalizeSfxVolume } from '@/lib/settings';
 
-type SfxKey = 'step' | 'success' | 'reset';
+type SfxKey = 'step' | 'success' | 'reset' | 'thanks';
 
 const SFX_URLS: Record<SfxKey, string> = {
   step: '/sfx/easter-step.wav',
   success: '/sfx/easter-success.wav',
   reset: '/sfx/easter-reset.mp3',
+  thanks: '/sfx/easter-thanks.wav',
 };
 
 // 全体的に耳に優しい控えめな基準音量（ユーザー設定 0〜100% を掛け算）
@@ -13,6 +14,7 @@ const BASE_GAINS: Record<SfxKey, number> = {
   step: 0.24,
   success: 0.32,
   reset: 0.28,
+  thanks: 0.45,
 };
 
 let audioCtx: AudioContext | null = null;
@@ -101,7 +103,7 @@ export function prefetchEasterStepRaw(): void {
 }
 
 /**
- * 全3種の効果音を Web Audio PCM バッファへ事前デコードする（クリック1回目で裏実行）
+ * 全4種の効果音・ボイスを Web Audio PCM バッファへ事前デコードする（クリック1回目で裏実行）
  */
 export function preloadAllEasterSfx(): void {
   const ctx = getAudioContext();
@@ -109,6 +111,7 @@ export function preloadAllEasterSfx(): void {
   void loadDecodedBuffer(ctx, 'step');
   void loadDecodedBuffer(ctx, 'success');
   void loadDecodedBuffer(ctx, 'reset');
+  void loadDecodedBuffer(ctx, 'thanks');
 }
 
 /**
@@ -221,4 +224,46 @@ export function playEasterSuccessSfx(volumeOverridePercent?: number): void {
 
 export function playEasterResetSfx(volumeOverridePercent?: number): void {
   playBufferInstant('reset', 1, volumeOverridePercent);
+}
+
+/**
+ * 25回目から0.5秒後、感謝イラスト出現の瞬間にファンファーレの余韻を切らずに重ねて再生する
+ */
+export function playEasterThanksVoice(volumeOverridePercent?: number): void {
+  const scale = resolveVolumeScale(volumeOverridePercent);
+  if (scale <= 0) return;
+
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const startVoice = (buffer: AudioBuffer) => {
+    try {
+      const source = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      source.buffer = buffer;
+      gain.gain.value = Math.min(1, BASE_GAINS.thanks * scale);
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      source.onended = () => {
+        try {
+          source.disconnect();
+          gain.disconnect();
+        } catch {
+          // ignore
+        }
+      };
+      source.start(0);
+    } catch {
+      // ignore playback errors
+    }
+  };
+
+  const cached = decodedBuffers.thanks;
+  if (cached) {
+    startVoice(cached);
+  } else {
+    void loadDecodedBuffer(ctx, 'thanks').then((decoded) => {
+      if (decoded) startVoice(decoded);
+    });
+  }
 }

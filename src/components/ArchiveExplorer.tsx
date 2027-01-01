@@ -40,6 +40,7 @@ import {
   playEasterResetSfx,
   playEasterStepNote,
   playEasterSuccessSfx,
+  playEasterThanksVoice,
   prefetchEasterStepRaw,
   preloadAllEasterSfx,
   stopEasterStepNote,
@@ -1067,6 +1068,7 @@ export default function ArchiveExplorer({
             lockUntil: 0,
             confirmTimerId: null,
           };
+          playEasterThanksVoice();
           setIsThanksEggOpen(true);
         }
       }, 500);
