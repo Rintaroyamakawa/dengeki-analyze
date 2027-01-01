@@ -162,7 +162,9 @@ export default function ArchiveExplorer({
   const [isThanksEggOpen, setIsThanksEggOpen] = useState(false);
   const [isHeaderLogoLocked, setIsHeaderLogoLocked] = useState(false);
   const headerLogoVisualRef = useRef<HTMLSpanElement | null>(null);
+  const headerLogoFlashRef = useRef<HTMLSpanElement | null>(null);
   const headerLogoAnimRef = useRef<Animation | null>(null);
+  const headerLogoFlashAnimRef = useRef<Animation | null>(null);
   const headerLogoHoverAnimRef = useRef<Animation | null>(null);
   const isHeaderLogoHoveredRef = useRef<boolean>(false);
   const headerLogoTapRef = useRef<{
@@ -1052,6 +1054,7 @@ export default function ArchiveExplorer({
         window.clearTimeout(tapRef.current.confirmTimerId);
       }
       headerLogoAnimRef.current?.cancel();
+      headerLogoFlashAnimRef.current?.cancel();
       headerLogoHoverAnimRef.current?.cancel();
       stopEasterStepNote();
     };
@@ -1112,34 +1115,61 @@ export default function ArchiveExplorer({
       if (isJackpot) {
         headerLogoAnimRef.current = el.animate(
           [
-            { transform: 'translateX(0) rotate(0deg) scale(1)', filter: 'none' },
             {
-              transform: 'translateX(-5.2px) rotate(-2.8deg) scale(0.95, 1.04)',
-              filter: 'drop-shadow(0 0 10px rgba(242, 212, 126, 0.85))',
+              transform: 'translateX(0) rotate(0deg) scale(1)',
+              filter: 'brightness(1) saturate(1)',
+            },
+            {
+              transform: 'translateX(-6px) rotate(-3.2deg) scale(0.95, 1.05)',
+              filter:
+                'brightness(1.35) saturate(1.5) drop-shadow(0 0 8px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 18px rgba(255, 198, 36, 1)) drop-shadow(0 0 28px rgba(255, 124, 96, 0.9))',
               offset: 0.16,
             },
             {
-              transform: 'translateX(5.5px) rotate(3deg) scale(1.065, 1.065)',
-              filter: 'drop-shadow(0 0 14px rgba(242, 212, 126, 0.95))',
+              transform: 'translateX(6.5px) rotate(3.4deg) scale(1.12, 1.12)',
+              filter:
+                'brightness(1.55) saturate(1.8) drop-shadow(0 0 12px rgba(255, 255, 255, 1)) drop-shadow(0 0 26px rgba(255, 204, 30, 1)) drop-shadow(0 0 42px rgba(255, 124, 96, 0.95))',
               offset: 0.38,
             },
             {
-              transform: 'translateX(-3.6px) rotate(-1.9deg) scale(1.03)',
-              filter: 'drop-shadow(0 0 10px rgba(242, 212, 126, 0.78))',
-              offset: 0.62,
+              transform: 'translateX(-4px) rotate(-2deg) scale(1.06)',
+              filter:
+                'brightness(1.3) saturate(1.4) drop-shadow(0 0 10px rgba(255, 224, 90, 0.95)) drop-shadow(0 0 24px rgba(255, 124, 96, 0.75))',
+              offset: 0.64,
             },
             {
-              transform: 'translateX(1.8px) rotate(0.9deg) scale(1.01)',
-              filter: 'drop-shadow(0 0 5px rgba(242, 212, 126, 0.4))',
-              offset: 0.82,
+              transform: 'translateX(2px) rotate(1deg) scale(1.02)',
+              filter:
+                'brightness(1.1) drop-shadow(0 0 10px rgba(242, 212, 126, 0.6))',
+              offset: 0.84,
             },
-            { transform: 'translateX(0) rotate(0deg) scale(1)', filter: 'none' },
+            {
+              transform: 'translateX(0) rotate(0deg) scale(1)',
+              filter: 'brightness(1) saturate(1)',
+            },
           ],
           {
-            duration: 300,
+            duration: 320,
             easing: 'ease-in-out',
           }
         );
+
+        const flashEl = headerLogoFlashRef.current;
+        if (flashEl && typeof flashEl.animate === 'function') {
+          headerLogoFlashAnimRef.current?.cancel();
+          headerLogoFlashAnimRef.current = flashEl.animate(
+            [
+              { opacity: 0, transform: 'scale(0.6)' },
+              { opacity: 1, transform: 'scale(1.18)', offset: 0.28 },
+              { opacity: 0.75, transform: 'scale(1.35)', offset: 0.6 },
+              { opacity: 0, transform: 'scale(1.55)' },
+            ],
+            {
+              duration: 340,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            }
+          );
+        }
         return;
       }
 
@@ -1302,15 +1332,20 @@ export default function ArchiveExplorer({
               onPointerLeave={handleHeaderLogoPointerLeave}
               onPointerDown={warmUpEasterSfxOnGesture}
               onClick={handleHeaderLogoClick}
-              className="flex items-center gap-2 sm:gap-2.5 min-w-0 text-left cursor-pointer disabled:cursor-default select-none group rounded-xl px-1 -mx-1"
+              className="relative flex items-center gap-2 sm:gap-2.5 min-w-0 text-left cursor-pointer disabled:cursor-default select-none group rounded-xl px-1 -mx-1"
             >
+              <span
+                ref={headerLogoFlashRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-4 -inset-y-2 rounded-full opacity-0 bg-[radial-gradient(ellipse_at_center,rgba(255,250,210,0.95)_0%,rgba(255,204,48,0.82)_38%,rgba(255,124,96,0.45)_68%,rgba(255,124,96,0)_100%)] blur-md"
+              />
               <h1 className="sr-only">
                 ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
               </h1>
 
               <span
                 ref={headerLogoVisualRef}
-                className="inline-flex items-center gap-2 sm:gap-2.5 min-w-0 origin-center transition-transform duration-75 group-active:scale-[0.985] group-active:translate-y-[0.5px]"
+                className="relative z-10 inline-flex items-center gap-2 sm:gap-2.5 min-w-0 origin-center transition-transform duration-75 group-active:scale-[0.985] group-active:translate-y-[0.5px]"
               >
                 {/* 通常系スタイル：自作横長タイトルロゴ（ライト／ダーク専用版） */}
                 <span className="nico-header-title-graphic inline-flex items-center gap-3 min-w-0">
