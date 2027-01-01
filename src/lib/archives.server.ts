@@ -12,6 +12,7 @@ import type {
 } from '@/types/archive';
 import { createMultiCategoryClassifier } from '@/lib/categoryClassifier';
 import { loadServerCategoryConfigSafe } from '@/lib/categoryClassifier.server';
+import { getAdminFirestore } from '@/lib/firebaseAdmin.server';
 import { writeJsonAtomicSync } from '@/lib/fsAtomic.server';
 import { formatSecondsToTimestamp } from '@/lib/format';
 import { isExcludedHighlightLabel } from '@/lib/highlightFilter';
@@ -295,6 +296,7 @@ export function rebuildArchiveIndexes(): {
   ichinikoPoolCache = null;
   ichinikoTimelineCache = null;
   ichinikoHistoryCache = null;
+  ichinikoLockedCache.clear();
 
   return {
     archiveCount: archives.length,
@@ -624,6 +626,164 @@ let ichinikoTimelineCache: {
 } | null = null;
 let ichinikoMemoryCache: { dateKey: string; payload: IchinikoResultPayload } | null = null;
 let ichinikoHistoryCache: { cacheKey: string; payload: IchinikoHistoryPayload } | null = null;
+const ichinikoLockedCache = new Map<string, IchinikoItemPayload>();
+
+const ICHINIKO_DAILY_COLLECTION = 'ichiniko_daily';
+
+function isValidDateKey(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+function parseLockedIchinikoDoc(
+  data: unknown,
+  dateKey: string
+): IchinikoItemPayload | null {
+  if (!data || typeof data !== 'object') return null;
+  const raw = (data as { item?: unknown }).item;
+  if (!raw || typeof raw !== 'object') return null;
+  const item = raw as Record<string, unknown>;
+  const videoId = typeof item.videoId === 'string' ? item.videoId.trim() : '';
+  const label = typeof item.label === 'string' ? item.label.trim() : '';
+  if (!videoId || !label) return null;
+  const seconds =
+    typeof item.seconds === 'number' && Number.isFinite(item.seconds)
+      ? Math.max(0, Math.floor(item.seconds))
+      : 0;
+  return {
+    id:
+      typeof item.id === 'string' && item.id.trim()
+        ? item.id.trim()
+        : `${dateKey}_${videoId}_${seconds}`,
+    videoId,
+    videoTitle:
+      typeof item.videoTitle === 'string' && item.videoTitle.trim()
+        ? item.videoTitle.trim()
+        : `配信アーカイブ #${videoId}`,
+    time:
+      typeof item.time === 'string' && item.time.trim()
+        ? item.time.trim()
+        : formatSecondsToTimestamp(seconds),
+    seconds,
+    label,
+    source:
+      typeof item.source === 'string' && item.source.trim()
+        ? item.source.trim()
+        : 'タイムスタンプ',
+    authors: Array.isArray(item.authors)
+      ? item.authors.filter((a): a is string => typeof a === 'string')
+      : [],
+    count:
+      typeof item.count === 'number' && Number.isFinite(item.count) && item.count > 0
+        ? item.count
+        : 1,
+  };
+}
+
+/**
+ * 指定日（JST YYYY-MM-DD）の「今日のいちニコ」を Firestore (`ichiniko_daily/{dateKey}`) で
+ * 1日1件に完全固定して返す。
+ * 日中にアーカイブ追加・ライブチャット補完・デプロイが走っても、当日分・過去分が絶対にブレない。
+ */
+async function resolveLockedIchinikoForDate(
+  targetDateKey: string,
+  options?: { allowCreateLock?: boolean }
+): Promise<IchinikoItemPayload | null> {
+  const cached = ichinikoLockedCache.get(targetDateKey);
+  if (cached) return cached;
+
+  const adminDb = getAdminFirestore();
+  if (adminDb) {
+    try {
+      const docRef = adminDb.collection(ICHINIKO_DAILY_COLLECTION).doc(targetDateKey);
+      const existingSnap = await docRef.get();
+      if (existingSnap.exists) {
+        const parsed = parseLockedIchinikoDoc(existingSnap.data(), targetDateKey);
+        if (parsed) {
+          ichinikoLockedCache.set(targetDateKey, parsed);
+          return parsed;
+        }
+      }
+
+      if (options?.allowCreateLock !== false) {
+        const archivePool = await loadEligibleIchinikoPool(targetDateKey);
+        const targetMs = dateKeyToUtcMs(targetDateKey);
+
+        // 直近30日分の確定済み videoId を Firestore から一括取得して重複を防止
+        const recentDateKeys: string[] = [];
+        for (let offset = 1; offset <= ICHINIKO_NO_REPEAT_WINDOW_DAYS; offset += 1) {
+          recentDateKeys.push(utcMsToDateKey(targetMs - offset * 86_400_000));
+        }
+
+        const recentRefs = recentDateKeys.map((dk) =>
+          adminDb.collection(ICHINIKO_DAILY_COLLECTION).doc(dk)
+        );
+        const recentSnaps =
+          recentRefs.length > 0 ? await adminDb.getAll(...recentRefs) : [];
+
+        const excludedVideoIds = new Set<string>();
+        const missingHistoryKeys: string[] = [];
+
+        recentSnaps.forEach((snap, idx) => {
+          const dk = recentDateKeys[idx];
+          if (snap.exists) {
+            const parsed = parseLockedIchinikoDoc(snap.data(), dk);
+            if (parsed) {
+              ichinikoLockedCache.set(dk, parsed);
+              excludedVideoIds.add(parsed.videoId);
+              return;
+            }
+          }
+          missingHistoryKeys.push(dk);
+        });
+
+        // まだロック導入前の過去日は決定論的タイムラインから除外候補を補完
+        if (missingHistoryKeys.length > 0) {
+          const timeline = computeIchinikoTimelineUpTo(archivePool, targetDateKey);
+          for (const dk of missingHistoryKeys) {
+            const past = timeline.get(dk);
+            if (past) {
+              excludedVideoIds.add(past.videoId);
+            }
+          }
+        }
+
+        const candidate = pickIchinikoItemForDate(
+          archivePool,
+          targetDateKey,
+          excludedVideoIds
+        );
+
+        if (candidate) {
+          // 同時アクセス時でも1件だけ確定させるためトランザクションで先着ロック
+          const lockedItem = await adminDb.runTransaction(async (tx) => {
+            const latestSnap = await tx.get(docRef);
+            if (latestSnap.exists) {
+              const already = parseLockedIchinikoDoc(latestSnap.data(), targetDateKey);
+              if (already) return already;
+            }
+            tx.set(docRef, {
+              date: targetDateKey,
+              item: candidate,
+              lockedAtMs: Date.now(),
+              source: 'auto',
+            });
+            return candidate;
+          });
+
+          ichinikoLockedCache.set(targetDateKey, lockedItem);
+          return lockedItem;
+        }
+      }
+    } catch (err) {
+      console.error(`ichiniko_daily (${targetDateKey}) の取得/ロックに失敗:`, err);
+    }
+  }
+
+  // Firestore 未設定環境（ビルド時等）のフォールバック
+  const archivePool = await loadEligibleIchinikoPool(targetDateKey);
+  const timeline = computeIchinikoTimelineUpTo(archivePool, targetDateKey);
+  return timeline.get(targetDateKey) ?? null;
+}
 
 // 前方順次計算の固定基準日と直近重複禁止ウィンドウ（日数）
 // 基準日から対象日へ向かって1日ずつ順方向に決定することで、
@@ -837,18 +997,32 @@ function pickIchinikoItemForDate(
   };
 }
 
-export async function getIchinikoData(): Promise<IchinikoResultPayload> {
-  const dateKey = getJstDateKey();
-  if (ichinikoMemoryCache && ichinikoMemoryCache.dateKey === dateKey) {
+export async function getIchinikoData(
+  requestedDateKey?: string
+): Promise<IchinikoResultPayload> {
+  const todayKey = getJstDateKey();
+  const targetDateKey =
+    requestedDateKey && isValidDateKey(requestedDateKey)
+      ? requestedDateKey
+      : todayKey;
+
+  if (
+    targetDateKey === todayKey &&
+    ichinikoMemoryCache &&
+    ichinikoMemoryCache.dateKey === todayKey
+  ) {
     return ichinikoMemoryCache.payload;
   }
 
-  const archivePool = await loadEligibleIchinikoPool(dateKey);
-  const timeline = computeIchinikoTimelineUpTo(archivePool, dateKey);
-  const item = timeline.get(dateKey) ?? null;
-  const payload: IchinikoResultPayload = { date: dateKey, item };
+  // 当日分は初回アクセス時に Firestore へ確定ロック。過去日付指定時は既存ロックを優先参照（未ロックなら計算フォールバック）
+  const item = await resolveLockedIchinikoForDate(targetDateKey, {
+    allowCreateLock: targetDateKey === todayKey,
+  });
+  const payload: IchinikoResultPayload = { date: targetDateKey, item };
 
-  ichinikoMemoryCache = { dateKey, payload };
+  if (targetDateKey === todayKey && item) {
+    ichinikoMemoryCache = { dateKey: todayKey, payload };
+  }
   return payload;
 }
 
@@ -862,14 +1036,48 @@ export async function getIchinikoHistory(days = 30): Promise<IchinikoHistoryPayl
     return ichinikoHistoryCache.payload;
   }
 
-  const archivePool = await loadEligibleIchinikoPool(todayKey);
-  const timeline = computeIchinikoTimelineUpTo(archivePool, todayKey);
-  const todayItem = timeline.get(todayKey) ?? null;
+  const todayItem = await resolveLockedIchinikoForDate(todayKey, {
+    allowCreateLock: true,
+  });
+
+  const pastDateKeys: string[] = [];
+  for (let offset = 1; offset < safeDays; offset += 1) {
+    pastDateKeys.push(getJstDateKeyDaysAgo(offset, now));
+  }
+
+  const lockedByDate = new Map<string, IchinikoItemPayload>();
+  const adminDb = getAdminFirestore();
+  if (adminDb && pastDateKeys.length > 0) {
+    try {
+      const refs = pastDateKeys.map((dk) =>
+        adminDb.collection(ICHINIKO_DAILY_COLLECTION).doc(dk)
+      );
+      const snaps = await adminDb.getAll(...refs);
+      snaps.forEach((snap, idx) => {
+        const dk = pastDateKeys[idx];
+        if (!snap.exists) return;
+        const parsed = parseLockedIchinikoDoc(snap.data(), dk);
+        if (parsed) {
+          ichinikoLockedCache.set(dk, parsed);
+          lockedByDate.set(dk, parsed);
+        }
+      });
+    } catch (err) {
+      console.error('ichiniko_daily 履歴一括読み込みに失敗:', err);
+    }
+  }
+
+  const needsFallback = pastDateKeys.some((dk) => !lockedByDate.has(dk));
+  let fallbackTimeline: Map<string, IchinikoItemPayload> | null = null;
+  if (needsFallback) {
+    const archivePool = await loadEligibleIchinikoPool(todayKey);
+    fallbackTimeline = computeIchinikoTimelineUpTo(archivePool, todayKey);
+  }
 
   const history: IchinikoHistoryEntry[] = [];
-  for (let offset = 1; offset < safeDays; offset += 1) {
-    const pastDateKey = getJstDateKeyDaysAgo(offset, now);
-    const pastItem = timeline.get(pastDateKey);
+  for (const pastDateKey of pastDateKeys) {
+    const pastItem =
+      lockedByDate.get(pastDateKey) ?? fallbackTimeline?.get(pastDateKey);
     if (pastItem) {
       history.push({ date: pastDateKey, item: pastItem });
     }
@@ -881,6 +1089,8 @@ export async function getIchinikoHistory(days = 30): Promise<IchinikoHistoryPayl
     history,
   };
 
-  ichinikoHistoryCache = { cacheKey, payload };
+  if (todayItem) {
+    ichinikoHistoryCache = { cacheKey, payload };
+  }
   return payload;
 }

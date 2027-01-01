@@ -134,6 +134,7 @@ export default function ArchiveExplorer({
   const [unreadBannerIds, setUnreadBannerIds] = useState<string[]>([]);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [autoPlayIchinikoToday, setAutoPlayIchinikoToday] = useState<boolean>(false);
+  const [autoPlayIchinikoDate, setAutoPlayIchinikoDate] = useState<string>('');
   const [isModalFromNotification, setIsModalFromNotification] =
     useState<boolean>(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -402,6 +403,10 @@ export default function ArchiveExplorer({
       );
       const hasIchinikoLink = urlParams.get('ichiniko') === '1';
       const hasIchinikoAutoPlay = hasIchinikoLink && urlParams.get('play') === '1';
+      const ichinikoDateParam = urlParams.get('date')?.trim() ?? '';
+      const validIchinikoDate = /^\d{4}-\d{2}-\d{2}$/.test(ichinikoDateParam)
+        ? ichinikoDateParam
+        : '';
       const notificationsParam = urlParams.get('notifications');
 
       if (savedView) {
@@ -425,6 +430,7 @@ export default function ArchiveExplorer({
         setActiveSection('notifications');
         setNotificationTab('ichiniko');
         if (hasIchinikoAutoPlay) {
+          setAutoPlayIchinikoDate(validIchinikoDate);
           setAutoPlayIchinikoToday(true);
         }
       } else if (hasDeepLinkVideo) {
@@ -946,12 +952,16 @@ export default function ArchiveExplorer({
     markAnnouncementsAsRead,
   ]);
 
-  // 通知タップ（/?ichiniko=1&play=1）時は履歴30日分を待たず軽量APIで即モーダル再生
+  // 通知タップ（/?ichiniko=1&play=1&date=YYYY-MM-DD）時は履歴30日分を待たず軽量APIで即モーダル再生
   useEffect(() => {
     if (!autoPlayIchinikoToday) return;
     let cancelled = false;
 
-    fetch('/api/ichiniko')
+    const apiUrl = autoPlayIchinikoDate
+      ? `/api/ichiniko?date=${encodeURIComponent(autoPlayIchinikoDate)}`
+      : '/api/ichiniko';
+
+    fetch(apiUrl)
       .then((res) => (res.ok ? res.json() : null))
       .then((json: { item?: IchinikoItem | null } | null) => {
         if (cancelled) return;
@@ -967,6 +977,7 @@ export default function ArchiveExplorer({
           fromNotification: true,
         });
         setAutoPlayIchinikoToday(false);
+        setAutoPlayIchinikoDate('');
       })
       .catch((err) => {
         console.error('通知からのいちニコ即再生に失敗:', err);
@@ -975,7 +986,7 @@ export default function ArchiveExplorer({
     return () => {
       cancelled = true;
     };
-  }, [autoPlayIchinikoToday, handlePlayIchinikoClip]);
+  }, [autoPlayIchinikoToday, autoPlayIchinikoDate, handlePlayIchinikoClip]);
 
   // 共有URL（/?v=動画ID&t=秒数）で開かれたときに該当見どころモーダルを自動起動
   // 収録済みアーカイブのみ許可し、不正IDによる任意YouTube埋め込みやsessionStorage汚染を防ぐ

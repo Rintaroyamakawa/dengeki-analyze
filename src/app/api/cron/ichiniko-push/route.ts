@@ -414,7 +414,7 @@ export async function GET(req: NextRequest) {
     const notificationPayload = JSON.stringify({
       title: `✨ 今日のいちニコ（${timeLabel}）`,
       body: `${sceneLabel} — ${videoTitle}`,
-      url: `/?ichiniko=1&play=1`,
+      url: `/?ichiniko=1&play=1&date=${encodeURIComponent(ichinikoJson.date || todayJst)}`,
       icon: '/icon.png?v=6',
       badge: '/badge-96.png?v=2',
     });

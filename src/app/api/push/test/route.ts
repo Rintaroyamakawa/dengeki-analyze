@@ -83,7 +83,7 @@ export async function POST(request: Request) {
       body: pickup
         ? `${pickup.label} — ${pickup.videoTitle}`
         : 'サーバーからの Web Push 配信が正常に届いています！',
-      url: '/?ichiniko=1&play=1',
+      url: `/?ichiniko=1&play=1&date=${encodeURIComponent(ichiniko.date)}`,
       icon: '/icon.png?v=6',
       badge: '/badge-96.png?v=2',
     });
