@@ -37,6 +37,7 @@ import {
 import { playEasterStepNote } from '@/lib/easterSfx';
 import { formatUserDisplayLabel } from '@/lib/nicknameAuth';
 import AnnouncementsView from '@/components/AnnouncementsView';
+import SiteBackgroundDecor from '@/components/SiteBackgroundDecor';
 import ToggleSwitch from '@/components/ToggleSwitch';
 import ScrollToTopButton from '@/components/ScrollToTopButton';
 import type { AnnouncementItem } from '@/types/archive';
@@ -1465,10 +1466,11 @@ function SettingsPageContent() {
 
   return (
     <main
-      className={`nico-page-bg min-h-screen font-sans pb-16 transition-colors dark:bg-[#1B1724] dark:text-[#F6F3FA] ${
+      className={`nico-page-bg relative min-h-screen font-sans pb-16 transition-colors dark:bg-[#1B1724] dark:text-[#F6F3FA] ${
         isDarkActive ? 'bg-[#1B1724] text-[#F6F3FA]' : 'bg-nico-base text-nico-navy'
       }`}
     >
+      <SiteBackgroundDecor />
       <header
         className={`nico-header border-b-2 sticky top-0 z-30 shadow-xs transition-colors dark:bg-[#252031] dark:border-nico-sub/40 ${
           isDarkActive
@@ -1497,7 +1499,7 @@ function SettingsPageContent() {
         </div>
       </header>
 
-      <div className="max-w-3xl mx-auto px-4 pt-5 sm:pt-6 space-y-5">
+      <div className="relative z-10 max-w-3xl mx-auto px-4 pt-5 sm:pt-6 space-y-5">
         <div
           className={`grid grid-cols-3 gap-1.5 p-1.5 rounded-xl transition-colors dark:bg-[#2D2638] ${
             isDarkActive ? 'bg-[#2D2638]' : 'bg-nico-main/55'

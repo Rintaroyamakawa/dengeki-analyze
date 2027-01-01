@@ -14,6 +14,7 @@ import SideNavigation, { MobileBottomNavigation } from '@/components/SideNavigat
 import BrandLogoMark, { BrandTitleLogo } from '@/components/BrandLogoMark';
 import MascotLoader from '@/components/MascotLoader';
 import ScrollToTopButton from '@/components/ScrollToTopButton';
+import SiteBackgroundDecor from '@/components/SiteBackgroundDecor';
 import ToastSnackbar, { type SnackbarState } from '@/components/ToastSnackbar';
 import HighlightGraph from '@/features/graph/HighlightGraph';
 import VideoPlayerModal from '@/features/player/VideoPlayerModal';
@@ -1404,7 +1405,8 @@ export default function ArchiveExplorer({
   }, [archives, data]);
 
   return (
-    <main className="nico-page-bg min-h-screen bg-nico-base text-nico-navy font-sans pb-24 lg:pb-16">
+    <main className="nico-page-bg relative min-h-screen bg-nico-base text-nico-navy font-sans pb-24 lg:pb-16">
+      <SiteBackgroundDecor />
       <header className="nico-header bg-nico-base/95 backdrop-blur-xs border-b-2 border-nico-sub sticky top-0 z-30 shadow-xs">
         <div className="max-w-[1800px] mx-auto px-2 sm:px-3 py-1.5 sm:py-2 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
@@ -1489,7 +1491,7 @@ export default function ArchiveExplorer({
         </div>
       </header>
 
-      <div className="max-w-[1800px] mx-auto px-2 sm:px-3 pt-3 sm:pt-4 lg:grid lg:grid-cols-[max-content_minmax(0,1fr)] lg:items-start lg:gap-3 xl:gap-4">
+      <div className="relative z-10 max-w-[1800px] mx-auto px-2 sm:px-3 pt-3 sm:pt-4 lg:grid lg:grid-cols-[max-content_minmax(0,1fr)] lg:items-start lg:gap-3 xl:gap-4">
         <SideNavigation
           activeSection={activeSection}
           unreadAnnouncementCount={unreadAnnouncementCount}

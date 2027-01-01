@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import BrandLogoMark from '@/components/BrandLogoMark';
+import SiteBackgroundDecor from '@/components/SiteBackgroundDecor';
 
 export const metadata: Metadata = {
   title: '利用規約・プライバシーポリシー',
@@ -50,7 +51,8 @@ const EXTERNAL_SERVICES = [
 
 export default function PrivacyPage() {
   return (
-    <main className="nico-page-bg min-h-screen bg-nico-base text-nico-navy font-sans pb-16">
+    <main className="nico-page-bg relative min-h-screen bg-nico-base text-nico-navy font-sans pb-16">
+      <SiteBackgroundDecor />
       <header className="nico-header bg-nico-base/95 backdrop-blur-xs border-b-2 border-nico-sub sticky top-0 z-30 shadow-xs">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
@@ -69,7 +71,7 @@ export default function PrivacyPage() {
         </div>
       </header>
 
-      <div className="max-w-4xl mx-auto px-4 pt-6 space-y-5">
+      <div className="relative z-10 max-w-4xl mx-auto px-4 pt-6 space-y-5">
         <p className="text-xs text-nico-navy/75 leading-relaxed">
           「ニコすこ！｜電撃ニコ 見どころアーカイブ解析所」（以下「本サイト」）をご利用いただくにあたっての利用規約・免責事項・プライバシーポリシーを定めています。本サイトをご利用になった場合、以下の内容に同意いただいたものとみなします。
         </p>

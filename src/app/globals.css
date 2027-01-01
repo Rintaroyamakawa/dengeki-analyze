@@ -1725,7 +1725,46 @@ html[data-ui-style="contemporary"] .nico-mascot-loader-minimal {
 
 @media (prefers-reduced-motion: reduce) {
   .nico-mascot-hop,
-  .nico-mascot-shadow {
+  .nico-mascot-shadow,
+  .nico-decor-float-a,
+  .nico-decor-float-b {
     animation: none !important;
   }
+}
+
+/* =========================================================
+   背景ステッカー装飾イラスト（さりげない浮遊モーション＆ミニマル時非表示）
+   ========================================================= */
+@keyframes nico-decor-float-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) rotate(2deg);
+  }
+}
+
+@keyframes nico-decor-float-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, 5px, 0) rotate(-2.5deg);
+  }
+}
+
+.nico-decor-float-a {
+  animation: nico-decor-float-a 7.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.nico-decor-float-b {
+  animation: nico-decor-float-b 9.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+html[data-ui-style="contemporary"] .nico-bg-decor {
+  display: none !important;
 }
