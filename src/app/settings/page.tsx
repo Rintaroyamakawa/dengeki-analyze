@@ -27,11 +27,14 @@ import {
   sanitizeFolderList,
 } from '@/features/bookmarks/useBookmarks';
 import {
+  DEFAULT_SFX_VOLUME,
   DEFAULT_UI_STYLE,
   UI_STYLE_OPTIONS,
+  normalizeSfxVolume,
   normalizeUiStyle,
   type UiStyle,
 } from '@/lib/settings';
+import { playEasterStepNote } from '@/lib/easterSfx';
 import { formatUserDisplayLabel } from '@/lib/nicknameAuth';
 import ToggleSwitch from '@/components/ToggleSwitch';
 import ToastSnackbar from '@/components/ToastSnackbar';
@@ -47,6 +50,7 @@ type SiteSettings = {
   themeMode: ThemeMode;
   colorVision: ColorVisionMode;
   uiStyle: UiStyle;
+  sfxVolume: number;
   defaultSortOrder: 'newest' | 'oldest' | 'timestamps';
   defaultShowTsLine: boolean;
   defaultShowChatLine: boolean;
@@ -61,6 +65,7 @@ type IchinikoDocData = {
   themeMode?: ThemeMode;
   colorVision?: ColorVisionMode | 'cud';
   uiStyle?: UiStyle;
+  sfxVolume?: number;
   defaultSortOrder?: 'newest' | 'oldest' | 'timestamps';
   defaultShowTsLine?: boolean;
   defaultShowChatLine?: boolean;
@@ -79,6 +84,7 @@ const DEFAULT_SITE_SETTINGS: SiteSettings = {
   themeMode: 'system',
   colorVision: 'standard',
   uiStyle: DEFAULT_UI_STYLE,
+  sfxVolume: DEFAULT_SFX_VOLUME,
   defaultSortOrder: 'newest',
   defaultShowTsLine: true,
   defaultShowChatLine: true,
@@ -289,6 +295,10 @@ function mergeIchinikoDocIntoSettings(
       data.uiStyle !== undefined
         ? normalizeUiStyle(data.uiStyle)
         : prev.uiStyle,
+    sfxVolume:
+      data.sfxVolume !== undefined
+        ? normalizeSfxVolume(data.sfxVolume)
+        : prev.sfxVolume,
     defaultSortOrder:
       data.defaultSortOrder === 'newest' ||
       data.defaultSortOrder === 'oldest' ||
@@ -375,6 +385,10 @@ function SettingsPageContent() {
           themeMode: nextTheme,
           colorVision: nextVision,
           uiStyle: nextStyle,
+          sfxVolume:
+            parsed.sfxVolume !== undefined
+              ? normalizeSfxVolume(parsed.sfxVolume)
+              : DEFAULT_SFX_VOLUME,
           ichinikoNotifyHour: clampHour(
             parsed.ichinikoNotifyHour ?? legacyHour ?? DEFAULT_NOTIFY_HOUR
           ),
@@ -514,6 +528,7 @@ function SettingsPageContent() {
             defaultShowTsLine: next.defaultShowTsLine,
             defaultShowChatLine: next.defaultShowChatLine,
             showIchinikoCard: next.showIchinikoCard,
+            sfxVolume: next.sfxVolume,
             ichinikoNotifyEnabled: next.ichinikoNotifyEnabled,
             ichinikoNotifyHour: next.ichinikoNotifyHour,
             ichinikoNotifyMinute: next.ichinikoNotifyMinute,
@@ -1070,6 +1085,10 @@ function SettingsPageContent() {
           themeMode: nextTheme,
           colorVision: nextVision,
           uiStyle: nextStyle,
+          sfxVolume:
+            rawS.sfxVolume !== undefined
+              ? normalizeSfxVolume(rawS.sfxVolume)
+              : cur.sfxVolume,
           defaultSortOrder: nextSort,
           defaultShowTsLine:
             typeof rawS.defaultShowTsLine === 'boolean'
@@ -1615,6 +1634,135 @@ function SettingsPageContent() {
                   <span className="px-2.5 py-1 rounded-md font-bold bg-amber-500 text-white">
                     ● ピックアップ
                   </span>
+                </div>
+              </div>
+            </div>
+
+            {/* 効果音（SE）の音量設定 */}
+            <div
+              className={`space-y-3 pt-5 border-t ${
+                isDarkActive ? 'border-white/10' : 'border-nico-navy/10'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span
+                    className={`text-sm font-bold inline-flex items-center gap-1.5 ${
+                      isDarkActive ? 'text-[#F6F3FA]' : 'text-nico-navy'
+                    }`}
+                  >
+                    <span className="nico-emoji" aria-hidden="true">
+                      {settings.sfxVolume === 0 ? '🔇' : '🔊'}
+                    </span>
+                    <span>効果音（SE）の音量</span>
+                  </span>
+                  <p
+                    className={`text-xs mt-0.5 ${
+                      isDarkActive ? 'text-slate-400' : 'text-nico-navy/65'
+                    }`}
+                  >
+                    サイト内の効果音の大きさを調整します（0%で消音）。
+                  </p>
+                </div>
+                <span
+                  className={`font-mono tabular-nums text-xs font-extrabold px-2.5 py-1 rounded-full ${
+                    settings.sfxVolume === 0
+                      ? isDarkActive
+                        ? 'bg-white/10 text-slate-300'
+                        : 'bg-nico-navy/10 text-nico-navy/65'
+                      : 'bg-nico-sub text-nico-navy'
+                  }`}
+                >
+                  {settings.sfxVolume === 0 ? 'ミュート (0%)' : `${settings.sfxVolume}%`}
+                </span>
+              </div>
+
+              <div
+                className={`p-3.5 rounded-xl border space-y-3 ${
+                  isDarkActive
+                    ? 'bg-[#2D2638] border-white/10'
+                    : 'bg-nico-main/45 border-nico-navy/15'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="font-mono text-[11px] opacity-65 shrink-0">0%</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={settings.sfxVolume}
+                    aria-label="効果音の音量"
+                    onChange={(e) => {
+                      const nextVol = normalizeSfxVolume(Number(e.target.value));
+                      const next: SiteSettings = { ...settingsRef.current, sfxVolume: nextVol };
+                      settingsRef.current = next;
+                      setSettings(next);
+                      persistLocalSettings(next);
+                    }}
+                    onPointerUp={() => {
+                      void updateSettings(
+                        { sfxVolume: settingsRef.current.sfxVolume },
+                        settingsRef.current.sfxVolume === 0
+                          ? '効果音をミュートにしました'
+                          : `効果音の音量を ${settingsRef.current.sfxVolume}% に保存しました`
+                      );
+                    }}
+                    onKeyUp={() => {
+                      void updateSettings(
+                        { sfxVolume: settingsRef.current.sfxVolume },
+                        settingsRef.current.sfxVolume === 0
+                          ? '効果音をミュートにしました'
+                          : `効果音の音量を ${settingsRef.current.sfxVolume}% に保存しました`
+                      );
+                    }}
+                    className="flex-1 h-2 rounded-lg accent-[#F2D47E] cursor-pointer"
+                  />
+                  <span className="font-mono text-[11px] opacity-65 shrink-0">100%</span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[
+                      { label: 'ミュート', value: 0 },
+                      { label: '控えめ (50%)', value: 50 },
+                      { label: '大きめ (100%)', value: 100 },
+                    ].map((preset) => (
+                      <button
+                        key={preset.value}
+                        type="button"
+                        onClick={() => {
+                          void updateSettings(
+                            { sfxVolume: preset.value },
+                            preset.value === 0
+                              ? '効果音をミュートにしました'
+                              : `効果音の音量を ${preset.value}% に変更しました`
+                          );
+                          if (preset.value > 0) {
+                            playEasterStepNote(0, preset.value);
+                          }
+                        }}
+                        className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border cursor-pointer transition-colors ${
+                          settings.sfxVolume === preset.value
+                            ? 'nico-btn-sub bg-nico-sub text-nico-navy border-nico-navy/20'
+                            : isDarkActive
+                            ? 'bg-[#252031] text-slate-200 border-white/15 hover:bg-white/10'
+                            : 'bg-nico-base text-nico-navy border-nico-navy/15 hover:bg-nico-main/70'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={settings.sfxVolume === 0}
+                    onClick={() => playEasterStepNote(0, settings.sfxVolume)}
+                    className="nico-btn-soft bg-nico-base hover:bg-nico-main/70 disabled:opacity-45 disabled:cursor-not-allowed text-nico-navy border border-nico-navy/20 text-[11px] font-bold px-3 py-1 rounded-lg cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <span>▶ テスト再生</span>
+                  </button>
                 </div>
               </div>
             </div>

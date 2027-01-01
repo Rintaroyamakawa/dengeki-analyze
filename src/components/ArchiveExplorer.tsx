@@ -39,7 +39,9 @@ import {
 import {
   playEasterResetSfx,
   playEasterStepNote,
+  playEasterSuccessSfx,
   preloadEasterResetSfx,
+  preloadEasterSuccessSfx,
   stopEasterStepNote,
 } from '@/lib/easterSfx';
 import { formatSecondsToTimestamp, parseArchiveTimestamp } from '@/lib/format';
@@ -1026,9 +1028,10 @@ export default function ArchiveExplorer({
     }
     const nextCount = now - prev.lastAt <= 3000 ? prev.count + 1 : 1;
 
-    // 20回目到達時にリセット効果音を事前読込しておき、26回目で遅延なく再生できるようにする
+    // 20回目到達時に成功音・リセット音を事前読込しておき、遅延なく再生できるようにする
     if (nextCount === 20) {
       preloadEasterResetSfx();
+      preloadEasterSuccessSfx();
     }
 
     if (nextCount > 25) {
@@ -1046,6 +1049,7 @@ export default function ArchiveExplorer({
       confirmTimerId = window.setTimeout(() => {
         if (headerLogoTapRef.current.count === 25) {
           headerLogoTapRef.current = { count: 0, lastAt: 0, confirmTimerId: null };
+          playEasterSuccessSfx();
           setIsThanksEggOpen(true);
         }
       }, 500);

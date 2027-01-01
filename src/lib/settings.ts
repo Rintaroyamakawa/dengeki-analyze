@@ -75,6 +75,27 @@ export const DEFAULT_EXPLORER_SITE_SETTINGS: ExplorerSiteSettings = {
   showIchinikoCard: true,
 };
 
+export const DEFAULT_SFX_VOLUME = 50;
+
+export function normalizeSfxVolume(value: unknown): number {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return DEFAULT_SFX_VOLUME;
+  return Math.max(0, Math.min(100, Math.round(num)));
+}
+
+export function loadSfxVolume(): number {
+  if (typeof window === 'undefined') return DEFAULT_SFX_VOLUME;
+  try {
+    const raw = window.localStorage.getItem(SITE_SETTINGS_STORAGE_KEY);
+    if (!raw) return DEFAULT_SFX_VOLUME;
+    const parsed = JSON.parse(raw) as { sfxVolume?: unknown };
+    if (parsed.sfxVolume === undefined) return DEFAULT_SFX_VOLUME;
+    return normalizeSfxVolume(parsed.sfxVolume);
+  } catch {
+    return DEFAULT_SFX_VOLUME;
+  }
+}
+
 export function loadExplorerSiteSettings(): ExplorerSiteSettings {
   if (typeof window === 'undefined') return DEFAULT_EXPLORER_SITE_SETTINGS;
   try {

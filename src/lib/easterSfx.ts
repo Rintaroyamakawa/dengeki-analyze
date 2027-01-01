@@ -1,10 +1,26 @@
+import { loadSfxVolume, normalizeSfxVolume } from '@/lib/settings';
+
 let audioCtx: AudioContext | null = null;
 let stepBuffer: AudioBuffer | null = null;
 let stepBufferPromise: Promise<AudioBuffer | null> | null = null;
 let activeSource: AudioBufferSourceNode | null = null;
 let activeGain: GainNode | null = null;
 let resetAudio: HTMLAudioElement | null = null;
+let successAudio: HTMLAudioElement | null = null;
 let playRequestSeq = 0;
+
+// 全体的に耳に優しい控えめな基準音量（ユーザー設定 0〜100% を掛け算）
+const BASE_STEP_GAIN = 0.24;
+const BASE_RESET_GAIN = 0.28;
+const BASE_SUCCESS_GAIN = 0.32;
+
+function resolveVolumeScale(volumeOverridePercent?: number): number {
+  const pct =
+    volumeOverridePercent !== undefined
+      ? normalizeSfxVolume(volumeOverridePercent)
+      : loadSfxVolume();
+  return pct / 100;
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -71,7 +87,16 @@ export function stopEasterStepNote(): void {
  * stepIndex (0始まり) に応じて半音ずつピッチを上げて単音再生する。
  * 例: 0 = 原音, 1 = +1半音, 12 = +1オクターブ, 24 = +2オクターブ
  */
-export function playEasterStepNote(stepIndex: number): void {
+export function playEasterStepNote(
+  stepIndex: number,
+  volumeOverridePercent?: number
+): void {
+  const scale = resolveVolumeScale(volumeOverridePercent);
+  if (scale <= 0) {
+    stopEasterStepNote();
+    return;
+  }
+
   const ctx = getAudioContext();
   if (!ctx) return;
 
@@ -87,7 +112,7 @@ export function playEasterStepNote(stepIndex: number): void {
       const gain = ctx.createGain();
       source.buffer = buffer;
       source.playbackRate.value = Math.pow(2, Math.max(0, stepIndex) / 12);
-      gain.gain.value = 0.5;
+      gain.gain.value = Math.min(1, BASE_STEP_GAIN * scale);
 
       source.connect(gain);
       gain.connect(ctx.destination);
@@ -126,25 +151,52 @@ export function preloadEasterResetSfx(): void {
   try {
     const audio = new Audio('/sfx/easter-reset.mp3');
     audio.preload = 'auto';
-    audio.volume = 0.65;
     resetAudio = audio;
   } catch {
     // ignore
   }
 }
 
-export function playEasterResetSfx(): void {
+export function preloadEasterSuccessSfx(): void {
+  if (typeof window === 'undefined' || successAudio) return;
+  try {
+    const audio = new Audio('/sfx/easter-success.wav');
+    audio.preload = 'auto';
+    successAudio = audio;
+  } catch {
+    // ignore
+  }
+}
+
+export function playEasterResetSfx(volumeOverridePercent?: number): void {
   playRequestSeq += 1;
   stopEasterStepNote();
-  if (typeof window === 'undefined') return;
+  const scale = resolveVolumeScale(volumeOverridePercent);
+  if (scale <= 0 || typeof window === 'undefined') return;
   try {
     if (!resetAudio) {
-      const audio = new Audio('/sfx/easter-reset.mp3');
-      audio.volume = 0.65;
-      resetAudio = audio;
+      resetAudio = new Audio('/sfx/easter-reset.mp3');
     }
+    resetAudio.volume = Math.min(1, BASE_RESET_GAIN * scale);
     resetAudio.currentTime = 0;
     void resetAudio.play().catch(() => {});
+  } catch {
+    // ignore
+  }
+}
+
+export function playEasterSuccessSfx(volumeOverridePercent?: number): void {
+  playRequestSeq += 1;
+  stopEasterStepNote();
+  const scale = resolveVolumeScale(volumeOverridePercent);
+  if (scale <= 0 || typeof window === 'undefined') return;
+  try {
+    if (!successAudio) {
+      successAudio = new Audio('/sfx/easter-success.wav');
+    }
+    successAudio.volume = Math.min(1, BASE_SUCCESS_GAIN * scale);
+    successAudio.currentTime = 0;
+    void successAudio.play().catch(() => {});
   } catch {
     // ignore
   }
