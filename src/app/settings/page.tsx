@@ -56,6 +56,8 @@ type SiteSettings = {
   defaultShowChatLine: boolean;
   showIchinikoCard: boolean;
   ichinikoNotifyEnabled: boolean;
+  notifyIchiniko: boolean;
+  notifyUpdates: boolean;
   ichinikoNotifyHour: number;
   ichinikoNotifyMinute: number;
   ichinikoCustomTimeEnabled: boolean;
@@ -71,6 +73,8 @@ type IchinikoDocData = {
   defaultShowChatLine?: boolean;
   showIchinikoCard?: boolean;
   ichinikoNotifyEnabled?: boolean;
+  notifyIchiniko?: boolean;
+  notifyUpdates?: boolean;
   ichinikoNotifyHour?: number;
   ichinikoNotifyMinute?: number;
   ichinikoNotifyTime?: string;
@@ -90,6 +94,8 @@ const DEFAULT_SITE_SETTINGS: SiteSettings = {
   defaultShowChatLine: true,
   showIchinikoCard: true,
   ichinikoNotifyEnabled: false,
+  notifyIchiniko: true,
+  notifyUpdates: false,
   ichinikoNotifyHour: DEFAULT_NOTIFY_HOUR,
   ichinikoNotifyMinute: DEFAULT_NOTIFY_MINUTE,
   ichinikoCustomTimeEnabled: false,
@@ -165,7 +171,10 @@ const TIME_SLOTS: Array<{ hour: number; label: string; sub: string }> = [
 ];
 
 const parseTabParam = (tab: string | null): SettingsTab => {
-  if (tab === 'ichiniko' || tab === 'archive' || tab === 'general') {
+  if (tab === 'ichiniko' || tab === 'notifications') {
+    return 'ichiniko';
+  }
+  if (tab === 'archive' || tab === 'general') {
     return tab;
   }
   return 'general';
@@ -318,6 +327,14 @@ function mergeIchinikoDocIntoSettings(
         ? data.showIchinikoCard
         : prev.showIchinikoCard,
     ichinikoNotifyEnabled: Boolean(data.ichinikoNotifyEnabled),
+    notifyIchiniko:
+      typeof data.notifyIchiniko === 'boolean'
+        ? data.notifyIchiniko
+        : prev.notifyIchiniko,
+    notifyUpdates:
+      typeof data.notifyUpdates === 'boolean'
+        ? data.notifyUpdates
+        : prev.notifyUpdates,
     ichinikoNotifyHour: nextHour,
     ichinikoNotifyMinute: nextMinute,
     ichinikoCustomTimeEnabled: nextCustom,
@@ -389,6 +406,14 @@ function SettingsPageContent() {
             parsed.sfxVolume !== undefined
               ? normalizeSfxVolume(parsed.sfxVolume)
               : DEFAULT_SFX_VOLUME,
+          notifyIchiniko:
+            typeof parsed.notifyIchiniko === 'boolean'
+              ? parsed.notifyIchiniko
+              : true,
+          notifyUpdates:
+            typeof parsed.notifyUpdates === 'boolean'
+              ? parsed.notifyUpdates
+              : false,
           ichinikoNotifyHour: clampHour(
             parsed.ichinikoNotifyHour ?? legacyHour ?? DEFAULT_NOTIFY_HOUR
           ),
@@ -462,16 +487,27 @@ function SettingsPageContent() {
       hour: number,
       minute: number,
       targetUid?: string | null,
-      options?: { propagateToAllUserDevices?: boolean; silent?: boolean }
+      options?: {
+        propagateToAllUserDevices?: boolean;
+        silent?: boolean;
+        notifyIchiniko?: boolean;
+        notifyUpdates?: boolean;
+      }
     ) => {
       setSyncingPush(true);
       try {
         const safeHour = clampHour(hour);
         const safeMinute = clampMinute(minute);
+        const resolvedNotifyIchiniko =
+          options?.notifyIchiniko ?? settingsRef.current.notifyIchiniko;
+        const resolvedNotifyUpdates =
+          options?.notifyUpdates ?? settingsRef.current.notifyUpdates;
         const res = await syncPushSubscription({
           enabled,
           notifyHours: [safeHour],
           notifyTime: formatTimeHHMM(safeHour, safeMinute),
+          notifyIchiniko: resolvedNotifyIchiniko,
+          notifyUpdates: resolvedNotifyUpdates,
           uid: targetUid !== undefined ? targetUid : user?.uid ?? null,
           propagateToAllUserDevices: options?.propagateToAllUserDevices ?? true,
         });
@@ -530,6 +566,8 @@ function SettingsPageContent() {
             showIchinikoCard: next.showIchinikoCard,
             sfxVolume: next.sfxVolume,
             ichinikoNotifyEnabled: next.ichinikoNotifyEnabled,
+            notifyIchiniko: next.notifyIchiniko,
+            notifyUpdates: next.notifyUpdates,
             ichinikoNotifyHour: next.ichinikoNotifyHour,
             ichinikoNotifyMinute: next.ichinikoNotifyMinute,
             ichinikoNotifyTime: notifyTime,
@@ -660,6 +698,8 @@ function SettingsPageContent() {
               {
                 propagateToAllUserDevices: false,
                 silent: isInitialSnapshot,
+                notifyIchiniko: nextMerged.notifyIchiniko,
+                notifyUpdates: nextMerged.notifyUpdates,
               }
             );
           }
@@ -816,10 +856,65 @@ function SettingsPageContent() {
         nextEnabled,
         nextSettings.ichinikoNotifyHour,
         nextSettings.ichinikoNotifyMinute,
-        user?.uid ?? null
+        user?.uid ?? null,
+        {
+          notifyIchiniko: nextSettings.notifyIchiniko,
+          notifyUpdates: nextSettings.notifyUpdates,
+        }
       );
     } else {
       showSavedFeedback('設定を保存しました');
+    }
+  };
+
+  const toggleNotificationCategory = async (
+    kind: 'ichiniko' | 'updates',
+    nextValue: boolean
+  ) => {
+    const nextSettings: SiteSettings = {
+      ...settingsRef.current,
+      ...(kind === 'ichiniko'
+        ? { notifyIchiniko: nextValue }
+        : { notifyUpdates: nextValue }),
+    };
+    settingsRef.current = nextSettings;
+    setSettings(nextSettings);
+    persistLocalSettings(nextSettings);
+
+    if (user) {
+      try {
+        await persistUserIchinikoSettings(user.uid, nextSettings);
+      } catch (err) {
+        console.error('Firestoreへの通知種別設定保存に失敗しました:', err);
+      }
+    }
+
+    const label =
+      kind === 'ichiniko' ? '今日のいちニコ通知' : 'アップデート・おしらせ通知';
+    if (
+      nextSettings.ichinikoNotifyEnabled &&
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      Notification.permission === 'granted'
+    ) {
+      await runSubscriptionSync(
+        true,
+        nextSettings.ichinikoNotifyHour,
+        nextSettings.ichinikoNotifyMinute,
+        user?.uid ?? null,
+        {
+          notifyIchiniko: nextSettings.notifyIchiniko,
+          notifyUpdates: nextSettings.notifyUpdates,
+          silent: true,
+        }
+      );
+      showSavedFeedback(`${label}を${nextValue ? 'オン' : 'オフ'}にしました`);
+    } else {
+      showSavedFeedback(
+        nextValue && !nextSettings.ichinikoNotifyEnabled
+          ? `${label}をオンにしました（上の「プッシュ通知を受け取る」をオンにすると届きます）`
+          : `${label}を${nextValue ? 'オン' : 'オフ'}にしました`
+      );
     }
   };
 
@@ -932,14 +1027,15 @@ function SettingsPageContent() {
     const reg = await registerServiceWorker();
     if (reg) {
       await reg.showNotification('✨ 今日のいちニコ（テスト通知）', {
-        body: 'タップするとニコすこ！の「今日のいちニコ」を開きます',
-        icon: '/icon.png',
-        data: { url: '/?ichiniko=1' },
+        body: 'タップするとニコすこ！の「今日のいちニコ」をすぐ再生します',
+        icon: '/icon.png?v=6',
+        badge: '/badge-96.png?v=2',
+        data: { url: '/?ichiniko=1&play=1' },
       });
     } else {
       new Notification('✨ 今日のいちニコ（テスト通知）', {
         body: 'タップするとニコすこ！の「今日のいちニコ」を開きます',
-        icon: '/icon.png',
+        icon: '/icon.png?v=6',
       });
     }
     showSavedFeedback('ローカルテスト通知を送信しました');
@@ -971,6 +1067,8 @@ function SettingsPageContent() {
           settings.ichinikoNotifyHour,
           settings.ichinikoNotifyMinute
         ),
+        notifyIchiniko: settings.notifyIchiniko,
+        notifyUpdates: settings.notifyUpdates,
         uid: user?.uid ?? null,
         propagateToAllUserDevices: false,
         markScheduleUpdated: false,
@@ -1114,6 +1212,14 @@ function SettingsPageContent() {
             typeof rawS.ichinikoNotifyEnabled === 'boolean'
               ? rawS.ichinikoNotifyEnabled
               : cur.ichinikoNotifyEnabled,
+          notifyIchiniko:
+            typeof rawS.notifyIchiniko === 'boolean'
+              ? rawS.notifyIchiniko
+              : cur.notifyIchiniko,
+          notifyUpdates:
+            typeof rawS.notifyUpdates === 'boolean'
+              ? rawS.notifyUpdates
+              : cur.notifyUpdates,
           ichinikoNotifyHour: clampHour(
             rawS.ichinikoNotifyHour ?? cur.ichinikoNotifyHour
           ),
@@ -1370,8 +1476,8 @@ function SettingsPageContent() {
                 : 'text-nico-navy/70 hover:text-nico-navy'
             }`}
           >
-            <span className="nico-emoji mr-1" aria-hidden="true">✨</span>
-            <span>今日のいちニコ</span>
+            <span className="nico-emoji mr-1" aria-hidden="true">🔔</span>
+            <span>通知の設定</span>
           </button>
         </div>
 
@@ -1982,15 +2088,15 @@ function SettingsPageContent() {
                   isDarkActive ? 'text-[#F6F3FA]' : 'text-nico-navy'
                 }`}
               >
-                <span className="nico-emoji" aria-hidden="true">✨</span>
-                <span className="nico-heading-accent">今日のいちニコの設定</span>
+                <span className="nico-emoji" aria-hidden="true">🔔</span>
+                <span className="nico-heading-accent">通知の設定</span>
               </h2>
               <p
                 className={`text-xs mt-1 ${
                   isDarkActive ? 'text-slate-400' : 'text-slate-500'
                 }`}
               >
-                毎日の「今日のいちニコ」を受け取る通知スケジュールを設定します。
+                「今日のいちニコ」と「アップデート・おしらせ」のプッシュ通知を設定します。
               </p>
             </div>
 
@@ -2069,14 +2175,14 @@ function SettingsPageContent() {
                     }`}
                   >
                     <span className="nico-emoji" aria-hidden="true">🔔</span>
-                    <span>「今日のいちニコ」通知</span>
+                    <span>プッシュ通知を受け取る</span>
                   </div>
                   <div
                     className={`text-xs mt-0.5 ${
                       isDarkActive ? 'text-slate-400' : 'text-slate-500'
                     }`}
                   >
-                    1日1回、指定した時刻に通知が届くようにします（デフォルト 21:00・登録不要）
+                    この端末への Web Push 通知を有効にします（登録不要・いつでもオフ可）
                   </div>
                 </div>
 
@@ -2084,8 +2190,81 @@ function SettingsPageContent() {
                   id="toggle-ichiniko-notify"
                   checked={settings.ichinikoNotifyEnabled}
                   onChange={(next) => toggleNotifyEnabled(next)}
-                  ariaLabel="今日のいちニコ通知をオンにする"
+                  ariaLabel="プッシュ通知を受け取る"
                 />
+              </div>
+
+              {/* 受け取る通知の種類（デフォルト：いちニコON / アップデートOFF） */}
+              <div
+                className={`rounded-xl border divide-y ${
+                  isDarkActive
+                    ? 'bg-[#2D2638] border-white/10 divide-white/10'
+                    : 'bg-nico-main/40 border-nico-navy/15 divide-nico-navy/10'
+                }`}
+              >
+                <div className="p-3.5 flex items-center justify-between gap-3">
+                  <div>
+                    <div
+                      className={`text-xs sm:text-sm font-extrabold flex items-center gap-1.5 ${
+                        isDarkActive ? 'text-slate-100' : 'text-nico-navy'
+                      }`}
+                    >
+                      <span className="nico-emoji" aria-hidden="true">✨</span>
+                      <span>「今日のいちニコ」通知</span>
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-nico-sub/80 text-nico-navy">
+                        初期ON
+                      </span>
+                    </div>
+                    <div
+                      className={`text-[11px] mt-0.5 ${
+                        isDarkActive ? 'text-slate-400' : 'text-nico-navy/70'
+                      }`}
+                    >
+                      1日1回、指定した時刻に今日のピックアップシーンをお届けします（タップで即再生）
+                    </div>
+                  </div>
+                  <ToggleSwitch
+                    id="toggle-notify-cat-ichiniko"
+                    checked={settings.notifyIchiniko}
+                    onChange={(next) => toggleNotificationCategory('ichiniko', next)}
+                    ariaLabel="今日のいちニコ通知を受け取る"
+                  />
+                </div>
+
+                <div className="p-3.5 flex items-center justify-between gap-3">
+                  <div>
+                    <div
+                      className={`text-xs sm:text-sm font-extrabold flex items-center gap-1.5 ${
+                        isDarkActive ? 'text-slate-100' : 'text-nico-navy'
+                      }`}
+                    >
+                      <span className="nico-emoji" aria-hidden="true">📢</span>
+                      <span>アップデート・おしらせ通知</span>
+                      <span
+                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                          isDarkActive
+                            ? 'bg-white/10 text-slate-300'
+                            : 'bg-nico-navy/10 text-nico-navy/70'
+                        }`}
+                      >
+                        初期OFF
+                      </span>
+                    </div>
+                    <div
+                      className={`text-[11px] mt-0.5 ${
+                        isDarkActive ? 'text-slate-400' : 'text-nico-navy/70'
+                      }`}
+                    >
+                      運営から新機能アップデートや重要なおしらせが公開されたときに通知します
+                    </div>
+                  </div>
+                  <ToggleSwitch
+                    id="toggle-notify-cat-updates"
+                    checked={settings.notifyUpdates}
+                    onChange={(next) => toggleNotificationCategory('updates', next)}
+                    ariaLabel="アップデート・おしらせ通知を受け取る"
+                  />
+                </div>
               </div>
 
               <div

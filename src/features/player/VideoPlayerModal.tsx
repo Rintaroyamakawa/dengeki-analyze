@@ -13,10 +13,32 @@ type VideoPlayerModalProps = {
   videoTitle: string;
   isBookmarked: boolean;
   timestamps?: TimestampItem[];
+  autoPlayFromNotification?: boolean;
   onSelectItem?: (item: TimestampItem) => void;
   onClose: () => void;
   onToggleBookmark: () => void;
 };
+
+function shouldStartMutedForNotificationAutoplay(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const navWithPolicy = navigator as Navigator & {
+      getAutoplayPolicy?: (type: 'mediaelement' | 'audiocontext') => string;
+    };
+    if (typeof navWithPolicy.getAutoplayPolicy === 'function') {
+      const policy = navWithPolicy.getAutoplayPolicy('mediaelement');
+      if (policy === 'allowed') return false;
+      return true;
+    }
+    const isCoarsePointer =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches;
+    const isMobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    return isCoarsePointer || isMobileUa;
+  } catch {
+    return true;
+  }
+}
 
 export default function VideoPlayerModal({
   activeItem,
@@ -24,11 +46,20 @@ export default function VideoPlayerModal({
   videoTitle,
   isBookmarked,
   timestamps = [],
+  autoPlayFromNotification = false,
   onSelectItem,
   onClose,
   onToggleBookmark,
 }: VideoPlayerModalProps) {
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
+  const [startMutedForAutoplay] = useState<boolean>(
+    () => autoPlayFromNotification && shouldStartMutedForNotificationAutoplay()
+  );
+  const [isAutoPlayMuted, setIsAutoPlayMuted] = useState<boolean>(
+    () => autoPlayFromNotification && shouldStartMutedForNotificationAutoplay()
+  );
+  const playerHasStartedRef = useRef<boolean>(false);
+  const autoplayFallbackTimerRef = useRef<number | null>(null);
   const [displayPlayerSeconds, setDisplayPlayerSeconds] = useState(
     () => activeItem?.seconds ?? 0
   );
@@ -126,6 +157,32 @@ export default function VideoPlayerModal({
     [onSelectItem, seekYouTubeTo]
   );
 
+  const handleUnmuteFromAutoplay = useCallback(() => {
+    setIsAutoPlayMuted(false);
+    const win = youtubeIframeRef.current?.contentWindow;
+    if (!win) return;
+    win.postMessage(
+      JSON.stringify({ event: 'command', func: 'unMute', args: [] }),
+      '*'
+    );
+    win.postMessage(
+      JSON.stringify({ event: 'command', func: 'setVolume', args: [100] }),
+      '*'
+    );
+    win.postMessage(
+      JSON.stringify({ event: 'command', func: 'playVideo', args: [] }),
+      '*'
+    );
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (autoplayFallbackTimerRef.current !== null) {
+        window.clearTimeout(autoplayFallbackTimerRef.current);
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (!activeItem) return;
 
@@ -139,12 +196,24 @@ export default function VideoPlayerModal({
       try {
         const parsed =
           typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
-        if (
-          parsed?.event === 'infoDelivery' &&
-          typeof parsed?.info?.currentTime === 'number'
-        ) {
-          currentPlayerSecondsRef.current = parsed.info.currentTime;
-          setDisplayPlayerSeconds(Math.floor(parsed.info.currentTime));
+        if (parsed?.event === 'infoDelivery' && parsed?.info) {
+          if (typeof parsed.info.currentTime === 'number') {
+            currentPlayerSecondsRef.current = parsed.info.currentTime;
+            setDisplayPlayerSeconds(Math.floor(parsed.info.currentTime));
+          }
+          if (
+            parsed.info.playerState === 1 ||
+            parsed.info.playerState === 3
+          ) {
+            playerHasStartedRef.current = true;
+            if (autoplayFallbackTimerRef.current !== null) {
+              window.clearTimeout(autoplayFallbackTimerRef.current);
+              autoplayFallbackTimerRef.current = null;
+            }
+          }
+          if (parsed.info.muted === false) {
+            setIsAutoPlayMuted(false);
+          }
         }
       } catch {
         // JSON以外のメッセージは無視
@@ -222,6 +291,38 @@ export default function VideoPlayerModal({
       JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }),
       '*'
     );
+    if (autoPlayFromNotification) {
+      if (startMutedForAutoplay) {
+        win.postMessage(
+          JSON.stringify({ event: 'command', func: 'mute', args: [] }),
+          '*'
+        );
+      }
+      win.postMessage(
+        JSON.stringify({ event: 'command', func: 'playVideo', args: [] }),
+        '*'
+      );
+      // 音声あり自動再生がブラウザポリシーで止まった場合は、即ミュート再生へ自動フォールバック
+      if (!startMutedForAutoplay) {
+        if (autoplayFallbackTimerRef.current !== null) {
+          window.clearTimeout(autoplayFallbackTimerRef.current);
+        }
+        autoplayFallbackTimerRef.current = window.setTimeout(() => {
+          if (playerHasStartedRef.current) return;
+          const iframeWin = youtubeIframeRef.current?.contentWindow;
+          if (!iframeWin) return;
+          setIsAutoPlayMuted(true);
+          iframeWin.postMessage(
+            JSON.stringify({ event: 'command', func: 'mute', args: [] }),
+            '*'
+          );
+          iframeWin.postMessage(
+            JSON.stringify({ event: 'command', func: 'playVideo', args: [] }),
+            '*'
+          );
+        }, 950);
+      }
+    }
   };
 
   const handleOpenShareDialog = () => {
@@ -317,7 +418,9 @@ export default function VideoPlayerModal({
           )}
           <iframe
             ref={youtubeIframeRef}
-            src={`https://www.youtube.com/embed/${videoId}?start=${initialStartSeconds}&autoplay=1&enablejsapi=1${
+            src={`https://www.youtube.com/embed/${videoId}?start=${initialStartSeconds}&autoplay=1&playsinline=1&enablejsapi=1${
+              startMutedForAutoplay ? '&mute=1' : ''
+            }${
               typeof window !== 'undefined'
                 ? `&origin=${encodeURIComponent(window.location.origin)}`
                 : ''
@@ -328,6 +431,16 @@ export default function VideoPlayerModal({
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
           />
+          {isAutoPlayMuted && isVideoLoaded && (
+            <button
+              type="button"
+              onClick={handleUnmuteFromAutoplay}
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-nico-sub hover:bg-nico-sub/95 active:scale-95 text-nico-navy font-extrabold text-xs sm:text-sm shadow-lg border border-nico-navy/25 cursor-pointer whitespace-nowrap transition-transform"
+            >
+              <span className="nico-emoji" aria-hidden="true">🔊</span>
+              <span>ミュート再生中・タップで音声ON</span>
+            </button>
+          )}
         </div>
 
         <div className="bg-nico-navy text-white px-2.5 sm:px-5 py-2.5 [@media(max-height:480px)]:py-1.5 border-t border-white/10 space-y-1.5 [@media(max-height:480px)]:space-y-1 text-xs">

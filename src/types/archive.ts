@@ -141,4 +141,17 @@ export type IchinikoPlayPayload = {
   seconds: number;
   time: string;
   label: string;
+  fromNotification?: boolean;
+};
+
+export type AnnouncementCategory = 'update' | 'info' | 'maintenance';
+
+export type AnnouncementItem = {
+  id: string;
+  title: string;
+  body: string;
+  category: AnnouncementCategory;
+  publishedAt: string;
+  pinned?: boolean;
+  pushedAt?: string | null;
 };

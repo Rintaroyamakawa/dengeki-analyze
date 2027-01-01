@@ -10,9 +10,10 @@ self.addEventListener('push', (event) => {
   let payload = {
     title: '✨ 今日のいちニコ',
     body: '今日のピックアップシーンをチェックしよう！',
-    url: '/?ichiniko=1',
+    url: '/?ichiniko=1&play=1',
     icon: '/icon.png?v=6',
     badge: '/badge-96.png?v=2',
+    tag: 'nicosuko-ichiniko',
   };
 
   if (event.data) {
@@ -33,9 +34,9 @@ self.addEventListener('push', (event) => {
     icon: payload.icon,
     badge: payload.badge,
     data: {
-      url: payload.url || '/?ichiniko=1',
+      url: payload.url || '/?ichiniko=1&play=1',
     },
-    tag: 'nicosuko-ichiniko',
+    tag: payload.tag || 'nicosuko-ichiniko',
     renotify: true,
   };
 
@@ -44,7 +45,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const rawUrl = event.notification?.data?.url || '/?ichiniko=1';
+  const rawUrl = event.notification?.data?.url || '/?ichiniko=1&play=1';
   const targetUrl = new URL(rawUrl, self.location.origin).href;
 
   event.waitUntil(

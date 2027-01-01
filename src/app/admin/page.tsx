@@ -10,7 +10,12 @@ import {
   createMultiCategoryClassifier,
   normalizeLegacyCategoryName as normalizeCategoryName,
 } from '@/lib/categoryClassifier';
-import type { ArchiveItem, SeriesOption } from '@/types/archive';
+import type {
+  AnnouncementCategory,
+  AnnouncementItem,
+  ArchiveItem,
+  SeriesOption,
+} from '@/types/archive';
 
 type SyncedVideo = {
   videoId: string;
@@ -104,6 +109,22 @@ export default function AdminPage() {
   const [isSavedListOpen, setIsSavedListOpen] = useState(true);
   const [savedListQuery, setSavedListQuery] = useState('');
 
+  // 📢 おしらせ管理ステート
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
+  const [isAnnouncementsOpen, setIsAnnouncementsOpen] = useState(true);
+  const [editingAnnouncementId, setEditingAnnouncementId] = useState<string | null>(
+    null
+  );
+  const [announcementTitle, setAnnouncementTitle] = useState('');
+  const [announcementBody, setAnnouncementBody] = useState('');
+  const [announcementCategory, setAnnouncementCategory] =
+    useState<AnnouncementCategory>('update');
+  const [announcementPinned, setAnnouncementPinned] = useState(false);
+  const [isSavingAnnouncement, setIsSavingAnnouncement] = useState(false);
+  const [pushingAnnouncementId, setPushingAnnouncementId] = useState<string | null>(
+    null
+  );
+
   // ⏰ 5時巡回履歴ステート
   const [fiveAmRuns, setFiveAmRuns] = useState<FiveAmRunItem[]>([]);
   const [isFiveAmFiltered, setIsFiveAmFiltered] = useState(true);
@@ -144,6 +165,154 @@ export default function AdminPage() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/announcements', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { announcements?: AnnouncementItem[] } | null) => {
+        if (cancelled) return;
+        if (Array.isArray(json?.announcements)) {
+          setAnnouncements(json.announcements);
+        }
+      })
+      .catch((err) => console.error('おしらせ一覧の取得に失敗しました:', err));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const resetAnnouncementForm = useCallback(() => {
+    setEditingAnnouncementId(null);
+    setAnnouncementTitle('');
+    setAnnouncementBody('');
+    setAnnouncementCategory('update');
+    setAnnouncementPinned(false);
+  }, []);
+
+  const handleSaveAnnouncement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const title = announcementTitle.trim();
+    const body = announcementBody.trim();
+    if (!title || !body) {
+      showNotice('タイトルと本文を両方入力してください', 'error');
+      return;
+    }
+    setIsSavingAnnouncement(true);
+    try {
+      const res = await fetch('/api/announcements', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...(editingAnnouncementId ? { id: editingAnnouncementId } : {}),
+          title,
+          body,
+          category: announcementCategory,
+          pinned: announcementPinned,
+        }),
+      });
+      const json = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        announcements?: AnnouncementItem[];
+      } | null;
+      if (!res.ok || !json?.ok) {
+        showNotice(json?.error || 'おしらせの保存に失敗しました', 'error');
+        return;
+      }
+      if (Array.isArray(json.announcements)) {
+        setAnnouncements(json.announcements);
+      }
+      showNotice(
+        editingAnnouncementId
+          ? 'おしらせを更新しました！「🐙 GitHub更新」を押すと公開サイトへ反映されます'
+          : 'おしらせを追加しました！「🐙 GitHub更新」を押すと公開サイトへ反映されます'
+      );
+      resetAnnouncementForm();
+    } catch {
+      showNotice('おしらせ保存中に通信エラーが発生しました', 'error');
+    } finally {
+      setIsSavingAnnouncement(false);
+    }
+  };
+
+  const handleEditAnnouncement = (item: AnnouncementItem) => {
+    setEditingAnnouncementId(item.id);
+    setAnnouncementTitle(item.title);
+    setAnnouncementBody(item.body);
+    setAnnouncementCategory(item.category);
+    setAnnouncementPinned(Boolean(item.pinned));
+    setIsAnnouncementsOpen(true);
+  };
+
+  const handleDeleteAnnouncement = async (item: AnnouncementItem) => {
+    if (!window.confirm(`おしらせ「${item.title}」を削除しますか？`)) {
+      return;
+    }
+    try {
+      const res = await fetch(
+        `/api/announcements?id=${encodeURIComponent(item.id)}`,
+        { method: 'DELETE' }
+      );
+      const json = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        announcements?: AnnouncementItem[];
+      } | null;
+      if (!res.ok || !json?.ok) {
+        showNotice(json?.error || 'おしらせの削除に失敗しました', 'error');
+        return;
+      }
+      if (Array.isArray(json.announcements)) {
+        setAnnouncements(json.announcements);
+      }
+      if (editingAnnouncementId === item.id) {
+        resetAnnouncementForm();
+      }
+      showNotice('おしらせを削除しました！「🐙 GitHub更新」で公開サイトへ反映できます');
+    } catch {
+      showNotice('おしらせ削除中に通信エラーが発生しました', 'error');
+    }
+  };
+
+  const handlePushAnnouncement = async (item: AnnouncementItem) => {
+    const confirmMsg = item.pushedAt
+      ? `「${item.title}」はすでにプッシュ配信済みです。もう一度「アップデート通知」ONのユーザーへ送信しますか？`
+      : `「${item.title}」を、「アップデート・おしらせ通知」をオンにしているユーザーへプッシュ配信しますか？\n※ 先に「🐙 GitHub更新」で公開サイトへ反映してから送るのがおすすめです。`;
+    if (!window.confirm(confirmMsg)) {
+      return;
+    }
+    setPushingAnnouncementId(item.id);
+    try {
+      const res = await fetch('/api/push/announcement', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: item.id }),
+      });
+      const json = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        totalMatched?: number;
+        sent?: number;
+        failed?: number;
+        announcements?: AnnouncementItem[];
+      } | null;
+      if (!res.ok || !json?.ok) {
+        showNotice(json?.error || 'アップデート通知の配信に失敗しました', 'error');
+        return;
+      }
+      if (Array.isArray(json.announcements)) {
+        setAnnouncements(json.announcements);
+      }
+      showNotice(
+        `アップデート通知を配信しました（送信成功: ${json.sent ?? 0} / 対象: ${json.totalMatched ?? 0}件）`
+      );
+    } catch {
+      showNotice('アップデート通知の配信中に通信エラーが発生しました', 'error');
+    } finally {
+      setPushingAnnouncementId(null);
+    }
+  };
 
   const fetchFiveAmRuns = useCallback(async () => {
     setLoadingFiveAm(true);
@@ -977,6 +1146,185 @@ export default function AdminPage() {
             {notice.text}
           </div>
         )}
+
+        {/* 📢 おしらせ作成・管理（公開サイト「通知 → おしらせ」へ掲載） */}
+        <section className="bg-nico-main/50 border border-nico-navy/15 rounded-xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <h2 className="text-sm font-extrabold text-nico-navy flex items-center gap-1.5">
+                <span>📢</span>
+                <span>おしらせ管理（公開サイト「通知 → おしらせ」）</span>
+                <span className="font-mono text-[11px] bg-nico-base border border-nico-navy/15 px-2 py-0.5 rounded-full">
+                  {announcements.length}件
+                </span>
+              </h2>
+              <p className="text-xs text-nico-navy/75">
+                アップデート情報やメンテ告知をここで書いて保存し、右上の「🐙 GitHub更新」で公開サイトへ反映できます。
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsAnnouncementsOpen((v) => !v)}
+              className="bg-nico-base hover:bg-nico-sub/40 text-nico-navy font-bold text-xs px-3 py-1.5 rounded-lg border border-nico-navy/20 transition-colors cursor-pointer"
+            >
+              {isAnnouncementsOpen ? '▲ 閉じる' : '▼ 開く'}
+            </button>
+          </div>
+
+          {isAnnouncementsOpen && (
+            <div className="space-y-4">
+              <form
+                onSubmit={handleSaveAnnouncement}
+                className="bg-nico-base border border-nico-navy/15 rounded-xl p-4 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-nico-navy">
+                    {editingAnnouncementId ? '✏️ おしらせを編集中' : '➕ 新しいおしらせを作成'}
+                  </span>
+                  {editingAnnouncementId && (
+                    <button
+                      type="button"
+                      onClick={resetAnnouncementForm}
+                      className="text-[11px] font-bold text-nico-navy/70 hover:text-nico-navy underline cursor-pointer"
+                    >
+                      編集をキャンセル
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-2.5">
+                  <select
+                    aria-label="おしらせ種別"
+                    value={announcementCategory}
+                    onChange={(e) =>
+                      setAnnouncementCategory(e.target.value as AnnouncementCategory)
+                    }
+                    className="border border-nico-navy/25 bg-nico-base text-nico-navy px-3 py-2 rounded-lg text-xs font-bold focus:outline-none focus:ring-2 focus:ring-nico-sub"
+                  >
+                    <option value="update">✨ アップデート</option>
+                    <option value="info">📢 おしらせ</option>
+                    <option value="maintenance">🛠️ メンテナンス</option>
+                  </select>
+
+                  <input
+                    type="text"
+                    value={announcementTitle}
+                    onChange={(e) => setAnnouncementTitle(e.target.value)}
+                    placeholder="タイトル（例：検索機能を改善しました！）"
+                    maxLength={120}
+                    className="border border-nico-navy/25 bg-nico-base text-nico-navy px-3 py-2 rounded-lg text-sm font-bold focus:outline-none focus:ring-2 focus:ring-nico-sub"
+                  />
+                </div>
+
+                <textarea
+                  rows={4}
+                  value={announcementBody}
+                  onChange={(e) => setAnnouncementBody(e.target.value)}
+                  placeholder="おしらせ本文（改行そのまま表示されます）"
+                  maxLength={4000}
+                  className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy px-3 py-2 rounded-lg text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-nico-sub"
+                />
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="inline-flex items-center gap-2 text-xs font-bold text-nico-navy cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={announcementPinned}
+                      onChange={(e) => setAnnouncementPinned(e.target.checked)}
+                      className="rounded accent-[#352C4E] cursor-pointer"
+                    />
+                    <span>📌 一覧の上部に固定する</span>
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={
+                      isSavingAnnouncement ||
+                      !announcementTitle.trim() ||
+                      !announcementBody.trim()
+                    }
+                    className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 disabled:opacity-50 text-nico-navy font-extrabold text-xs px-5 py-2 rounded-lg border border-nico-navy/20 transition-colors cursor-pointer"
+                  >
+                    {isSavingAnnouncement
+                      ? '保存中...'
+                      : editingAnnouncementId
+                      ? '💾 更新を保存'
+                      : '💾 おしらせを保存'}
+                  </button>
+                </div>
+              </form>
+
+              {announcements.length > 0 && (
+                <div className="border border-nico-navy/15 rounded-xl overflow-hidden divide-y divide-nico-navy/10 bg-nico-base">
+                  {announcements.map((ann) => (
+                    <div
+                      key={ann.id}
+                      className="p-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+                    >
+                      <div className="space-y-1 min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                          <span className="px-2 py-0.5 rounded-full font-extrabold bg-nico-sub/70 text-nico-navy">
+                            {ann.category === 'maintenance'
+                              ? '🛠️ メンテ'
+                              : ann.category === 'info'
+                              ? '📢 おしらせ'
+                              : '✨ アプデ'}
+                          </span>
+                          {ann.pinned && (
+                            <span className="px-2 py-0.5 rounded-full font-extrabold bg-nico-navy text-nico-sub">
+                              📌 固定
+                            </span>
+                          )}
+                          <span className="font-mono text-nico-navy/55">
+                            {formatDateTimeJp(ann.publishedAt)}
+                          </span>
+                          {ann.pushedAt && (
+                            <span className="px-2 py-0.5 rounded-full font-bold bg-nico-teal/15 text-nico-teal">
+                              🔔 配信済 ({formatDateTimeJp(ann.pushedAt)})
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs sm:text-sm font-extrabold text-nico-navy">
+                          {ann.title}
+                        </div>
+                        <p className="text-xs text-nico-navy/75 whitespace-pre-line line-clamp-3">
+                          {ann.body}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap sm:flex-col items-stretch gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleEditAnnouncement(ann)}
+                          className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-nico-navy/20 bg-nico-main/50 hover:bg-nico-main text-nico-navy cursor-pointer"
+                        >
+                          ✏️ 編集
+                        </button>
+                        <button
+                          type="button"
+                          disabled={pushingAnnouncementId === ann.id}
+                          onClick={() => handlePushAnnouncement(ann)}
+                          className="text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg border border-nico-navy/20 bg-nico-sub/80 hover:bg-nico-sub disabled:opacity-50 text-nico-navy cursor-pointer"
+                        >
+                          {pushingAnnouncementId === ann.id
+                            ? '配信中...'
+                            : '🔔 アプデ通知配信'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAnnouncement(ann)}
+                          className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-nico-coral/40 bg-nico-coral/15 hover:bg-nico-coral/25 text-nico-navy cursor-pointer"
+                        >
+                          🗑️ 削除
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
 
         <section className="bg-nico-main/50 border border-nico-navy/15 rounded-xl p-5 space-y-3">
           <div className="space-y-1">

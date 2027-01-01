@@ -15,6 +15,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
+  const [website, setWebsite] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorText, setErrorText] = useState('');
   const [sentSuccess, setSentSuccess] = useState(false);
@@ -50,6 +51,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
           name,
           email,
           message,
+          website,
           pageUrl: typeof window !== 'undefined' ? window.location.href : '',
           userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
         }),
@@ -124,8 +126,18 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <p className="text-xs text-nico-navy/75 leading-relaxed">
-              サイトの不具合・表示崩れ・機能の要望などがあればこちらから送信できます。
+              現在ベータ版として公開中です。サイトの不具合・表示崩れ・機能の要望などがあればこちらから気軽に送信できます。
             </p>
+            <input
+              type="text"
+              name="website"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="hidden"
+            />
 
             <div className="space-y-1.5">
               <label className="block text-xs font-extrabold text-nico-navy">

@@ -103,6 +103,8 @@ export async function syncAllUserPushSubscriptions(params: {
   enabled: boolean;
   notifyHours: number[];
   notifyTime: string;
+  notifyIchiniko?: boolean;
+  notifyUpdates?: boolean;
   excludeDocId?: string;
 }): Promise<number> {
   if (!params.uid) return 0;
@@ -134,6 +136,8 @@ export async function syncAllUserPushSubscriptions(params: {
           enabled: params.enabled,
           notifyHours: params.notifyHours,
           notifyTime: params.notifyTime,
+          notifyIchiniko: params.notifyIchiniko ?? true,
+          notifyUpdates: params.notifyUpdates ?? false,
           tz: 'Asia/Tokyo',
           scheduleUpdatedAtMs: nowMs,
           updatedAtMs: nowMs,
@@ -158,6 +162,8 @@ export async function syncPushSubscription(params: {
   enabled: boolean;
   notifyHours: number[];
   notifyTime?: string;
+  notifyIchiniko?: boolean;
+  notifyUpdates?: boolean;
   uid?: string | null;
   forceResubscribe?: boolean;
   /** true のとき同一 uid の他端末購読も一括更新する（ログアウト時は false） */
@@ -179,6 +185,8 @@ export async function syncPushSubscription(params: {
       : 21;
   const resolvedNotifyTime =
     params.notifyTime ?? `${String(primaryHour).padStart(2, '0')}:00`;
+  const resolvedNotifyIchiniko = params.notifyIchiniko ?? true;
+  const resolvedNotifyUpdates = params.notifyUpdates ?? false;
   const shouldPropagate = params.propagateToAllUserDevices ?? true;
 
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
@@ -189,6 +197,8 @@ export async function syncPushSubscription(params: {
         enabled: params.enabled,
         notifyHours: params.notifyHours,
         notifyTime: resolvedNotifyTime,
+        notifyIchiniko: resolvedNotifyIchiniko,
+        notifyUpdates: resolvedNotifyUpdates,
       });
       if (apiStatus === 'fallback') {
         await syncAllUserPushSubscriptions({
@@ -196,6 +206,8 @@ export async function syncPushSubscription(params: {
           enabled: params.enabled,
           notifyHours: params.notifyHours,
           notifyTime: resolvedNotifyTime,
+          notifyIchiniko: resolvedNotifyIchiniko,
+          notifyUpdates: resolvedNotifyUpdates,
         });
       }
     }
@@ -220,6 +232,8 @@ export async function syncPushSubscription(params: {
         keys: existingJson.keys ?? {},
         notifyHours: params.notifyHours,
         notifyTime: resolvedNotifyTime,
+        notifyIchiniko: resolvedNotifyIchiniko,
+        notifyUpdates: resolvedNotifyUpdates,
         propagateToAllUserDevices: shouldPropagate,
       });
       if (apiStatus === 'handled') {
@@ -253,6 +267,8 @@ export async function syncPushSubscription(params: {
         enabled: false,
         notifyHours: params.notifyHours,
         notifyTime: resolvedNotifyTime,
+        notifyIchiniko: resolvedNotifyIchiniko,
+        notifyUpdates: resolvedNotifyUpdates,
         excludeDocId: currentDocId,
       });
     }
@@ -307,6 +323,8 @@ export async function syncPushSubscription(params: {
     keys: jsonSub.keys ?? {},
     notifyHours: params.notifyHours,
     notifyTime: resolvedNotifyTime,
+    notifyIchiniko: resolvedNotifyIchiniko,
+    notifyUpdates: resolvedNotifyUpdates,
     userAgent: navigator.userAgent,
     propagateToAllUserDevices: shouldPropagate,
     markScheduleUpdated:
@@ -398,6 +416,8 @@ export async function syncPushSubscription(params: {
           keys: jsonSub.keys ?? {},
           notifyHours: params.notifyHours,
           notifyTime: resolvedNotifyTime,
+          notifyIchiniko: resolvedNotifyIchiniko,
+          notifyUpdates: resolvedNotifyUpdates,
           enabled: true,
           uid: resolvedUid,
           userAgent: navigator.userAgent,
@@ -416,6 +436,8 @@ export async function syncPushSubscription(params: {
           enabled: true,
           notifyHours: params.notifyHours,
           notifyTime: resolvedNotifyTime,
+          notifyIchiniko: resolvedNotifyIchiniko,
+          notifyUpdates: resolvedNotifyUpdates,
           excludeDocId: docId,
         });
       }

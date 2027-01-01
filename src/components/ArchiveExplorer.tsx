@@ -9,7 +9,7 @@ import {
   useRef,
 } from 'react';
 import dynamic from 'next/dynamic';
-import IchinikoView from '@/components/IchinikoView';
+import NotificationsHubView from '@/components/NotificationsHubView';
 import SideNavigation, { MobileBottomNavigation } from '@/components/SideNavigation';
 import BrandLogoMark, { BrandTitleLogo } from '@/components/BrandLogoMark';
 import MascotLoader from '@/components/MascotLoader';
@@ -57,13 +57,16 @@ import {
   savePersistedExplorerViewState,
   savePersistedScrollY,
   type ExplorerSection,
+  type NotificationSubTab,
 } from '@/lib/viewState';
 import type {
+  AnnouncementItem,
   ArchiveDetail,
   ArchiveItem,
   CategoryConfigData,
   CrossTimestampHit,
   ExplorerSiteSettings,
+  IchinikoItem,
   IchinikoPlayPayload,
   SearchIndexPayload,
   TimestampItem,
@@ -79,6 +82,7 @@ const ThanksEasterEggModal = dynamic(
 
 const INITIAL_ARCHIVE_PAGE_SIZE = 24;
 const ARCHIVE_PAGE_STEP = 24;
+const READ_ANNOUNCEMENTS_STORAGE_KEY = 'nicosuko_read_announcement_ids_v1';
 
 export type { ArchiveItem };
 
@@ -122,8 +126,16 @@ export default function ArchiveExplorer({
   const pendingScrollYRef = useRef<number | null>(null);
 
   const [activeSection, setActiveSection] = useState<ExplorerSection>('archives');
+  const [notificationTab, setNotificationTab] =
+    useState<NotificationSubTab>('ichiniko');
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
+  const [announcementsLoading, setAnnouncementsLoading] = useState<boolean>(true);
+  const [readAnnouncementIds, setReadAnnouncementIds] = useState<string[]>([]);
+  const [unreadBannerIds, setUnreadBannerIds] = useState<string[]>([]);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [autoPlayIchinikoToday, setAutoPlayIchinikoToday] = useState<boolean>(false);
+  const [isModalFromNotification, setIsModalFromNotification] =
+    useState<boolean>(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState<boolean>(true);
   const [visibleArchiveCount, setVisibleArchiveCount] = useState<number>(
@@ -390,6 +402,7 @@ export default function ArchiveExplorer({
       );
       const hasIchinikoLink = urlParams.get('ichiniko') === '1';
       const hasIchinikoAutoPlay = hasIchinikoLink && urlParams.get('play') === '1';
+      const notificationsParam = urlParams.get('notifications');
 
       if (savedView) {
         setIsCategoryMenuOpen(savedView.isCategoryMenuOpen);
@@ -405,8 +418,12 @@ export default function ArchiveExplorer({
       siteSettingsRef.current = loadedSettings;
       setSiteSettings(loadedSettings);
 
-      if (hasIchinikoLink) {
-        setActiveSection('ichiniko');
+      if (notificationsParam === 'announcements') {
+        setActiveSection('notifications');
+        setNotificationTab('announcements');
+      } else if (notificationsParam === 'ichiniko' || hasIchinikoLink) {
+        setActiveSection('notifications');
+        setNotificationTab('ichiniko');
         if (hasIchinikoAutoPlay) {
           setAutoPlayIchinikoToday(true);
         }
@@ -414,6 +431,7 @@ export default function ArchiveExplorer({
         setActiveSection('archives');
       } else if (savedView) {
         setActiveSection(savedView.activeSection);
+        setNotificationTab(savedView.notificationTab);
       }
 
       if (savedView) {
@@ -827,6 +845,7 @@ export default function ArchiveExplorer({
 
   const handlePlayIchinikoClip = useCallback((payload: IchinikoPlayPayload) => {
     setError('');
+    setIsModalFromNotification(Boolean(payload.fromNotification));
     setModalVideoId(payload.videoId);
     setModalVideoTitle(payload.videoTitle);
     setActiveItem({
@@ -838,6 +857,125 @@ export default function ArchiveExplorer({
       count: 1,
     });
   }, []);
+
+  // おしらせ一覧の読み込み＆既読状態復元
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let cancelled = false;
+
+    let initialReadIds: string[] = [];
+    try {
+      const raw = window.localStorage.getItem(READ_ANNOUNCEMENTS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          initialReadIds = parsed.filter(
+            (id): id is string => typeof id === 'string'
+          );
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    fetch('/api/announcements')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { announcements?: AnnouncementItem[] } | null) => {
+        if (cancelled) return;
+        setReadAnnouncementIds(initialReadIds);
+        if (Array.isArray(json?.announcements)) {
+          setAnnouncements(json.announcements);
+        }
+      })
+      .catch((err) => console.error('おしらせの取得に失敗しました:', err))
+      .finally(() => {
+        if (!cancelled) setAnnouncementsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const unreadAnnouncementIds = useMemo(() => {
+    const readSet = new Set(readAnnouncementIds);
+    return announcements
+      .map((a) => a.id)
+      .filter((id) => !readSet.has(id));
+  }, [announcements, readAnnouncementIds]);
+
+  const unreadAnnouncementCount = unreadAnnouncementIds.length;
+
+  const unreadBannerIdSet = useMemo(
+    () => new Set(unreadBannerIds),
+    [unreadBannerIds]
+  );
+
+  const markAnnouncementsAsRead = useCallback((idsToMark: string[]) => {
+    if (idsToMark.length === 0) return;
+    setReadAnnouncementIds((prev) => {
+      const next = Array.from(new Set([...prev, ...idsToMark]));
+      try {
+        window.localStorage.setItem(
+          READ_ANNOUNCEMENTS_STORAGE_KEY,
+          JSON.stringify(next)
+        );
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  // 「おしらせ」タブを開いたら現在の未読を NEW 表示用スナップショットへ移しつつ既読化
+  useEffect(() => {
+    if (activeSection !== 'notifications' || notificationTab !== 'announcements') {
+      return;
+    }
+    if (unreadAnnouncementIds.length === 0) return;
+    const snapshot = [...unreadAnnouncementIds];
+    const timerId = window.setTimeout(() => {
+      setUnreadBannerIds(snapshot);
+      markAnnouncementsAsRead(snapshot);
+    }, 0);
+    return () => window.clearTimeout(timerId);
+  }, [
+    activeSection,
+    notificationTab,
+    unreadAnnouncementIds,
+    markAnnouncementsAsRead,
+  ]);
+
+  // 通知タップ（/?ichiniko=1&play=1）時は履歴30日分を待たず軽量APIで即モーダル再生
+  useEffect(() => {
+    if (!autoPlayIchinikoToday) return;
+    let cancelled = false;
+
+    fetch('/api/ichiniko')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { item?: IchinikoItem | null } | null) => {
+        if (cancelled) return;
+        const pickup = json?.item;
+        if (!pickup?.videoId) return;
+        const seconds = Math.max(0, Math.floor(pickup.seconds ?? 0));
+        handlePlayIchinikoClip({
+          videoId: pickup.videoId,
+          videoTitle: pickup.videoTitle || pickup.title || 'アーカイブ配信',
+          seconds,
+          time: pickup.time || formatSecondsToTimestamp(seconds),
+          label: pickup.label || '今日のピックアップシーン',
+          fromNotification: true,
+        });
+        setAutoPlayIchinikoToday(false);
+      })
+      .catch((err) => {
+        console.error('通知からのいちニコ即再生に失敗:', err);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [autoPlayIchinikoToday, handlePlayIchinikoClip]);
 
   // 共有URL（/?v=動画ID&t=秒数）で開かれたときに該当見どころモーダルを自動起動
   // 収録済みアーカイブのみ許可し、不正IDによる任意YouTube埋め込みやsessionStorage汚染を防ぐ
@@ -967,6 +1105,7 @@ export default function ArchiveExplorer({
 
     savePersistedExplorerViewState({
       activeSection,
+      notificationTab,
       selectedCategory,
       selectedBookmarkFolder: bookmarks.selectedBookmarkFolder,
       isCategoryMenuOpen,
@@ -981,6 +1120,7 @@ export default function ArchiveExplorer({
     });
   }, [
     activeSection,
+    notificationTab,
     selectedCategory,
     bookmarks.selectedBookmarkFolder,
     isCategoryMenuOpen,
@@ -1290,10 +1430,18 @@ export default function ArchiveExplorer({
     handleSelectArchivesNav();
   }, [handleSelectArchivesNav, triggerHeaderLogoBounce]);
 
-  const handleSelectIchinikoNav = useCallback(() => {
-    setActiveSection('ichiniko');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const handleSelectNotificationsNav = useCallback(
+    (tab?: NotificationSubTab) => {
+      setActiveSection('notifications');
+      if (tab) {
+        setNotificationTab(tab);
+      } else if (activeSection !== 'notifications' && unreadAnnouncementCount > 0) {
+        setNotificationTab('announcements');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [activeSection, unreadAnnouncementCount]
+  );
 
   const handleSelectBookmarksNav = useCallback(() => {
     archiveRequestSeqRef.current += 1;
@@ -1359,8 +1507,14 @@ export default function ArchiveExplorer({
                 }`}
               >
                 {/* 通常系スタイル：自作横長タイトルロゴ（ライト／ダーク専用版） */}
-                <span className="nico-header-title-graphic inline-flex items-center gap-3 min-w-0">
-                  <BrandTitleLogo className="h-11 sm:h-14 lg:h-16 w-auto max-w-[245px] sm:max-w-none group-hover:scale-[1.02] transition-transform" />
+                <span className="nico-header-title-graphic inline-flex items-center gap-2 sm:gap-3 min-w-0">
+                  <BrandTitleLogo className="h-11 sm:h-14 lg:h-16 w-auto max-w-[215px] sm:max-w-none group-hover:scale-[1.02] transition-transform" />
+                  <span
+                    className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-mono font-extrabold bg-nico-sub/90 text-nico-navy border border-nico-navy/20 leading-none shrink-0"
+                    title="ベータ公開中"
+                  >
+                    β
+                  </span>
                   <span className="hidden md:inline text-xs lg:text-sm font-bold text-nico-navy/65 border-l border-nico-navy/20 pl-3 whitespace-nowrap">
                     電撃ニコ 見どころアーカイブ解析所
                   </span>
@@ -1378,6 +1532,12 @@ export default function ArchiveExplorer({
                       ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
                     </span>
                   </span>
+                  <span
+                    className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-mono font-extrabold bg-nico-sub/90 text-nico-navy border border-nico-navy/20 leading-none shrink-0"
+                    title="ベータ公開中"
+                  >
+                    β
+                  </span>
                 </span>
               </span>
             </button>
@@ -1388,6 +1548,8 @@ export default function ArchiveExplorer({
       <div className="max-w-[1800px] mx-auto px-2 sm:px-3 pt-3 sm:pt-4 lg:grid lg:grid-cols-[max-content_minmax(0,1fr)] lg:items-start lg:gap-3 xl:gap-4">
         <SideNavigation
           activeSection={activeSection}
+          notificationTab={notificationTab}
+          unreadAnnouncementCount={unreadAnnouncementCount}
           isBookmarksSelected={selectedCategory === 'bookmarks'}
           bookmarkCount={bookmarks.myBookmarks.length}
           isLocal={isLocal}
@@ -1396,7 +1558,7 @@ export default function ArchiveExplorer({
           isMobileOpen={isMobileMenuOpen}
           onCloseMobile={() => setIsMobileMenuOpen(false)}
           onSelectArchives={handleSelectArchivesNav}
-          onSelectIchiniko={handleSelectIchinikoNav}
+          onSelectNotifications={handleSelectNotificationsNav}
           onSelectBookmarks={handleSelectBookmarksNav}
           onOpenSyncModal={() => setIsAuthModalOpen(true)}
           onOpenContact={() => setIsContactModalOpen(true)}
@@ -1404,8 +1566,14 @@ export default function ArchiveExplorer({
         />
 
         <div className="min-w-0 space-y-6 sm:space-y-7">
-          {activeSection === 'ichiniko' ? (
-            <IchinikoView
+          {activeSection === 'notifications' ? (
+            <NotificationsHubView
+              activeTab={notificationTab}
+              onChangeTab={setNotificationTab}
+              announcements={announcements}
+              announcementsLoading={announcementsLoading}
+              unreadAnnouncementIdSet={unreadBannerIdSet}
+              unreadAnnouncementCount={unreadAnnouncementCount}
               onPlayTimestamp={handlePlayIchinikoClip}
               onOpenArchive={handleOpenArchiveFromIchiniko}
               bookmarkedClipIds={bookmarks.bookmarkedClipIds}
@@ -1725,16 +1893,20 @@ export default function ArchiveExplorer({
 
       {activeItem && currentModalVideoId && (
         <VideoPlayerModal
-          key={currentModalVideoId}
+          key={`${currentModalVideoId}_${isModalFromNotification ? 'push' : 'std'}`}
           activeItem={activeItem}
           videoId={currentModalVideoId}
           videoTitle={currentModalVideoTitle}
           isBookmarked={isCurrentModalBookmarked}
+          autoPlayFromNotification={isModalFromNotification}
           timestamps={
             data?.videoId === currentModalVideoId ? data.timestamps : []
           }
           onSelectItem={(nextItem) => setActiveItem(nextItem)}
-          onClose={() => setActiveItem(null)}
+          onClose={() => {
+            setActiveItem(null);
+            setIsModalFromNotification(false);
+          }}
           onToggleBookmark={() => {
             bookmarks.toggleBookmarkForTarget(currentModalVideoId, currentModalVideoTitle, {
               time: activeItem.time,
@@ -1747,10 +1919,11 @@ export default function ArchiveExplorer({
 
       <MobileBottomNavigation
         activeSection={activeSection}
+        unreadAnnouncementCount={unreadAnnouncementCount}
         isBookmarksSelected={selectedCategory === 'bookmarks'}
         bookmarkCount={bookmarks.myBookmarks.length}
         onSelectArchives={handleSelectArchivesNav}
-        onSelectIchiniko={handleSelectIchinikoNav}
+        onSelectNotifications={handleSelectNotificationsNav}
         onSelectBookmarks={handleSelectBookmarksNav}
       />
 

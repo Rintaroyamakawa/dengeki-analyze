@@ -21,7 +21,16 @@ async function getCurrentBranch(cwd: string): Promise<string> {
 }
 
 async function stageAndCommitAdminFiles(cwd: string): Promise<boolean> {
-  await runGit(['add', '--', 'public/data', 'src/config/category-config.json'], cwd);
+  await runGit(
+    [
+      'add',
+      '--',
+      'public/data',
+      'src/config/category-config.json',
+      'src/config/announcements.json',
+    ],
+    cwd
+  );
   const { stdout: statusOut } = await runGit(
     ['diff', '--cached', '--name-only'],
     cwd

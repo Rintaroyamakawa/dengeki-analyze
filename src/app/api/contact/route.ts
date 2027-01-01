@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isSameOriginRequest } from '@/lib/pushSecurity.server';
 
 const TO_EMAIL = 'yamakawa.rin2525@gmail.com';
 const FROM_EMAIL = 'ニコすこ！お問い合わせ <onboarding@resend.dev>';
@@ -44,6 +45,13 @@ const isValidEmail = (value: string): boolean => {
 
 export async function POST(request: Request) {
   try {
+    if (!isSameOriginRequest(request)) {
+      return NextResponse.json(
+        { ok: false, error: '不正な送信元からのリクエストです。' },
+        { status: 403 }
+      );
+    }
+
     const clientIp =
       request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
       request.headers.get('x-real-ip')?.trim() ||
@@ -67,6 +75,10 @@ export async function POST(request: Request) {
     }
 
     const rawBody = body as Record<string, unknown>;
+    // ボット対策ハニーポット（通常ユーザーは空のまま送信）
+    if (typeof rawBody.website === 'string' && rawBody.website.trim().length > 0) {
+      return NextResponse.json({ ok: true });
+    }
     const categoryKey =
       typeof rawBody.category === 'string' ? rawBody.category : 'other';
     const categoryLabel = CATEGORY_LABELS[categoryKey] ?? 'お問い合わせ';
@@ -142,6 +154,7 @@ export async function POST(request: Request) {
 
     const resendRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',
+      signal: AbortSignal.timeout(15_000),
       headers: {
         Authorization: `Bearer ${resendApiKey}`,
         'Content-Type': 'application/json',

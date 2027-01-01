@@ -22,6 +22,8 @@ type SubscriptionActionBody = {
   oldKeys?: { p256dh?: unknown; auth?: unknown };
   notifyHours?: unknown;
   notifyTime?: unknown;
+  notifyIchiniko?: unknown;
+  notifyUpdates?: unknown;
   enabled?: unknown;
   userAgent?: unknown;
   propagateToAllUserDevices?: unknown;
@@ -143,6 +145,10 @@ export async function POST(request: Request) {
       body.notifyHours,
       body.notifyTime
     );
+    const notifyIchiniko =
+      typeof body.notifyIchiniko === 'boolean' ? body.notifyIchiniko : true;
+    const notifyUpdates =
+      typeof body.notifyUpdates === 'boolean' ? body.notifyUpdates : false;
     const shouldPropagate = body.propagateToAllUserDevices !== false;
 
     const propagateToSiblings = async (
@@ -166,6 +172,8 @@ export async function POST(request: Request) {
             enabled,
             notifyHours,
             notifyTime,
+            notifyIchiniko,
+            notifyUpdates,
             tz: 'Asia/Tokyo',
             scheduleUpdatedAtMs: nowMs,
             updatedAtMs: nowMs,
@@ -369,6 +377,8 @@ export async function POST(request: Request) {
           keys: { p256dh, auth: authKey },
           notifyHours,
           notifyTime,
+          notifyIchiniko,
+          notifyUpdates,
           enabled: true,
           uid: effectiveUid,
           userAgent:

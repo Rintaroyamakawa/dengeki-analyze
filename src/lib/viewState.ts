@@ -4,7 +4,8 @@ const VIEW_STATE_KEY = 'nicosuko_explorer_view_state_v1';
 const SCROLL_Y_KEY = 'nicosuko_explorer_scroll_y_v1';
 
 export type ExplorerSortOrder = 'newest' | 'oldest' | 'timestamps';
-export type ExplorerSection = 'archives' | 'ichiniko';
+export type ExplorerSection = 'archives' | 'notifications';
+export type NotificationSubTab = 'ichiniko' | 'announcements';
 
 export type PersistedModalState = {
   videoId: string;
@@ -14,6 +15,7 @@ export type PersistedModalState = {
 
 export type PersistedExplorerViewState = {
   activeSection: ExplorerSection;
+  notificationTab: NotificationSubTab;
   selectedCategory: string;
   selectedBookmarkFolder: string;
   isCategoryMenuOpen: boolean;
@@ -35,8 +37,13 @@ function isValidSortOrder(v: unknown): v is ExplorerSortOrder {
   return v === 'newest' || v === 'oldest' || v === 'timestamps';
 }
 
-function isValidSection(v: unknown): v is ExplorerSection {
-  return v === 'archives' || v === 'ichiniko';
+function normalizeSection(v: unknown): ExplorerSection {
+  if (v === 'notifications' || v === 'ichiniko') return 'notifications';
+  return 'archives';
+}
+
+function normalizeNotificationTab(v: unknown): NotificationSubTab {
+  return v === 'announcements' ? 'announcements' : 'ichiniko';
 }
 
 function isValidTimestampItem(v: unknown): v is TimestampItem {
@@ -91,9 +98,8 @@ export function loadPersistedExplorerViewState(): PersistedExplorerViewState | n
     }
 
     return {
-      activeSection: isValidSection(parsed.activeSection)
-        ? parsed.activeSection
-        : 'archives',
+      activeSection: normalizeSection(parsed.activeSection),
+      notificationTab: normalizeNotificationTab(parsed.notificationTab),
       selectedCategory:
         typeof parsed.selectedCategory === 'string' && parsed.selectedCategory.trim()
           ? parsed.selectedCategory

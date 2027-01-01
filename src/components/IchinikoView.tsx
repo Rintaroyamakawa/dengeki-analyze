@@ -157,6 +157,7 @@ export default function IchinikoView({
         seconds,
         time: formattedTime,
         label: pickup.label,
+        fromNotification: true,
       });
     } else {
       onOpenArchive?.(pickup.videoId, videoTitle);

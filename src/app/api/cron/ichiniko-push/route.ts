@@ -30,6 +30,8 @@ type SubscriptionDoc = {
   };
   notifyHours?: number[];
   notifyTime?: string;
+  notifyIchiniko?: boolean;
+  notifyUpdates?: boolean;
   uid?: string | null;
   enabled?: boolean;
   lastSentDate?: string;
@@ -327,7 +329,13 @@ export async function GET(req: NextRequest) {
 
     for (const docItem of rawDocs) {
       const data = docItem.data;
-      if (!data.enabled || !data.endpoint || !data.keys?.p256dh || !data.keys?.auth) {
+      if (
+        !data.enabled ||
+        data.notifyIchiniko === false ||
+        !data.endpoint ||
+        !data.keys?.p256dh ||
+        !data.keys?.auth
+      ) {
         skipped += 1;
         continue;
       }
@@ -429,7 +437,7 @@ export async function GET(req: NextRequest) {
                   const latestSnap = await tx.get(ref);
                   if (!latestSnap.exists) return false;
                   const latestData = latestSnap.data() as SubscriptionDoc;
-                  if (!latestData.enabled) return false;
+                  if (!latestData.enabled || latestData.notifyIchiniko === false) return false;
 
                   const recheck = shouldSendNow({
                     data: latestData,
@@ -465,7 +473,7 @@ export async function GET(req: NextRequest) {
                   const latestSnap = await tx.get(subDocRef);
                   if (!latestSnap.exists()) return false;
                   const latestData = latestSnap.data() as SubscriptionDoc;
-                  if (!latestData.enabled) return false;
+                  if (!latestData.enabled || latestData.notifyIchiniko === false) return false;
 
                   const recheck = shouldSendNow({
                     data: latestData,
