@@ -1073,7 +1073,7 @@ export default function ArchiveExplorer({
     let confirmTimerId: number | null = null;
     let locked = false;
     if (nextCount >= 25) {
-      // 25回目を踏んだ瞬間に成功ファンファーレを即再生＋クリック完全ロック→0.5秒後にボイス＆イラスト表示
+      // 25回目を踏んだ瞬間に成功ファンファーレを即再生＋クリック完全ロック→0.3秒後にボイス＆イラスト表示
       locked = true;
       setIsHeaderLogoLocked(true);
       playEasterSuccessSfx();
@@ -1087,7 +1087,7 @@ export default function ArchiveExplorer({
         setIsHeaderLogoLocked(false);
         playEasterThanksVoice();
         setIsThanksEggOpen(true);
-      }, 500);
+      }, 300);
     } else {
       // 1〜24回目：前の音を即カットして半音ずつ（2^(n/12)）上げて単音再生
       playEasterStepNote(nextCount - 1);
