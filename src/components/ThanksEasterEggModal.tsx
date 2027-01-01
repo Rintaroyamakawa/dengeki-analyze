@@ -19,7 +19,7 @@ export default function ThanksEasterEggModal({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-nico-navy/65 backdrop-blur-xs p-4 animate-thanks-overlay"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-nico-navy/65 backdrop-blur-xs p-4 overflow-hidden animate-thanks-overlay"
       onClick={onClose}
       role="dialog"
       aria-modal="true"

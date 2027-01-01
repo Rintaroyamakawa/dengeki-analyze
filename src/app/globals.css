@@ -94,28 +94,40 @@ body {
 @keyframes thanksDropIn {
   0% {
     opacity: 0;
-    transform: translateY(-96px) scale(0.97);
+    transform: translateY(-105vh) scaleX(0.94) scaleY(1.08);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.9, 0.35);
   }
-  58% {
+  12% {
     opacity: 1;
-    transform: translateY(10px) scale(1.008);
   }
-  78% {
+  56% {
     opacity: 1;
-    transform: translateY(-4px) scale(0.998);
+    transform: translateY(22px) scaleX(1.045) scaleY(0.93);
+    animation-timing-function: cubic-bezier(0.18, 0.85, 0.35, 1);
+  }
+  74% {
+    opacity: 1;
+    transform: translateY(-20px) scaleX(0.975) scaleY(1.03);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.85, 0.5);
+  }
+  87% {
+    opacity: 1;
+    transform: translateY(6px) scaleX(1.012) scaleY(0.985);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0) scaleX(1) scaleY(1);
   }
 }
 
 .animate-thanks-overlay {
-  animation: thanksOverlayIn 220ms ease-out both;
+  animation: thanksOverlayIn 200ms ease-out both;
 }
 
 .animate-thanks-drop {
-  animation: thanksDropIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: center bottom;
+  animation: thanksDropIn 620ms linear both;
   will-change: transform, opacity;
 }
 
