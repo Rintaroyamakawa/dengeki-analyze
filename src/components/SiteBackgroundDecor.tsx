@@ -11,65 +11,75 @@ type DecorItem = {
 };
 
 const DECOR_ITEMS: DecorItem[] = [
-  // 右上（ヘッダー直下の余白に雷くん >w<）
+  // 【大・主役1】右上：雷くん >w<（大きく存在感たっぷりに）
   {
     src: '/decor/bolt-happy.png',
-    positionClass: 'top-20 right-2 sm:right-4 lg:right-6',
-    sizeClass: 'w-12 sm:w-16 lg:w-[76px]',
-    rotateClass: 'rotate-[11deg]',
+    positionClass: 'top-16 sm:top-20 -right-3 sm:right-2 lg:right-4',
+    sizeClass: 'w-20 sm:w-28 lg:w-36 xl:w-40',
+    rotateClass: 'rotate-[12deg]',
     floatClass: 'nico-decor-float-a',
   },
-  // 左中段（サイドメニュー下の余白にくま耳ニット帽）
+  // 【大・主役2】左下：くま耳ニット帽（左下をしっかり締める大サイズ）
   {
     src: '/decor/bear-hat.png',
-    positionClass: 'hidden lg:block top-[58%] left-3 xl:left-6',
-    sizeClass: 'w-14 xl:w-[72px]',
-    rotateClass: '-rotate-[12deg]',
+    positionClass: 'bottom-20 lg:bottom-6 -left-3 sm:left-2 lg:left-4',
+    sizeClass: 'w-18 sm:w-24 lg:w-32 xl:w-36',
+    rotateClass: '-rotate-[11deg]',
     floatClass: 'nico-decor-float-b',
-    delayStyle: '-2.1s',
+    delayStyle: '-2.4s',
   },
-  // 右中段（画面右端にコーラル波形プレート）
+  // 【中1】右下：雷くん ・ω・（大と小のつなぎ役）
+  {
+    src: '/decor/bolt-chill.png',
+    positionClass: 'hidden sm:block bottom-24 lg:bottom-16 right-3 lg:right-7',
+    sizeClass: 'w-16 lg:w-24 xl:w-28',
+    rotateClass: '-rotate-[9deg]',
+    floatClass: 'nico-decor-float-a',
+    delayStyle: '-1.5s',
+  },
+  // 【中2】右中段：コーラル波形プレート
   {
     src: '/decor/wave-plate.png',
-    positionClass: 'top-[46%] right-1 sm:right-3 lg:right-5',
-    sizeClass: 'w-12 sm:w-14 lg:w-[74px]',
-    rotateClass: '-rotate-[9deg]',
+    positionClass: 'top-[47%] right-1 sm:right-3 lg:right-5',
+    sizeClass: 'w-12 sm:w-16 lg:w-24',
+    rotateClass: '-rotate-[10deg]',
     floatClass: 'nico-decor-float-b',
     delayStyle: '-4.2s',
   },
-  // 左下（余白にドット帽子・チェッカー）
+  // 【小1】左中段：ドット帽子（小粒なアクセントで対比を作る）
   {
     src: '/decor/pixel-hat.png',
-    positionClass: 'bottom-24 lg:bottom-10 left-2 sm:left-4 lg:left-8',
-    sizeClass: 'w-11 sm:w-14 lg:w-[68px]',
-    rotateClass: 'rotate-[13deg]',
+    positionClass: 'hidden lg:block top-[56%] left-4 xl:left-8',
+    sizeClass: 'w-12 xl:w-14',
+    rotateClass: 'rotate-[15deg]',
     floatClass: 'nico-decor-float-a',
     delayStyle: '-3.4s',
     extraClass: 'dark:drop-shadow-[0_0_8px_rgba(248,242,228,0.38)]',
   },
-  // 右下（トップへ戻るボタンより少し上に雷くん ・ω・）
-  {
-    src: '/decor/bolt-chill.png',
-    positionClass: 'hidden sm:block bottom-24 lg:bottom-20 right-3 lg:right-7',
-    sizeClass: 'w-14 lg:w-[72px]',
-    rotateClass: '-rotate-[10deg]',
-    floatClass: 'nico-decor-float-a',
-    delayStyle: '-1.5s',
-  },
-  // 左上寄り（ワイド画面専用：さりげない波形プレート）
+  // 【小2】左上寄り：小さめ波形プレート（リズム用プチサイズ）
   {
     src: '/decor/wave-plate.png',
-    positionClass: 'hidden xl:block top-[28%] left-3',
-    sizeClass: 'w-12',
+    positionClass: 'hidden xl:block top-[27%] left-4',
+    sizeClass: 'w-11',
     rotateClass: 'rotate-[14deg]',
     floatClass: 'nico-decor-float-b',
     delayStyle: '-5.6s',
-    extraClass: 'opacity-70',
+    extraClass: 'opacity-75',
+  },
+  // 【小3】右上寄り：小さめドット帽子（大雷くんの近くに小粒を添えて対比を強調）
+  {
+    src: '/decor/pixel-hat.png',
+    positionClass: 'hidden lg:block top-[33%] right-8 xl:right-14',
+    sizeClass: 'w-10 xl:w-12',
+    rotateClass: '-rotate-[16deg]',
+    floatClass: 'nico-decor-float-a',
+    delayStyle: '-6.2s',
+    extraClass: 'dark:drop-shadow-[0_0_8px_rgba(248,242,228,0.38)]',
   },
 ];
 
 /**
- * サイト全体の余白に自作イラスト5種をステッカー風にさりげなく散りばめる背景装飾レイヤー。
+ * サイト全体の余白に自作イラスト5種を大・中・小のメリハリ付きステッカー風で散りばめる背景装飾レイヤー。
  * - pointer-events-none / z-0 のため、操作やテキスト可読性を一切邪魔しない
  * - コンテンポラリ（ミニマル）モード時は CSS で自動非表示
  */
