@@ -406,7 +406,7 @@ export default function BookmarkSection({
             return (
               <div
                 key={clip.id}
-                className={`bg-nico-base border border-nico-navy/15 rounded-xl shadow-xs p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 transition-all duration-300 ease-out ${
+                className={`nico-panel bg-nico-base border border-nico-navy/15 rounded-xl shadow-xs p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 transition-all duration-300 ease-out ${
                   isDismissing
                     ? 'opacity-0 -translate-y-4 pointer-events-none'
                     : isChecked

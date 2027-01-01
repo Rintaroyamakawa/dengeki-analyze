@@ -40,7 +40,7 @@ const BAND_PATTERNS: DecorBandPattern[] = [
         side: 'right',
         size: 'lg',
         offsetY: 0,
-        edgeClass: '-right-3 sm:right-2 lg:right-4',
+        edgeClass: '-right-3 sm:right-2 lg:right-5',
         rotateClass: 'rotate-[12deg]',
         floatClass: 'nico-decor-float-a',
         mobileVisible: true,
@@ -50,7 +50,7 @@ const BAND_PATTERNS: DecorBandPattern[] = [
         side: 'left',
         size: 'sm',
         offsetY: 165,
-        edgeClass: 'left-2 lg:left-4',
+        edgeClass: 'left-[22%] sm:left-[28%] lg:left-[30%]',
         rotateClass: '-rotate-[14deg]',
         floatClass: 'nico-decor-float-b',
       },
@@ -63,7 +63,7 @@ const BAND_PATTERNS: DecorBandPattern[] = [
         side: 'left',
         size: 'lg',
         offsetY: 20,
-        edgeClass: '-left-3 sm:left-2 lg:left-5',
+        edgeClass: '-left-3 sm:left-3 lg:left-[14%]',
         rotateClass: '-rotate-[10deg]',
         floatClass: 'nico-decor-float-b',
         mobileVisible: true,
@@ -72,8 +72,8 @@ const BAND_PATTERNS: DecorBandPattern[] = [
         src: '/decor/pixel-hat.png',
         side: 'right',
         size: 'sm',
-        offsetY: 140,
-        edgeClass: 'right-2 sm:right-5 lg:right-10',
+        offsetY: 150,
+        edgeClass: 'right-[12%] sm:right-[18%] lg:right-[22%]',
         rotateClass: 'rotate-[16deg]',
         floatClass: 'nico-decor-float-a',
         darkGlowStrong: true,
@@ -87,7 +87,7 @@ const BAND_PATTERNS: DecorBandPattern[] = [
         side: 'right',
         size: 'md',
         offsetY: 10,
-        edgeClass: 'right-1 sm:right-3 lg:right-6',
+        edgeClass: 'right-1 sm:right-4 lg:right-[10%]',
         rotateClass: '-rotate-[9deg]',
         floatClass: 'nico-decor-float-b',
         mobileVisible: true,
@@ -97,7 +97,7 @@ const BAND_PATTERNS: DecorBandPattern[] = [
         side: 'left',
         size: 'sm',
         offsetY: 185,
-        edgeClass: 'left-3 lg:left-8',
+        edgeClass: 'left-[8%] lg:left-[48%]',
         rotateClass: 'rotate-[11deg]',
         floatClass: 'nico-decor-float-a',
       },
@@ -110,7 +110,7 @@ const BAND_PATTERNS: DecorBandPattern[] = [
         side: 'right',
         size: 'lg',
         offsetY: 15,
-        edgeClass: '-right-2 sm:right-2 lg:right-5',
+        edgeClass: '-right-2 sm:right-[8%] lg:right-[16%]',
         rotateClass: '-rotate-[11deg]',
         floatClass: 'nico-decor-float-a',
         mobileVisible: true,
@@ -120,7 +120,7 @@ const BAND_PATTERNS: DecorBandPattern[] = [
         side: 'left',
         size: 'md',
         offsetY: 150,
-        edgeClass: 'left-1 sm:left-3 lg:left-6',
+        edgeClass: 'left-1 sm:left-4 lg:left-[24%]',
         rotateClass: 'rotate-[13deg]',
         floatClass: 'nico-decor-float-b',
         darkGlowStrong: true,
@@ -134,7 +134,7 @@ const BAND_PATTERNS: DecorBandPattern[] = [
         side: 'left',
         size: 'md',
         offsetY: 25,
-        edgeClass: 'left-1 sm:left-3 lg:left-6',
+        edgeClass: 'left-1 sm:left-[10%] lg:left-[18%]',
         rotateClass: 'rotate-[10deg]',
         floatClass: 'nico-decor-float-b',
         mobileVisible: true,
@@ -144,7 +144,7 @@ const BAND_PATTERNS: DecorBandPattern[] = [
         side: 'right',
         size: 'sm',
         offsetY: 180,
-        edgeClass: 'right-3 lg:right-9',
+        edgeClass: 'right-[10%] lg:right-[34%]',
         rotateClass: '-rotate-[15deg]',
         floatClass: 'nico-decor-float-a',
       },
@@ -157,7 +157,7 @@ const BAND_PATTERNS: DecorBandPattern[] = [
         side: 'right',
         size: 'md',
         offsetY: 20,
-        edgeClass: 'right-1 sm:right-3 lg:right-6',
+        edgeClass: 'right-1 sm:right-4 lg:right-[8%]',
         rotateClass: '-rotate-[14deg]',
         floatClass: 'nico-decor-float-a',
         mobileVisible: true,
@@ -168,7 +168,7 @@ const BAND_PATTERNS: DecorBandPattern[] = [
         side: 'left',
         size: 'sm',
         offsetY: 170,
-        edgeClass: 'left-3 lg:left-9',
+        edgeClass: 'left-[14%] lg:left-[38%]',
         rotateClass: 'rotate-[12deg]',
         floatClass: 'nico-decor-float-b',
       },
@@ -311,7 +311,7 @@ export default function SiteBackgroundDecor() {
               item.mobileVisible ? '' : 'hidden sm:block'
             } transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
               isVisible
-                ? 'opacity-[0.22] sm:opacity-[0.32] lg:opacity-[0.44] dark:opacity-[0.20] lg:dark:opacity-[0.32] scale-100 translate-y-0'
+                ? 'opacity-[0.18] sm:opacity-[0.24] lg:opacity-[0.28] dark:opacity-[0.14] lg:dark:opacity-[0.22] scale-100 translate-y-0'
                 : 'opacity-0 scale-75 translate-y-5'
             }`}
           >
@@ -327,10 +327,10 @@ export default function SiteBackgroundDecor() {
                 decoding="async"
                 className={`${SIZE_CLASSES[item.size]} h-auto object-contain ${
                   item.rotateClass
-                } drop-shadow-[0_3px_6px_rgba(53,44,78,0.12)] ${
+                } contrast-[0.70] saturate-[0.72] brightness-[1.04] dark:contrast-[0.68] dark:saturate-[0.66] dark:brightness-[0.94] drop-shadow-[0_2px_4px_rgba(53,44,78,0.08)] ${
                   item.darkGlowStrong
-                    ? 'dark:drop-shadow-[0_0_8px_rgba(248,242,228,0.38)]'
-                    : 'dark:drop-shadow-[0_0_8px_rgba(248,242,228,0.22)]'
+                    ? 'dark:drop-shadow-[0_0_6px_rgba(248,242,228,0.28)]'
+                    : 'dark:drop-shadow-[0_0_6px_rgba(248,242,228,0.16)]'
                 }`}
               />
             </div>
