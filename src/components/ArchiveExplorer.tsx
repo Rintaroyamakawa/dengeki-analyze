@@ -1053,6 +1053,34 @@ export default function ArchiveExplorer({
     };
   }, []);
 
+  const triggerHeaderLogoHoverRustle = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      prefetchEasterStepRaw();
+      if (e.pointerType === 'touch') return;
+      if (headerLogoTapRef.current.locked) return;
+      // クリック揺れの再生中はホバー揺れで上書きしない
+      if (headerLogoAnimRef.current?.playState === 'running') return;
+
+      const el = headerLogoVisualRef.current;
+      if (!el || typeof el.animate !== 'function') return;
+
+      headerLogoAnimRef.current = el.animate(
+        [
+          { transform: 'translateX(0) rotate(0deg)' },
+          { transform: 'translateX(-1px) rotate(-0.5deg)', offset: 0.25 },
+          { transform: 'translateX(0.9px) rotate(0.45deg)', offset: 0.55 },
+          { transform: 'translateX(-0.4px) rotate(-0.2deg)', offset: 0.8 },
+          { transform: 'translateX(0) rotate(0deg)' },
+        ],
+        {
+          duration: 320,
+          easing: 'ease-in-out',
+        }
+      );
+    },
+    []
+  );
+
   const triggerHeaderLogoBounce = useCallback((tapCount: number, isJackpot: boolean) => {
     const el = headerLogoVisualRef.current;
     if (!el || typeof el.animate !== 'function') return;
@@ -1060,63 +1088,90 @@ export default function ArchiveExplorer({
     headerLogoAnimRef.current?.cancel();
 
     const dir = tapCount % 2 === 1 ? -1 : 1;
-    const keyframes: Keyframe[] = isJackpot
-      ? [
+    if (isJackpot) {
+      headerLogoAnimRef.current = el.animate(
+        [
           { transform: 'translateX(0) rotate(0deg) scale(1)', filter: 'none' },
           {
-            transform: 'translateX(-2.4px) rotate(-1.2deg) scale(0.99, 1.015)',
-            filter: 'drop-shadow(0 0 7px rgba(242, 212, 126, 0.65))',
-            offset: 0.15,
-          },
-          {
-            transform: 'translateX(2.4px) rotate(1.2deg) scale(1.025, 1.025)',
+            transform: 'translateX(-5.2px) rotate(-2.8deg) scale(0.95, 1.04)',
             filter: 'drop-shadow(0 0 10px rgba(242, 212, 126, 0.85))',
-            offset: 0.34,
+            offset: 0.16,
           },
           {
-            transform: 'translateX(-1.8px) rotate(-0.9deg) scale(1.015)',
-            filter: 'drop-shadow(0 0 8px rgba(242, 212, 126, 0.7))',
-            offset: 0.54,
+            transform: 'translateX(5.5px) rotate(3deg) scale(1.065, 1.065)',
+            filter: 'drop-shadow(0 0 14px rgba(242, 212, 126, 0.95))',
+            offset: 0.38,
           },
           {
-            transform: 'translateX(1.2px) rotate(0.6deg) scale(1.008)',
-            filter: 'drop-shadow(0 0 5px rgba(242, 212, 126, 0.45))',
-            offset: 0.74,
+            transform: 'translateX(-3.6px) rotate(-1.9deg) scale(1.03)',
+            filter: 'drop-shadow(0 0 10px rgba(242, 212, 126, 0.78))',
+            offset: 0.62,
           },
           {
-            transform: 'translateX(-0.5px) rotate(-0.25deg) scale(1)',
-            filter: 'drop-shadow(0 0 2px rgba(242, 212, 126, 0.2))',
-            offset: 0.88,
+            transform: 'translateX(1.8px) rotate(0.9deg) scale(1.01)',
+            filter: 'drop-shadow(0 0 5px rgba(242, 212, 126, 0.4))',
+            offset: 0.82,
           },
           { transform: 'translateX(0) rotate(0deg) scale(1)', filter: 'none' },
-        ]
-      : [
-          { transform: 'translateX(0) rotate(0deg) scale(1)' },
-          {
-            transform: `translateX(${dir * 1.4}px) rotate(${dir * 0.7}deg) scale(0.992, 1.006)`,
-            offset: 0.14,
-          },
-          {
-            transform: `translateX(${dir * -1.3}px) rotate(${dir * -0.65}deg) scale(1.006, 0.994)`,
-            offset: 0.3,
-          },
-          {
-            transform: `translateX(${dir * 1.0}px) rotate(${dir * 0.5}deg) scale(0.996, 1.004)`,
-            offset: 0.48,
-          },
-          {
-            transform: `translateX(${dir * -0.7}px) rotate(${dir * -0.35}deg) scale(1.003, 0.997)`,
-            offset: 0.66,
-          },
-          {
-            transform: `translateX(${dir * 0.35}px) rotate(${dir * 0.18}deg) scale(1)`,
-            offset: 0.84,
-          },
-          { transform: 'translateX(0) rotate(0deg) scale(1)' },
-        ];
+        ],
+        {
+          duration: 300,
+          easing: 'ease-in-out',
+        }
+      );
+      return;
+    }
+
+    // クリック数が増えるにつれて揺れ幅・勢い・後半の黄色オーラが段階的に強くなる
+    const progress = Math.min(1, Math.max(0, (tapCount - 1) / 23));
+    const curve = Math.pow(progress, 1.25);
+    const ampX = 0.9 + curve * 3.7;
+    const ampRot = 0.45 + curve * 2.05;
+    const ampScale = 0.006 + curve * 0.032;
+    const duration = Math.round(320 - curve * 80);
+
+    const glowStrength = tapCount >= 15 ? Math.min(1, (tapCount - 14) / 10) : 0;
+    const peakGlow =
+      glowStrength > 0
+        ? `drop-shadow(0 0 ${(4 + glowStrength * 7).toFixed(1)}px rgba(242, 212, 126, ${(0.28 + glowStrength * 0.52).toFixed(2)}))`
+        : 'none';
+    const midGlow =
+      glowStrength > 0
+        ? `drop-shadow(0 0 ${(2 + glowStrength * 4).toFixed(1)}px rgba(242, 212, 126, ${(0.16 + glowStrength * 0.3).toFixed(2)}))`
+        : 'none';
+
+    const keyframes: Keyframe[] = [
+      { transform: 'translateX(0) rotate(0deg) scale(1)', filter: 'none' },
+      {
+        transform: `translateX(${(dir * ampX).toFixed(2)}px) rotate(${(dir * ampRot).toFixed(2)}deg) scale(${(1 - ampScale).toFixed(3)}, ${(1 + ampScale).toFixed(3)})`,
+        filter: peakGlow,
+        offset: 0.15,
+      },
+      {
+        transform: `translateX(${(dir * -ampX * 0.92).toFixed(2)}px) rotate(${(dir * -ampRot * 0.92).toFixed(2)}deg) scale(${(1 + ampScale).toFixed(3)}, ${(1 - ampScale).toFixed(3)})`,
+        filter: peakGlow,
+        offset: 0.34,
+      },
+      {
+        transform: `translateX(${(dir * ampX * 0.68).toFixed(2)}px) rotate(${(dir * ampRot * 0.68).toFixed(2)}deg) scale(${(1 - ampScale * 0.5).toFixed(3)}, ${(1 + ampScale * 0.5).toFixed(3)})`,
+        filter: midGlow,
+        offset: 0.54,
+      },
+      {
+        transform: `translateX(${(dir * -ampX * 0.44).toFixed(2)}px) rotate(${(dir * -ampRot * 0.44).toFixed(2)}deg) scale(1)`,
+        filter: midGlow,
+        offset: 0.72,
+      },
+      {
+        transform: `translateX(${(dir * ampX * 0.2).toFixed(2)}px) rotate(${(dir * ampRot * 0.2).toFixed(2)}deg) scale(1)`,
+        filter: 'none',
+        offset: 0.87,
+      },
+      { transform: 'translateX(0) rotate(0deg) scale(1)', filter: 'none' },
+    ];
 
     headerLogoAnimRef.current = el.animate(keyframes, {
-      duration: isJackpot ? 360 : 310,
+      duration,
       easing: 'ease-in-out',
     });
   }, []);
@@ -1214,7 +1269,7 @@ export default function ArchiveExplorer({
             <button
               type="button"
               disabled={isHeaderLogoLocked}
-              onPointerEnter={prefetchEasterStepRaw}
+              onPointerEnter={triggerHeaderLogoHoverRustle}
               onPointerDown={warmUpEasterSfxOnGesture}
               onClick={handleHeaderLogoClick}
               className="flex items-center gap-2 sm:gap-2.5 min-w-0 text-left cursor-pointer disabled:cursor-default select-none group rounded-xl px-1 -mx-1"
