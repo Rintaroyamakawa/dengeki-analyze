@@ -36,7 +36,6 @@ import {
   normalizeLegacyCategoryName,
 } from '@/lib/categoryClassifier';
 import {
-  playEasterResetSfx,
   playEasterStepNote,
   playEasterSuccessSfx,
   playEasterThanksVoice,
@@ -159,15 +158,16 @@ export default function ArchiveExplorer({
   const [isCreditModalOpen, setIsCreditModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isThanksEggOpen, setIsThanksEggOpen] = useState(false);
+  const [isHeaderLogoLocked, setIsHeaderLogoLocked] = useState(false);
   const headerLogoTapRef = useRef<{
     count: number;
     lastAt: number;
-    lockUntil: number;
+    locked: boolean;
     confirmTimerId: number | null;
   }>({
     count: 0,
     lastAt: 0,
-    lockUntil: 0,
+    locked: false,
     confirmTimerId: null,
   });
 
@@ -1051,8 +1051,8 @@ export default function ArchiveExplorer({
     const now = Date.now();
     const prev = headerLogoTapRef.current;
 
-    // 25回目到達直後の 0.2 秒間は誤タップ防止のためクリックを無視する
-    if (now < prev.lockUntil) {
+    // 25回目到達後はモーダル表示完了までクリックを完全無効化（連打事故防止）
+    if (prev.locked) {
       return;
     }
 
@@ -1061,40 +1061,28 @@ export default function ArchiveExplorer({
     }
     const nextCount = now - prev.lastAt <= 3000 ? prev.count + 1 : 1;
 
-    // 1回目クリック時に全3種の効果音を Web Audio PCM バッファへ事前デコードして 0ms 遅延再生
+    // 1回目クリック時に全効果音を Web Audio PCM バッファへ事前デコードして 0ms 遅延再生
     if (nextCount === 1) {
       preloadAllEasterSfx();
     }
 
-    if (nextCount > 25) {
-      headerLogoTapRef.current = {
-        count: 0,
-        lastAt: 0,
-        lockUntil: 0,
-        confirmTimerId: null,
-      };
-      playEasterResetSfx();
-      handleSelectArchivesNav();
-      return;
-    }
-
     let confirmTimerId: number | null = null;
-    let lockUntil = 0;
-    if (nextCount === 25) {
-      // 25回目を踏んだ瞬間に成功ファンファーレを即再生＋0.2秒誤タップガード→0.5秒後にイラスト表示
+    let locked = false;
+    if (nextCount >= 25) {
+      // 25回目を踏んだ瞬間に成功ファンファーレを即再生＋クリック完全ロック→0.5秒後にボイス＆イラスト表示
+      locked = true;
+      setIsHeaderLogoLocked(true);
       playEasterSuccessSfx();
-      lockUntil = now + 200;
       confirmTimerId = window.setTimeout(() => {
-        if (headerLogoTapRef.current.count === 25) {
-          headerLogoTapRef.current = {
-            count: 0,
-            lastAt: 0,
-            lockUntil: 0,
-            confirmTimerId: null,
-          };
-          playEasterThanksVoice();
-          setIsThanksEggOpen(true);
-        }
+        headerLogoTapRef.current = {
+          count: 0,
+          lastAt: 0,
+          locked: false,
+          confirmTimerId: null,
+        };
+        setIsHeaderLogoLocked(false);
+        playEasterThanksVoice();
+        setIsThanksEggOpen(true);
       }, 500);
     } else {
       // 1〜24回目：前の音を即カットして半音ずつ（2^(n/12)）上げて単音再生
@@ -1103,7 +1091,7 @@ export default function ArchiveExplorer({
     headerLogoTapRef.current = {
       count: nextCount,
       lastAt: now,
-      lockUntil,
+      locked,
       confirmTimerId,
     };
     handleSelectArchivesNav();
@@ -1149,9 +1137,10 @@ export default function ArchiveExplorer({
 
             <button
               type="button"
+              disabled={isHeaderLogoLocked}
               onPointerEnter={prefetchEasterStepRaw}
               onClick={handleHeaderLogoClick}
-              className="flex items-center gap-2 sm:gap-2.5 min-w-0 text-left cursor-pointer group"
+              className="flex items-center gap-2 sm:gap-2.5 min-w-0 text-left cursor-pointer disabled:cursor-default group"
             >
               <h1 className="sr-only">
                 ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
