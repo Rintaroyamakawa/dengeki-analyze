@@ -110,30 +110,30 @@
       "videoId": "i8_ouZJNl54",
       "title": "【マシュマロ配信】今だから言えるぶっちゃけ話の暴露大会！！【電撃ニコ / ぽけぶい】",
       "actualEndTime": "2026-12-31T11:44:04Z",
-      "stage": "slow_30m",
+      "stage": "completed",
       "initialCollectedAt": "2026-12-31T15:50:08.338Z",
       "fastChecksDone": 2,
-      "slowChecksDone": 2,
-      "unchangedStreak": 1,
-      "lastCheckedAt": "2027-01-01T01:00:00.575Z",
-      "nextCheckAt": "2027-01-01T01:30:00.575Z",
+      "slowChecksDone": 3,
+      "unchangedStreak": 2,
+      "lastCheckedAt": "2027-01-01T02:16:33.840Z",
+      "nextCheckAt": null,
       "lastFingerprint": "c009939f96cea1b2ae92e014",
       "lastTimestampCount": 68,
       "lastChatCount": 2778
     },
     "sfNcGQEJbDs": {
       "videoId": "sfNcGQEJbDs",
-      "title": "【 #福ぶいカスタム2027 】2027年のPUBG福はぼくのものだぁああああ！！【#キズナアイ10周年 】【電撃ニコ/ぽけぶい】",
+      "title": "【 #福ぶいカスタム2027 】2027年のPUBG福はぼくのものだぁああああ！！＆新年雑談【#キズナアイ10周年 】【電撃ニコ/ぽけぶい】",
       "actualEndTime": "2026-12-31T17:27:36Z",
       "stage": "slow_30m",
       "initialCollectedAt": "2026-12-31T21:36:44.002Z",
       "fastChecksDone": 2,
-      "slowChecksDone": 1,
-      "unchangedStreak": 1,
-      "lastCheckedAt": "2027-01-01T01:00:00.575Z",
-      "nextCheckAt": "2027-01-01T01:30:00.575Z",
-      "lastFingerprint": "2258e5718c8044af419eb2f2",
-      "lastTimestampCount": 87,
+      "slowChecksDone": 2,
+      "unchangedStreak": 0,
+      "lastCheckedAt": "2027-01-01T02:16:33.840Z",
+      "nextCheckAt": "2027-01-01T02:46:33.840Z",
+      "lastFingerprint": "4fdbf9fca6bb3a7b54d6f0cf",
+      "lastTimestampCount": 88,
       "lastChatCount": 0
     }
   },
@@ -331,6 +331,6 @@
     "3QddpXahzlw": 6,
     "oiVRjtzZqVw": 3,
     "i8_ouZJNl54": 4,
-    "sfNcGQEJbDs": 4
+    "sfNcGQEJbDs": 7
   }
 }

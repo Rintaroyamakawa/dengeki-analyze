@@ -1,8 +1,8 @@
 {
   "videoId": "sfNcGQEJbDs",
-  "title": "【 #福ぶいカスタム2027 】2027年のPUBG福はぼくのものだぁああああ！！【#キズナアイ10周年 】【電撃ニコ/ぽけぶい】",
+  "title": "【 #福ぶいカスタム2027 】2027年のPUBG福はぼくのものだぁああああ！！＆新年雑談【#キズナアイ10周年 】【電撃ニコ/ぽけぶい】",
   "publishedAt": "2026-12-31T12:58:06Z",
-  "updatedAt": "2026-12-31T21:36:44.818Z",
+  "updatedAt": "2027-01-01T02:16:34.379Z",
   "collectedAt": "2026-12-31T21:36:44.818Z",
   "duration": 16164,
   "timestamps": [
@@ -367,6 +367,16 @@
       "count": 1
     },
     {
+      "time": "2:20:48",
+      "seconds": 8448,
+      "label": "Looking back at it, I'm laughing at the comedic timing of my first ever super chat to nico lol",
+      "source": "コメント",
+      "authors": [
+        "@nickcause1233"
+      ],
+      "count": 1
+    },
+    {
       "time": "2:22:29",
       "seconds": 8549,
       "label": "電撃ニコが輝く時は今ではない",
@@ -419,12 +429,13 @@
     {
       "time": "2:36:03",
       "seconds": 9363,
-      "label": "ニコイングリッシュ「ラグジュアリー」",
+      "label": "Glad you got it, thank you lol",
       "source": "コメント",
       "authors": [
-        "@凪ちゃん-nagi"
+        "@凪ちゃん-nagi",
+        "@nickcause1233"
       ],
-      "count": 1
+      "count": 2
     },
     {
       "time": "2:41:15",
@@ -878,5 +889,5 @@
     }
   ],
   "heatmapData": [],
-  "maxCount": 1
+  "maxCount": 2
 }
