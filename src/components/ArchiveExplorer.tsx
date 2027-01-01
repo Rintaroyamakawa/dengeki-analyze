@@ -134,7 +134,7 @@ export default function ArchiveExplorer({
   const [isModalFromNotification, setIsModalFromNotification] =
     useState<boolean>(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState<boolean>(true);
+  const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState<boolean>(false);
   const [visibleArchiveCount, setVisibleArchiveCount] = useState<number>(
     INITIAL_ARCHIVE_PAGE_SIZE
   );
@@ -404,7 +404,7 @@ export default function ArchiveExplorer({
 
       if (savedView) {
         setIsCategoryMenuOpen(savedView.isCategoryMenuOpen);
-      } else if (window.innerWidth < 640) {
+      } else {
         setIsCategoryMenuOpen(false);
       }
 

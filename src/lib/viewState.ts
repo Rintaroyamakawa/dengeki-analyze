@@ -105,7 +105,7 @@ export function loadPersistedExplorerViewState(): PersistedExplorerViewState | n
       isCategoryMenuOpen:
         typeof parsed.isCategoryMenuOpen === 'boolean'
           ? parsed.isCategoryMenuOpen
-          : true,
+          : false,
       timestampQuery:
         typeof parsed.timestampQuery === 'string' ? parsed.timestampQuery : '',
       sortOrder: isValidSortOrder(parsed.sortOrder) ? parsed.sortOrder : 'newest',
