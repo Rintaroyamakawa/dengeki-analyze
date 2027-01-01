@@ -125,7 +125,7 @@ export default function BookmarkSection({
       {isAuthReady && !currentUser && (
         <div className="bg-nico-teal/10 border border-nico-teal/30 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
           <p className="text-nico-navy">
-            <span className="nico-emoji mr-1" aria-hidden="true">💡</span>そのまま<strong>このブラウザ内に保存</strong>されています。PCとスマホで切り抜きを揃えたい場合のみ、ニックネームまたはGoogleで連携できます。
+            <span className="nico-emoji mr-1" aria-hidden="true">💡</span>そのまま<strong>このブラウザ内に保存</strong>されています。PCとスマホでニコすこ！スタンプを揃えたい場合のみ、ニックネームまたはGoogleで連携できます。
           </p>
           <button
             type="button"
@@ -211,7 +211,7 @@ export default function BookmarkSection({
                           handleSubmitNewFolder();
                         }
                       }}
-                      placeholder="例：神リアクション集、切り抜き候補A"
+                      placeholder="例：神リアクション集、お気に入り名場面"
                       className="w-full border border-nico-navy/25 bg-nico-base text-nico-navy rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-nico-sub"
                       autoFocus
                     />
@@ -367,10 +367,10 @@ export default function BookmarkSection({
               aria-hidden="true"
               className="nico-emoji w-5 h-5 object-contain shrink-0 select-none pointer-events-none"
             />
-            <span>マイ切り抜きポイントはまだありません</span>
+            <span>ニコすこ！スタンプはまだありません</span>
           </p>
           <p className="text-xs text-nico-navy/60">
-            配信を解析したときに、タイムスタンプの横にある切り抜きポイントボタンを押すとここに保存されます！
+            配信を解析したときに、タイムスタンプの横にあるニコすこ！スタンプボタンを押すとここに保存されます！
           </p>
         </div>
       ) : visibleBookmarks.length === 0 ? (
@@ -384,8 +384,8 @@ export default function BookmarkSection({
           />
           <p className="font-bold text-sm text-nico-navy">
             {selectedBookmarkFolder === 'unfiled'
-              ? '未分類の切り抜きポイントはありません'
-              : `ファイル「${selectedBookmarkFolder}」にはまだ切り抜きポイントがありません`}
+              ? '未分類のニコすこ！スタンプはありません'
+              : `ファイル「${selectedBookmarkFolder}」にはまだニコすこ！スタンプがありません`}
           </p>
           <p className="text-nico-navy/60">
             「すべて」から各カードのプルダウンでファイルに振り分けられます。
@@ -498,7 +498,7 @@ export default function BookmarkSection({
                               setOpenMemoId(null);
                             }
                           }}
-                          placeholder="説明メモを入力（例：神リアクション、切り抜き冒頭で使う）"
+                          placeholder="説明メモを入力（例：神リアクション、あとで見返す）"
                           className="flex-1 border border-nico-navy/25 rounded-lg px-2.5 py-1 text-xs text-nico-navy focus:outline-none focus:ring-2 focus:ring-nico-sub"
                           autoFocus
                         />
@@ -530,8 +530,8 @@ export default function BookmarkSection({
                   <button
                     type="button"
                     onClick={(e) => onRemoveBookmark(clip.id, e)}
-                    title="マイ切り抜きポイントから解除"
-                    aria-label="マイ切り抜きポイントから解除"
+                    title="ニコすこ！スタンプを解除"
+                    aria-label="ニコすこ！スタンプを解除"
                     className="p-1.5 rounded-lg hover:bg-nico-main/60 transition-transform active:scale-90 cursor-pointer"
                   >
                     <img

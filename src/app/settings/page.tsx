@@ -36,9 +36,10 @@ import {
 } from '@/lib/settings';
 import { playEasterStepNote } from '@/lib/easterSfx';
 import { formatUserDisplayLabel } from '@/lib/nicknameAuth';
+import AnnouncementsView from '@/components/AnnouncementsView';
 import ToggleSwitch from '@/components/ToggleSwitch';
-import ToastSnackbar from '@/components/ToastSnackbar';
 import ScrollToTopButton from '@/components/ScrollToTopButton';
+import type { AnnouncementItem } from '@/types/archive';
 
 const AuthModal = dynamic(() => import('@/components/AuthModal'), { ssr: false });
 
@@ -102,6 +103,7 @@ const DEFAULT_SITE_SETTINGS: SiteSettings = {
 };
 
 const SITE_SETTINGS_STORAGE_KEY = 'nicosuko_site_settings_v1';
+const READ_ANNOUNCEMENTS_STORAGE_KEY = 'nicosuko_read_announcement_ids_v1';
 
 const THEME_OPTIONS: Array<{
   mode: ThemeMode;
@@ -359,6 +361,11 @@ function SettingsPageContent() {
   const [authLoading, setAuthLoading] = useState(() => isFirebaseConfigured);
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
+  const [announcementsLoading, setAnnouncementsLoading] = useState(true);
+  const [readAnnouncementIds, setReadAnnouncementIds] = useState<string[]>([]);
+  const [unreadBannerIds, setUnreadBannerIds] = useState<string[]>([]);
+
   const isWritingRemoteRef = useRef(false);
   const settingsRef = useRef<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const backupFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -370,6 +377,71 @@ function SettingsPageContent() {
   useEffect(() => {
     setActiveTab(parseTabParam(searchParams.get('tab')));
   }, [searchParams]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let cancelled = false;
+    let initialReadIds: string[] = [];
+    try {
+      const raw = window.localStorage.getItem(READ_ANNOUNCEMENTS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          initialReadIds = parsed.filter(
+            (id): id is string => typeof id === 'string'
+          );
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    fetch('/api/announcements')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { announcements?: AnnouncementItem[] } | null) => {
+        if (cancelled) return;
+        setReadAnnouncementIds(initialReadIds);
+        if (Array.isArray(json?.announcements)) {
+          setAnnouncements(json.announcements);
+        }
+      })
+      .catch((err) => console.error('おしらせの取得に失敗しました:', err))
+      .finally(() => {
+        if (!cancelled) setAnnouncementsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const unreadAnnouncementIds = announcements
+    .map((a) => a.id)
+    .filter((id) => !readAnnouncementIds.includes(id));
+  const unreadAnnouncementCount = unreadAnnouncementIds.length;
+  const unreadBannerIdSet = new Set(unreadBannerIds);
+
+  useEffect(() => {
+    if (activeTab !== 'ichiniko') return;
+    if (unreadAnnouncementIds.length === 0) return;
+    const snapshot = [...unreadAnnouncementIds];
+    const timerId = window.setTimeout(() => {
+      setUnreadBannerIds(snapshot);
+      setReadAnnouncementIds((prev) => {
+        const next = Array.from(new Set([...prev, ...snapshot]));
+        try {
+          window.localStorage.setItem(
+            READ_ANNOUNCEMENTS_STORAGE_KEY,
+            JSON.stringify(next)
+          );
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    }, 0);
+    return () => window.clearTimeout(timerId);
+  }, [activeTab, unreadAnnouncementIds]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -1313,7 +1385,7 @@ function SettingsPageContent() {
 
       showSavedFeedback(
         restoredSomething
-          ? 'バックアップから設定とマイ切り抜きを復元しました！'
+          ? 'バックアップから設定とニコすこ！スタンプを復元しました！'
           : '復元できるデータが含まれていませんでした'
       );
     } catch (err) {
@@ -1466,7 +1538,7 @@ function SettingsPageContent() {
           <button
             type="button"
             onClick={() => handleTabSwitch('ichiniko')}
-            className={`py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+            className={`py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer inline-flex items-center justify-center gap-1 ${
               activeTab === 'ichiniko'
                 ? isDarkActive
                   ? 'bg-[#252031] text-nico-sub shadow-xs'
@@ -1476,8 +1548,13 @@ function SettingsPageContent() {
                 : 'text-nico-navy/70 hover:text-nico-navy'
             }`}
           >
-            <span className="nico-emoji mr-1" aria-hidden="true">🔔</span>
-            <span>通知の設定</span>
+            <span className="nico-emoji" aria-hidden="true">🔔</span>
+            <span>通知・おしらせ</span>
+            {unreadAnnouncementCount > 0 && (
+              <span className="font-mono text-[9px] font-extrabold bg-nico-coral text-nico-navy px-1.5 py-0.5 rounded-full leading-none">
+                NEW
+              </span>
+            )}
           </button>
         </div>
 
@@ -2071,34 +2148,65 @@ function SettingsPageContent() {
             </div>
           </section>
         ) : (
-          <section
-            className={`nico-panel border rounded-2xl p-4 sm:p-6 shadow-sm space-y-5 transition-colors ${
-              isDarkActive
-                ? 'bg-[#252031] border-white/10'
-                : 'bg-nico-base border-nico-navy/15'
-            }`}
-          >
-            <div
-              className={`border-b pb-3 ${
-                isDarkActive ? 'border-white/10' : 'border-nico-navy/10'
+          <div className="space-y-5">
+            {/* 📢 運営からのおしらせ */}
+            <section
+              className={`nico-panel border rounded-2xl p-4 sm:p-6 shadow-sm space-y-4 transition-colors ${
+                isDarkActive
+                  ? 'bg-[#252031] border-white/10'
+                  : 'bg-nico-base border-nico-navy/15'
               }`}
             >
-              <h2
-                className={`font-heading font-normal text-base flex items-center gap-2 ${
-                  isDarkActive ? 'text-[#F6F3FA]' : 'text-nico-navy'
+              <div
+                className={`border-b pb-3 ${
+                  isDarkActive ? 'border-white/10' : 'border-nico-navy/10'
                 }`}
               >
-                <span className="nico-emoji" aria-hidden="true">🔔</span>
-                <span className="nico-heading-accent">通知の設定</span>
-              </h2>
-              <p
-                className={`text-xs mt-1 ${
-                  isDarkActive ? 'text-slate-400' : 'text-slate-500'
+                <h2
+                  className={`font-heading font-normal text-base flex items-center gap-2 ${
+                    isDarkActive ? 'text-[#F6F3FA]' : 'text-nico-navy'
+                  }`}
+                >
+                  <span className="nico-emoji" aria-hidden="true">📢</span>
+                  <span className="nico-heading-accent">運営からのおしらせ</span>
+                </h2>
+              </div>
+
+              <AnnouncementsView
+                announcements={announcements}
+                loading={announcementsLoading}
+                unreadIdSet={unreadBannerIdSet}
+              />
+            </section>
+
+            <section
+              className={`nico-panel border rounded-2xl p-4 sm:p-6 shadow-sm space-y-5 transition-colors ${
+                isDarkActive
+                  ? 'bg-[#252031] border-white/10'
+                  : 'bg-nico-base border-nico-navy/15'
+              }`}
+            >
+              <div
+                className={`border-b pb-3 ${
+                  isDarkActive ? 'border-white/10' : 'border-nico-navy/10'
                 }`}
               >
-                「今日のいちニコ」と「アップデート・おしらせ」のプッシュ通知を設定します。
-              </p>
-            </div>
+                <h2
+                  className={`font-heading font-normal text-base flex items-center gap-2 ${
+                    isDarkActive ? 'text-[#F6F3FA]' : 'text-nico-navy'
+                  }`}
+                >
+                  <span className="nico-emoji" aria-hidden="true">🔔</span>
+                  <span className="nico-heading-accent">プッシュ通知の設定</span>
+                </h2>
+                <p
+                  className={`text-xs mt-1 ${
+                    isDarkActive ? 'text-slate-400' : 'text-slate-500'
+                  }`}
+                >
+                  「今日のいちニコ」と「アップデート・おしらせ」のプッシュ通知を設定します。
+                </p>
+              </div>
 
             {authLoading ? (
               <div
@@ -2508,6 +2616,7 @@ function SettingsPageContent() {
               </ul>
             </div>
           </section>
+          </div>
         )}
 
         <div className="flex items-center justify-between pt-2">
@@ -2540,17 +2649,6 @@ function SettingsPageContent() {
       )}
 
       <ScrollToTopButton />
-
-      <ToastSnackbar
-        snackbar={
-          syncingPush
-            ? { id: 0, message: '端末の通知購読を同期中...' }
-            : savedNotice
-            ? { id: 1, message: savedNotice }
-            : null
-        }
-        onDismiss={() => setSavedNotice('')}
-      />
     </main>
   );
 }

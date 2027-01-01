@@ -3,11 +3,10 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import BrandLogoMark from '@/components/BrandLogoMark';
-import type { ExplorerSection, NotificationSubTab } from '@/lib/viewState';
+import type { ExplorerSection } from '@/lib/viewState';
 
 export type NavigationSharedProps = {
   activeSection: ExplorerSection;
-  notificationTab: NotificationSubTab;
   unreadAnnouncementCount: number;
   isBookmarksSelected: boolean;
   bookmarkCount: number;
@@ -15,7 +14,7 @@ export type NavigationSharedProps = {
   isSynced: boolean;
   lastUpdatedTime: string;
   onSelectArchives: () => void;
-  onSelectNotifications: (tab?: NotificationSubTab) => void;
+  onSelectIchiniko: () => void;
   onSelectBookmarks: () => void;
   onOpenSyncModal: () => void;
   onOpenContact: () => void;
@@ -29,7 +28,6 @@ type SideNavigationProps = NavigationSharedProps & {
 
 function NavContent({
   activeSection,
-  notificationTab,
   unreadAnnouncementCount,
   isBookmarksSelected,
   bookmarkCount,
@@ -37,7 +35,7 @@ function NavContent({
   isSynced,
   lastUpdatedTime,
   onSelectArchives,
-  onSelectNotifications,
+  onSelectIchiniko,
   onSelectBookmarks,
   onOpenSyncModal,
   onOpenContact,
@@ -47,11 +45,7 @@ function NavContent({
   onAfterNavigate?: () => void;
 }) {
   const isArchivesActive = activeSection === 'archives' && !isBookmarksSelected;
-  const isNotificationsActive = activeSection === 'notifications';
-  const isAnnouncementsActive =
-    isNotificationsActive && notificationTab === 'announcements';
-  const isIchinikoActive =
-    isNotificationsActive && notificationTab === 'ichiniko';
+  const isIchinikoActive = activeSection === 'ichiniko';
   const isBookmarksActive = activeSection === 'archives' && isBookmarksSelected;
 
   const itemClass = (active: boolean) =>
@@ -112,103 +106,37 @@ function NavContent({
           </span>
         </button>
 
-        <div className="space-y-1">
-          <button
-            type="button"
-            onClick={() => {
-              onSelectNotifications();
-              onAfterNavigate?.();
-            }}
-            className={itemClass(isNotificationsActive)}
-            aria-current={isNotificationsActive ? 'page' : undefined}
-          >
-            <span className="flex items-center gap-2 whitespace-nowrap">
-              {isNotificationsActive && (
-                <span className="nico-nav-cursor" aria-hidden="true">
-                  ▶
-                </span>
-              )}
-              <span className={mainIconSlotClass} aria-hidden="true">
-                <span className="w-8 h-8 rounded-lg bg-nico-main/80 border border-nico-navy/15 flex items-center justify-center text-nico-navy transition-transform duration-200 group-hover:scale-110">
-                  <svg
-                    className="w-4 h-4"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                  </svg>
-                </span>
-              </span>
-              <span>通知</span>
-            </span>
-            {unreadAnnouncementCount > 0 && (
-              <span className="font-mono tabular-nums text-[10px] font-extrabold bg-nico-coral text-nico-navy px-1.5 py-0.5 rounded-full shrink-0">
-                {unreadAnnouncementCount}
+        <button
+          type="button"
+          onClick={() => {
+            onSelectIchiniko();
+            onAfterNavigate?.();
+          }}
+          className={itemClass(isIchinikoActive)}
+          aria-current={isIchinikoActive ? 'page' : undefined}
+        >
+          <span className="flex items-center gap-2 whitespace-nowrap">
+            {isIchinikoActive && (
+              <span className="nico-nav-cursor" aria-hidden="true">
+                ▶
               </span>
             )}
-          </button>
-
-          <div className="ml-4 pl-2 border-l-2 border-nico-navy/15 space-y-1">
-            <button
-              type="button"
-              onClick={() => {
-                onSelectNotifications('announcements');
-                onAfterNavigate?.();
-              }}
-              className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-[11px] whitespace-nowrap cursor-pointer text-left transition-colors ${
-                isAnnouncementsActive
-                  ? 'bg-nico-sub/70 text-nico-navy font-extrabold ring-1 ring-nico-navy/15'
-                  : 'text-nico-navy/80 hover:bg-nico-main/70 hover:text-nico-navy font-bold'
-              }`}
-              aria-current={isAnnouncementsActive ? 'page' : undefined}
-            >
-              <span className="flex items-center gap-1.5 whitespace-nowrap">
-                <span className="nico-emoji text-xs" aria-hidden="true">📢</span>
-                <span>おしらせ</span>
-              </span>
-              {unreadAnnouncementCount > 0 && (
-                <span className="font-mono tabular-nums text-[9px] font-extrabold bg-nico-coral text-nico-navy px-1.5 py-0.5 rounded-full shrink-0">
-                  NEW
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                onSelectNotifications('ichiniko');
-                onAfterNavigate?.();
-              }}
-              className={`group w-full flex items-center justify-between gap-2 px-2 py-1 rounded-lg text-[11px] whitespace-nowrap cursor-pointer text-left transition-colors ${
-                isIchinikoActive
-                  ? 'bg-nico-sub/70 text-nico-navy font-extrabold ring-1 ring-nico-navy/15'
-                  : 'text-nico-navy/80 hover:bg-nico-main/70 hover:text-nico-navy font-bold'
-              }`}
-              aria-current={isIchinikoActive ? 'page' : undefined}
-            >
-              <span className="flex items-center gap-1.5 whitespace-nowrap">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/logo/ichiniko-mark.png?v=4"
-                  alt=""
-                  aria-hidden="true"
-                  className={`nico-emoji w-5 h-5 object-contain shrink-0 select-none pointer-events-none ${
-                    isIchinikoActive
-                      ? ''
-                      : 'rounded-sm dark:bg-[#F8F2E4]/95 dark:p-[1px]'
-                  }`}
-                />
-                <span>今日のいちニコ</span>
-              </span>
-            </button>
-          </div>
-        </div>
+            <span className={mainIconSlotClass} aria-hidden="true">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo/ichiniko-mark.png?v=4"
+                alt=""
+                aria-hidden="true"
+                className={`${mainIconImgClass} ${
+                  isIchinikoActive
+                    ? ''
+                    : 'rounded-md dark:bg-[#F8F2E4]/95 dark:p-[2px]'
+                }`}
+              />
+            </span>
+            <span>今日のいちニコ</span>
+          </span>
+        </button>
 
         <button
           type="button"
@@ -234,7 +162,7 @@ function NavContent({
                 className={mainIconImgClass}
               />
             </span>
-            <span>マイ切り抜き</span>
+            <span>ニコすこ！スタンプ</span>
           </span>
           {bookmarkCount > 0 && (
             <span className="font-mono tabular-nums text-[10px] bg-nico-main text-nico-navy px-1.5 py-0.5 rounded-full shrink-0">
@@ -252,10 +180,17 @@ function NavContent({
         <Link
           href="/settings"
           onClick={() => onAfterNavigate?.()}
-          className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-bold text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy whitespace-nowrap transition-colors"
+          className="w-full flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg text-xs font-bold text-nico-navy/85 hover:bg-nico-main/70 hover:text-nico-navy whitespace-nowrap transition-colors"
         >
-          <span className="nico-emoji shrink-0" aria-hidden="true">⚙️</span>
-          <span>設定</span>
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
+            <span className="nico-emoji shrink-0" aria-hidden="true">⚙️</span>
+            <span>設定</span>
+          </span>
+          {unreadAnnouncementCount > 0 && (
+            <span className="font-mono text-[9px] font-extrabold bg-nico-coral text-nico-navy px-1.5 py-0.5 rounded-full shrink-0">
+              NEW
+            </span>
+          )}
         </Link>
 
         <button
@@ -336,7 +271,7 @@ function NavContent({
 
 /**
  * スマホ・タブレット（lg未満）向け：YouTube / X 風の画面下固定ボトムナビゲーションバー。
- * 片手操作で親指が届く範囲に主要4タブ（解析所・いちニコ・切り抜き・設定）を配置。
+ * 片手操作で親指が届く範囲に主要4タブ（解析所・いちニコ・スタンプ・設定）を配置。
  */
 export function MobileBottomNavigation({
   activeSection,
@@ -344,7 +279,7 @@ export function MobileBottomNavigation({
   isBookmarksSelected,
   bookmarkCount,
   onSelectArchives,
-  onSelectNotifications,
+  onSelectIchiniko,
   onSelectBookmarks,
 }: Pick<
   NavigationSharedProps,
@@ -353,11 +288,11 @@ export function MobileBottomNavigation({
   | 'isBookmarksSelected'
   | 'bookmarkCount'
   | 'onSelectArchives'
-  | 'onSelectNotifications'
+  | 'onSelectIchiniko'
   | 'onSelectBookmarks'
 >) {
   const isArchivesActive = activeSection === 'archives' && !isBookmarksSelected;
-  const isNotificationsActive = activeSection === 'notifications';
+  const isIchinikoActive = activeSection === 'ichiniko';
   const isBookmarksActive = activeSection === 'archives' && isBookmarksSelected;
 
   const tabClass = (active: boolean) =>
@@ -403,13 +338,13 @@ export function MobileBottomNavigation({
 
         <button
           type="button"
-          onClick={() => onSelectNotifications()}
-          className={tabClass(isNotificationsActive)}
-          aria-current={isNotificationsActive ? 'page' : undefined}
+          onClick={onSelectIchiniko}
+          className={tabClass(isIchinikoActive)}
+          aria-current={isIchinikoActive ? 'page' : undefined}
         >
           <span
-            className={`relative w-10 h-6 rounded-full flex items-center justify-center transition-colors ${
-              isNotificationsActive ? 'bg-nico-sub text-nico-navy' : ''
+            className={`w-10 h-6 rounded-full flex items-center justify-center transition-colors ${
+              isIchinikoActive ? 'bg-nico-sub text-nico-navy' : ''
             }`}
           >
             <svg
@@ -422,16 +357,10 @@ export function MobileBottomNavigation({
               strokeLinejoin="round"
               aria-hidden="true"
             >
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
             </svg>
-            {unreadAnnouncementCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-nico-coral text-nico-navy font-mono tabular-nums text-[9px] font-extrabold flex items-center justify-center leading-none shadow-xs">
-                {unreadAnnouncementCount > 9 ? '9+' : unreadAnnouncementCount}
-              </span>
-            )}
           </span>
-          <span>通知</span>
+          <span>いちニコ</span>
         </button>
 
         <button
@@ -463,11 +392,11 @@ export function MobileBottomNavigation({
               </span>
             )}
           </span>
-          <span>切り抜き</span>
+          <span>スタンプ</span>
         </button>
 
         <Link href="/settings" className={tabClass(false)}>
-          <span className="w-10 h-6 rounded-full flex items-center justify-center">
+          <span className="relative w-10 h-6 rounded-full flex items-center justify-center">
             <svg
               className="w-4 h-4"
               viewBox="0 0 24 24"
@@ -481,6 +410,9 @@ export function MobileBottomNavigation({
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg>
+            {unreadAnnouncementCount > 0 && (
+              <span className="absolute top-0 right-1.5 w-2 h-2 rounded-full bg-nico-coral ring-2 ring-nico-base" />
+            )}
           </span>
           <span>設定</span>
         </Link>

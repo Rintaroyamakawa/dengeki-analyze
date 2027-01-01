@@ -232,7 +232,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                   {formatUserDisplayLabel(currentUser)}
                 </div>
                 <p className="text-[11px] text-nico-navy/70 leading-relaxed pt-1">
-                  同じ連携方法で別の端末（PC・スマホ）から入ると、マイ切り抜き・UIスタイル・通知時刻が自動で揃います。
+                  同じ連携方法で別の端末（PC・スマホ）から入ると、ニコすこ！スタンプ・UIスタイル・通知時刻が自動で揃います。
                 </p>
               </div>
 
@@ -263,7 +263,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
           ) : (
             <>
               <div className="bg-nico-main/55 border border-nico-navy/10 rounded-xl p-3 text-xs text-nico-navy/80 leading-relaxed">
-                <strong>連携しなくても全機能使えます</strong>（通知・切り抜き・着せ替えはこのブラウザに保存）。PCとスマホでデータを揃えたいときだけご利用ください。
+                <strong>連携しなくても全機能使えます</strong>（通知・ニコすこ！スタンプ・着せ替えはこのブラウザに保存）。PCとスマホでデータを揃えたいときだけご利用ください。
               </div>
 
               {!isFirebaseConfigured ? (

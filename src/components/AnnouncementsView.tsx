@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import type { AnnouncementCategory, AnnouncementItem } from '@/types/archive';
 
 type AnnouncementsViewProps = {
@@ -71,13 +70,6 @@ export default function AnnouncementsView({
         <p className="text-xs text-nico-navy/70">
           運営からのアップデート情報や重要なおしらせを掲載しています。
         </p>
-        <Link
-          href="/settings?tab=ichiniko"
-          className="text-[11px] font-bold text-nico-teal hover:underline inline-flex items-center gap-1 shrink-0"
-        >
-          <span className="nico-emoji" aria-hidden="true">⚙️</span>
-          <span>アップデート通知の設定</span>
-        </Link>
       </div>
 
       {announcements.length === 0 ? (

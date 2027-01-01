@@ -548,7 +548,7 @@ export function useBookmarks(options?: {
           }
         }
         onToastRef.current?.({
-          message: '切り抜きポイントを解除しました',
+          message: 'ニコすこ！スタンプを解除しました',
           undoItems: [existingItem],
         });
       } else {
@@ -586,9 +586,6 @@ export function useBookmarks(options?: {
               .catch(console.error);
           }
         }
-        onToastRef.current?.({
-          message: 'マイ切り抜きポイントに追加しました',
-        });
       }
     },
     [currentUser]
@@ -619,7 +616,7 @@ export function useBookmarks(options?: {
 
       if (targetItem) {
         onToastRef.current?.({
-          message: '切り抜きポイントを解除しました',
+          message: 'ニコすこ！スタンプを解除しました',
           undoItems: [targetItem],
         });
       }
@@ -687,7 +684,7 @@ export function useBookmarks(options?: {
 
   const handleBulkRemoveBookmarks = useCallback(() => {
     if (visibleSelectedIds.length === 0) return;
-    if (!confirm(`選択した ${visibleSelectedIds.length}件の切り抜きポイントを削除しますか？`)) {
+    if (!confirm(`選択した ${visibleSelectedIds.length}件のニコすこ！スタンプを削除しますか？`)) {
       return;
     }
 
@@ -697,7 +694,7 @@ export function useBookmarks(options?: {
 
     if (removedItems.length > 0) {
       onToastRef.current?.({
-        message: `${removedItems.length}件の切り抜きポイントを削除しました`,
+        message: `${removedItems.length}件のニコすこ！スタンプを削除しました`,
         undoItems: removedItems,
       });
     }
@@ -804,7 +801,7 @@ export function useBookmarks(options?: {
       ).length;
       const confirmMsg =
         itemCount > 0
-          ? `ファイル「${targetName}」を削除しますか？（中の ${itemCount}件の切り抜きは「未分類」へ移動され、消えません）`
+          ? `ファイル「${targetName}」を削除しますか？（中の ${itemCount}件のニコすこ！スタンプは「未分類」へ移動され、消えません）`
           : `ファイル「${targetName}」を削除しますか？`;
       if (!window.confirm(confirmMsg)) return;
 

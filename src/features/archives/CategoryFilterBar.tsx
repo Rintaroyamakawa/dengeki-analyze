@@ -93,7 +93,7 @@ export default function CategoryFilterBar({
             aria-hidden="true"
             className="nico-emoji w-4 h-4 object-contain select-none pointer-events-none"
           />
-          マイ切り抜きポイント ({bookmarkCount})
+          ニコすこ！スタンプ ({bookmarkCount})
         </button>
 
         {!isMenuOpen &&

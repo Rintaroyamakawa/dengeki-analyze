@@ -50,9 +50,9 @@ export default function BookmarkButton({
       className={`nico-icon-btn relative flex items-center justify-center w-11 h-11 rounded-full transition-transform active:scale-90 focus-visible:outline-2 focus-visible:outline-nico-sub focus:outline-none cursor-pointer ${
         darkSurface ? 'hover:bg-white/15' : 'hover:bg-nico-main/70'
       }`}
-      aria-label="切り抜きポイント"
+      aria-label="ニコすこ！スタンプ"
       aria-pressed={isBookmarked}
-      title={isBookmarked ? '切り抜きポイント解除' : '切り抜きポイントに追加'}
+      title={isBookmarked ? 'ニコすこ！スタンプを解除' : 'ニコすこ！スタンプに追加'}
     >
       {!isBookmarked ? (
         <img

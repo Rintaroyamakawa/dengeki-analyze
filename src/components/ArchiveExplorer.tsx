@@ -9,7 +9,7 @@ import {
   useRef,
 } from 'react';
 import dynamic from 'next/dynamic';
-import NotificationsHubView from '@/components/NotificationsHubView';
+import IchinikoView from '@/components/IchinikoView';
 import SideNavigation, { MobileBottomNavigation } from '@/components/SideNavigation';
 import BrandLogoMark, { BrandTitleLogo } from '@/components/BrandLogoMark';
 import MascotLoader from '@/components/MascotLoader';
@@ -57,7 +57,6 @@ import {
   savePersistedExplorerViewState,
   savePersistedScrollY,
   type ExplorerSection,
-  type NotificationSubTab,
 } from '@/lib/viewState';
 import type {
   AnnouncementItem,
@@ -126,12 +125,8 @@ export default function ArchiveExplorer({
   const pendingScrollYRef = useRef<number | null>(null);
 
   const [activeSection, setActiveSection] = useState<ExplorerSection>('archives');
-  const [notificationTab, setNotificationTab] =
-    useState<NotificationSubTab>('ichiniko');
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
-  const [announcementsLoading, setAnnouncementsLoading] = useState<boolean>(true);
   const [readAnnouncementIds, setReadAnnouncementIds] = useState<string[]>([]);
-  const [unreadBannerIds, setUnreadBannerIds] = useState<string[]>([]);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [autoPlayIchinikoToday, setAutoPlayIchinikoToday] = useState<boolean>(false);
   const [autoPlayIchinikoDate, setAutoPlayIchinikoDate] = useState<string>('');
@@ -216,29 +211,26 @@ export default function ArchiveExplorer({
   const restoreBookmarksRef = useRef<((items: import('@/types/archive').MyBookmark[]) => void) | null>(null);
 
   const handleBookmarkToast = useCallback((event: BookmarkToastEvent) => {
-    const id = Date.now();
     const undoItems = event.undoItems;
+    // 下部ポップアップは「ニコすこ！スタンプを削除したときの取り消す」のみ表示する
+    if (!undoItems || undoItems.length === 0) {
+      return;
+    }
+    const id = Date.now();
     setSnackbar({
       id,
       message: event.message,
-      ...(undoItems && undoItems.length > 0
-        ? {
-            actionLabel: '元に戻す',
-            onAction: () => {
-              restoreBookmarksRef.current?.(undoItems);
-            },
-          }
-        : {}),
+      actionLabel: '取り消す',
+      onAction: () => {
+        restoreBookmarksRef.current?.(undoItems);
+      },
     });
     if (snackbarTimerRef.current !== null) {
       window.clearTimeout(snackbarTimerRef.current);
     }
-    snackbarTimerRef.current = window.setTimeout(
-      () => {
-        setSnackbar((prev) => (prev?.id === id ? null : prev));
-      },
-      undoItems && undoItems.length > 0 ? 5000 : 2400
-    );
+    snackbarTimerRef.current = window.setTimeout(() => {
+      setSnackbar((prev) => (prev?.id === id ? null : prev));
+    }, 5000);
   }, []);
 
   const bookmarks = useBookmarks({ onToast: handleBookmarkToast });
@@ -424,11 +416,10 @@ export default function ArchiveExplorer({
       setSiteSettings(loadedSettings);
 
       if (notificationsParam === 'announcements') {
-        setActiveSection('notifications');
-        setNotificationTab('announcements');
+        window.location.replace('/settings?tab=ichiniko');
+        return;
       } else if (notificationsParam === 'ichiniko' || hasIchinikoLink) {
-        setActiveSection('notifications');
-        setNotificationTab('ichiniko');
+        setActiveSection('ichiniko');
         if (hasIchinikoAutoPlay) {
           setAutoPlayIchinikoDate(validIchinikoDate);
           setAutoPlayIchinikoToday(true);
@@ -437,7 +428,6 @@ export default function ArchiveExplorer({
         setActiveSection('archives');
       } else if (savedView) {
         setActiveSection(savedView.activeSection);
-        setNotificationTab(savedView.notificationTab);
       }
 
       if (savedView) {
@@ -893,64 +883,17 @@ export default function ArchiveExplorer({
           setAnnouncements(json.announcements);
         }
       })
-      .catch((err) => console.error('おしらせの取得に失敗しました:', err))
-      .finally(() => {
-        if (!cancelled) setAnnouncementsLoading(false);
-      });
+      .catch((err) => console.error('おしらせの取得に失敗しました:', err));
 
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const unreadAnnouncementIds = useMemo(() => {
+  const unreadAnnouncementCount = useMemo(() => {
     const readSet = new Set(readAnnouncementIds);
-    return announcements
-      .map((a) => a.id)
-      .filter((id) => !readSet.has(id));
+    return announcements.filter((a) => !readSet.has(a.id)).length;
   }, [announcements, readAnnouncementIds]);
-
-  const unreadAnnouncementCount = unreadAnnouncementIds.length;
-
-  const unreadBannerIdSet = useMemo(
-    () => new Set(unreadBannerIds),
-    [unreadBannerIds]
-  );
-
-  const markAnnouncementsAsRead = useCallback((idsToMark: string[]) => {
-    if (idsToMark.length === 0) return;
-    setReadAnnouncementIds((prev) => {
-      const next = Array.from(new Set([...prev, ...idsToMark]));
-      try {
-        window.localStorage.setItem(
-          READ_ANNOUNCEMENTS_STORAGE_KEY,
-          JSON.stringify(next)
-        );
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, []);
-
-  // 「おしらせ」タブを開いたら現在の未読を NEW 表示用スナップショットへ移しつつ既読化
-  useEffect(() => {
-    if (activeSection !== 'notifications' || notificationTab !== 'announcements') {
-      return;
-    }
-    if (unreadAnnouncementIds.length === 0) return;
-    const snapshot = [...unreadAnnouncementIds];
-    const timerId = window.setTimeout(() => {
-      setUnreadBannerIds(snapshot);
-      markAnnouncementsAsRead(snapshot);
-    }, 0);
-    return () => window.clearTimeout(timerId);
-  }, [
-    activeSection,
-    notificationTab,
-    unreadAnnouncementIds,
-    markAnnouncementsAsRead,
-  ]);
 
   // 通知タップ（/?ichiniko=1&play=1&date=YYYY-MM-DD）時は履歴30日分を待たず軽量APIで即モーダル再生
   useEffect(() => {
@@ -1116,7 +1059,6 @@ export default function ArchiveExplorer({
 
     savePersistedExplorerViewState({
       activeSection,
-      notificationTab,
       selectedCategory,
       selectedBookmarkFolder: bookmarks.selectedBookmarkFolder,
       isCategoryMenuOpen,
@@ -1131,7 +1073,6 @@ export default function ArchiveExplorer({
     });
   }, [
     activeSection,
-    notificationTab,
     selectedCategory,
     bookmarks.selectedBookmarkFolder,
     isCategoryMenuOpen,
@@ -1441,18 +1382,10 @@ export default function ArchiveExplorer({
     handleSelectArchivesNav();
   }, [handleSelectArchivesNav, triggerHeaderLogoBounce]);
 
-  const handleSelectNotificationsNav = useCallback(
-    (tab?: NotificationSubTab) => {
-      setActiveSection('notifications');
-      if (tab) {
-        setNotificationTab(tab);
-      } else if (activeSection !== 'notifications' && unreadAnnouncementCount > 0) {
-        setNotificationTab('announcements');
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    },
-    [activeSection, unreadAnnouncementCount]
-  );
+  const handleSelectIchinikoNav = useCallback(() => {
+    setActiveSection('ichiniko');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   const handleSelectBookmarksNav = useCallback(() => {
     archiveRequestSeqRef.current += 1;
@@ -1559,7 +1492,6 @@ export default function ArchiveExplorer({
       <div className="max-w-[1800px] mx-auto px-2 sm:px-3 pt-3 sm:pt-4 lg:grid lg:grid-cols-[max-content_minmax(0,1fr)] lg:items-start lg:gap-3 xl:gap-4">
         <SideNavigation
           activeSection={activeSection}
-          notificationTab={notificationTab}
           unreadAnnouncementCount={unreadAnnouncementCount}
           isBookmarksSelected={selectedCategory === 'bookmarks'}
           bookmarkCount={bookmarks.myBookmarks.length}
@@ -1569,7 +1501,7 @@ export default function ArchiveExplorer({
           isMobileOpen={isMobileMenuOpen}
           onCloseMobile={() => setIsMobileMenuOpen(false)}
           onSelectArchives={handleSelectArchivesNav}
-          onSelectNotifications={handleSelectNotificationsNav}
+          onSelectIchiniko={handleSelectIchinikoNav}
           onSelectBookmarks={handleSelectBookmarksNav}
           onOpenSyncModal={() => setIsAuthModalOpen(true)}
           onOpenContact={() => setIsContactModalOpen(true)}
@@ -1577,14 +1509,8 @@ export default function ArchiveExplorer({
         />
 
         <div className="min-w-0 space-y-6 sm:space-y-7">
-          {activeSection === 'notifications' ? (
-            <NotificationsHubView
-              activeTab={notificationTab}
-              onChangeTab={setNotificationTab}
-              announcements={announcements}
-              announcementsLoading={announcementsLoading}
-              unreadAnnouncementIdSet={unreadBannerIdSet}
-              unreadAnnouncementCount={unreadAnnouncementCount}
+          {activeSection === 'ichiniko' ? (
+            <IchinikoView
               onPlayTimestamp={handlePlayIchinikoClip}
               onOpenArchive={handleOpenArchiveFromIchiniko}
               bookmarkedClipIds={bookmarks.bookmarkedClipIds}
@@ -1658,7 +1584,7 @@ export default function ArchiveExplorer({
                     )}
                     <span className="nico-heading-accent">
                       {selectedCategory === 'bookmarks'
-                        ? 'マイ切り抜きポイント一覧'
+                        ? 'ニコすこ！スタンプ一覧'
                         : 'アーカイブ一覧'}
                     </span>
                     <span className="font-sans text-xs font-normal text-nico-navy/60">
@@ -1934,7 +1860,7 @@ export default function ArchiveExplorer({
         isBookmarksSelected={selectedCategory === 'bookmarks'}
         bookmarkCount={bookmarks.myBookmarks.length}
         onSelectArchives={handleSelectArchivesNav}
-        onSelectNotifications={handleSelectNotificationsNav}
+        onSelectIchiniko={handleSelectIchinikoNav}
         onSelectBookmarks={handleSelectBookmarksNav}
       />
 

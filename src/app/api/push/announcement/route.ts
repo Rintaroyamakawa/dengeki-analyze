@@ -114,7 +114,7 @@ export async function POST(request: Request) {
     const payload = JSON.stringify({
       title: `${categoryPrefix}｜${target.title}`,
       body: summaryBody || 'ニコすこ！から新しいおしらせがあります。',
-      url: '/?notifications=announcements',
+      url: '/settings?tab=ichiniko',
       icon: '/icon.png?v=6',
       badge: '/badge-96.png?v=2',
       tag: `nicosuko-announcement-${target.id}`,
