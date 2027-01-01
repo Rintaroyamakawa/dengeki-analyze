@@ -311,7 +311,7 @@ export default function SiteBackgroundDecor() {
               item.mobileVisible ? '' : 'hidden sm:block'
             } transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
               isVisible
-                ? 'opacity-[0.18] sm:opacity-[0.24] lg:opacity-[0.28] dark:opacity-[0.14] lg:dark:opacity-[0.22] scale-100 translate-y-0'
+                ? 'opacity-[0.16] sm:opacity-[0.21] lg:opacity-[0.25] dark:opacity-[0.13] lg:dark:opacity-[0.19] scale-100 translate-y-0'
                 : 'opacity-0 scale-75 translate-y-5'
             }`}
           >
@@ -327,10 +327,10 @@ export default function SiteBackgroundDecor() {
                 decoding="async"
                 className={`${SIZE_CLASSES[item.size]} h-auto object-contain ${
                   item.rotateClass
-                } contrast-[0.70] saturate-[0.72] brightness-[1.04] dark:contrast-[0.68] dark:saturate-[0.66] dark:brightness-[0.94] drop-shadow-[0_2px_4px_rgba(53,44,78,0.08)] ${
+                } contrast-[0.62] saturate-[0.68] brightness-[1.06] dark:contrast-[0.62] dark:saturate-[0.62] dark:brightness-[0.92] ${
                   item.darkGlowStrong
-                    ? 'dark:drop-shadow-[0_0_6px_rgba(248,242,228,0.28)]'
-                    : 'dark:drop-shadow-[0_0_6px_rgba(248,242,228,0.16)]'
+                    ? 'dark:drop-shadow-[0_0_5px_rgba(248,242,228,0.22)]'
+                    : ''
                 }`}
               />
             </div>

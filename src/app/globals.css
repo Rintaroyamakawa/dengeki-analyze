@@ -1772,14 +1772,12 @@ html[data-ui-style="contemporary"] .nico-bg-decor {
 /* 背景イラストがうっすら透けて映えるよう、カード・パネル枠の背景色だけ半透明化（サムネや文字は不透明100%維持） */
 html:not([data-ui-style="contemporary"]):not(.dark):not([data-theme="dark"]) .nico-panel,
 html:not([data-ui-style="contemporary"]):not(.dark):not([data-theme="dark"]) .nico-card-lift {
-  background-color: rgba(255, 255, 255, 0.72) !important;
-  backdrop-filter: blur(2px);
+  background-color: rgba(255, 255, 255, 0.44) !important;
 }
 
 html.dark:not([data-ui-style="contemporary"]) .nico-panel,
 html[data-theme="dark"]:not([data-ui-style="contemporary"]) .nico-panel,
 html.dark:not([data-ui-style="contemporary"]) .nico-card-lift,
 html[data-theme="dark"]:not([data-ui-style="contemporary"]) .nico-card-lift {
-  background-color: rgba(37, 32, 49, 0.74) !important;
-  backdrop-filter: blur(2px);
+  background-color: rgba(37, 32, 49, 0.48) !important;
 }
