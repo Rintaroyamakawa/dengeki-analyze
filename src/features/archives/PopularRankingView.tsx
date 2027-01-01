@@ -185,7 +185,13 @@ export default function PopularRankingView({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="font-heading font-normal text-lg sm:text-xl text-nico-navy flex items-center gap-2">
-              <span className="nico-emoji" aria-hidden="true">🏆</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo/ranking-mark.png"
+                alt=""
+                aria-hidden="true"
+                className="nico-emoji w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0 select-none pointer-events-none rounded-md dark:bg-[#F8F2E4]/95 dark:p-[2px]"
+              />
               <span className="nico-heading-accent">人気 TOP 10</span>
             </h2>
             <p className="text-xs text-nico-navy/70 mt-0.5">

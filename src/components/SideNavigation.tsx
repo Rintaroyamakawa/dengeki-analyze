@@ -124,9 +124,17 @@ function NavContent({
               </span>
             )}
             <span className={mainIconSlotClass} aria-hidden="true">
-              <span className="w-8 h-8 rounded-lg bg-nico-main/85 border border-nico-navy/15 flex items-center justify-center text-lg transition-transform duration-200 group-hover:scale-115">
-                🏆
-              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo/ranking-mark.png"
+                alt=""
+                aria-hidden="true"
+                className={`${mainIconImgClass} ${
+                  isRankingActive
+                    ? ''
+                    : 'rounded-md dark:bg-[#F8F2E4]/95 dark:p-[2px]'
+                }`}
+              />
             </span>
             <span>人気TOP10</span>
           </span>
