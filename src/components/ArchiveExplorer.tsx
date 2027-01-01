@@ -135,6 +135,7 @@ export default function ArchiveExplorer({
     lastAt: 0,
     confirmTimerId: null,
   });
+  const resetSfxRef = useRef<HTMLAudioElement | null>(null);
 
   const [analyzing, setAnalyzing] = useState(false);
   const [activeArchiveTitle, setActiveArchiveTitle] = useState<string>('');
@@ -1017,8 +1018,30 @@ export default function ArchiveExplorer({
       window.clearTimeout(prev.confirmTimerId);
     }
     const nextCount = now - prev.lastAt <= 3000 ? prev.count + 1 : 1;
+
+    // 20回目到達時に効果音を事前読込しておき、26回目で遅延なく再生できるようにする
+    if (nextCount === 20 && typeof window !== 'undefined' && !resetSfxRef.current) {
+      const audio = new Audio('/sfx/easter-reset.mp3');
+      audio.preload = 'auto';
+      audio.volume = 0.65;
+      resetSfxRef.current = audio;
+    }
+
     if (nextCount > 25) {
       headerLogoTapRef.current = { count: 0, lastAt: 0, confirmTimerId: null };
+      if (typeof window !== 'undefined') {
+        try {
+          if (!resetSfxRef.current) {
+            const audio = new Audio('/sfx/easter-reset.mp3');
+            audio.volume = 0.65;
+            resetSfxRef.current = audio;
+          }
+          resetSfxRef.current.currentTime = 0;
+          void resetSfxRef.current.play().catch(() => {});
+        } catch {
+          // 再生不可環境では無視
+        }
+      }
       handleSelectArchivesNav();
       return;
     }

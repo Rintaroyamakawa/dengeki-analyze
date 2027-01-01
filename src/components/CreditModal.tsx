@@ -166,6 +166,18 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
           <p className="text-[11px] text-nico-navy/60">
             フォント：けいふぉんと！（Apache 2.0）・DotGothic16 / Geist / Noto Sans JP（SIL OFL 1.1）
           </p>
+          <p className="text-[11px] text-nico-navy/60">
+            効果音：
+            <a
+              href="https://soundeffect-lab.info/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-nico-teal hover:underline"
+            >
+              効果音ラボ ↗
+            </a>
+            （利用規約に基づき使用）
+          </p>
         </section>
 
         <section className="space-y-1.5 border-t border-nico-navy/10 pt-3.5">

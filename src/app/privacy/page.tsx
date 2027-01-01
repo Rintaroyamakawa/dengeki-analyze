@@ -224,17 +224,29 @@ export default function PrivacyPage() {
           </div>
         </section>
 
-        {/* 5. フォント・ライセンス表記 */}
+        {/* 5. フォント・素材ライセンス表記 */}
         <section className="bg-nico-main/50 border border-nico-navy/15 rounded-xl p-4 sm:p-5 space-y-2">
           <h2 className="text-sm sm:text-base font-extrabold text-nico-navy flex items-center gap-1.5">
             <span className="nico-emoji" aria-hidden="true">🔤</span>
-            <span>5. 使用フォント・ライセンス</span>
+            <span>5. 使用フォント・素材ライセンス</span>
           </h2>
           <ul className="list-disc pl-5 space-y-1 text-xs text-nico-navy/80">
             <li>けいふぉんと！（すもももじ様 / Apache License 2.0）</li>
             <li>DotGothic16（Fontworks Inc. / SIL Open Font License 1.1）</li>
             <li>Geist / Geist Mono（Vercel / SIL Open Font License 1.1）</li>
             <li>Noto Sans JP（Google / SIL Open Font License 1.1）</li>
+            <li>
+              効果音：
+              <a
+                href="https://soundeffect-lab.info/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-nico-teal hover:underline"
+              >
+                効果音ラボ ↗
+              </a>
+              （効果音ラボ利用規約に基づき使用）
+            </li>
           </ul>
         </section>
 
