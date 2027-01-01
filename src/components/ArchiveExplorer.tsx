@@ -1062,44 +1062,48 @@ export default function ArchiveExplorer({
     const dir = tapCount % 2 === 1 ? -1 : 1;
     const keyframes: Keyframe[] = isJackpot
       ? [
-          { transform: 'scale(1) translateY(0) rotate(0deg)', filter: 'none' },
+          { transform: 'translateX(0) rotate(0deg) scale(1)', filter: 'none' },
           {
-            transform: 'scale(0.88, 0.84) translateY(3px) rotate(-5deg)',
-            filter: 'none',
-            offset: 0.22,
+            transform: 'translateX(-3.5px) rotate(-1.8deg) scale(0.98, 1.02)',
+            filter: 'drop-shadow(0 0 8px rgba(242, 212, 126, 0.7))',
+            offset: 0.2,
           },
           {
-            transform: 'scale(1.1, 1.12) translateY(-4px) rotate(4.5deg)',
-            filter: 'drop-shadow(0 0 12px rgba(242, 212, 126, 0.92))',
-            offset: 0.54,
+            transform: 'translateX(3.5px) rotate(1.8deg) scale(1.04, 1.04)',
+            filter: 'drop-shadow(0 0 10px rgba(242, 212, 126, 0.85))',
+            offset: 0.48,
           },
           {
-            transform: 'scale(1.03) translateY(-1px) rotate(-2deg)',
-            filter: 'drop-shadow(0 0 6px rgba(242, 212, 126, 0.55))',
-            offset: 0.78,
+            transform: 'translateX(-2px) rotate(-1deg) scale(1.02)',
+            filter: 'drop-shadow(0 0 5px rgba(242, 212, 126, 0.45))',
+            offset: 0.74,
           },
-          { transform: 'scale(1) translateY(0) rotate(0deg)', filter: 'none' },
+          { transform: 'translateX(0) rotate(0deg) scale(1)', filter: 'none' },
         ]
       : [
-          { transform: 'scale(1) translateY(0) rotate(0deg)' },
+          { transform: 'translateX(0) rotate(0deg) scale(1)' },
           {
-            transform: `scale(0.92, 0.89) translateY(2.5px) rotate(${dir * 3.5}deg)`,
-            offset: 0.22,
+            transform: `translateX(${dir * 2.2}px) rotate(${dir * 1.1}deg) scale(0.985, 1.01)`,
+            offset: 0.18,
           },
           {
-            transform: `scale(1.055, 1.065) translateY(-2px) rotate(${dir * -2.8}deg)`,
-            offset: 0.55,
+            transform: `translateX(${dir * -1.8}px) rotate(${dir * -0.9}deg) scale(1.01, 0.99)`,
+            offset: 0.42,
           },
           {
-            transform: `scale(0.99) translateY(0.5px) rotate(${dir * 1.1}deg)`,
-            offset: 0.8,
+            transform: `translateX(${dir * 1.1}px) rotate(${dir * 0.55}deg) scale(0.995, 1.005)`,
+            offset: 0.66,
           },
-          { transform: 'scale(1) translateY(0) rotate(0deg)' },
+          {
+            transform: `translateX(${dir * -0.5}px) rotate(${dir * -0.25}deg) scale(1)`,
+            offset: 0.84,
+          },
+          { transform: 'translateX(0) rotate(0deg) scale(1)' },
         ];
 
     headerLogoAnimRef.current = el.animate(keyframes, {
-      duration: isJackpot ? 300 : 260,
-      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      duration: isJackpot ? 280 : 210,
+      easing: 'ease-out',
     });
   }, []);
 
@@ -1207,7 +1211,7 @@ export default function ArchiveExplorer({
 
               <span
                 ref={headerLogoVisualRef}
-                className="inline-flex items-center gap-2 sm:gap-2.5 min-w-0 origin-center transition-transform duration-75 group-active:scale-[0.94] group-active:translate-y-[2px]"
+                className="inline-flex items-center gap-2 sm:gap-2.5 min-w-0 origin-center transition-transform duration-75 group-active:scale-[0.985] group-active:translate-y-[0.5px]"
               >
                 {/* 通常系スタイル：自作横長タイトルロゴ（ライト／ダーク専用版） */}
                 <span className="nico-header-title-graphic inline-flex items-center gap-3 min-w-0">
