@@ -36,6 +36,12 @@ import {
   createMultiCategoryClassifier,
   normalizeLegacyCategoryName,
 } from '@/lib/categoryClassifier';
+import {
+  playEasterResetSfx,
+  playEasterStepNote,
+  preloadEasterResetSfx,
+  stopEasterStepNote,
+} from '@/lib/easterSfx';
 import { formatSecondsToTimestamp, parseArchiveTimestamp } from '@/lib/format';
 import {
   DEFAULT_EXPLORER_SITE_SETTINGS,
@@ -135,7 +141,6 @@ export default function ArchiveExplorer({
     lastAt: 0,
     confirmTimerId: null,
   });
-  const resetSfxRef = useRef<HTMLAudioElement | null>(null);
 
   const [analyzing, setAnalyzing] = useState(false);
   const [activeArchiveTitle, setActiveArchiveTitle] = useState<string>('');
@@ -1004,10 +1009,12 @@ export default function ArchiveExplorer({
   }, []);
 
   useEffect(() => {
+    const tapRef = headerLogoTapRef;
     return () => {
-      if (headerLogoTapRef.current.confirmTimerId !== null) {
-        window.clearTimeout(headerLogoTapRef.current.confirmTimerId);
+      if (tapRef.current.confirmTimerId !== null) {
+        window.clearTimeout(tapRef.current.confirmTimerId);
       }
+      stopEasterStepNote();
     };
   }, []);
 
@@ -1019,32 +1026,21 @@ export default function ArchiveExplorer({
     }
     const nextCount = now - prev.lastAt <= 3000 ? prev.count + 1 : 1;
 
-    // 20回目到達時に効果音を事前読込しておき、26回目で遅延なく再生できるようにする
-    if (nextCount === 20 && typeof window !== 'undefined' && !resetSfxRef.current) {
-      const audio = new Audio('/sfx/easter-reset.mp3');
-      audio.preload = 'auto';
-      audio.volume = 0.65;
-      resetSfxRef.current = audio;
+    // 20回目到達時にリセット効果音を事前読込しておき、26回目で遅延なく再生できるようにする
+    if (nextCount === 20) {
+      preloadEasterResetSfx();
     }
 
     if (nextCount > 25) {
       headerLogoTapRef.current = { count: 0, lastAt: 0, confirmTimerId: null };
-      if (typeof window !== 'undefined') {
-        try {
-          if (!resetSfxRef.current) {
-            const audio = new Audio('/sfx/easter-reset.mp3');
-            audio.volume = 0.65;
-            resetSfxRef.current = audio;
-          }
-          resetSfxRef.current.currentTime = 0;
-          void resetSfxRef.current.play().catch(() => {});
-        } catch {
-          // 再生不可環境では無視
-        }
-      }
+      playEasterResetSfx();
       handleSelectArchivesNav();
       return;
     }
+
+    // 1〜25回目：前の音を即カットして半音ずつ（2^(n/12)）上げて単音再生
+    playEasterStepNote(nextCount - 1);
+
     let confirmTimerId: number | null = null;
     if (nextCount === 25) {
       confirmTimerId = window.setTimeout(() => {
