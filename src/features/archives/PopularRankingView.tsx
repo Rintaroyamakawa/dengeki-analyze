@@ -181,21 +181,26 @@ export default function PopularRankingView({
   return (
     <section className="space-y-4 sm:space-y-5">
       {/* ヘッダー＆2部門タブ */}
-      <div className="nico-panel bg-nico-base border border-nico-navy/15 rounded-xl p-4 sm:p-5 shadow-xs space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 className="font-heading font-normal text-lg sm:text-xl text-nico-navy flex items-center gap-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/logo/ranking-mark.png"
-                alt=""
-                aria-hidden="true"
-                className="nico-emoji w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0 select-none pointer-events-none rounded-md dark:bg-[#F8F2E4]/95 dark:p-[2px]"
-              />
-              <span className="nico-heading-accent">人気 TOP 10</span>
-            </h2>
-            <p className="text-xs text-nico-navy/70 mt-0.5">
-              全{archives.length}配信から特に盛り上がった名場面・神回をまとめました。
+      <div className="nico-panel bg-nico-base border border-nico-navy/15 border-l-4 border-l-nico-sub rounded-xl p-4 sm:p-5 shadow-xs space-y-3.5">
+        <div className="flex items-center gap-3 min-w-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo/ranking-mark.png"
+            alt=""
+            aria-hidden="true"
+            className="nico-emoji w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 select-none pointer-events-none rounded-lg dark:bg-[#F8F2E4]/95 dark:p-[2px]"
+          />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-heading font-normal text-xl sm:text-2xl text-nico-navy leading-tight">
+                <span className="nico-heading-accent">人気 TOP 10</span>
+              </h2>
+              <span className="font-mono tabular-nums text-[11px] font-extrabold bg-nico-sub/70 text-nico-navy border border-nico-navy/15 px-2.5 py-0.5 rounded-full shrink-0">
+                全{archives.length}配信から集計
+              </span>
+            </div>
+            <p className="text-xs text-nico-navy/75 mt-1 leading-snug">
+              チャットが爆発した名場面や、神回アーカイブのランキングをすぐ再生できます！
             </p>
           </div>
         </div>

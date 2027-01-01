@@ -246,23 +246,42 @@ export default function IchinikoView({
   const isTodayBookmarked = bookmarkedClipIds.includes(todayClipId);
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="space-y-5 sm:space-y-6">
+      {/* ページ見出しヒーロー */}
+      <div className="nico-panel bg-nico-base border border-nico-navy/15 border-l-4 border-l-nico-sub rounded-xl p-3.5 sm:p-4 shadow-xs">
+        <div className="flex items-center gap-3 min-w-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo/ichiniko-mark.png?v=4"
+            alt=""
+            aria-hidden="true"
+            className="nico-emoji w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 rounded-lg dark:bg-[#F8F2E4]/95 dark:p-[2px] select-none pointer-events-none"
+          />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-heading font-normal text-xl sm:text-2xl text-nico-navy leading-tight">
+                <span className="nico-heading-accent">今日のいちニコ</span>
+              </h2>
+              <span className="font-mono text-[11px] font-extrabold bg-nico-sub/70 text-nico-navy border border-nico-navy/15 px-2.5 py-0.5 rounded-full shrink-0">
+                毎日 0:00 更新
+              </span>
+            </div>
+            <p className="text-xs text-nico-navy/75 mt-1 leading-snug">
+              全アーカイブから毎日1本だけ届く、今日のおすすめ見どころシーン！
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* 今日のいちニコ（メインピックアップ） */}
       <section
         id="ichiniko-card-section"
         className="nico-panel bg-gradient-to-br from-nico-main via-nico-main/85 to-nico-sub/35 border border-nico-sub rounded-xl p-4 sm:p-5 shadow-xs space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/logo/ichiniko-mark.png?v=4"
-              alt=""
-              aria-hidden="true"
-              className="nico-emoji w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 rounded-xl dark:bg-[#F8F2E4]/95 dark:p-1 shadow-2xs select-none pointer-events-none"
-            />
+          <div className="flex flex-wrap items-center gap-2">
             <span className="bg-nico-sub text-nico-navy ring-1 ring-nico-navy/15 font-heading font-normal text-xs sm:text-sm px-3 py-1 rounded-full inline-flex items-center gap-1">
-              <span>今日のいちニコ</span>
+              <span>✨ 本日のピックアップ</span>
             </span>
             {dateLabel && (
               <span className="text-xs font-mono tabular-nums font-bold text-nico-navy/75">
@@ -276,9 +295,6 @@ export default function IchinikoView({
               </span>
             )}
           </div>
-          <span className="text-[11px] text-nico-navy/60">
-            毎日 0:00（JST）に1本ずつ自動更新
-          </span>
         </div>
 
         <div className="flex flex-col md:flex-row md:items-center gap-4">
