@@ -40,8 +40,8 @@ import {
   playEasterResetSfx,
   playEasterStepNote,
   playEasterSuccessSfx,
-  preloadEasterResetSfx,
-  preloadEasterSuccessSfx,
+  prefetchEasterStepRaw,
+  preloadAllEasterSfx,
   stopEasterStepNote,
 } from '@/lib/easterSfx';
 import { formatSecondsToTimestamp, parseArchiveTimestamp } from '@/lib/format';
@@ -137,10 +137,12 @@ export default function ArchiveExplorer({
   const headerLogoTapRef = useRef<{
     count: number;
     lastAt: number;
+    lockUntil: number;
     confirmTimerId: number | null;
   }>({
     count: 0,
     lastAt: 0,
+    lockUntil: 0,
     confirmTimerId: null,
   });
 
@@ -1023,31 +1025,48 @@ export default function ArchiveExplorer({
   const handleHeaderLogoClick = useCallback(() => {
     const now = Date.now();
     const prev = headerLogoTapRef.current;
+
+    // 25回目到達直後の 0.2 秒間は誤タップ防止のためクリックを無視する
+    if (now < prev.lockUntil) {
+      return;
+    }
+
     if (prev.confirmTimerId !== null) {
       window.clearTimeout(prev.confirmTimerId);
     }
     const nextCount = now - prev.lastAt <= 3000 ? prev.count + 1 : 1;
 
-    // 20回目到達時に成功音・リセット音を事前読込しておき、遅延なく再生できるようにする
-    if (nextCount === 20) {
-      preloadEasterResetSfx();
-      preloadEasterSuccessSfx();
+    // 1回目クリック時に全3種の効果音を Web Audio PCM バッファへ事前デコードして 0ms 遅延再生
+    if (nextCount === 1) {
+      preloadAllEasterSfx();
     }
 
     if (nextCount > 25) {
-      headerLogoTapRef.current = { count: 0, lastAt: 0, confirmTimerId: null };
+      headerLogoTapRef.current = {
+        count: 0,
+        lastAt: 0,
+        lockUntil: 0,
+        confirmTimerId: null,
+      };
       playEasterResetSfx();
       handleSelectArchivesNav();
       return;
     }
 
     let confirmTimerId: number | null = null;
+    let lockUntil = 0;
     if (nextCount === 25) {
-      // 25回目を踏んだ瞬間に成功ファンファーレを即再生し、0.5秒静止で感謝イラストを表示
+      // 25回目を踏んだ瞬間に成功ファンファーレを即再生＋0.2秒誤タップガード→0.5秒後にイラスト表示
       playEasterSuccessSfx();
+      lockUntil = now + 200;
       confirmTimerId = window.setTimeout(() => {
         if (headerLogoTapRef.current.count === 25) {
-          headerLogoTapRef.current = { count: 0, lastAt: 0, confirmTimerId: null };
+          headerLogoTapRef.current = {
+            count: 0,
+            lastAt: 0,
+            lockUntil: 0,
+            confirmTimerId: null,
+          };
           setIsThanksEggOpen(true);
         }
       }, 500);
@@ -1058,6 +1077,7 @@ export default function ArchiveExplorer({
     headerLogoTapRef.current = {
       count: nextCount,
       lastAt: now,
+      lockUntil,
       confirmTimerId,
     };
     handleSelectArchivesNav();
@@ -1103,6 +1123,7 @@ export default function ArchiveExplorer({
 
             <button
               type="button"
+              onPointerEnter={prefetchEasterStepRaw}
               onClick={handleHeaderLogoClick}
               className="flex items-center gap-2 sm:gap-2.5 min-w-0 text-left cursor-pointer group"
             >
