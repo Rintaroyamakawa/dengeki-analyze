@@ -1064,46 +1064,60 @@ export default function ArchiveExplorer({
       ? [
           { transform: 'translateX(0) rotate(0deg) scale(1)', filter: 'none' },
           {
-            transform: 'translateX(-3.5px) rotate(-1.8deg) scale(0.98, 1.02)',
-            filter: 'drop-shadow(0 0 8px rgba(242, 212, 126, 0.7))',
-            offset: 0.2,
+            transform: 'translateX(-2.4px) rotate(-1.2deg) scale(0.99, 1.015)',
+            filter: 'drop-shadow(0 0 7px rgba(242, 212, 126, 0.65))',
+            offset: 0.15,
           },
           {
-            transform: 'translateX(3.5px) rotate(1.8deg) scale(1.04, 1.04)',
+            transform: 'translateX(2.4px) rotate(1.2deg) scale(1.025, 1.025)',
             filter: 'drop-shadow(0 0 10px rgba(242, 212, 126, 0.85))',
-            offset: 0.48,
+            offset: 0.34,
           },
           {
-            transform: 'translateX(-2px) rotate(-1deg) scale(1.02)',
+            transform: 'translateX(-1.8px) rotate(-0.9deg) scale(1.015)',
+            filter: 'drop-shadow(0 0 8px rgba(242, 212, 126, 0.7))',
+            offset: 0.54,
+          },
+          {
+            transform: 'translateX(1.2px) rotate(0.6deg) scale(1.008)',
             filter: 'drop-shadow(0 0 5px rgba(242, 212, 126, 0.45))',
             offset: 0.74,
+          },
+          {
+            transform: 'translateX(-0.5px) rotate(-0.25deg) scale(1)',
+            filter: 'drop-shadow(0 0 2px rgba(242, 212, 126, 0.2))',
+            offset: 0.88,
           },
           { transform: 'translateX(0) rotate(0deg) scale(1)', filter: 'none' },
         ]
       : [
           { transform: 'translateX(0) rotate(0deg) scale(1)' },
           {
-            transform: `translateX(${dir * 2.2}px) rotate(${dir * 1.1}deg) scale(0.985, 1.01)`,
-            offset: 0.18,
+            transform: `translateX(${dir * 1.4}px) rotate(${dir * 0.7}deg) scale(0.992, 1.006)`,
+            offset: 0.14,
           },
           {
-            transform: `translateX(${dir * -1.8}px) rotate(${dir * -0.9}deg) scale(1.01, 0.99)`,
-            offset: 0.42,
+            transform: `translateX(${dir * -1.3}px) rotate(${dir * -0.65}deg) scale(1.006, 0.994)`,
+            offset: 0.3,
           },
           {
-            transform: `translateX(${dir * 1.1}px) rotate(${dir * 0.55}deg) scale(0.995, 1.005)`,
+            transform: `translateX(${dir * 1.0}px) rotate(${dir * 0.5}deg) scale(0.996, 1.004)`,
+            offset: 0.48,
+          },
+          {
+            transform: `translateX(${dir * -0.7}px) rotate(${dir * -0.35}deg) scale(1.003, 0.997)`,
             offset: 0.66,
           },
           {
-            transform: `translateX(${dir * -0.5}px) rotate(${dir * -0.25}deg) scale(1)`,
+            transform: `translateX(${dir * 0.35}px) rotate(${dir * 0.18}deg) scale(1)`,
             offset: 0.84,
           },
           { transform: 'translateX(0) rotate(0deg) scale(1)' },
         ];
 
     headerLogoAnimRef.current = el.animate(keyframes, {
-      duration: isJackpot ? 280 : 210,
-      easing: 'ease-out',
+      duration: isJackpot ? 360 : 310,
+      easing: 'ease-in-out',
     });
   }, []);
 
