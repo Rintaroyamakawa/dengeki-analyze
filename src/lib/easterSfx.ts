@@ -26,6 +26,8 @@ const decodePromises: Partial<Record<SfxKey, Promise<AudioBuffer | null>>> = {};
 let activeSource: AudioBufferSourceNode | null = null;
 let activeGain: GainNode | null = null;
 let playRequestSeq = 0;
+let audioWarmedUp = false;
+let globalWarmupBound = false;
 
 function resolveVolumeScale(volumeOverridePercent?: number): number {
   const pct =
@@ -33,6 +35,21 @@ function resolveVolumeScale(volumeOverridePercent?: number): number {
       ? normalizeSfxVolume(volumeOverridePercent)
       : loadSfxVolume();
   return pct / 100;
+}
+
+function warmUpAudioHardware(ctx: AudioContext): void {
+  if (audioWarmedUp) return;
+  audioWarmedUp = true;
+  try {
+    // 1サンプルの無音を流してオーディオ出力パイプラインを事前に起床させ、初回発音ラグをゼロにする
+    const silentBuffer = ctx.createBuffer(1, 1, ctx.sampleRate || 44100);
+    const silentSource = ctx.createBufferSource();
+    silentSource.buffer = silentBuffer;
+    silentSource.connect(ctx.destination);
+    silentSource.start(0);
+  } catch {
+    // ignore
+  }
 }
 
 function getAudioContext(): AudioContext | null {
@@ -46,7 +63,11 @@ function getAudioContext(): AudioContext | null {
     audioCtx = new Ctor();
   }
   if (audioCtx.state === 'suspended') {
-    void audioCtx.resume().catch(() => {});
+    void audioCtx.resume().then(() => {
+      if (audioCtx) warmUpAudioHardware(audioCtx);
+    }).catch(() => {});
+  } else {
+    warmUpAudioHardware(audioCtx);
   }
   return audioCtx;
 }
@@ -109,6 +130,58 @@ async function loadDecodedBuffer(
 export function prefetchEasterStepRaw(): void {
   if (typeof window === 'undefined') return;
   void fetchRawAudio('step');
+}
+
+/**
+ * ユーザー操作（pointerdown / keydown）をきっかけに AudioContext を即解錠し、
+ * 全音源の PCM デコードとハードウェア起床を事前に完了させて1回目クリックの遅延を0msにする
+ */
+export function warmUpEasterSfxOnGesture(): void {
+  if (typeof window === 'undefined') return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  void loadDecodedBuffer(ctx, 'step');
+  void loadDecodedBuffer(ctx, 'success');
+  void loadDecodedBuffer(ctx, 'thanks');
+}
+
+/**
+ * ページ表示後のアイドル時にステップ音源を事前取得し、
+ * 画面上の最初のタップ・クリック・キー操作で AudioContext 解錠＆PCMデコードを終わらせる
+ */
+export function initEasterSfxWarmup(): () => void {
+  if (typeof window === 'undefined') return () => {};
+
+  const idleTimer = window.setTimeout(() => {
+    void fetchRawAudio('step');
+  }, 800);
+
+  if (globalWarmupBound) {
+    return () => window.clearTimeout(idleTimer);
+  }
+  globalWarmupBound = true;
+
+  const onFirstGesture = () => {
+    warmUpEasterSfxOnGesture();
+    window.removeEventListener('pointerdown', onFirstGesture, true);
+    window.removeEventListener('keydown', onFirstGesture, true);
+  };
+
+  window.addEventListener('pointerdown', onFirstGesture, {
+    capture: true,
+    passive: true,
+  });
+  window.addEventListener('keydown', onFirstGesture, {
+    capture: true,
+    passive: true,
+  });
+
+  return () => {
+    window.clearTimeout(idleTimer);
+    window.removeEventListener('pointerdown', onFirstGesture, true);
+    window.removeEventListener('keydown', onFirstGesture, true);
+    globalWarmupBound = false;
+  };
 }
 
 /**

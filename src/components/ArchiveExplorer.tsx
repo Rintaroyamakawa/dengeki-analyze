@@ -36,12 +36,14 @@ import {
   normalizeLegacyCategoryName,
 } from '@/lib/categoryClassifier';
 import {
+  initEasterSfxWarmup,
   playEasterStepNote,
   playEasterSuccessSfx,
   playEasterThanksVoice,
   prefetchEasterStepRaw,
   preloadAllEasterSfx,
   stopEasterStepNote,
+  warmUpEasterSfxOnGesture,
 } from '@/lib/easterSfx';
 import { formatSecondsToTimestamp, parseArchiveTimestamp } from '@/lib/format';
 import {
@@ -1038,8 +1040,10 @@ export default function ArchiveExplorer({
   }, []);
 
   useEffect(() => {
+    const cleanupWarmup = initEasterSfxWarmup();
     const tapRef = headerLogoTapRef;
     return () => {
+      cleanupWarmup();
       if (tapRef.current.confirmTimerId !== null) {
         window.clearTimeout(tapRef.current.confirmTimerId);
       }
@@ -1139,6 +1143,7 @@ export default function ArchiveExplorer({
               type="button"
               disabled={isHeaderLogoLocked}
               onPointerEnter={prefetchEasterStepRaw}
+              onPointerDown={warmUpEasterSfxOnGesture}
               onClick={handleHeaderLogoClick}
               className="flex items-center gap-2 sm:gap-2.5 min-w-0 text-left cursor-pointer disabled:cursor-default group"
             >

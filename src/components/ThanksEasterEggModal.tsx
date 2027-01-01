@@ -19,7 +19,7 @@ export default function ThanksEasterEggModal({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-nico-navy/65 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-nico-navy/65 backdrop-blur-xs p-4 animate-thanks-overlay"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -28,7 +28,7 @@ export default function ThanksEasterEggModal({
       <div
         ref={modalRef}
         tabIndex={-1}
-        className="w-full max-w-4xl rounded-2xl bg-nico-base border-2 border-nico-sub shadow-2xl overflow-hidden text-nico-navy focus:outline-none animate-fadeIn"
+        className="w-full max-w-4xl rounded-2xl bg-nico-base border-2 border-nico-sub shadow-2xl overflow-hidden text-nico-navy focus:outline-none animate-thanks-drop"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="bg-white">
