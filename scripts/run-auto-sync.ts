@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { runAutoSyncCycle } from '../src/lib/autoSyncEngine';
 
-const MAX_BURST_TOTAL_MS = 10 * 60 * 1000;
-const MAX_SINGLE_WAIT_MS = 4 * 60 * 1000;
+const MAX_BURST_TOTAL_MS = 11 * 60 * 1000;
+const MAX_SINGLE_WAIT_MS = 3.5 * 60 * 1000;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

@@ -121,15 +121,15 @@ const DATA_DIR = ARCHIVE_DATA_DIR;
 export const SYNC_STATE_PATH = path.join(DATA_DIR, '_sync-state.json');
 
 // ============================================================
-// スケジュール制御定数（高速反映仕様）
-// - 配信終了 2 分後に初回収集を開始→即サイト反映
-// - その後 3 分間隔で 2 回点検（fast_5m）→タイムスタンプ追従即反映
-// - その後 30 分間隔で「2 回連続変化なし」になるまで点検（slow_30m）
+// スケジュール制御定数（最速＆高精度仕様）
+// - 配信終了 1 分後に初回収集を開始→即サイト反映
+// - その後 2分30秒間隔で 3 回点検（fast_5m）→タイムスタンプ師コメントを漏れなく即反映
+// - その後 15 分間隔で「2 回連続変化なし」になるまで点検（slow_30m）
 // ============================================================
-const INITIAL_DELAY_MS = 2 * 60 * 1000;
-const FAST_INTERVAL_MS = 3 * 60 * 1000;
-const FAST_CHECK_TARGET = 2;
-const SLOW_INTERVAL_MS = 30 * 60 * 1000;
+const INITIAL_DELAY_MS = 60 * 1000;
+const FAST_INTERVAL_MS = 150 * 1000;
+const FAST_CHECK_TARGET = 3;
+const SLOW_INTERVAL_MS = 15 * 60 * 1000;
 const SLOW_UNCHANGED_TARGET = 2;
 const MAX_MONITORING_MS = 72 * 60 * 60 * 1000;
 const LIVE_CHAT_GRACE_MS = 24 * 60 * 60 * 1000;
@@ -553,7 +553,7 @@ export async function fetchChannelVideos(
 async function fetchPaginatedCommentTimestamps(
   videoId: string,
   apiKey: string,
-  maxPages = 5
+  maxPages = 10
 ): Promise<ExtractedTimestamp[]> {
   try {
     return await fetchPaginatedCommentTimestampsApi(videoId, apiKey, maxPages);
@@ -656,7 +656,7 @@ async function scanAllArchivesForNewComments(
       slice.map(async ({ vid, liveCount, existing }) => {
         try {
           // エラーを握りつぶさず取得成功後のみ knownCommentCounts を更新（一時障害での永久取りこぼし防止）
-          const freshComments = await fetchPaginatedCommentTimestampsApi(vid, apiKey, 5);
+          const freshComments = await fetchPaginatedCommentTimestampsApi(vid, apiKey, 10);
           const merged = mergeTimestampLists([existing.timestamps ?? [], freshComments]);
           const nextDetail: ArchiveDetailPayload = {
             ...existing,
@@ -709,7 +709,7 @@ export async function analyzeVideoHighlights(
       const json = await res.json();
       return json?.items?.[0] ?? null;
     })(),
-    apiKey ? fetchPaginatedCommentTimestamps(video.videoId, apiKey, 5) : Promise.resolve([]),
+    apiKey ? fetchPaginatedCommentTimestamps(video.videoId, apiKey, 10) : Promise.resolve([]),
     collectLiveChatMinuteMap(video.videoId),
   ]);
 
@@ -723,6 +723,17 @@ export async function analyzeVideoHighlights(
     if (videoInfoOk.contentDetails?.duration) {
       const parsedDur = parseIsoDurationToSeconds(videoInfoOk.contentDetails.duration);
       if (parsedDur > 0) duration = parsedDur;
+    }
+    if (
+      duration <= 0 &&
+      videoInfoOk.liveStreamingDetails?.actualStartTime &&
+      videoInfoOk.liveStreamingDetails?.actualEndTime
+    ) {
+      const startMs = Date.parse(videoInfoOk.liveStreamingDetails.actualStartTime);
+      const endMs = Date.parse(videoInfoOk.liveStreamingDetails.actualEndTime);
+      if (Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs) {
+        duration = Math.floor((endMs - startMs) / 1000);
+      }
     }
     if (videoInfoOk.snippet?.description) {
       newlyCollected.push(

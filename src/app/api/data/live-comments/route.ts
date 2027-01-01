@@ -32,7 +32,7 @@ export async function GET(request: Request) {
     : [];
 
   const normalizedExisting = mergeTimestampLists([existingTimestamps]);
-  const live = await fetchLiveCommentTimestamps(videoId, { maxPages: 1 });
+  const live = await fetchLiveCommentTimestamps(videoId, { maxPages: 2 });
   const merged = mergeTimestampLists([existingTimestamps, live.timestamps]);
   const maxCount = Math.max(1, ...merged.map((t) => t.count || 1));
 
@@ -54,10 +54,10 @@ export async function GET(request: Request) {
     },
     {
       headers: {
-        // 本番は 5 分間 CDN キャッシュを強制し、外部からの force=1 クォータ枯渇を防止
+        // 本番は 2 分間 CDN キャッシュ（即時反映とクォータ保護を両立）
         'Cache-Control': allowForceBypass
           ? 'no-store'
-          : 'public, s-maxage=300, stale-while-revalidate=60',
+          : 'public, s-maxage=120, stale-while-revalidate=60',
       },
     }
   );

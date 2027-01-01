@@ -4,6 +4,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ARCHIVE_DATA_DIR, loadArchiveListServer } from '@/lib/archives.server';
 import {
   fetchMembersOnlyVideoIdSet,
+  fetchPlaylistVideoIds,
+  getChannelPlaylistId,
   isEligiblePublicLiveStream,
   type YouTubeVideoResource,
 } from '@/lib/youtubeFilter';
@@ -17,10 +19,10 @@ const GITHUB_REPO = 'dengeki-analyze';
 const WORKFLOW_FILE = 'auto-sync-dengekiniko.yml';
 const DEFAULT_CHANNEL_ID = 'UCOalOOX6-5TCEVRApZjj5-Q'; // 電撃ニコ / Dengeki Nico
 
-// 配信終了2分後から初回収集を開始（autoSyncEngine.ts と統一・高速公開）
-const INITIAL_DELAY_MS = 2 * 60 * 1000;
-// 重複起動防止のクールダウン（直近2分以内にすでにワークフロー開始済みなら再起動しない）
-const DISPATCH_COOLDOWN_MS = 2 * 60 * 1000;
+// 配信終了1分後から初回収集を開始（最速反映・autoSyncEngine.ts と統一）
+const INITIAL_DELAY_MS = 60 * 1000;
+// 重複起動防止のクールダウン（直近90秒以内にすでにワークフロー開始済みなら再起動しない）
+const DISPATCH_COOLDOWN_MS = 90 * 1000;
 // YOUTUBE_API_KEY 未設定時の RSS フォールバック専用クールダウン（Shorts 等による毎巡回無限発火を防止）
 const DISPATCH_COOLDOWN_NO_API_KEY_MS = 30 * 60 * 1000;
 
@@ -309,10 +311,24 @@ export async function GET(req: NextRequest) {
         reasons.push(`tracked_due:${vid}`);
       }
 
-      // 2. YouTube 公開 RSS（クォータ消費0）で未収録の新着配信を検知
-      const rssIds = await fetchRssVideoIds(channelId);
+      // 2. YouTube 公開 RSS（クォータ0）＋ UULV プレイリスト（1unit・RSSの5〜15分遅延を突破してリアルタイム検知）を並列取得
+      const uulvId = ytApiKey ? getChannelPlaylistId(channelId, 'UULV') : null;
+      const [rssResult, uulvResult] = await Promise.allSettled([
+        fetchRssVideoIds(channelId),
+        uulvId && ytApiKey
+          ? fetchPlaylistVideoIds(uulvId, ytApiKey, 1)
+          : Promise.resolve<string[]>([]),
+      ]);
+
+      const rssIds = rssResult.status === 'fulfilled' ? rssResult.value : [];
+      const uulvIds =
+        uulvResult.status === 'fulfilled' ? uulvResult.value.slice(0, 12) : [];
       checkedRssCount = rssIds.length;
-      const unknownIds = rssIds.filter((id) => !knownIdSet.has(id));
+
+      const candidateIdSet = new Set<string>([...uulvIds, ...rssIds]);
+      const unknownIds = Array.from(candidateIdSet).filter(
+        (id) => !knownIdSet.has(id)
+      );
 
       if (unknownIds.length > 0) {
         if (ytApiKey) {

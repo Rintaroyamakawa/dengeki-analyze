@@ -300,6 +300,26 @@ function writeFileAtomicSync(filePath, content) {
 // 10時間超の過去アーカイブ等はYouTube側でチャットリプレイ自体が提供されない場合があるため、
 // 全0配列の自動再取得は直近30日以内の配信に限定し、古い配信の無限リトライを防ぐ
 const RECENT_ZERO_CHAT_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+// 配信終了直後にYouTube側のチャットリプレイが途中までしか生成されていないケースを防ぐため、
+// 直近6時間以内の新着アーカイブは「末尾カバー率85%未満」または「初回取得20分後の完全性再確認」を行う
+const FRESH_REVERIFY_WINDOW_MS = 6 * 60 * 60 * 1000;
+const REVERIFY_MIN_INTERVAL_MS = 20 * 60 * 1000;
+
+function sumHeatmapCount(heatmapData) {
+  if (!Array.isArray(heatmapData)) return 0;
+  return heatmapData.reduce((acc, b) => acc + Math.max(0, Number(b?.count) || 0), 0);
+}
+
+function getLastNonZeroChatMinute(heatmapData) {
+  if (!Array.isArray(heatmapData)) return -1;
+  let lastMin = -1;
+  for (const b of heatmapData) {
+    if ((Number(b?.count) || 0) > 0 && Number.isFinite(Number(b?.minute))) {
+      lastMin = Math.max(lastMin, Number(b.minute));
+    }
+  }
+  return lastMin;
+}
 
 function findMissingHeatmapArchives() {
   if (!fs.existsSync(DATA_DIR)) return [];
@@ -318,9 +338,34 @@ function findMissingHeatmapArchives() {
       const isEmpty = hm.length === 0;
       const isAllZero = !isEmpty && hm.every((b) => (b?.count || 0) === 0);
       const pubMs = detail.publishedAt ? Date.parse(detail.publishedAt) : NaN;
+      const collectedMs = detail.collectedAt ? Date.parse(detail.collectedAt) : pubMs;
       const isRecent = Number.isFinite(pubMs) && nowMs - pubMs <= RECENT_ZERO_CHAT_WINDOW_MS;
+
       if (isEmpty || (isAllZero && isRecent)) {
-        missing.push({ file, fullPath, detail });
+        missing.push({ file, fullPath, detail, mode: 'initial' });
+        continue;
+      }
+
+      // 配信直後の不完全チャット（途中まで生成）対策：直近6時間以内の新着だけ完全性チェック
+      const isFresh =
+        Number.isFinite(collectedMs) && nowMs - collectedMs <= FRESH_REVERIFY_WINDOW_MS;
+      if (isFresh && !detail.chatVerifiedAt) {
+        const lastUpdatedMs = detail.updatedAt ? Date.parse(detail.updatedAt) : 0;
+        const durationMin = Math.floor((Number(detail.duration) || 0) / 60);
+        const lastChatMin = getLastNonZeroChatMinute(hm);
+        const isIncompleteTail =
+          durationMin >= 15 && lastChatMin >= 0 && lastChatMin < durationMin * 0.85;
+        const dueForReverify =
+          lastUpdatedMs > 0 && nowMs - lastUpdatedMs >= REVERIFY_MIN_INTERVAL_MS;
+
+        if (isIncompleteTail || dueForReverify) {
+          missing.push({
+            file,
+            fullPath,
+            detail,
+            mode: isIncompleteTail ? 'incomplete_tail' : 'reverify',
+          });
+        }
       }
     } catch {
       // ignore broken json
@@ -388,11 +433,14 @@ async function main() {
     const updatedIds = [];
 
     for (let i = 0; i < targets.length; i++) {
-      const { fullPath, detail } = targets[i];
+      const { fullPath, detail, mode } = targets[i];
       const videoId = detail.videoId;
-      log(`[${i + 1}/${targets.length}] Fetching live_chat for ${videoId}...`);
+      const prevChatSum = sumHeatmapCount(detail.heatmapData);
+      log(`[${i + 1}/${targets.length}] Fetching live_chat (${mode}) for ${videoId}...`);
 
       const { minuteMap, chatFetchedCount } = await collectLiveChatMinuteMap(videoId);
+      const nowIso = new Date().toISOString();
+
       if (chatFetchedCount > 0) {
         const maxChatMin =
           minuteMap.size > 0 ? Math.max(...Array.from(minuteMap.keys())) : 0;
@@ -416,24 +464,39 @@ async function main() {
           });
         }
 
-        const nowIso = new Date().toISOString();
-        const nextDetail = {
-          ...detail,
-          updatedAt: nowIso,
-          duration: Math.max(Number(detail.duration) || 0, effectiveDuration > 60 ? effectiveDuration : Number(detail.duration) || 0),
-          heatmapData,
-        };
+        const isVerifiedComplete =
+          mode !== 'initial' && chatFetchedCount <= prevChatSum;
 
-        writeFileAtomicSync(fullPath, JSON.stringify(nextDetail, null, 2));
-        updatedIds.push(videoId);
+        // 既存より増えた、または初回取得、または完全性検証完了時のみ書き込み
+        if (mode === 'initial' || chatFetchedCount > prevChatSum) {
+          const nextDetail = {
+            ...detail,
+            updatedAt: nowIso,
+            duration: Math.max(Number(detail.duration) || 0, effectiveDuration > 60 ? effectiveDuration : Number(detail.duration) || 0),
+            heatmapData,
+            ...(mode !== 'initial' && maxChatMin >= Math.floor(effectiveDuration / 60) * 0.85
+              ? { chatVerifiedAt: nowIso }
+              : {}),
+          };
 
-        const peak = Math.max(0, ...heatmapData.map((b) => b.count));
-        log(`  -> OK ${videoId}: ${chatFetchedCount} chats, ${heatmapData.length} buckets, peak=${peak}/min`);
+          writeFileAtomicSync(fullPath, JSON.stringify(nextDetail, null, 2));
+          updatedIds.push(videoId);
 
-        if (syncState?.items?.[videoId]) {
-          syncState.items[videoId].lastChatCount = chatFetchedCount;
-          syncState.items[videoId].lastFingerprint = computeArchiveFingerprint(nextDetail);
-          syncState.items[videoId].lastCheckedAt = nowIso;
+          const peak = Math.max(0, ...heatmapData.map((b) => b.count));
+          log(`  -> OK ${videoId} (${mode}): ${prevChatSum} -> ${chatFetchedCount} chats, ${heatmapData.length} buckets, peak=${peak}/min`);
+
+          if (syncState?.items?.[videoId]) {
+            syncState.items[videoId].lastChatCount = chatFetchedCount;
+            syncState.items[videoId].lastFingerprint = computeArchiveFingerprint(nextDetail);
+            syncState.items[videoId].lastCheckedAt = nowIso;
+          }
+        } else if (isVerifiedComplete) {
+          const verifiedDetail = {
+            ...detail,
+            chatVerifiedAt: nowIso,
+          };
+          writeFileAtomicSync(fullPath, JSON.stringify(verifiedDetail, null, 2));
+          log(`  -> Verified complete ${videoId}: chat count stable at ${prevChatSum}.`);
         }
       } else {
         log(`  -> No live_chat available yet for ${videoId} (chatFetchedCount=0).`);
