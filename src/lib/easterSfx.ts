@@ -171,6 +171,14 @@ export function preloadEasterSuccessSfx(): void {
 export function playEasterResetSfx(volumeOverridePercent?: number): void {
   playRequestSeq += 1;
   stopEasterStepNote();
+  if (successAudio) {
+    try {
+      successAudio.pause();
+      successAudio.currentTime = 0;
+    } catch {
+      // ignore
+    }
+  }
   const scale = resolveVolumeScale(volumeOverridePercent);
   if (scale <= 0 || typeof window === 'undefined') return;
   try {

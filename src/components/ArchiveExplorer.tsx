@@ -1041,18 +1041,19 @@ export default function ArchiveExplorer({
       return;
     }
 
-    // 1〜25回目：前の音を即カットして半音ずつ（2^(n/12)）上げて単音再生
-    playEasterStepNote(nextCount - 1);
-
     let confirmTimerId: number | null = null;
     if (nextCount === 25) {
+      // 25回目を踏んだ瞬間に成功ファンファーレを即再生し、0.5秒静止で感謝イラストを表示
+      playEasterSuccessSfx();
       confirmTimerId = window.setTimeout(() => {
         if (headerLogoTapRef.current.count === 25) {
           headerLogoTapRef.current = { count: 0, lastAt: 0, confirmTimerId: null };
-          playEasterSuccessSfx();
           setIsThanksEggOpen(true);
         }
       }, 500);
+    } else {
+      // 1〜24回目：前の音を即カットして半音ずつ（2^(n/12)）上げて単音再生
+      playEasterStepNote(nextCount - 1);
     }
     headerLogoTapRef.current = {
       count: nextCount,
