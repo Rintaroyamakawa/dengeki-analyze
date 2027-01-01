@@ -1257,19 +1257,22 @@ export default function ArchiveExplorer({
     let confirmTimerId: number | null = null;
     let locked = false;
     if (nextCount >= 25) {
-      // 25回目を踏んだ瞬間に成功ファンファーレを即再生＋クリック完全ロック→0.3秒後にボイス＆イラスト表示
+      // 25回目を踏んだ瞬間に成功ファンファーレ＋クリック完全ロック→0.3秒後にボイス＆イラスト表示
+      // ロックはイラストモーダルの「閉じる」ボタンを押すまで維持する
       locked = true;
       setIsHeaderLogoLocked(true);
+      isHeaderLogoHoveredRef.current = false;
+      headerLogoHoverAnimRef.current?.cancel();
+      headerLogoHoverAnimRef.current = null;
       triggerHeaderLogoBounce(nextCount, true);
       playEasterSuccessSfx();
       confirmTimerId = window.setTimeout(() => {
         headerLogoTapRef.current = {
           count: 0,
           lastAt: 0,
-          locked: false,
+          locked: true,
           confirmTimerId: null,
         };
-        setIsHeaderLogoLocked(false);
         playEasterThanksVoice();
         setIsThanksEggOpen(true);
       }, 300);
@@ -1332,7 +1335,11 @@ export default function ArchiveExplorer({
               onPointerLeave={handleHeaderLogoPointerLeave}
               onPointerDown={warmUpEasterSfxOnGesture}
               onClick={handleHeaderLogoClick}
-              className="relative flex items-center gap-2 sm:gap-2.5 min-w-0 text-left cursor-pointer disabled:cursor-default select-none group rounded-xl px-1 -mx-1"
+              className={`relative flex items-center gap-2 sm:gap-2.5 min-w-0 text-left select-none group rounded-xl px-1 -mx-1 ${
+                isHeaderLogoLocked
+                  ? 'pointer-events-none cursor-default'
+                  : 'cursor-pointer'
+              }`}
             >
               <span
                 ref={headerLogoFlashRef}
@@ -1345,7 +1352,11 @@ export default function ArchiveExplorer({
 
               <span
                 ref={headerLogoVisualRef}
-                className="relative z-10 inline-flex items-center gap-2 sm:gap-2.5 min-w-0 origin-center transition-transform duration-75 group-active:scale-[0.985] group-active:translate-y-[0.5px]"
+                className={`relative z-10 inline-flex items-center gap-2 sm:gap-2.5 min-w-0 origin-center transition-transform duration-75 ${
+                  isHeaderLogoLocked
+                    ? ''
+                    : 'group-active:scale-[0.985] group-active:translate-y-[0.5px]'
+                }`}
               >
                 {/* 通常系スタイル：自作横長タイトルロゴ（ライト／ダーク専用版） */}
                 <span className="nico-header-title-graphic inline-flex items-center gap-3 min-w-0">
@@ -1699,7 +1710,16 @@ export default function ArchiveExplorer({
       {isThanksEggOpen && (
         <ThanksEasterEggModal
           isOpen={isThanksEggOpen}
-          onClose={() => setIsThanksEggOpen(false)}
+          onClose={() => {
+            setIsThanksEggOpen(false);
+            headerLogoTapRef.current = {
+              count: 0,
+              lastAt: 0,
+              locked: false,
+              confirmTimerId: null,
+            };
+            setIsHeaderLogoLocked(false);
+          }}
         />
       )}
 
