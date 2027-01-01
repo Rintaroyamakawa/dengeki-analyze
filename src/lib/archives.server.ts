@@ -688,6 +688,9 @@ async function resolveLockedIchinikoForDate(
   targetDateKey: string,
   options?: { allowCreateLock?: boolean }
 ): Promise<IchinikoItemPayload | null> {
+  if (targetDateKey < ICHINIKO_SEQUENCE_EPOCH_KEY) {
+    return null;
+  }
   const cached = ichinikoLockedCache.get(targetDateKey);
   if (cached) return cached;
 
@@ -708,10 +711,13 @@ async function resolveLockedIchinikoForDate(
         const archivePool = await loadEligibleIchinikoPool(targetDateKey);
         const targetMs = dateKeyToUtcMs(targetDateKey);
 
-        // 直近30日分の確定済み videoId を Firestore から一括取得して重複を防止
+        // 起算日（2027-01-01）以降の直近30日分の確定済み videoId のみを除外対象にする
         const recentDateKeys: string[] = [];
         for (let offset = 1; offset <= ICHINIKO_NO_REPEAT_WINDOW_DAYS; offset += 1) {
-          recentDateKeys.push(utcMsToDateKey(targetMs - offset * 86_400_000));
+          const dk = utcMsToDateKey(targetMs - offset * 86_400_000);
+          if (dk >= ICHINIKO_SEQUENCE_EPOCH_KEY) {
+            recentDateKeys.push(dk);
+          }
         }
 
         const recentRefs = recentDateKeys.map((dk) =>
@@ -785,10 +791,8 @@ async function resolveLockedIchinikoForDate(
   return timeline.get(targetDateKey) ?? null;
 }
 
-// 前方順次計算の固定基準日と直近重複禁止ウィンドウ（日数）
-// 基準日から対象日へ向かって1日ずつ順方向に決定することで、
-// 過去の履歴が後日書き換わる現象と、当日＝前日（直近30日）の重複を完全に防止する
-const ICHINIKO_SEQUENCE_EPOCH_KEY = '2026-01-01';
+// ベータ公開起算日（この日より前の擬似履歴は作らず、全アーカイブを抽選対象に戻す）
+const ICHINIKO_SEQUENCE_EPOCH_KEY = '2027-01-01';
 const ICHINIKO_NO_REPEAT_WINDOW_DAYS = 30;
 
 function dateKeyToUtcMs(dateKey: string): number {
@@ -816,8 +820,11 @@ function computeIchinikoTimelineUpTo(
 
   const targetMs = dateKeyToUtcMs(targetDateKey);
   const epochMs = dateKeyToUtcMs(ICHINIKO_SEQUENCE_EPOCH_KEY);
-  const fallbackStartMs = targetMs - (ICHINIKO_NO_REPEAT_WINDOW_DAYS + 5) * 86_400_000;
-  const startMs = Math.min(epochMs, fallbackStartMs);
+  if (targetMs < epochMs) {
+    ichinikoTimelineCache = { dateKey: targetDateKey, itemsByDate };
+    return itemsByDate;
+  }
+  const startMs = epochMs;
 
   const recentVideoQueue: string[] = [];
 
@@ -1042,7 +1049,10 @@ export async function getIchinikoHistory(days = 30): Promise<IchinikoHistoryPayl
 
   const pastDateKeys: string[] = [];
   for (let offset = 1; offset < safeDays; offset += 1) {
-    pastDateKeys.push(getJstDateKeyDaysAgo(offset, now));
+    const dk = getJstDateKeyDaysAgo(offset, now);
+    if (dk >= ICHINIKO_SEQUENCE_EPOCH_KEY) {
+      pastDateKeys.push(dk);
+    }
   }
 
   const lockedByDate = new Map<string, IchinikoItemPayload>();

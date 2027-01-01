@@ -351,14 +351,16 @@ export default function IchinikoView({
             <span className="nico-emoji" aria-hidden="true">🗓️</span>
             <span className="nico-heading-accent">これまでのいちニコ</span>
             <span className="font-sans text-xs font-normal text-nico-navy/60">
-              直近1か月（過去{history.length}日分）
+              {history.length > 0
+                ? `直近1か月（過去${history.length}日分）`
+                : '毎日 0:00（JST）に1本ずつ追加'}
             </span>
           </h3>
         </div>
 
         {history.length === 0 ? (
-          <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-6 text-center text-nico-navy/65 text-xs sm:text-sm">
-            過去のいちニコはまだありません。
+          <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-6 text-center text-nico-navy/65 text-xs sm:text-sm leading-relaxed">
+            これまでのいちニコはまだありません。毎日 0:00（JST）に更新されるたび、過去1か月分がここにたまっていきます！
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
