@@ -29,6 +29,15 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/(settings|privacy|admin)(/.*)?",
+        headers: [
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow",
+          },
+        ],
+      },
+      {
         source: "/(.*)",
         headers: [
           {

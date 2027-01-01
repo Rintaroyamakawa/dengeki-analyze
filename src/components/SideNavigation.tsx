@@ -498,7 +498,7 @@ export default function SideNavigation(props: SideNavigationProps) {
   return (
     <>
       {/* PC（lg以上）：文字が省略されない最小幅（max-content）で左端に固定表示 */}
-      <aside className="hidden lg:block sticky top-16 self-start">
+      <aside className="hidden lg:block sticky top-[88px] self-start">
         <div className="nico-panel bg-nico-base border border-nico-navy/15 rounded-xl p-1.5 shadow-xs">
           <NavContent {...props} />
         </div>

@@ -475,11 +475,20 @@ export default function ArchiveExplorer({
             setModalVideoTitle(savedView.activeModal.videoTitle);
             setActiveItem(savedView.activeModal.item);
           }
-          if (savedScrollY !== null && savedScrollY > 0) {
+          if (savedScrollY !== null && savedScrollY >= 160) {
             pendingScrollYRef.current = savedScrollY;
+          } else {
+            if ('scrollRestoration' in window.history) {
+              window.history.scrollRestoration = 'manual';
+            }
+            window.scrollTo(0, 0);
           }
         }
       } else {
+        if ('scrollRestoration' in window.history) {
+          window.history.scrollRestoration = 'manual';
+        }
+        window.scrollTo(0, 0);
         setSortOrder(loadedSettings.defaultSortOrder);
         setShowTsLine(loadedSettings.defaultShowTsLine);
         setShowChatLine(loadedSettings.defaultShowChatLine);
@@ -1597,133 +1606,131 @@ export default function ArchiveExplorer({
 
               <section className="space-y-4">
                 <div className="nico-panel bg-nico-base border border-nico-navy/15 border-l-4 border-l-nico-sub rounded-xl p-3.5 sm:p-4 shadow-xs space-y-3">
-                  <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      {selectedCategory === 'bookmarks' ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src="/lottie/nicosuko_bookmark_on_picture.png"
-                          alt=""
-                          aria-hidden="true"
-                          className="nico-emoji w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 select-none pointer-events-none"
-                        />
-                      ) : (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src="/logo/analytics-mark.png"
-                          alt=""
-                          aria-hidden="true"
-                          className="nico-emoji w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 select-none pointer-events-none rounded-lg dark:bg-[#F8F2E4]/95 dark:p-[2px]"
-                        />
-                      )}
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="font-heading font-normal text-xl sm:text-2xl text-nico-navy leading-tight">
-                            <span className="nico-heading-accent">
-                              {selectedCategory === 'bookmarks'
-                                ? 'ニコすこ！スタンプ'
-                                : 'アーカイブ解析所'}
-                            </span>
-                          </h2>
-                          <span className="font-mono tabular-nums text-[11px] font-extrabold bg-nico-sub/70 text-nico-navy border border-nico-navy/15 px-2.5 py-0.5 rounded-full shrink-0">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {selectedCategory === 'bookmarks' ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src="/lottie/nicosuko_bookmark_on_picture.png"
+                        alt=""
+                        aria-hidden="true"
+                        className="nico-emoji w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 select-none pointer-events-none"
+                      />
+                    ) : (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src="/logo/analytics-mark.png"
+                        alt=""
+                        aria-hidden="true"
+                        className="nico-emoji w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 select-none pointer-events-none rounded-lg dark:bg-[#F8F2E4]/95 dark:p-[2px]"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="font-heading font-normal text-xl sm:text-2xl text-nico-navy leading-tight">
+                          <span className="nico-heading-accent">
                             {selectedCategory === 'bookmarks'
-                              ? `${bookmarks.myBookmarks.length}件保存中`
-                              : `${filteredArchives.length}配信`}
+                              ? 'ニコすこ！スタンプ'
+                              : 'アーカイブ解析所'}
                           </span>
-                        </div>
-                        <p className="text-xs text-nico-navy/75 mt-1 leading-snug">
+                        </h2>
+                        <span className="font-mono tabular-nums text-[11px] font-extrabold bg-nico-sub/70 text-nico-navy border border-nico-navy/15 px-2.5 py-0.5 rounded-full shrink-0">
                           {selectedCategory === 'bookmarks'
-                            ? 'お気に入りの名場面をフォルダ分け＆メモして、いつでもすぐ見返せます！'
-                            : '配信を選ぶと、盛り上がりグラフと名場面がひと目で見つかります！'}
-                        </p>
+                            ? `${bookmarks.myBookmarks.length}件保存中`
+                            : `${filteredArchives.length}配信`}
+                        </span>
                       </div>
+                      <p className="text-xs text-nico-navy/75 mt-1 leading-snug">
+                        {selectedCategory === 'bookmarks'
+                          ? 'お気に入りの名場面をフォルダ分け＆メモして、いつでもすぐ見返せます！'
+                          : '配信を選ぶと、盛り上がりグラフと名場面がひと目で見つかります！'}
+                      </p>
                     </div>
+                  </div>
 
-                    {selectedCategory !== 'bookmarks' && (
-                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full xl:w-auto xl:justify-end">
-                        <div className="inline-flex items-center gap-1 shrink-0">
+                  {selectedCategory !== 'bookmarks' && (
+                    <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-nico-navy/10">
+                      <div className="inline-flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setIsCategoryMenuOpen(true)}
+                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-extrabold border transition-all active:translate-y-[1px] active:shadow-none cursor-pointer shadow-[0_2px_0_rgba(53,44,78,0.18)] ${
+                            selectedCategoryParts
+                              ? 'nico-btn-sub bg-nico-sub text-nico-navy border-nico-navy/25 ring-1 ring-nico-navy/15'
+                              : 'nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 text-nico-navy border-nico-navy/25'
+                          }`}
+                        >
+                          <span className="nico-emoji" aria-hidden="true">
+                            {selectedCategoryParts?.emoji || '📂'}
+                          </span>
+                          <span className="max-w-[160px] truncate">
+                            {selectedCategoryParts
+                              ? selectedCategoryParts.label
+                              : 'ジャンルで探す'}
+                          </span>
+                          <span className="text-[10px] opacity-75" aria-hidden="true">
+                            ▾
+                          </span>
+                        </button>
+                        {selectedCategoryParts && (
                           <button
                             type="button"
-                            onClick={() => setIsCategoryMenuOpen(true)}
-                            className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-extrabold border transition-all active:translate-y-[1px] active:shadow-none cursor-pointer shadow-[0_2px_0_rgba(53,44,78,0.18)] ${
-                              selectedCategoryParts
-                                ? 'nico-btn-sub bg-nico-sub text-nico-navy border-nico-navy/25 ring-1 ring-nico-navy/15'
-                                : 'nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 text-nico-navy border-nico-navy/25'
-                            }`}
+                            onClick={() => handleSelectCategory('all')}
+                            aria-label="カテゴリ絞り込みを解除"
+                            title="すべて表示に戻す"
+                            className="w-7 h-7 sm:w-6 sm:h-6 rounded-full bg-nico-main hover:bg-nico-coral/25 border border-nico-navy/15 text-nico-navy text-[11px] font-bold flex items-center justify-center cursor-pointer transition-colors"
                           >
-                            <span className="nico-emoji" aria-hidden="true">
-                              {selectedCategoryParts?.emoji || '📂'}
-                            </span>
-                            <span className="max-w-[140px] truncate">
-                              {selectedCategoryParts
-                                ? selectedCategoryParts.label
-                                : 'ジャンルで探す'}
-                            </span>
-                            <span className="text-[10px] opacity-75" aria-hidden="true">
-                              ▾
-                            </span>
+                            ✕
                           </button>
-                          {selectedCategoryParts && (
-                            <button
-                              type="button"
-                              onClick={() => handleSelectCategory('all')}
-                              aria-label="カテゴリ絞り込みを解除"
-                              title="すべて表示に戻す"
-                              className="w-7 h-7 sm:w-6 sm:h-6 rounded-full bg-nico-main hover:bg-nico-coral/25 border border-nico-navy/15 text-nico-navy text-[11px] font-bold flex items-center justify-center cursor-pointer transition-colors"
-                            >
-                              ✕
-                            </button>
-                          )}
-                        </div>
-
-                        <div className="relative flex-1 min-w-[180px] sm:flex-none sm:w-64">
-                          <span className="nico-emoji absolute left-3 top-1/2 -translate-y-1/2 text-nico-navy/50 text-xs pointer-events-none" aria-hidden="true">
-                            🔍
-                          </span>
-                          <input
-                            id="archive-search-input"
-                            name="timestampQuery"
-                            aria-label="見どころ・配信を検索"
-                            type="text"
-                            value={timestampQuery}
-                            onFocus={ensureSearchIndexLoaded}
-                            onChange={(e) => {
-                              ensureSearchIndexLoaded();
-                              setTimestampQuery(e.target.value);
-                            }}
-                            placeholder="見どころ・配信を検索"
-                            className="nico-search-input border border-nico-navy/25 bg-nico-base text-nico-navy pl-8 pr-8 py-2 sm:py-1.5 rounded-xl text-xs sm:text-sm w-full focus:outline-none focus:ring-2 focus:ring-nico-sub"
-                          />
-                          {timestampQuery && (
-                            <button
-                              type="button"
-                              onClick={() => setTimestampQuery('')}
-                              className="nico-icon-btn absolute right-2.5 top-1/2 -translate-y-1/2 text-nico-navy/50 hover:text-nico-navy text-xs cursor-pointer"
-                              aria-label="検索をクリア"
-                            >
-                              ✕
-                            </button>
-                          )}
-                        </div>
-
-                        <select
-                          id="archive-sort-select"
-                          name="sortOrder"
-                          aria-label="アーカイブの並び替え"
-                          value={sortOrder}
-                          onChange={(e) => {
-                            setSortOrder(e.target.value as 'newest' | 'oldest' | 'timestamps');
-                            setVisibleArchiveCount(INITIAL_ARCHIVE_PAGE_SIZE);
-                          }}
-                          className="border border-nico-navy/25 bg-nico-base px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-nico-navy shrink-0 focus:outline-none focus:ring-2 focus:ring-nico-sub"
-                        >
-                          <option value="newest">新しい順</option>
-                          <option value="oldest">古い順</option>
-                          <option value="timestamps">見どころが多い順</option>
-                        </select>
+                        )}
                       </div>
-                    )}
-                  </div>
+
+                      <div className="relative flex-1 min-w-[180px]">
+                        <span className="nico-emoji absolute left-3 top-1/2 -translate-y-1/2 text-nico-navy/50 text-xs pointer-events-none" aria-hidden="true">
+                          🔍
+                        </span>
+                        <input
+                          id="archive-search-input"
+                          name="timestampQuery"
+                          aria-label="見どころ・配信を検索"
+                          type="text"
+                          value={timestampQuery}
+                          onFocus={ensureSearchIndexLoaded}
+                          onChange={(e) => {
+                            ensureSearchIndexLoaded();
+                            setTimestampQuery(e.target.value);
+                          }}
+                          placeholder="見どころ・配信を検索"
+                          className="nico-search-input border border-nico-navy/25 bg-nico-base text-nico-navy pl-8 pr-8 py-2 sm:py-1.5 rounded-xl text-xs sm:text-sm w-full focus:outline-none focus:ring-2 focus:ring-nico-sub"
+                        />
+                        {timestampQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setTimestampQuery('')}
+                            className="nico-icon-btn absolute right-2.5 top-1/2 -translate-y-1/2 text-nico-navy/50 hover:text-nico-navy text-xs cursor-pointer"
+                            aria-label="検索をクリア"
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </div>
+
+                      <select
+                        id="archive-sort-select"
+                        name="sortOrder"
+                        aria-label="アーカイブの並び替え"
+                        value={sortOrder}
+                        onChange={(e) => {
+                          setSortOrder(e.target.value as 'newest' | 'oldest' | 'timestamps');
+                          setVisibleArchiveCount(INITIAL_ARCHIVE_PAGE_SIZE);
+                        }}
+                        className="border border-nico-navy/25 bg-nico-base px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-nico-navy shrink-0 focus:outline-none focus:ring-2 focus:ring-nico-sub"
+                      >
+                        <option value="newest">新しい順</option>
+                        <option value="oldest">古い順</option>
+                        <option value="timestamps">見どころが多い順</option>
+                      </select>
+                    </div>
+                  )}
                 </div>
 
                 {selectedCategory !== 'bookmarks' && (
