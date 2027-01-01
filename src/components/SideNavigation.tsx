@@ -100,7 +100,7 @@ function NavContent({
                 className={`${mainIconImgClass} ${
                   isArchivesActive
                     ? ''
-                    : 'rounded-md dark:bg-[#F8F2E4]/95 dark:p-[2px]'
+                    : 'rounded-lg dark:bg-[#F8F2E4]/90 dark:p-[2px]'
                 }`}
               />
             </span>
@@ -132,7 +132,7 @@ function NavContent({
                 className={`${mainIconImgClass} ${
                   isRankingActive
                     ? ''
-                    : 'rounded-md dark:bg-[#F8F2E4]/95 dark:p-[2px]'
+                    : 'rounded-lg dark:bg-[#F8F2E4]/90 dark:p-[2px]'
                 }`}
               />
             </span>
@@ -164,7 +164,7 @@ function NavContent({
                 className={`${mainIconImgClass} ${
                   isIchinikoActive
                     ? ''
-                    : 'rounded-md dark:bg-[#F8F2E4]/95 dark:p-[2px]'
+                    : 'rounded-lg dark:bg-[#F8F2E4]/90 dark:p-[2px]'
                 }`}
               />
             </span>
@@ -193,7 +193,11 @@ function NavContent({
                 src="/lottie/nicosuko_bookmark_on_picture.png"
                 alt=""
                 aria-hidden="true"
-                className={mainIconImgClass}
+                className={`${mainIconImgClass} ${
+                  isBookmarksActive
+                    ? ''
+                    : 'rounded-lg dark:bg-[#F8F2E4]/90 dark:p-[2px]'
+                }`}
               />
             </span>
             <span>ニコすこ！スタンプ</span>

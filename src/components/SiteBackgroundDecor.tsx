@@ -323,6 +323,8 @@ export default function SiteBackgroundDecor() {
               <img
                 src={item.src}
                 alt=""
+                width={384}
+                height={384}
                 loading="lazy"
                 decoding="async"
                 className={`${SIZE_CLASSES[item.size]} h-auto object-contain ${

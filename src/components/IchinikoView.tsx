@@ -255,7 +255,7 @@ export default function IchinikoView({
             src="/logo/ichiniko-mark.png?v=4"
             alt=""
             aria-hidden="true"
-            className="nico-emoji w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 rounded-lg dark:bg-[#F8F2E4]/95 dark:p-[2px] select-none pointer-events-none"
+            className="nico-emoji w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 rounded-xl dark:bg-[#F8F2E4]/90 dark:p-[3px] dark:ring-1 dark:ring-nico-sub/30 select-none pointer-events-none"
           />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -418,6 +418,8 @@ export default function IchinikoView({
                       <img
                         src={`https://i.ytimg.com/vi/${payload.videoId}/mqdefault.jpg`}
                         alt={payload.videoTitle}
+                        width={320}
+                        height={180}
                         loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                       />

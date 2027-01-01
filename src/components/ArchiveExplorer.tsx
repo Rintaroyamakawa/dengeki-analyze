@@ -49,6 +49,11 @@ import {
 import { splitLeadingEmoji } from '@/lib/emojiStrip';
 import { formatSecondsToTimestamp, parseArchiveTimestamp } from '@/lib/format';
 import {
+  createSearchMatcher,
+  normalizeSearchText,
+  toHiraganaNormalized,
+} from '@/lib/search';
+import {
   DEFAULT_EXPLORER_SITE_SETTINGS,
   loadExplorerSiteSettings,
 } from '@/lib/settings';
@@ -755,6 +760,27 @@ export default function ArchiveExplorer({
       );
     }
 
+    if (selectedCategory !== 'bookmarks') {
+      const matcher = createSearchMatcher(deferredQuery);
+      if (matcher) {
+        const matchedVideoIdsByTs = new Set<string>();
+        for (const entry of searchEntries) {
+          for (const ts of entry.timestamps) {
+            if (matcher.matches(ts.hiraLabel, ts.normLabel)) {
+              matchedVideoIdsByTs.add(entry.videoId);
+              break;
+            }
+          }
+        }
+        result = result.filter((item) => {
+          if (matchedVideoIdsByTs.has(item.videoId)) return true;
+          const hiraTitle = toHiraganaNormalized(item.title || '');
+          const normTitle = normalizeSearchText(item.title || '');
+          return matcher.matches(hiraTitle, normTitle);
+        });
+      }
+    }
+
     result.sort((a, b) => {
       if (sortOrder === 'timestamps') {
         const countA = a.timestampCount ?? 0;
@@ -767,7 +793,7 @@ export default function ArchiveExplorer({
     });
 
     return result;
-  }, [archives, selectedCategory, sortOrder, categoriesByVideoId]);
+  }, [archives, selectedCategory, sortOrder, categoriesByVideoId, deferredQuery, searchEntries]);
 
   const handleSelectArchive = useCallback(
     async (videoId: string, title?: string) => {
@@ -1613,7 +1639,7 @@ export default function ArchiveExplorer({
                         src="/lottie/nicosuko_bookmark_on_picture.png"
                         alt=""
                         aria-hidden="true"
-                        className="nico-emoji w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 select-none pointer-events-none"
+                        className="nico-emoji w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 select-none pointer-events-none rounded-xl dark:bg-[#F8F2E4]/90 dark:p-[3px] dark:ring-1 dark:ring-nico-sub/30"
                       />
                     ) : (
                       /* eslint-disable-next-line @next/next/no-img-element */
@@ -1621,7 +1647,7 @@ export default function ArchiveExplorer({
                         src="/logo/analytics-mark.png"
                         alt=""
                         aria-hidden="true"
-                        className="nico-emoji w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 select-none pointer-events-none rounded-lg dark:bg-[#F8F2E4]/95 dark:p-[2px]"
+                        className="nico-emoji w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 select-none pointer-events-none rounded-xl dark:bg-[#F8F2E4]/90 dark:p-[3px] dark:ring-1 dark:ring-nico-sub/30"
                       />
                     )}
                     <div className="min-w-0 flex-1">
@@ -1649,19 +1675,34 @@ export default function ArchiveExplorer({
 
                   {selectedCategory !== 'bookmarks' && (
                     <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-nico-navy/10">
-                      <div className="inline-flex items-center gap-1 shrink-0">
+                      <div className="order-1 flex-1 sm:flex-none inline-flex items-center gap-1 min-w-0">
                         <button
                           type="button"
                           onClick={() => setIsCategoryMenuOpen(true)}
-                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-extrabold border transition-all active:translate-y-[1px] active:shadow-none cursor-pointer shadow-[0_2px_0_rgba(53,44,78,0.18)] ${
+                          className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-extrabold border transition-all active:translate-y-[1px] active:shadow-none cursor-pointer shadow-[0_2px_0_rgba(53,44,78,0.18)] ${
                             selectedCategoryParts
                               ? 'nico-btn-sub bg-nico-sub text-nico-navy border-nico-navy/25 ring-1 ring-nico-navy/15'
                               : 'nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 text-nico-navy border-nico-navy/25'
                           }`}
                         >
-                          <span className="nico-emoji" aria-hidden="true">
-                            {selectedCategoryParts?.emoji || '📂'}
-                          </span>
+                          {selectedCategoryParts?.emoji ? (
+                            <span className="nico-emoji" aria-hidden="true">
+                              {selectedCategoryParts.emoji}
+                            </span>
+                          ) : (
+                            <svg
+                              className="w-3.5 h-3.5 shrink-0"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.3"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                            </svg>
+                          )}
                           <span className="max-w-[160px] truncate">
                             {selectedCategoryParts
                               ? selectedCategoryParts.label
@@ -1677,14 +1718,14 @@ export default function ArchiveExplorer({
                             onClick={() => handleSelectCategory('all')}
                             aria-label="カテゴリ絞り込みを解除"
                             title="すべて表示に戻す"
-                            className="w-7 h-7 sm:w-6 sm:h-6 rounded-full bg-nico-main hover:bg-nico-coral/25 border border-nico-navy/15 text-nico-navy text-[11px] font-bold flex items-center justify-center cursor-pointer transition-colors"
+                            className="w-7 h-7 sm:w-6 sm:h-6 rounded-full bg-nico-main hover:bg-nico-coral/25 border border-nico-navy/15 text-nico-navy text-[11px] font-bold flex items-center justify-center cursor-pointer transition-colors shrink-0"
                           >
                             ✕
                           </button>
                         )}
                       </div>
 
-                      <div className="relative flex-1 min-w-[180px]">
+                      <div className="order-3 sm:order-2 basis-full sm:basis-auto sm:flex-1 sm:min-w-[180px] relative">
                         <span className="nico-emoji absolute left-3 top-1/2 -translate-y-1/2 text-nico-navy/50 text-xs pointer-events-none" aria-hidden="true">
                           🔍
                         </span>
@@ -1723,7 +1764,7 @@ export default function ArchiveExplorer({
                           setSortOrder(e.target.value as 'newest' | 'oldest' | 'timestamps');
                           setVisibleArchiveCount(INITIAL_ARCHIVE_PAGE_SIZE);
                         }}
-                        className="border border-nico-navy/25 bg-nico-base px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-nico-navy shrink-0 focus:outline-none focus:ring-2 focus:ring-nico-sub"
+                        className="order-2 sm:order-3 flex-1 sm:flex-none border border-nico-navy/25 bg-nico-base px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-nico-navy shrink-0 focus:outline-none focus:ring-2 focus:ring-nico-sub"
                       >
                         <option value="newest">新しい順</option>
                         <option value="oldest">古い順</option>
@@ -1741,6 +1782,7 @@ export default function ArchiveExplorer({
                     entries={searchEntries}
                     isLoadingIndex={isLoadingSearchIndex}
                     onSelectHit={handleOpenCrossHit}
+                    onClearQuery={() => setTimestampQuery('')}
                   />
                 )}
 

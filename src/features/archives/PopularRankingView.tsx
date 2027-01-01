@@ -188,7 +188,7 @@ export default function PopularRankingView({
             src="/logo/ranking-mark.png"
             alt=""
             aria-hidden="true"
-            className="nico-emoji w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 select-none pointer-events-none rounded-lg dark:bg-[#F8F2E4]/95 dark:p-[2px]"
+            className="nico-emoji w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 select-none pointer-events-none rounded-xl dark:bg-[#F8F2E4]/90 dark:p-[3px] dark:ring-1 dark:ring-nico-sub/30"
           />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -387,6 +387,8 @@ export default function PopularRankingView({
                         <img
                           src={`https://i.ytimg.com/vi/${row.videoId}/mqdefault.jpg`}
                           alt={row.videoTitle}
+                          width={320}
+                          height={180}
                           loading="lazy"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                         />
@@ -495,6 +497,8 @@ export default function PopularRankingView({
                       <img
                         src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`}
                         alt={item.title}
+                        width={320}
+                        height={180}
                         loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                       />

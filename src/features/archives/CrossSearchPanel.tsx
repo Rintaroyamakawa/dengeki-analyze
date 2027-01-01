@@ -58,6 +58,7 @@ type CrossSearchPanelProps = {
   entries: PreparedSearchEntry[];
   isLoadingIndex: boolean;
   onSelectHit: (hit: CrossTimestampHit) => void;
+  onClearQuery?: () => void;
 };
 
 export default function CrossSearchPanel({
@@ -67,6 +68,7 @@ export default function CrossSearchPanel({
   entries,
   isLoadingIndex,
   onSelectHit,
+  onClearQuery,
 }: CrossSearchPanelProps) {
   const { hits, totalHits } = useMemo(() => {
     const matcher = createSearchMatcher(deferredQuery);
@@ -155,8 +157,17 @@ export default function CrossSearchPanel({
             className="nico-emoji w-16 h-16 sm:w-20 sm:h-20 mx-auto object-contain select-none pointer-events-none"
           />
           <p className="text-xs text-nico-navy/70">
-            該当するタイムスタンプは見つかりませんでした。
+            該当する見どころ（タイムスタンプ）は見つかりませんでした。
           </p>
+          {onClearQuery && (
+            <button
+              type="button"
+              onClick={onClearQuery}
+              className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 text-nico-navy font-extrabold text-xs px-4 py-1.5 rounded-xl border border-nico-navy/15 cursor-pointer"
+            >
+              検索をクリア
+            </button>
+          )}
         </div>
       ) : (
         <>

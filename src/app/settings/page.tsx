@@ -352,7 +352,6 @@ function SettingsPageContent() {
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [isDarkActive, setIsDarkActive] = useState<boolean>(false);
-  const [savedNotice, setSavedNotice] = useState<string>('');
   const [permissionState, setPermissionState] = useState<
     NotificationPermission | 'unsupported'
   >('default');
@@ -376,7 +375,14 @@ function SettingsPageContent() {
   }, [settings]);
 
   useEffect(() => {
-    setActiveTab(parseTabParam(searchParams.get('tab')));
+    const nextTab = parseTabParam(searchParams.get('tab'));
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) setActiveTab(nextTab);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [searchParams]);
 
   useEffect(() => {
@@ -446,58 +452,70 @@ function SettingsPageContent() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    let cancelled = false;
 
     registerServiceWorker().catch((err) =>
       console.error('Service Worker 登録に失敗しました:', err)
     );
 
-    if ('Notification' in window) {
-      setPermissionState(Notification.permission);
-    } else {
-      setPermissionState('unsupported');
-    }
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      if ('Notification' in window) {
+        setPermissionState(Notification.permission);
+      } else {
+        setPermissionState('unsupported');
+      }
 
-    const raw = localStorage.getItem(SITE_SETTINGS_STORAGE_KEY);
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw) as Partial<SiteSettings> & {
-          ichinikoNotifyHours?: number[];
-        };
-        const legacyHour = Array.isArray(parsed.ichinikoNotifyHours)
-          ? parsed.ichinikoNotifyHours[0]
-          : undefined;
-        const nextTheme = normalizeThemeMode(parsed.themeMode);
-        const nextVision = normalizeColorVision(parsed.colorVision);
-        const nextStyle = normalizeUiStyle(parsed.uiStyle);
-        setSettings({
-          ...DEFAULT_SITE_SETTINGS,
-          ...parsed,
-          themeMode: nextTheme,
-          colorVision: nextVision,
-          uiStyle: nextStyle,
-          sfxVolume:
-            parsed.sfxVolume !== undefined
-              ? normalizeSfxVolume(parsed.sfxVolume)
-              : DEFAULT_SFX_VOLUME,
-          notifyIchiniko:
-            typeof parsed.notifyIchiniko === 'boolean'
-              ? parsed.notifyIchiniko
-              : true,
-          notifyUpdates:
-            typeof parsed.notifyUpdates === 'boolean'
-              ? parsed.notifyUpdates
-              : false,
-          ichinikoNotifyHour: clampHour(
-            parsed.ichinikoNotifyHour ?? legacyHour ?? DEFAULT_NOTIFY_HOUR
-          ),
-          ichinikoNotifyMinute: clampMinute(
-            parsed.ichinikoNotifyMinute ?? DEFAULT_NOTIFY_MINUTE
-          ),
-          ichinikoCustomTimeEnabled: Boolean(parsed.ichinikoCustomTimeEnabled),
-        });
-        setIsDarkActive(applyAppearanceToDocument(nextTheme, nextVision, nextStyle));
-      } catch (e) {
-        console.error('サイト設定の読み込みに失敗しました:', e);
+      const raw = localStorage.getItem(SITE_SETTINGS_STORAGE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw) as Partial<SiteSettings> & {
+            ichinikoNotifyHours?: number[];
+          };
+          const legacyHour = Array.isArray(parsed.ichinikoNotifyHours)
+            ? parsed.ichinikoNotifyHours[0]
+            : undefined;
+          const nextTheme = normalizeThemeMode(parsed.themeMode);
+          const nextVision = normalizeColorVision(parsed.colorVision);
+          const nextStyle = normalizeUiStyle(parsed.uiStyle);
+          setSettings({
+            ...DEFAULT_SITE_SETTINGS,
+            ...parsed,
+            themeMode: nextTheme,
+            colorVision: nextVision,
+            uiStyle: nextStyle,
+            sfxVolume:
+              parsed.sfxVolume !== undefined
+                ? normalizeSfxVolume(parsed.sfxVolume)
+                : DEFAULT_SFX_VOLUME,
+            notifyIchiniko:
+              typeof parsed.notifyIchiniko === 'boolean'
+                ? parsed.notifyIchiniko
+                : true,
+            notifyUpdates:
+              typeof parsed.notifyUpdates === 'boolean'
+                ? parsed.notifyUpdates
+                : false,
+            ichinikoNotifyHour: clampHour(
+              parsed.ichinikoNotifyHour ?? legacyHour ?? DEFAULT_NOTIFY_HOUR
+            ),
+            ichinikoNotifyMinute: clampMinute(
+              parsed.ichinikoNotifyMinute ?? DEFAULT_NOTIFY_MINUTE
+            ),
+            ichinikoCustomTimeEnabled: Boolean(parsed.ichinikoCustomTimeEnabled),
+          });
+          setIsDarkActive(applyAppearanceToDocument(nextTheme, nextVision, nextStyle));
+        } catch (e) {
+          console.error('サイト設定の読み込みに失敗しました:', e);
+          setIsDarkActive(
+            applyAppearanceToDocument(
+              DEFAULT_SITE_SETTINGS.themeMode,
+              DEFAULT_SITE_SETTINGS.colorVision,
+              DEFAULT_SITE_SETTINGS.uiStyle
+            )
+          );
+        }
+      } else {
         setIsDarkActive(
           applyAppearanceToDocument(
             DEFAULT_SITE_SETTINGS.themeMode,
@@ -506,28 +524,30 @@ function SettingsPageContent() {
           )
         );
       }
-    } else {
-      setIsDarkActive(
-        applyAppearanceToDocument(
-          DEFAULT_SITE_SETTINGS.themeMode,
-          DEFAULT_SITE_SETTINGS.colorVision,
-          DEFAULT_SITE_SETTINGS.uiStyle
-        )
-      );
-    }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    setIsDarkActive(
-      applyAppearanceToDocument(
-        settings.themeMode,
-        settings.colorVision,
-        settings.uiStyle
-      )
+    let cancelled = false;
+    const isDark = applyAppearanceToDocument(
+      settings.themeMode,
+      settings.colorVision,
+      settings.uiStyle
     );
+    Promise.resolve().then(() => {
+      if (!cancelled) setIsDarkActive(isDark);
+    });
 
-    if (settings.themeMode !== 'system' || !window.matchMedia) return;
+    if (settings.themeMode !== 'system' || !window.matchMedia) {
+      return () => {
+        cancelled = true;
+      };
+    }
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     const handleChange = () => {
       setIsDarkActive(
@@ -535,14 +555,14 @@ function SettingsPageContent() {
       );
     };
     mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
+    return () => {
+      cancelled = true;
+      mediaQuery.removeEventListener('change', handleChange);
+    };
   }, [settings.themeMode, settings.colorVision, settings.uiStyle]);
 
-  const showSavedFeedback = useCallback((text = '設定を保存しました') => {
-    setSavedNotice(text);
-    window.setTimeout(() => {
-      setSavedNotice((prev) => (prev === text ? '' : prev));
-    }, 2600);
+  const showSavedFeedback = useCallback((_text = '設定を保存しました') => {
+    void _text;
   }, []);
 
   const persistLocalSettings = useCallback((next: SiteSettings) => {
@@ -1508,7 +1528,7 @@ function SettingsPageContent() {
           <button
             type="button"
             onClick={() => handleTabSwitch('general')}
-            className={`py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+            className={`py-2.5 px-1.5 sm:px-2.5 rounded-lg text-[11px] sm:text-sm font-extrabold whitespace-nowrap transition-all cursor-pointer inline-flex items-center justify-center gap-1 ${
               activeTab === 'general'
                 ? isDarkActive
                   ? 'bg-[#252031] text-nico-sub shadow-xs'
@@ -1518,13 +1538,13 @@ function SettingsPageContent() {
                 : 'text-nico-navy/70 hover:text-nico-navy'
             }`}
           >
-            <span className="nico-emoji mr-1" aria-hidden="true">🌐</span>
+            <span className="nico-emoji" aria-hidden="true">🌐</span>
             <span>全体の設定</span>
           </button>
           <button
             type="button"
             onClick={() => handleTabSwitch('archive')}
-            className={`py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+            className={`py-2.5 px-1.5 sm:px-2.5 rounded-lg text-[11px] sm:text-sm font-extrabold whitespace-nowrap transition-all cursor-pointer inline-flex items-center justify-center gap-1 ${
               activeTab === 'archive'
                 ? isDarkActive
                   ? 'bg-[#252031] text-nico-sub shadow-xs'
@@ -1534,13 +1554,14 @@ function SettingsPageContent() {
                 : 'text-nico-navy/70 hover:text-nico-navy'
             }`}
           >
-            <span className="nico-emoji mr-1" aria-hidden="true">📊</span>
-            <span>アーカイブ解析所</span>
+            <span className="nico-emoji" aria-hidden="true">📊</span>
+            <span className="sm:hidden">解析所</span>
+            <span className="hidden sm:inline">アーカイブ解析所</span>
           </button>
           <button
             type="button"
             onClick={() => handleTabSwitch('ichiniko')}
-            className={`py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer inline-flex items-center justify-center gap-1 ${
+            className={`py-2.5 px-1.5 sm:px-2.5 rounded-lg text-[11px] sm:text-sm font-extrabold whitespace-nowrap transition-all cursor-pointer inline-flex items-center justify-center gap-1 ${
               activeTab === 'ichiniko'
                 ? isDarkActive
                   ? 'bg-[#252031] text-nico-sub shadow-xs'
@@ -1880,6 +1901,8 @@ function SettingsPageContent() {
                 <div className="flex items-center gap-3">
                   <span className="font-mono text-[11px] opacity-65 shrink-0">0%</span>
                   <input
+                    id="sfx-volume-slider"
+                    name="sfxVolume"
                     type="range"
                     min={0}
                     max={100}
@@ -2034,6 +2057,8 @@ function SettingsPageContent() {
                   <span>バックアップから復元</span>
                 </button>
                 <input
+                  id="backup-import-file"
+                  name="backupImportFile"
                   ref={backupFileInputRef}
                   type="file"
                   accept="application/json,.json"
@@ -2306,7 +2331,9 @@ function SettingsPageContent() {
 
               {/* 受け取る通知の種類（デフォルト：いちニコON / アップデートOFF） */}
               <div
-                className={`rounded-xl border divide-y ${
+                className={`rounded-xl border divide-y transition-opacity ${
+                  settings.ichinikoNotifyEnabled ? '' : 'opacity-65'
+                } ${
                   isDarkActive
                     ? 'bg-[#2D2638] border-white/10 divide-white/10'
                     : 'bg-nico-main/40 border-nico-navy/15 divide-nico-navy/10'
@@ -2531,6 +2558,8 @@ function SettingsPageContent() {
 
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <select
+                      id="ichiniko-notify-hour"
+                      name="ichinikoNotifyHour"
                       aria-label="通知する時"
                       disabled={!settings.ichinikoNotifyEnabled}
                       value={settings.ichinikoNotifyHour}
@@ -2562,6 +2591,8 @@ function SettingsPageContent() {
                     </span>
 
                     <select
+                      id="ichiniko-notify-minute"
+                      name="ichinikoNotifyMinute"
                       aria-label="通知する分"
                       disabled={!settings.ichinikoNotifyEnabled}
                       value={settings.ichinikoNotifyMinute}

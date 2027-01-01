@@ -33,6 +33,8 @@ const ArchiveCard = memo(function ArchiveCard({
         <img
           src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`}
           alt={item.title}
+          width={320}
+          height={180}
           loading="lazy"
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
         />

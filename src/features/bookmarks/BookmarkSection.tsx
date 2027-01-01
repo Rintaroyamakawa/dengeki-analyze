@@ -438,6 +438,8 @@ export default function BookmarkSection({
                   <img
                     src={`https://i.ytimg.com/vi/${clip.videoId}/mqdefault.jpg`}
                     alt={clip.videoTitle}
+                    width={320}
+                    height={180}
                     loading="lazy"
                     className="w-24 sm:w-28 aspect-video object-cover rounded shrink-0 bg-nico-navy cursor-pointer"
                     onClick={() => onSelectArchive(clip.videoId, clip.videoTitle)}
@@ -500,6 +502,8 @@ export default function BookmarkSection({
                     {openMemoId === clip.id && (
                       <div className="pt-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5">
                         <input
+                          id={`bookmark-memo-${clip.id}`}
+                          name={`bookmark_memo_${clip.id}`}
                           type="text"
                           value={memoDraft}
                           onChange={(e) => setMemoDraft(e.target.value)}

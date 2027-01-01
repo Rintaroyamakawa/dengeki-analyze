@@ -219,7 +219,17 @@ html[data-theme="dark"] .bg-nico-navy\/20 {
 }
 
 html.dark .bg-nico-sub\/65,
-html[data-theme="dark"] .bg-nico-sub\/65 {
+html.dark .bg-nico-sub\/70,
+html.dark .bg-nico-sub\/75,
+html.dark .bg-nico-sub\/80,
+html.dark .bg-nico-sub\/85,
+html.dark .bg-nico-sub\/90,
+html[data-theme="dark"] .bg-nico-sub\/65,
+html[data-theme="dark"] .bg-nico-sub\/70,
+html[data-theme="dark"] .bg-nico-sub\/75,
+html[data-theme="dark"] .bg-nico-sub\/80,
+html[data-theme="dark"] .bg-nico-sub\/85,
+html[data-theme="dark"] .bg-nico-sub\/90 {
   background-color: #F2D47E !important;
   color: #352C4E !important;
 }
@@ -238,6 +248,7 @@ html.dark .bg-nico-main\/45,
 html.dark .bg-nico-main\/50,
 html.dark .bg-nico-main\/55,
 html.dark .bg-nico-main\/60,
+html.dark .bg-nico-main\/65,
 html.dark .bg-nico-main\/70,
 html.dark .bg-nico-main\/80,
 html.dark .bg-amber-50,
@@ -252,6 +263,7 @@ html[data-theme="dark"] .bg-nico-main\/45,
 html[data-theme="dark"] .bg-nico-main\/50,
 html[data-theme="dark"] .bg-nico-main\/55,
 html[data-theme="dark"] .bg-nico-main\/60,
+html[data-theme="dark"] .bg-nico-main\/65,
 html[data-theme="dark"] .bg-nico-main\/70,
 html[data-theme="dark"] .bg-nico-main\/80,
 html[data-theme="dark"] .bg-amber-50,
@@ -378,6 +390,16 @@ html[data-theme="dark"] .group:hover .group-hover\:text-\[\#D44E32\] {
 html.dark .bg-nico-sub,
 html.dark .bg-nico-sub\/65,
 html.dark .bg-nico-sub\/65.text-nico-navy,
+html.dark .bg-nico-sub\/70,
+html.dark .bg-nico-sub\/70.text-nico-navy,
+html.dark .bg-nico-sub\/75,
+html.dark .bg-nico-sub\/75.text-nico-navy,
+html.dark .bg-nico-sub\/80,
+html.dark .bg-nico-sub\/80.text-nico-navy,
+html.dark .bg-nico-sub\/85,
+html.dark .bg-nico-sub\/85.text-nico-navy,
+html.dark .bg-nico-sub\/90,
+html.dark .bg-nico-sub\/90.text-nico-navy,
 html.dark .bg-nico-sub .text-nico-navy,
 html.dark .bg-nico-sub.text-nico-navy,
 html.dark .bg-nico-sub .nico-nav-cursor,
@@ -389,6 +411,16 @@ html.dark .bg-nico-coral.text-nico-navy,
 html[data-theme="dark"] .bg-nico-sub,
 html[data-theme="dark"] .bg-nico-sub\/65,
 html[data-theme="dark"] .bg-nico-sub\/65.text-nico-navy,
+html[data-theme="dark"] .bg-nico-sub\/70,
+html[data-theme="dark"] .bg-nico-sub\/70.text-nico-navy,
+html[data-theme="dark"] .bg-nico-sub\/75,
+html[data-theme="dark"] .bg-nico-sub\/75.text-nico-navy,
+html[data-theme="dark"] .bg-nico-sub\/80,
+html[data-theme="dark"] .bg-nico-sub\/80.text-nico-navy,
+html[data-theme="dark"] .bg-nico-sub\/85,
+html[data-theme="dark"] .bg-nico-sub\/85.text-nico-navy,
+html[data-theme="dark"] .bg-nico-sub\/90,
+html[data-theme="dark"] .bg-nico-sub\/90.text-nico-navy,
 html[data-theme="dark"] .bg-nico-sub .text-nico-navy,
 html[data-theme="dark"] .bg-nico-sub.text-nico-navy,
 html[data-theme="dark"] .bg-nico-sub .nico-nav-cursor,
@@ -398,6 +430,12 @@ html[data-theme="dark"] .bg-nico-coral,
 html[data-theme="dark"] .bg-nico-coral .text-nico-navy,
 html[data-theme="dark"] .bg-nico-coral.text-nico-navy {
   color: #352C4E !important;
+}
+
+/* 濃い黄色ボタン・バッジ上の絵文字（🔔/💬/☁️/✨/🌙など）にわずかな輪郭影を付けて視認性を確保 */
+.bg-nico-sub .nico-emoji,
+[class*="bg-nico-sub/"] .nico-emoji {
+  filter: drop-shadow(0 1px 0 rgba(53, 44, 78, 0.42));
 }
 
 /* 濃い黄色ピル内の暗色ベースバッジ（モバイル切り抜き数バッジなど）は白文字維持 */
@@ -1196,6 +1234,7 @@ html.dark[data-ui-style="contemporary"] .bg-nico-main\/45,
 html.dark[data-ui-style="contemporary"] .bg-nico-main\/50,
 html.dark[data-ui-style="contemporary"] .bg-nico-main\/55,
 html.dark[data-ui-style="contemporary"] .bg-nico-main\/60,
+html.dark[data-ui-style="contemporary"] .bg-nico-main\/65,
 html.dark[data-ui-style="contemporary"] .bg-nico-main\/70,
 html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main,
 html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/30,
@@ -1205,6 +1244,7 @@ html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/45,
 html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/50,
 html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/55,
 html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/60,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/65,
 html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-main\/70 {
   background-color: #1c1c1c !important;
   color: #fafafa !important;
@@ -1236,9 +1276,22 @@ html[data-theme="dark"][data-ui-style="contemporary"] .bg-emerald-950\/70 {
 }
 
 html.dark[data-ui-style="contemporary"] .bg-nico-sub,
+html.dark[data-ui-style="contemporary"] .bg-nico-sub\/65,
+html.dark[data-ui-style="contemporary"] .bg-nico-sub\/70,
+html.dark[data-ui-style="contemporary"] .bg-nico-sub\/75,
+html.dark[data-ui-style="contemporary"] .bg-nico-sub\/80,
+html.dark[data-ui-style="contemporary"] .bg-nico-sub\/85,
+html.dark[data-ui-style="contemporary"] .bg-nico-sub\/90,
 html.dark[data-ui-style="contemporary"] .bg-nico-sub [class*="text-nico-navy"],
 html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-sub,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-sub\/65,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-sub\/70,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-sub\/75,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-sub\/80,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-sub\/85,
+html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-sub\/90,
 html[data-theme="dark"][data-ui-style="contemporary"] .bg-nico-sub [class*="text-nico-navy"] {
+  background-color: #f5cf42 !important;
   color: #141414 !important;
 }
 
