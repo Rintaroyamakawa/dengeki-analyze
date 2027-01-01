@@ -77,12 +77,12 @@ export default function ThanksEasterEggModal({
   // 「閉じる」ボタン以外（背景クリック・Escapeキー）では閉じられないように制御
   useModalA11y(isOpen, modalRef, onClose, { handleEscape: false });
 
-  // イラスト出現から2秒後に「閉じる」ボタンを表示
+  // イラスト出現から5秒後に「閉じる」ボタンをゆっくりフェードイン表示
   useEffect(() => {
     if (!isOpen) return;
     const unlockTimer = window.setTimeout(() => {
       setCanClose(true);
-    }, 2000);
+    }, 5000);
     return () => {
       window.clearTimeout(unlockTimer);
       setCanClose(false);
@@ -359,7 +359,7 @@ export default function ThanksEasterEggModal({
             onClick={() => {
               if (canClose) onClose();
             }}
-            className={`nico-btn-sub sm:absolute sm:right-5 sm:top-1/2 sm:-translate-y-1/2 bg-nico-sub hover:bg-nico-sub/90 text-nico-navy font-heading font-normal text-xs sm:text-sm px-4 py-1.5 rounded-lg shrink-0 transition-opacity duration-300 ${
+            className={`nico-btn-sub sm:absolute sm:right-5 sm:top-1/2 sm:-translate-y-1/2 bg-nico-sub hover:bg-nico-sub/90 text-nico-navy font-heading font-normal text-xs sm:text-sm px-4 py-1.5 rounded-lg shrink-0 transition-opacity duration-1000 ease-out ${
               canClose
                 ? 'opacity-100 cursor-pointer pointer-events-auto'
                 : 'opacity-0 pointer-events-none select-none'
