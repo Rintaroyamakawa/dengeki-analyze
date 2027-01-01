@@ -1287,12 +1287,12 @@ function SettingsPageContent() {
 
   return (
     <main
-      className={`nico-page-bg min-h-screen font-sans pb-16 transition-colors ${
+      className={`nico-page-bg min-h-screen font-sans pb-16 transition-colors dark:bg-[#1B1724] dark:text-[#F6F3FA] ${
         isDarkActive ? 'bg-[#1B1724] text-[#F6F3FA]' : 'bg-nico-base text-nico-navy'
       }`}
     >
       <header
-        className={`nico-header border-b-2 sticky top-0 z-30 shadow-xs transition-colors ${
+        className={`nico-header border-b-2 sticky top-0 z-30 shadow-xs transition-colors dark:bg-[#252031] dark:border-nico-sub/40 ${
           isDarkActive
             ? 'bg-[#252031] border-nico-sub/40'
             : 'bg-nico-base/95 backdrop-blur-xs border-nico-sub'
@@ -1302,7 +1302,7 @@ function SettingsPageContent() {
           <div className="flex items-center gap-2 min-w-0">
             <span className="nico-emoji text-xl shrink-0" aria-hidden="true">⚙️</span>
             <h1
-              className={`font-heading font-normal text-base sm:text-lg tracking-wide truncate ${
+              className={`font-heading font-normal text-base sm:text-lg tracking-wide truncate dark:text-[#F6F3FA] ${
                 isDarkActive ? 'text-[#F6F3FA]' : 'text-nico-navy'
               }`}
             >
@@ -1312,7 +1312,7 @@ function SettingsPageContent() {
 
           <Link
             href="/"
-            className="nico-btn-sub text-xs sm:text-sm font-extrabold bg-nico-sub hover:bg-nico-sub/90 text-nico-navy ring-1 ring-nico-navy/15 px-3.5 py-1.5 rounded-full shrink-0"
+            className="nico-btn-sub text-xs sm:text-sm font-extrabold bg-nico-sub hover:bg-nico-sub/90 !text-[#352C4E] ring-1 ring-nico-navy/15 px-3.5 py-1.5 rounded-full shrink-0"
           >
             ← トップへ戻る
           </Link>
@@ -1321,7 +1321,7 @@ function SettingsPageContent() {
 
       <div className="max-w-3xl mx-auto px-4 pt-5 sm:pt-6 space-y-5">
         <div
-          className={`grid grid-cols-3 gap-1.5 p-1.5 rounded-xl transition-colors ${
+          className={`grid grid-cols-3 gap-1.5 p-1.5 rounded-xl transition-colors dark:bg-[#2D2638] ${
             isDarkActive ? 'bg-[#2D2638]' : 'bg-nico-main/55'
           }`}
         >
@@ -1824,7 +1824,7 @@ function SettingsPageContent() {
                 <button
                   type="button"
                   onClick={() => setAuthModalOpen(true)}
-                  className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 text-nico-navy font-extrabold px-3.5 py-2 rounded-lg cursor-pointer shrink-0 inline-flex items-center gap-1"
+                  className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 !text-[#352C4E] font-extrabold px-3.5 py-2 rounded-lg cursor-pointer shrink-0 inline-flex items-center gap-1"
                 >
                   <span className="nico-emoji" aria-hidden="true">☁️</span>
                   <span>{user ? '連携状態を確認' : 'マルチ端末連携を開く'}</span>

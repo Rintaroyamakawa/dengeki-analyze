@@ -12,6 +12,7 @@ import type {
 } from '@/types/archive';
 import { createMultiCategoryClassifier } from '@/lib/categoryClassifier';
 import { loadServerCategoryConfigSafe } from '@/lib/categoryClassifier.server';
+import { writeJsonAtomicSync } from '@/lib/fsAtomic.server';
 import { formatSecondsToTimestamp } from '@/lib/format';
 import { isExcludedHighlightLabel } from '@/lib/highlightFilter';
 import { isValidVideoId } from '@/lib/localGuard';
@@ -286,12 +287,13 @@ export function rebuildArchiveIndexes(): {
     items: searchItems,
   };
 
-  fs.writeFileSync(ARCHIVE_INDEX_PATH, JSON.stringify(indexPayload), 'utf-8');
-  fs.writeFileSync(SEARCH_INDEX_PATH, JSON.stringify(searchPayload), 'utf-8');
+  writeJsonAtomicSync(ARCHIVE_INDEX_PATH, indexPayload, false);
+  writeJsonAtomicSync(SEARCH_INDEX_PATH, searchPayload, false);
 
   // 日次キャッシュをすべてリセット
   ichinikoMemoryCache = null;
   ichinikoPoolCache = null;
+  ichinikoTimelineCache = null;
   ichinikoHistoryCache = null;
 
   return {

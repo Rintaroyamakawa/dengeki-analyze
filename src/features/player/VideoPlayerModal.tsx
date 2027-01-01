@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import BookmarkButton from '@/components/BookmarkButton';
 import ShareDialog from '@/features/player/ShareDialog';
 import { formatSecondsToTimestamp } from '@/lib/format';
+import { useModalA11y } from '@/lib/useModalA11y';
 import type { TimestampItem } from '@/types/archive';
 
 type VideoPlayerModalProps = {
@@ -37,8 +38,13 @@ export default function VideoPlayerModal({
     () => activeItem?.seconds ?? 0
   );
   const youtubeIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const modalContainerRef = useRef<HTMLDivElement | null>(null);
   const currentPlayerSecondsRef = useRef<number>(activeItem?.seconds ?? 0);
   const [initialStartSeconds] = useState<number>(() => activeItem?.seconds ?? 0);
+
+  useModalA11y(Boolean(activeItem), modalContainerRef, onClose, {
+    handleEscape: false,
+  });
 
   const sortedChapters = useMemo(() => {
     if (!Array.isArray(timestamps) || timestamps.length === 0) return [];
@@ -232,14 +238,16 @@ export default function VideoPlayerModal({
       aria-label={`${activeItem.time} ${activeItem.label}`}
     >
       <div
-        className={`nico-player-shell bg-nico-navy rounded-2xl shadow-2xl max-h-[95dvh] overflow-y-auto animate-fadeIn border border-white/15 transition-[width] duration-200 ${
+        ref={modalContainerRef}
+        tabIndex={-1}
+        className={`nico-player-shell nico-dark-scroll bg-nico-navy rounded-2xl shadow-2xl max-h-[95dvh] overflow-y-auto animate-fadeIn border border-white/15 transition-[width] duration-200 focus:outline-none ${
           isChaptersOpen
-            ? 'w-[min(95vw,max(320px,calc((100dvh-290px)*16/9)))] sm:w-[min(92vw,max(480px,min(76vw,calc((100dvh-340px)*16/9))))] lg:w-[min(92vw,920px,max(520px,min(66vw,calc((100dvh-360px)*16/9))))]'
+            ? 'w-[min(95vw,max(320px,calc((100dvh-310px)*16/9)))] sm:w-[min(92vw,max(480px,min(76vw,calc((100dvh-360px)*16/9))))] lg:w-[min(92vw,920px,max(520px,min(66vw,calc((100dvh-390px)*16/9))))]'
             : 'w-[min(95vw,max(320px,calc((100dvh-160px)*16/9)))] sm:w-[min(92vw,max(480px,min(76vw,calc((100dvh-190px)*16/9))))] lg:w-[min(92vw,920px,max(520px,min(66vw,calc((100dvh-210px)*16/9))))]'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 z-20 flex justify-between items-center bg-nico-navy text-white px-3.5 sm:px-5 py-2.5 sm:py-3 gap-2 border-b border-white/10">
+        <div className="sticky top-0 z-20 flex justify-between items-center bg-nico-navy text-white px-3.5 sm:px-5 py-2 sm:py-3 [@media(max-height:480px)]:py-1.5 gap-2 border-b border-white/10">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="font-mono tabular-nums text-[#F8F2E4]/95 font-bold text-xs sm:text-sm shrink-0">
               {activeItem.time}
@@ -322,12 +330,12 @@ export default function VideoPlayerModal({
           />
         </div>
 
-        <div className="bg-nico-navy text-white px-2.5 sm:px-5 py-2.5 border-t border-white/10 space-y-1.5 text-xs">
+        <div className="bg-nico-navy text-white px-2.5 sm:px-5 py-2.5 [@media(max-height:480px)]:py-1.5 border-t border-white/10 space-y-1.5 [@media(max-height:480px)]:space-y-1 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={handleRewindToTimestampStart}
-              className="bg-white/10 hover:bg-white/20 active:scale-95 text-white/90 border border-white/15 font-bold px-2 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap"
+              className="bg-white/10 hover:bg-white/20 active:scale-95 text-white/90 border border-white/15 font-bold px-2 sm:px-3 py-1.5 [@media(max-height:480px)]:py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap"
               title={`開始位置（${activeItem.time}）へ巻き戻し (R)`}
             >
               <svg
@@ -344,7 +352,7 @@ export default function VideoPlayerModal({
                 <polygon points="18 6 9 12 18 18 18 6" fill="currentColor" />
               </svg>
               <span className="font-mono tabular-nums text-[11px] sm:text-xs">
-                初めへ<span className="hidden xs:inline sm:inline"> ({activeItem.time})</span>
+                初めへ<span className="hidden min-[420px]:inline"> ({activeItem.time})</span>
               </span>
             </button>
 
@@ -483,7 +491,7 @@ export default function VideoPlayerModal({
           )}
 
           {isChaptersOpen && sortedChapters.length > 0 && onSelectItem && (
-            <div className="mt-1.5 max-h-40 sm:max-h-48 overflow-y-auto rounded-xl border border-white/15 bg-white/5 divide-y divide-white/10">
+            <div className="nico-dark-scroll mt-1.5 max-h-36 sm:max-h-40 overflow-y-auto rounded-xl border border-white/15 bg-white/5 divide-y divide-white/10">
               {sortedChapters.map((ch, idx) => {
                 const isActive = idx === currentChapterIndex;
                 return (

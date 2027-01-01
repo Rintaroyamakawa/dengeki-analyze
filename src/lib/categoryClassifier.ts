@@ -126,10 +126,11 @@ function matchAllWithCompiledRules(
 ): string[] {
   const normalizedText = text.normalize('NFKC').trim();
   if (!normalizedText) return [];
-  // 「歌枠のお礼」は雑談であって歌枠本編ではないため除外マスクする
+  // 「歌枠のお礼」（雑談）やコラボ先イベントタグ（#キズナアイ10周年等）による誤分類を除外マスクする
   const lowerText = normalizedText
     .toLowerCase()
-    .replace(/歌枠のお礼/g, '     ');
+    .replace(/歌枠のお礼/g, '     ')
+    .replace(/#?キズナアイ\d*周年/g, (m) => ' '.repeat(m.length));
 
   const consumed = new Array<boolean>(lowerText.length).fill(false);
   const found: string[] = [];

@@ -10,6 +10,7 @@ import {
   isVideoArchiveJsonFile,
   rebuildArchiveIndexes,
 } from '@/lib/archives.server';
+import { writeFileAtomicSync, writeJsonAtomicSync } from '@/lib/fsAtomic.server';
 import {
   extractTimestampsFromText,
   fetchPaginatedCommentTimestampsApi,
@@ -178,7 +179,7 @@ export function saveArchivesIndex(): void {
 export function saveArchiveDetail(detail: ArchiveDetailPayload): void {
   ensureArchiveDataDir();
   const detailPath = path.join(DATA_DIR, `${detail.videoId}.json`);
-  fs.writeFileSync(detailPath, JSON.stringify(detail, null, 2), 'utf-8');
+  writeJsonAtomicSync(detailPath, detail, true);
 }
 
 function loadSyncStateFile(): SyncStateFilePayload {
@@ -209,7 +210,7 @@ function saveSyncStateFileIfChanged(
   if (nextSerialized === prevSerialized) {
     return false;
   }
-  fs.writeFileSync(SYNC_STATE_PATH, nextSerialized, 'utf-8');
+  writeFileAtomicSync(SYNC_STATE_PATH, nextSerialized, 'utf-8');
   return true;
 }
 
@@ -445,7 +446,7 @@ async function resolveChannelId(channelInput: string, apiKey: string): Promise<s
   url.searchParams.set('forHandle', handle);
   url.searchParams.set('key', apiKey);
 
-  const res = await fetch(url.toString());
+  const res = await fetch(url.toString(), { signal: AbortSignal.timeout(15_000) });
   if (!res.ok) {
     throw new Error(`チャンネル解決に失敗しました (${res.status})`);
   }
@@ -498,7 +499,9 @@ export async function fetchChannelVideos(
     detailsUrl.searchParams.set('id', batchIds);
     detailsUrl.searchParams.set('key', apiKey);
 
-    const detailsRes = await fetch(detailsUrl.toString());
+    const detailsRes = await fetch(detailsUrl.toString(), {
+      signal: AbortSignal.timeout(15_000),
+    });
     if (!detailsRes.ok) {
       throw new Error(`動画詳細の取得に失敗しました (${detailsRes.status})`);
     }
@@ -579,7 +582,7 @@ async function scanAllArchivesForNewComments(
     url.searchParams.set('key', apiKey);
 
     try {
-      const res = await fetch(url.toString());
+      const res = await fetch(url.toString(), { signal: AbortSignal.timeout(15_000) });
       if (!res.ok) continue;
       const json = await res.json();
       for (const item of Array.isArray(json?.items) ? json.items : []) {
@@ -670,7 +673,9 @@ export async function analyzeVideoHighlights(
       videoUrl.searchParams.set('part', 'snippet,contentDetails,liveStreamingDetails');
       videoUrl.searchParams.set('id', video.videoId);
       videoUrl.searchParams.set('key', apiKey);
-      const res = await fetch(videoUrl.toString());
+      const res = await fetch(videoUrl.toString(), {
+        signal: AbortSignal.timeout(15_000),
+      });
       if (!res.ok) return null;
       const json = await res.json();
       return json?.items?.[0] ?? null;
@@ -1038,6 +1043,26 @@ export async function runAutoSyncEngine(
   }
   if (commentDiffScan.errors.length > 0) {
     errors.push(...commentDiffScan.errors);
+  }
+
+  // 最新候補（上位25件）から外れてしまった古い未完了アイテムが永久リトライになるのを防止
+  const candidateIdSet = new Set(candidates.map((c) => c.videoId?.trim()).filter(Boolean));
+  for (const [vid, item] of Object.entries(syncState.items)) {
+    if (item.stage === 'completed') continue;
+    if (candidateIdSet.has(vid)) continue;
+    const refMs =
+      parseIsoMs(item.actualEndTime) ??
+      parseIsoMs(item.initialCollectedAt) ??
+      parseIsoMs(item.lastCheckedAt) ??
+      0;
+    if (refMs > 0 && nowMs - refMs >= MAX_MONITORING_MS) {
+      syncState.items[vid] = {
+        ...item,
+        stage: 'completed',
+        lastCheckedAt: nowIso,
+        nextCheckAt: null,
+      };
+    }
   }
 
   // 30日以上前の completed 履歴を掃除して _sync-state.json を軽量維持

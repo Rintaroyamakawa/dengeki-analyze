@@ -110,7 +110,7 @@ export function getHighlightSegments(
   rawQuery: string
 ): HighlightSegment[] {
   const q = rawQuery.trim();
-  if (!q) return [{ text: label, highlighted: false }];
+  if (!q || !label) return [{ text: label, highlighted: false }];
 
   const nfkcQ = q.normalize('NFKC');
   const terms = new Set<string>([
@@ -130,24 +130,85 @@ export function getHighlightSegments(
     }
   }
 
-  const sortedTerms = Array.from(terms)
-    .filter((t) => t.length > 0)
-    .sort((a, b) => b.length - a.length);
+  const normalizedTerms = Array.from(
+    new Set(
+      Array.from(terms)
+        .map((t) => t.normalize('NFKC').toLowerCase())
+        .filter((t) => t.length > 0)
+    )
+  ).sort((a, b) => b.length - a.length);
 
-  if (sortedTerms.length === 0) {
+  if (normalizedTerms.length === 0) {
     return [{ text: label, highlighted: false }];
   }
 
-  const normalizedTermSet = new Set(
-    sortedTerms.map((t) => t.normalize('NFKC').toLowerCase())
-  );
-  const regex = new RegExp(`(${sortedTerms.map(escapeRegExp).join('|')})`, 'gi');
-  const parts = label.split(regex);
+  // 元文字列の1コードポイントごとに NFKC+小文字化 してインデックス対応表を作ることで、
+  // 全角英数（ＰＯＫＥＭＯＮ等）や合字でも元の表記を崩さずにハイライトできる
+  const chars = Array.from(label);
+  let normLabel = '';
+  const normToOrigStart: number[] = [];
+  const normToOrigEnd: number[] = [];
 
-  return parts
-    .filter((part) => part.length > 0)
-    .map((part) => ({
-      text: part,
-      highlighted: normalizedTermSet.has(part.normalize('NFKC').toLowerCase()),
-    }));
+  for (let i = 0; i < chars.length; i += 1) {
+    const piece = chars[i].normalize('NFKC').toLowerCase();
+    for (let j = 0; j < piece.length; j += 1) {
+      normToOrigStart.push(i);
+      normToOrigEnd.push(i + 1);
+    }
+    normLabel += piece;
+  }
+
+  if (!normLabel) {
+    return [{ text: label, highlighted: false }];
+  }
+
+  const regex = new RegExp(normalizedTerms.map(escapeRegExp).join('|'), 'g');
+  const ranges: Array<[number, number]> = [];
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(normLabel)) !== null) {
+    if (!match[0]) {
+      regex.lastIndex += 1;
+      continue;
+    }
+    const normStart = match.index;
+    const normEnd = normStart + match[0].length - 1;
+    const origStart = normToOrigStart[normStart];
+    const origEnd = normToOrigEnd[normEnd];
+    if (origStart !== undefined && origEnd !== undefined && origEnd > origStart) {
+      if (ranges.length > 0 && origStart <= ranges[ranges.length - 1][1]) {
+        ranges[ranges.length - 1][1] = Math.max(ranges[ranges.length - 1][1], origEnd);
+      } else {
+        ranges.push([origStart, origEnd]);
+      }
+    }
+  }
+
+  if (ranges.length === 0) {
+    return [{ text: label, highlighted: false }];
+  }
+
+  const segments: HighlightSegment[] = [];
+  let cursor = 0;
+  for (const [start, end] of ranges) {
+    if (start > cursor) {
+      segments.push({
+        text: chars.slice(cursor, start).join(''),
+        highlighted: false,
+      });
+    }
+    segments.push({
+      text: chars.slice(start, end).join(''),
+      highlighted: true,
+    });
+    cursor = end;
+  }
+  if (cursor < chars.length) {
+    segments.push({
+      text: chars.slice(cursor).join(''),
+      highlighted: false,
+    });
+  }
+
+  return segments;
 }

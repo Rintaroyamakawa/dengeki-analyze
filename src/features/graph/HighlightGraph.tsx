@@ -624,7 +624,7 @@ export default function HighlightGraph({
                         {hoverPreview.targetLabel}
                       </span>
                       {hoverPreview.overlapCount >= 2 && (
-                        <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0 inline-flex items-center gap-0.5">
+                        <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[10px] px-1.5 py-0.5 rounded-full font-bold shrink-0 inline-flex items-center gap-0.5">
                           <span className="nico-emoji" aria-hidden="true">🔥</span>
                           <span>{hoverPreview.overlapCount}人が設定</span>
                         </span>
@@ -668,11 +668,11 @@ export default function HighlightGraph({
                     <div
                       key={`hour_grid_${mark.hour}`}
                       style={{ left: `${mark.leftPercent}%` }}
-                      className="absolute inset-y-0 border-l border-dashed border-nico-navy/10 opacity-65 pointer-events-none"
+                      className="absolute inset-y-0 border-l border-dashed border-nico-navy/10 opacity-70 pointer-events-none"
                       aria-hidden="true"
                     >
                       <span
-                        className={`absolute bottom-0.5 left-0.5 text-[8px] sm:text-[9px] font-mono tabular-nums text-nico-navy/45 opacity-70 leading-none ${
+                        className={`absolute top-0.5 left-1 text-[8px] sm:text-[9px] font-mono tabular-nums text-nico-navy/60 bg-nico-base/85 px-1 rounded leading-tight ${
                           hourGridMarks.length > 7 && mark.hour % 2 === 1
                             ? 'hidden sm:inline'
                             : ''
@@ -747,7 +747,14 @@ export default function HighlightGraph({
                   </svg>
 
                   <div className="absolute inset-0 pointer-events-none z-20">
-                    {highlightBars.map((bar) => {
+                    {!showTsLine && (!showChatLine || !hasChatData) ? (
+                      <div className="w-full h-full flex items-center justify-center px-3">
+                        <span className="text-[11px] font-bold text-nico-navy/55 bg-nico-base/90 px-2.5 py-1 rounded-full border border-nico-navy/15">
+                          上の凡例から赤棒・青線の表示をオンにしてください
+                        </span>
+                      </div>
+                    ) : (
+                      highlightBars.map((bar) => {
                       const tsRatio = Math.min(
                         1,
                         Math.max(0, bar.overlapCount / tsYAxisMax)
@@ -798,7 +805,8 @@ export default function HighlightGraph({
                           />
                         </button>
                       );
-                    })}
+                    })
+                    )}
                   </div>
 
                   <div className="absolute inset-0">
@@ -909,24 +917,24 @@ export default function HighlightGraph({
                       key={`${item.seconds}_${idx}`}
                       className="p-2.5 sm:p-3 flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm hover:bg-nico-main/40 transition-colors"
                     >
-                      <span
+                      <button
+                        type="button"
                         onClick={() => onPlayTimestamp(item)}
-                        className="font-mono font-bold text-[#D44E32] w-14 sm:w-16 shrink-0 cursor-pointer hover:underline"
+                        className="flex-1 min-w-0 flex items-center gap-2.5 sm:gap-3 text-left cursor-pointer group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nico-sub rounded"
                       >
-                        {item.time}
-                      </span>
-                      <span
-                        onClick={() => onPlayTimestamp(item)}
-                        className="flex-1 flex flex-wrap items-center gap-1.5 sm:gap-2 cursor-pointer text-nico-navy"
-                      >
-                        <span>{item.label}</span>
-                        {count > 1 && (
-                          <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[11px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-full font-bold shrink-0 inline-flex items-center gap-0.5">
-                            <span className="nico-emoji" aria-hidden="true">🔥</span>
-                            <span>{count}人が設定</span>
-                          </span>
-                        )}
-                      </span>
+                        <span className="font-mono font-bold text-[#D44E32] w-14 sm:w-16 shrink-0 group-hover:underline">
+                          {item.time}
+                        </span>
+                        <span className="flex-1 flex flex-wrap items-center gap-1.5 sm:gap-2 text-nico-navy">
+                          <span>{item.label}</span>
+                          {count > 1 && (
+                            <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[11px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-full font-bold shrink-0 inline-flex items-center gap-0.5">
+                              <span className="nico-emoji" aria-hidden="true">🔥</span>
+                              <span>{count}人が設定</span>
+                            </span>
+                          )}
+                        </span>
+                      </button>
                       {onToggleBookmark && (
                         <div className="shrink-0">
                           <BookmarkButton

@@ -34,7 +34,7 @@ export default function ToggleSwitch({
       } ${
         checked
           ? 'bg-nico-sub border-nico-navy/30'
-          : 'bg-nico-navy/20 border-nico-navy/20'
+          : 'bg-nico-navy/20 border-nico-navy/20 dark:bg-white/20 dark:border-white/25'
       }`}
     >
       <span
@@ -42,7 +42,7 @@ export default function ToggleSwitch({
         className={`inline-block h-5 w-5 rounded-full shadow-sm transition-transform duration-200 ${
           checked
             ? 'translate-x-6 bg-nico-navy'
-            : 'translate-x-1 bg-nico-base'
+            : 'translate-x-1 bg-white dark:bg-[#F6F3FA]'
         }`}
       />
     </button>

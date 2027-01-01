@@ -60,7 +60,12 @@ function fetchRawAudio(key: SfxKey): Promise<ArrayBuffer | null> {
     rawFetchPromises[key] = fetch(SFX_URLS[key])
       .then((res) => (res.ok ? res.arrayBuffer() : null))
       .then((arr) => {
-        if (arr) rawArrayCache[key] = arr;
+        if (arr) {
+          rawArrayCache[key] = arr;
+        } else {
+          // 非200応答時はキャッシュを残さず次回クリックで再試行できるようにする
+          delete rawFetchPromises[key];
+        }
         return arr;
       })
       .catch(() => {
@@ -83,7 +88,11 @@ async function loadDecodedBuffer(
     decodePromises[key] = fetchRawAudio(key)
       .then((arr) => (arr ? ctx.decodeAudioData(arr.slice(0)) : null))
       .then((decoded) => {
-        if (decoded) decodedBuffers[key] = decoded;
+        if (decoded) {
+          decodedBuffers[key] = decoded;
+        } else {
+          delete decodePromises[key];
+        }
         return decoded;
       })
       .catch(() => {

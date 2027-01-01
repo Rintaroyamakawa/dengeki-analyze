@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import type { User } from 'firebase/auth';
+import { useModalA11y } from '@/lib/useModalA11y';
 import {
   getLoadedFirebaseClient,
   isFirebaseConfigured,
@@ -31,6 +32,9 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const modalRef = useRef<HTMLDivElement | null>(null);
+
+  useModalA11y(isOpen, modalRef, onClose, { handleEscape: false });
 
   useEffect(() => {
     if (!isOpen || !isFirebaseConfigured) return;
@@ -190,7 +194,9 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
       aria-labelledby="auth-modal-title"
     >
       <div
-        className="bg-nico-base rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-nico-navy/15 text-nico-navy max-h-[92dvh] overflow-y-auto"
+        ref={modalRef}
+        tabIndex={-1}
+        className="bg-nico-base rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-nico-navy/15 text-nico-navy max-h-[92dvh] overflow-y-auto focus:outline-none animate-fadeIn"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-nico-navy/15 bg-nico-main/45">

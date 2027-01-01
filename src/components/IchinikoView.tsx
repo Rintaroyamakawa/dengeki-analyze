@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import BookmarkButton from '@/components/BookmarkButton';
-import type { IchinikoItem, IchinikoPlayPayload } from '@/components/IchinikoCard';
+import type { IchinikoItem, IchinikoPlayPayload } from '@/types/archive';
 
 type IchinikoHistoryEntry = {
   date: string;

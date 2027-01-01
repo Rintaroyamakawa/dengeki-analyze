@@ -9,7 +9,6 @@ import {
   useRef,
 } from 'react';
 import dynamic from 'next/dynamic';
-import type { IchinikoPlayPayload } from '@/components/IchinikoCard';
 import IchinikoView from '@/components/IchinikoView';
 import SideNavigation, { MobileBottomNavigation } from '@/components/SideNavigation';
 import BrandLogoMark, { BrandTitleLogo } from '@/components/BrandLogoMark';
@@ -64,6 +63,7 @@ import type {
   CategoryConfigData,
   CrossTimestampHit,
   ExplorerSiteSettings,
+  IchinikoPlayPayload,
   SearchIndexPayload,
   TimestampItem,
 } from '@/types/archive';
@@ -75,6 +75,9 @@ const ThanksEasterEggModal = dynamic(
   () => import('@/components/ThanksEasterEggModal'),
   { ssr: false }
 );
+
+const INITIAL_ARCHIVE_PAGE_SIZE = 24;
+const ARCHIVE_PAGE_STEP = 24;
 
 export type { ArchiveItem };
 
@@ -122,7 +125,28 @@ export default function ArchiveExplorer({
   const [autoPlayIchinikoToday, setAutoPlayIchinikoToday] = useState<boolean>(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState<boolean>(true);
+  const [visibleArchiveCount, setVisibleArchiveCount] = useState<number>(
+    INITIAL_ARCHIVE_PAGE_SIZE
+  );
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'timestamps'>('newest');
+
+  const handleSelectCategory = useCallback((cat: string) => {
+    setSelectedCategory(cat);
+    setVisibleArchiveCount(INITIAL_ARCHIVE_PAGE_SIZE);
+    if (cat === 'bookmarks') {
+      setIsCategoryMenuOpen(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const rafId = window.requestAnimationFrame(() => {
+      if (window.innerWidth < 768) {
+        setIsCategoryMenuOpen(false);
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
   const [isLocal, setIsLocal] = useState(false);
   const [lastUpdatedTime, setLastUpdatedTime] = useState<string>(
     safeInitialArchives.length > 0 ? '初期データ反映済' : '読込中...'
@@ -1232,8 +1256,8 @@ export default function ArchiveExplorer({
               />
 
               <section className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
-                  <h2 className="font-heading font-normal text-base sm:text-lg text-nico-navy flex items-center gap-2">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+                  <h2 className="font-heading font-normal text-base sm:text-lg text-nico-navy flex items-center gap-2 shrink-0 whitespace-nowrap">
                     {selectedCategory === 'bookmarks' ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
@@ -1280,14 +1304,14 @@ export default function ArchiveExplorer({
                             ensureSearchIndexLoaded();
                             setTimestampQuery(e.target.value);
                           }}
-                          placeholder="気になるワードを検索... (神プレー/悲鳴/絶叫)"
+                          placeholder="ワード検索（神プレー・悲鳴・絶叫など）"
                           className="nico-search-input border border-nico-navy/25 bg-nico-base text-nico-navy pl-8 pr-8 py-2 sm:py-1.5 rounded-lg text-sm w-full focus:outline-none focus:ring-2 focus:ring-nico-sub"
                         />
                         {timestampQuery && (
                           <button
                             type="button"
                             onClick={() => setTimestampQuery('')}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-nico-navy/50 hover:text-nico-navy text-xs cursor-pointer"
+                            className="nico-icon-btn absolute right-2.5 top-1/2 -translate-y-1/2 text-nico-navy/50 hover:text-nico-navy text-xs cursor-pointer"
                             aria-label="検索をクリア"
                           >
                             ✕
@@ -1299,9 +1323,10 @@ export default function ArchiveExplorer({
                         name="sortOrder"
                         aria-label="アーカイブの並び替え"
                         value={sortOrder}
-                        onChange={(e) =>
-                          setSortOrder(e.target.value as 'newest' | 'oldest' | 'timestamps')
-                        }
+                        onChange={(e) => {
+                          setSortOrder(e.target.value as 'newest' | 'oldest' | 'timestamps');
+                          setVisibleArchiveCount(INITIAL_ARCHIVE_PAGE_SIZE);
+                        }}
                         className="border border-nico-navy/25 bg-nico-base px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-bold text-nico-navy shrink-0 focus:outline-none focus:ring-2 focus:ring-nico-sub"
                       >
                         <option value="newest">新しい順</option>
@@ -1330,7 +1355,7 @@ export default function ArchiveExplorer({
                   isMenuOpen={isCategoryMenuOpen}
                   groupedSections={groupedCategorySections}
                   categoryCounts={categoryCounts}
-                  onSelectCategory={setSelectedCategory}
+                  onSelectCategory={handleSelectCategory}
                   onToggleMenu={() => setIsCategoryMenuOpen((prev) => !prev)}
                 />
 
@@ -1419,15 +1444,41 @@ export default function ArchiveExplorer({
                     <p>該当するアーカイブが見つかりませんでした。</p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
-                    {filteredArchives.map((item) => (
-                      <ArchiveCard
-                        key={item.videoId}
-                        item={item}
-                        isSelected={data?.videoId === item.videoId}
-                        onSelect={handleSelectArchive}
-                      />
-                    ))}
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
+                      {filteredArchives.slice(0, visibleArchiveCount).map((item) => (
+                        <ArchiveCard
+                          key={item.videoId}
+                          item={item}
+                          isSelected={data?.videoId === item.videoId}
+                          onSelect={handleSelectArchive}
+                        />
+                      ))}
+                    </div>
+
+                    {filteredArchives.length > visibleArchiveCount && (
+                      <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setVisibleArchiveCount((prev) => prev + ARCHIVE_PAGE_STEP)
+                          }
+                          className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 text-nico-navy font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-xl cursor-pointer inline-flex items-center gap-1.5"
+                        >
+                          <span>
+                            もっと見る（残り{' '}
+                            {filteredArchives.length - visibleArchiveCount} 件）
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setVisibleArchiveCount(filteredArchives.length)}
+                          className="nico-btn-soft bg-nico-base hover:bg-nico-main/60 text-nico-navy border border-nico-navy/20 font-bold text-xs px-4 py-2.5 rounded-xl cursor-pointer"
+                        >
+                          すべて表示（全{filteredArchives.length}件）
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </section>

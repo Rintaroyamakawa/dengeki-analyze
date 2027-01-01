@@ -56,7 +56,7 @@ export default function BookmarkButton({
     >
       {!isBookmarked ? (
         <img
-          src="/lottie/ニコすこ！＿ブクマ＿オフ.png"
+          src="/lottie/nicosuko_bookmark_off_picture.png"
           alt=""
           aria-hidden="true"
           className="w-7 h-7 object-contain select-none pointer-events-none transition-transform hover:scale-110"

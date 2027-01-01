@@ -253,7 +253,7 @@ export default function SeriesHeatmapPanel({
                   {focusedEpisode.maxChat > 0 ? (
                     <>
                       <span className="text-nico-teal font-bold">
-                        最高{focusedEpisode.maxChat}コメ/分
+                        最高{focusedEpisode.maxChat}件/分
                       </span>
                       <span className="text-nico-navy/65 hidden sm:inline">
                         平均{focusedEpisode.avgChat}
@@ -275,8 +275,8 @@ export default function SeriesHeatmapPanel({
                   </span>
                   <span className="font-bold text-nico-navy shrink-0">
                     {metricMode === 'peak'
-                      ? `最高風速 ${stats.peakEpisode.shortLabel}（${stats.peakEpisode.maxChat}コメ/分）`
-                      : `平均熱量1位 ${stats.peakEpisode.shortLabel}（平均${stats.peakEpisode.avgChat}コメ/分）`}
+                      ? `最高風速 ${stats.peakEpisode.shortLabel}（${stats.peakEpisode.maxChat}件/分）`
+                      : `平均熱量1位 ${stats.peakEpisode.shortLabel}（平均${stats.peakEpisode.avgChat}件/分）`}
                   </span>
                   <span className="truncate text-nico-navy/70">
                     {stats.peakEpisode.topHighlight?.label || stats.peakEpisode.title}
@@ -330,7 +330,7 @@ export default function SeriesHeatmapPanel({
                       onClick={() => onSelectArchive(ep.videoId)}
                       title={
                         hasEpChat
-                          ? `${ep.shortLabel}: ${ep.title}（最高${ep.maxChat}コメ/分・平均${ep.avgChat}コメ/分）`
+                          ? `${ep.shortLabel}: ${ep.title}（最高${ep.maxChat}件/分・平均${ep.avgChat}件/分）`
                           : `${ep.shortLabel}: ${ep.title}（チャットデータなし）`
                       }
                       className="relative flex-1 h-full flex flex-col justify-end items-center group cursor-pointer focus:outline-none min-w-[6px]"
@@ -358,8 +358,8 @@ export default function SeriesHeatmapPanel({
                 })}
               </div>
 
-              {/* X軸ラベル（間引き＋中央配置でスマホ狭幅でも省略・重なりを防止） */}
-              <div className="flex items-center gap-[3px] sm:gap-1 px-1.5 mt-1 h-3.5 select-none overflow-hidden">
+              {/* X軸ラベル（各棒の中心に揃えて配置。多本数時のみ端をはみ出し防止） */}
+              <div className="flex items-center gap-[3px] sm:gap-1 px-1.5 mt-1 h-3.5 select-none overflow-visible">
                 {episodes.map((ep, idx) => {
                   const isFirst = idx === 0;
                   const isLast = idx === episodes.length - 1;
@@ -367,6 +367,7 @@ export default function SeriesHeatmapPanel({
                     !isLast && episodes.length - 1 - idx < Math.max(1, Math.floor(xLabelStep / 2));
                   const showLabel =
                     isFirst || isLast || (!tooCloseToLast && idx % xLabelStep === 0);
+                  const isDense = episodes.length > 14;
                   return (
                     <div
                       key={`x_${ep.videoId}`}
@@ -375,9 +376,9 @@ export default function SeriesHeatmapPanel({
                       {showLabel && (
                         <span
                           className={`absolute top-0 text-[9px] font-mono tabular-nums text-nico-navy/55 whitespace-nowrap leading-none ${
-                            isFirst
+                            isDense && isFirst
                               ? 'left-0'
-                              : isLast
+                              : isDense && isLast
                               ? 'right-0'
                               : 'left-1/2 -translate-x-1/2'
                           }`}
@@ -413,7 +414,7 @@ export default function SeriesHeatmapPanel({
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums">
-                        <span className="px-1.5 py-0.2 rounded-full bg-nico-sub text-nico-navy font-extrabold leading-tight shrink-0">
+                        <span className="px-1.5 py-0.5 rounded-full bg-nico-sub text-nico-navy font-extrabold leading-tight shrink-0">
                           {rankIdx + 1}位
                         </span>
                         <span className="font-bold text-nico-navy/80 shrink-0">
@@ -424,8 +425,8 @@ export default function SeriesHeatmapPanel({
                         </span>
                         <span className="text-nico-teal font-bold truncate">
                           {metricMode === 'avg'
-                            ? `平均${episode.avgChat}コメ/分`
-                            : `${highlight.chatPeak}コメ/分`}
+                            ? `平均${episode.avgChat}件/分`
+                            : `${highlight.chatPeak}件/分`}
                         </span>
                       </div>
                       <p className="text-xs font-bold text-nico-navy truncate mt-0.5">

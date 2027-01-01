@@ -2,8 +2,7 @@
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import type { User } from 'firebase/auth';
-import type { MyBookmark } from '@/types/archive';
-import type { IchinikoPlayPayload } from '@/components/IchinikoCard';
+import type { IchinikoPlayPayload, MyBookmark } from '@/types/archive';
 
 type BookmarkSectionProps = {
   isAuthReady: boolean;

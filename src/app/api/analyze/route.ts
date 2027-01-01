@@ -7,6 +7,7 @@ import os from 'os';
 import path from 'path';
 import { guardLocalOnlyMutation, RESERVED_DATA_IDS } from '@/lib/localGuard';
 import { rebuildArchiveIndexes } from '@/lib/archives.server';
+import { writeJsonAtomicSync } from '@/lib/fsAtomic.server';
 import {
   mergeTimestampLists,
   type ExtractedTimestamp,
@@ -293,7 +294,8 @@ export async function POST(req: NextRequest) {
     if (!title || title === 'タイトル不明') {
       try {
         const oembedRes = await fetch(
-          `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`
+          `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`,
+          { signal: AbortSignal.timeout(10_000) }
         );
         if (oembedRes.ok) {
           const oembedData = await oembedRes.json();
@@ -453,7 +455,7 @@ export async function POST(req: NextRequest) {
         fs.mkdirSync(publicDataDir, { recursive: true });
       }
       const filePath = path.join(publicDataDir, `${videoId}.json`);
-      fs.writeFileSync(filePath, JSON.stringify(responseData, null, 2), 'utf-8');
+      writeJsonAtomicSync(filePath, responseData, true);
       rebuildArchiveIndexes();
     } catch (saveErr) {
       console.warn('JSONファイルの保存またはインデックス更新に失敗しました:', saveErr);

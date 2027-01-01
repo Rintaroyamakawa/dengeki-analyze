@@ -121,3 +121,24 @@ export type ExplorerSiteSettings = {
   defaultShowChatLine: boolean;
   showIchinikoCard: boolean;
 };
+
+export type IchinikoItem = {
+  id?: string;
+  videoId: string;
+  title?: string;
+  videoTitle?: string;
+  time?: string;
+  seconds: number;
+  label: string;
+  source?: string;
+  authors?: string[];
+  count?: number;
+};
+
+export type IchinikoPlayPayload = {
+  videoId: string;
+  videoTitle: string;
+  seconds: number;
+  time: string;
+  label: string;
+};

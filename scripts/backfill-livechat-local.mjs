@@ -291,19 +291,35 @@ function computeArchiveFingerprint(detail) {
   return crypto.createHash('sha256').update(payload).digest('hex').slice(0, 24);
 }
 
+function writeFileAtomicSync(filePath, content) {
+  const tmpPath = `${filePath}.tmp.${process.pid}.${Date.now()}`;
+  fs.writeFileSync(tmpPath, content, 'utf8');
+  fs.renameSync(tmpPath, filePath);
+}
+
+// 10時間超の過去アーカイブ等はYouTube側でチャットリプレイ自体が提供されない場合があるため、
+// 全0配列の自動再取得は直近30日以内の配信に限定し、古い配信の無限リトライを防ぐ
+const RECENT_ZERO_CHAT_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+
 function findMissingHeatmapArchives() {
   if (!fs.existsSync(DATA_DIR)) return [];
   const files = fs
     .readdirSync(DATA_DIR)
     .filter((f) => f.endsWith('.json') && !RESERVED_FILES.has(f));
 
+  const nowMs = Date.now();
   const missing = [];
   for (const file of files) {
     const fullPath = path.join(DATA_DIR, file);
     try {
       const detail = JSON.parse(fs.readFileSync(fullPath, 'utf8'));
       if (!detail?.videoId) continue;
-      if (!Array.isArray(detail.heatmapData) || detail.heatmapData.length === 0) {
+      const hm = Array.isArray(detail.heatmapData) ? detail.heatmapData : [];
+      const isEmpty = hm.length === 0;
+      const isAllZero = !isEmpty && hm.every((b) => (b?.count || 0) === 0);
+      const pubMs = detail.publishedAt ? Date.parse(detail.publishedAt) : NaN;
+      const isRecent = Number.isFinite(pubMs) && nowMs - pubMs <= RECENT_ZERO_CHAT_WINDOW_MS;
+      if (isEmpty || (isAllZero && isRecent)) {
         missing.push({ file, fullPath, detail });
       }
     } catch {
@@ -400,7 +416,7 @@ async function main() {
           heatmapData,
         };
 
-        fs.writeFileSync(fullPath, JSON.stringify(nextDetail, null, 2), 'utf8');
+        writeFileAtomicSync(fullPath, JSON.stringify(nextDetail, null, 2));
         updatedIds.push(videoId);
 
         const peak = Math.max(0, ...heatmapData.map((b) => b.count));
@@ -426,7 +442,7 @@ async function main() {
     }
 
     if (syncState) {
-      fs.writeFileSync(SYNC_STATE_PATH, JSON.stringify(syncState, null, 2), 'utf8');
+      writeFileAtomicSync(SYNC_STATE_PATH, JSON.stringify(syncState, null, 2));
     }
 
     log('Rebuilding index.json and search-index.json...');

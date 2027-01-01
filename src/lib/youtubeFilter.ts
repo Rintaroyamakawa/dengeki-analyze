@@ -85,7 +85,7 @@ export async function fetchPlaylistVideoIds(
     }
     url.searchParams.set('key', apiKey);
 
-    const res = await fetch(url.toString());
+    const res = await fetch(url.toString(), { signal: AbortSignal.timeout(15_000) });
     if (!res.ok) {
       // UUMO 等、対象動画が0件のチャンネルでは 404 になるため空配列として扱う
       if (res.status === 404) return ids;

@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import Link from 'next/link';
 import BrandLogoMark from '@/components/BrandLogoMark';
+import { useModalA11y } from '@/lib/useModalA11y';
 
 type CreditModalProps = {
   isOpen: boolean;
@@ -41,17 +42,8 @@ const CREATOR_LINKS = [
 ];
 
 export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  const modalRef = useRef<HTMLDivElement | null>(null);
+  useModalA11y(isOpen, modalRef, onClose);
 
   if (!isOpen) return null;
 
@@ -64,7 +56,9 @@ export default function CreditModal({ isOpen, onClose }: CreditModalProps) {
       aria-labelledby="credit-modal-title"
     >
       <div
-        className="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl bg-nico-base border border-nico-navy/15 shadow-2xl p-5 sm:p-6 space-y-4 text-nico-navy"
+        ref={modalRef}
+        tabIndex={-1}
+        className="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl bg-nico-base border border-nico-navy/15 shadow-2xl p-5 sm:p-6 space-y-4 text-nico-navy focus:outline-none animate-fadeIn"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-nico-navy/15 pb-3">

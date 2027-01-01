@@ -95,7 +95,7 @@ function summarizeHeatmapAndTopHighlight(rawHeatmap, tsTuples) {
         topHighlight: {
           seconds: sec,
           time: formatSeconds(sec),
-          label: `チャット最大瞬間風速（${maxChatPerMin}コメ/分）`,
+          label: `チャット最大瞬間風速（${maxChatPerMin}件/分）`,
           count: 0,
           chatPeak: maxChatPerMin,
           chatSpike: Math.max(0, Math.round((maxChatPerMin - avgChatPerMin) * 10) / 10),
@@ -236,7 +236,10 @@ function buildClassifier(cfg) {
   const matchAll = (text) => {
     const norm = String(text || '').normalize('NFKC').trim();
     if (!norm) return [];
-    const lower = norm.toLowerCase().replace(/歌枠のお礼/g, '     ');
+    const lower = norm
+      .toLowerCase()
+      .replace(/歌枠のお礼/g, '     ')
+      .replace(/#?キズナアイ\d*周年/g, (m) => ' '.repeat(m.length));
     const consumed = new Array(lower.length).fill(false);
     const found = [];
 
@@ -428,7 +431,9 @@ function main() {
       count,
       [dataKey]: nextData,
     });
-    fs.writeFileSync(filePath, serialized, 'utf-8');
+    const tmpPath = `${filePath}.tmp.${process.pid}.${Date.now()}`;
+    fs.writeFileSync(tmpPath, serialized, 'utf-8');
+    fs.renameSync(tmpPath, filePath);
     return { written: true, sizeBytes: serialized.length };
   }
 

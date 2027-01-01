@@ -170,10 +170,11 @@ export default function CrossSearchPanel({
               const segments = getHighlightSegments(hit.item.label, deferredQuery);
               const dateLabel = formatPublishedDate(hit.publishedAt);
               return (
-                <div
+                <button
                   key={`${hit.videoId}_${hit.item.seconds}_${idx}`}
+                  type="button"
                   onClick={() => onSelectHit(hit)}
-                  className="p-2.5 sm:p-3 hover:bg-nico-main/40 transition-colors cursor-pointer flex items-start sm:items-center justify-between gap-2.5 sm:gap-3 text-xs sm:text-sm"
+                  className="w-full text-left p-2.5 sm:p-3 hover:bg-nico-main/40 focus-visible:bg-nico-main/40 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-nico-sub transition-colors cursor-pointer flex items-start sm:items-center justify-between gap-2.5 sm:gap-3 text-xs sm:text-sm"
                 >
                   <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                     <span className="font-mono font-bold text-[#D44E32] shrink-0">
@@ -215,7 +216,7 @@ export default function CrossSearchPanel({
                   <span className="text-xs font-bold text-[#D44E32] shrink-0">
                     再生 ↗
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>

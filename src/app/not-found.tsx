@@ -13,6 +13,8 @@ export default function NotFound() {
             src="/logo/mascot-normal.png"
             alt=""
             aria-hidden="true"
+            loading="lazy"
+            decoding="async"
             className="nico-emoji w-20 h-20 sm:w-24 sm:h-24 object-contain shrink-0 select-none pointer-events-none"
           />
         </div>

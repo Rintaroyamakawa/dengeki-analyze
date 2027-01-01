@@ -4,8 +4,10 @@ import {
   getDocs,
   deleteDoc,
   doc,
+  query,
   runTransaction,
   setDoc,
+  where,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { getAdminFirestore } from '@/lib/firebaseAdmin.server';
@@ -254,17 +256,61 @@ export async function GET(req: NextRequest) {
 
     const nowTotalMinutes = targetHour * 60 + targetMinute;
 
-    // 1. まず送信対象の有無だけを確認し、0件の分は getIchinikoData() / web-push を読まず即終了（毎分実行を超軽量化）
-    //    FIREBASE_SERVICE_ACCOUNT_JSON 設定済みなら Admin SDK を優先利用し、未設定時のみ既存Client SDKへフォールバック
-    const rawDocs: Array<{ id: string; data: SubscriptionDoc }> = adminDb
-      ? (await adminDb.collection('push_subscriptions').get()).docs.map((d) => ({
-          id: d.id,
-          data: d.data() as SubscriptionDoc,
-        }))
-      : (await getDocs(collection(db!, 'push_subscriptions'))).docs.map((d) => ({
-          id: d.id,
-          data: d.data() as SubscriptionDoc,
-        }));
+    // 1. 対象時刻ウィンドウ（現在〜2分前の最大3パターン）に一致する購読だけをクエリ取得し、
+    //    毎分実行時の Firestore 読み取りコストを大幅に削減（単一フィールド query のため複合インデックス不要）
+    const windowTimeKeys: string[] = [];
+    for (let offset = 0; offset <= DELIVERY_GRACE_WINDOW_MINUTES; offset += 1) {
+      const mTotal = (nowTotalMinutes - offset + 1440) % 1440;
+      const hh = String(Math.floor(mTotal / 60)).padStart(2, '0');
+      const mm = String(mTotal % 60).padStart(2, '0');
+      windowTimeKeys.push(`${hh}:${mm}`);
+    }
+    const includeLegacyHourQuery = targetMinute <= DELIVERY_GRACE_WINDOW_MINUTES;
+
+    const rawDocsMap = new Map<string, SubscriptionDoc>();
+    const appendDocs = (docs: Array<{ id: string; data: () => unknown }>) => {
+      for (const d of docs) {
+        if (!rawDocsMap.has(d.id)) {
+          rawDocsMap.set(d.id, d.data() as SubscriptionDoc);
+        }
+      }
+    };
+
+    if (adminDb) {
+      const colRef = adminDb.collection('push_subscriptions');
+      if (forceSend) {
+        const snap = await colRef.where('enabled', '==', true).get();
+        appendDocs(snap.docs);
+      } else {
+        const queries = [colRef.where('notifyTime', 'in', windowTimeKeys).get()];
+        if (includeLegacyHourQuery) {
+          queries.push(colRef.where('notifyHours', 'array-contains', targetHour).get());
+        }
+        const snaps = await Promise.all(queries);
+        for (const snap of snaps) appendDocs(snap.docs);
+      }
+    } else {
+      const colRef = collection(db!, 'push_subscriptions');
+      if (forceSend) {
+        const snap = await getDocs(query(colRef, where('enabled', '==', true)));
+        appendDocs(snap.docs);
+      } else {
+        const queries = [
+          getDocs(query(colRef, where('notifyTime', 'in', windowTimeKeys))),
+        ];
+        if (includeLegacyHourQuery) {
+          queries.push(
+            getDocs(query(colRef, where('notifyHours', 'array-contains', targetHour)))
+          );
+        }
+        const snaps = await Promise.all(queries);
+        for (const snap of snaps) appendDocs(snap.docs);
+      }
+    }
+
+    const rawDocs: Array<{ id: string; data: SubscriptionDoc }> = Array.from(
+      rawDocsMap.entries()
+    ).map(([id, data]) => ({ id, data }));
 
     let sent = 0;
     let skipped = 0;

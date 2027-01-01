@@ -157,7 +157,10 @@ export async function fetchPaginatedCommentTimestampsApi(
     }
     threadsUrl.searchParams.set('key', apiKey);
 
-    const threadsRes = await fetch(threadsUrl.toString(), { cache: 'no-store' });
+    const threadsRes = await fetch(threadsUrl.toString(), {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(15_000),
+    });
     if (!threadsRes.ok) {
       if (page === 0) {
         throw new Error(`YouTube commentThreads HTTP ${threadsRes.status}`);

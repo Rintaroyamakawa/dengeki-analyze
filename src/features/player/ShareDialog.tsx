@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { formatSecondsToTimestamp } from '@/lib/format';
+import { useModalA11y } from '@/lib/useModalA11y';
 
 type ShareDialogProps = {
   isOpen: boolean;
@@ -28,6 +29,9 @@ export default function ShareDialog({
   );
   const copyTimerRef = useRef<number | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useModalA11y(isOpen, dialogRef, onClose, { handleEscape: false });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -170,7 +174,9 @@ export default function ShareDialog({
       aria-labelledby="share-dialog-title"
     >
       <div
-        className="w-full max-w-[460px] rounded-2xl bg-nico-base border border-nico-navy/15 shadow-2xl text-nico-navy overflow-hidden animate-fadeIn"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-[460px] rounded-2xl bg-nico-base border border-nico-navy/15 shadow-2xl text-nico-navy overflow-hidden animate-fadeIn focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ヘッダー */}

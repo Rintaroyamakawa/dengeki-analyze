@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
+import { useModalA11y } from '@/lib/useModalA11y';
 
 type ContactModalProps = {
   isOpen: boolean;
@@ -18,23 +19,15 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
   const [errorText, setErrorText] = useState('');
   const [sentSuccess, setSentSuccess] = useState(false);
 
+  const modalRef = useRef<HTMLDivElement | null>(null);
+
   const handleClose = useCallback(() => {
     setErrorText('');
     setSentSuccess(false);
     onClose();
   }, [onClose]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        handleClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, handleClose]);
+  useModalA11y(isOpen, modalRef, handleClose);
 
   if (!isOpen) return null;
 
@@ -86,7 +79,9 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
       aria-labelledby="contact-modal-title"
     >
       <div
-        className="w-full max-w-lg rounded-2xl bg-nico-base border border-nico-navy/15 shadow-2xl p-5 sm:p-6 space-y-4 text-nico-navy"
+        ref={modalRef}
+        tabIndex={-1}
+        className="w-full max-w-lg rounded-2xl bg-nico-base border border-nico-navy/15 shadow-2xl p-5 sm:p-6 space-y-4 text-nico-navy focus:outline-none animate-fadeIn"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-nico-navy/15 pb-3">

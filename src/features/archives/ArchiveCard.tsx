@@ -19,15 +19,17 @@ const ArchiveCard = memo(function ArchiveCard({
   const tsCount = item.timestampCount ?? 0;
 
   return (
-    <div
+    <button
+      type="button"
       onClick={() => onSelect(item.videoId, item.title)}
-      className={`group nico-card-lift bg-nico-base border rounded-xl overflow-hidden cursor-pointer flex flex-col ${
+      aria-pressed={isSelected}
+      className={`group nico-card-lift bg-nico-base border rounded-xl overflow-hidden cursor-pointer flex flex-col w-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nico-sub ${
         isSelected
           ? 'ring-2 ring-nico-sub border-nico-sub'
           : 'border-nico-navy/15 hover:border-nico-sub'
       }`}
     >
-      <div className="aspect-video bg-nico-navy relative overflow-hidden">
+      <div className="aspect-video bg-nico-navy relative overflow-hidden w-full">
         <img
           src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`}
           alt={item.title}
@@ -42,12 +44,12 @@ const ArchiveCard = memo(function ArchiveCard({
         </div>
       </div>
 
-      <div className="p-2 sm:p-3 flex-1 flex flex-col justify-between gap-1.5 sm:gap-2.5">
+      <div className="p-2 sm:p-3 flex-1 w-full flex flex-col justify-between gap-1.5 sm:gap-2.5">
         <h3 className="text-[11px] sm:text-xs font-bold text-nico-navy line-clamp-2 group-hover:text-[#D44E32] transition-colors leading-snug sm:leading-relaxed">
           {item.title}
         </h3>
 
-        <div className="pt-1.5 sm:pt-2 border-t border-nico-navy/10 flex items-center justify-between text-[10px] sm:text-[11px]">
+        <div className="pt-1.5 sm:pt-2 border-t border-nico-navy/10 flex items-center justify-between text-[10px] sm:text-[11px] w-full">
           <span className="text-nico-navy/60 font-mono truncate">
             {formattedDate ?? '日付不明'}
           </span>
@@ -65,7 +67,7 @@ const ArchiveCard = memo(function ArchiveCard({
           </span>
         </div>
       </div>
-    </div>
+    </button>
   );
 });
 

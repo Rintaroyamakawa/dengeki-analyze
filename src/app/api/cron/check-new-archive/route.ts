@@ -70,6 +70,7 @@ async function fetchRssVideoIds(channelId: string): Promise<string[]> {
   const rssUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`;
   const res = await fetch(rssUrl, {
     cache: 'no-store',
+    signal: AbortSignal.timeout(15_000),
     headers: { 'User-Agent': 'nicosuko-archive-watcher/1.0' },
   });
   if (!res.ok) {
@@ -106,7 +107,10 @@ async function inspectNewUnknownVideos(
 
   // まず軽量な videos.list (1unit) だけを取得し、完了済み公開ライブ配信候補がある場合のみ
   // メンバー限定一覧（最大20回API呼出）を取得することで通常動画/Shortsによるクォータ浪費を防止
-  const videosRes = await fetch(videosUrl.toString(), { cache: 'no-store' });
+  const videosRes = await fetch(videosUrl.toString(), {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(15_000),
+  });
 
   if (!videosRes.ok) {
     throw new Error(`YouTube videos.list HTTP ${videosRes.status}`);
@@ -161,6 +165,7 @@ async function checkRecentOrActiveWorkflowRun(
   const url = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=3`;
   const res = await fetch(url, {
     cache: 'no-store',
+    signal: AbortSignal.timeout(15_000),
     headers: {
       Accept: 'application/vnd.github+json',
       Authorization: `Bearer ${ghToken}`,
@@ -205,6 +210,7 @@ async function dispatchAutoSyncWorkflow(ghToken: string): Promise<void> {
   const url = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${WORKFLOW_FILE}/dispatches`;
   const res = await fetch(url, {
     method: 'POST',
+    signal: AbortSignal.timeout(15_000),
     headers: {
       Accept: 'application/vnd.github+json',
       Authorization: `Bearer ${ghToken}`,

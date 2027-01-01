@@ -197,7 +197,7 @@ function NavContent({
             <span>マルチ端末連携</span>
           </span>
           {isSynced && (
-            <span className="text-[9px] font-extrabold bg-nico-teal/15 text-nico-teal border border-nico-teal/35 px-1.5 py-0.2 rounded-full shrink-0">
+            <span className="text-[9px] font-extrabold bg-nico-teal/15 text-nico-teal border border-nico-teal/35 px-1.5 py-0.5 rounded-full shrink-0">
               連携中
             </span>
           )}
