@@ -162,6 +162,7 @@ export default function ArchiveExplorer({
   const [isThanksEggOpen, setIsThanksEggOpen] = useState(false);
   const [isHeaderLogoLocked, setIsHeaderLogoLocked] = useState(false);
   const headerLogoVisualRef = useRef<HTMLSpanElement | null>(null);
+  const headerLogoAnimRef = useRef<Animation | null>(null);
   const headerLogoTapRef = useRef<{
     count: number;
     lastAt: number;
@@ -1054,14 +1055,52 @@ export default function ArchiveExplorer({
 
   const triggerHeaderLogoBounce = useCallback((tapCount: number, isJackpot: boolean) => {
     const el = headerLogoVisualRef.current;
-    if (!el) return;
-    el.classList.remove('animate-logo-tap-l', 'animate-logo-tap-r', 'animate-logo-jackpot');
-    void el.offsetWidth;
-    if (isJackpot) {
-      el.classList.add('animate-logo-jackpot');
-    } else {
-      el.classList.add(tapCount % 2 === 1 ? 'animate-logo-tap-l' : 'animate-logo-tap-r');
-    }
+    if (!el || typeof el.animate !== 'function') return;
+
+    headerLogoAnimRef.current?.cancel();
+
+    const dir = tapCount % 2 === 1 ? -1 : 1;
+    const keyframes: Keyframe[] = isJackpot
+      ? [
+          { transform: 'scale(1) translateY(0) rotate(0deg)', filter: 'none' },
+          {
+            transform: 'scale(0.88, 0.84) translateY(3px) rotate(-5deg)',
+            filter: 'none',
+            offset: 0.22,
+          },
+          {
+            transform: 'scale(1.1, 1.12) translateY(-4px) rotate(4.5deg)',
+            filter: 'drop-shadow(0 0 12px rgba(242, 212, 126, 0.92))',
+            offset: 0.54,
+          },
+          {
+            transform: 'scale(1.03) translateY(-1px) rotate(-2deg)',
+            filter: 'drop-shadow(0 0 6px rgba(242, 212, 126, 0.55))',
+            offset: 0.78,
+          },
+          { transform: 'scale(1) translateY(0) rotate(0deg)', filter: 'none' },
+        ]
+      : [
+          { transform: 'scale(1) translateY(0) rotate(0deg)' },
+          {
+            transform: `scale(0.92, 0.89) translateY(2.5px) rotate(${dir * 3.5}deg)`,
+            offset: 0.22,
+          },
+          {
+            transform: `scale(1.055, 1.065) translateY(-2px) rotate(${dir * -2.8}deg)`,
+            offset: 0.55,
+          },
+          {
+            transform: `scale(0.99) translateY(0.5px) rotate(${dir * 1.1}deg)`,
+            offset: 0.8,
+          },
+          { transform: 'scale(1) translateY(0) rotate(0deg)' },
+        ];
+
+    headerLogoAnimRef.current = el.animate(keyframes, {
+      duration: isJackpot ? 300 : 260,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    });
   }, []);
 
   const handleHeaderLogoClick = useCallback(() => {
@@ -1160,7 +1199,7 @@ export default function ArchiveExplorer({
               onPointerEnter={prefetchEasterStepRaw}
               onPointerDown={warmUpEasterSfxOnGesture}
               onClick={handleHeaderLogoClick}
-              className="flex items-center gap-2 sm:gap-2.5 min-w-0 text-left cursor-pointer disabled:cursor-default select-none group rounded-xl px-1 -mx-1 transition-transform duration-75 active:scale-[0.93] active:translate-y-[2px]"
+              className="flex items-center gap-2 sm:gap-2.5 min-w-0 text-left cursor-pointer disabled:cursor-default select-none group rounded-xl px-1 -mx-1"
             >
               <h1 className="sr-only">
                 ニコすこ！｜電撃ニコ 見どころアーカイブ解析所
@@ -1168,7 +1207,7 @@ export default function ArchiveExplorer({
 
               <span
                 ref={headerLogoVisualRef}
-                className="inline-flex items-center gap-2 sm:gap-2.5 min-w-0 origin-center"
+                className="inline-flex items-center gap-2 sm:gap-2.5 min-w-0 origin-center transition-transform duration-75 group-active:scale-[0.94] group-active:translate-y-[2px]"
               >
                 {/* 通常系スタイル：自作横長タイトルロゴ（ライト／ダーク専用版） */}
                 <span className="nico-header-title-graphic inline-flex items-center gap-3 min-w-0">
