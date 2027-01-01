@@ -41,7 +41,8 @@ export async function POST(request: Request) {
       }
 
       const handleRes = await fetch(
-        `https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=${encodeURIComponent(handle)}&key=${apiKey}`
+        `https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=${encodeURIComponent(handle)}&key=${apiKey}`,
+        { signal: AbortSignal.timeout(15_000) }
       );
       const handleData = await handleRes.json();
 
@@ -79,26 +80,36 @@ export async function POST(request: Request) {
     ]);
     const publicLiveIdSet = new Set(candidateIds);
 
-    // 2. 50件ずつ詳細情報を取得し、公開ライブ配信アーカイブのみ厳密フィルタリング
-    const filteredVideos: { videoId: string; title: string; publishedAt: string }[] = [];
-
+    // 2. 50件ずつの動画詳細を並列取得（4バッチ同時）し、公開ライブ配信アーカイブのみ厳密フィルタリング
+    const batchChunks: string[] = [];
     for (let i = 0; i < candidateIds.length; i += 50) {
-      const batchIds = candidateIds.slice(i, i + 50).join(',');
-      const detailsUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,liveStreamingDetails,status,contentDetails&id=${batchIds}&key=${apiKey}`;
-      const detailsRes = await fetch(detailsUrl);
-      const detailsData = await detailsRes.json();
+      batchChunks.push(candidateIds.slice(i, i + 50).join(','));
+    }
 
-      if (detailsData.error) {
-        return NextResponse.json(
-          { error: `動画詳細の取得エラー: ${detailsData.error.message}` },
-          { status: 400 }
-        );
-      }
+    const detailPages: YouTubeVideoResource[][] = [];
+    const CONCURRENCY = 4;
+    for (let i = 0; i < batchChunks.length; i += CONCURRENCY) {
+      const slice = batchChunks.slice(i, i + CONCURRENCY);
+      const results = await Promise.all(
+        slice.map(async (batchIds) => {
+          const detailsUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,liveStreamingDetails,status,contentDetails&id=${batchIds}&key=${apiKey}`;
+          const detailsRes = await fetch(detailsUrl, {
+            signal: AbortSignal.timeout(15_000),
+          });
+          const detailsData = await detailsRes.json();
+          if (detailsData.error) {
+            throw new Error(`動画詳細の取得エラー: ${detailsData.error.message}`);
+          }
+          return Array.isArray(detailsData.items)
+            ? (detailsData.items as YouTubeVideoResource[])
+            : [];
+        })
+      );
+      detailPages.push(...results);
+    }
 
-      const items: YouTubeVideoResource[] = Array.isArray(detailsData.items)
-        ? detailsData.items
-        : [];
-
+    const filteredVideos: { videoId: string; title: string; publishedAt: string }[] = [];
+    for (const items of detailPages) {
       for (const video of items) {
         if (
           !isEligiblePublicLiveStream(video, {

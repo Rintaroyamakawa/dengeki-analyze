@@ -121,13 +121,13 @@ const DATA_DIR = ARCHIVE_DATA_DIR;
 export const SYNC_STATE_PATH = path.join(DATA_DIR, '_sync-state.json');
 
 // ============================================================
-// スケジュール制御定数（仕様）
-// - 配信終了 5 分後に初回収集を開始
-// - その後 5 分間隔で 2 回点検（fast_5m）
+// スケジュール制御定数（高速反映仕様）
+// - 配信終了 2 分後に初回収集を開始→即サイト反映
+// - その後 3 分間隔で 2 回点検（fast_5m）→タイムスタンプ追従即反映
 // - その後 30 分間隔で「2 回連続変化なし」になるまで点検（slow_30m）
 // ============================================================
-const INITIAL_DELAY_MS = 5 * 60 * 1000;
-const FAST_INTERVAL_MS = 5 * 60 * 1000;
+const INITIAL_DELAY_MS = 2 * 60 * 1000;
+const FAST_INTERVAL_MS = 3 * 60 * 1000;
 const FAST_CHECK_TARGET = 2;
 const SLOW_INTERVAL_MS = 30 * 60 * 1000;
 const SLOW_UNCHANGED_TARGET = 2;
@@ -387,6 +387,11 @@ async function collectLiveChatMinuteMap(videoId: string): Promise<{
   const minuteMap = new Map<number, number>();
   let chatFetchedCount = 0;
 
+  // GitHub Actions 等のデータセンターIP環境では YouTube ボット判定で必ず失敗するため即スキップ（青線はローカル自動補完が担当）
+  if (process.env.SKIP_YTDLP_LIVECHAT === '1') {
+    return { minuteMap, chatFetchedCount };
+  }
+
   const tmpDir = path.join(os.tmpdir(), 'dengekiniko_autosync_livechat');
   if (!fs.existsSync(tmpDir)) {
     fs.mkdirSync(tmpDir, { recursive: true });
@@ -487,29 +492,37 @@ export async function fetchChannelVideos(
   }
 
   const publicLiveIdSet = new Set(livePlaylistIds);
-  const candidates: SyncedVideoCandidate[] = [];
-
+  const batchChunks: string[] = [];
   for (let i = 0; i < targetIds.length; i += 50) {
-    const batchIds = targetIds.slice(i, i + 50).join(',');
-    const detailsUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
-    detailsUrl.searchParams.set(
-      'part',
-      'snippet,liveStreamingDetails,status,contentDetails'
-    );
-    detailsUrl.searchParams.set('id', batchIds);
-    detailsUrl.searchParams.set('key', apiKey);
+    batchChunks.push(targetIds.slice(i, i + 50).join(','));
+  }
 
-    const detailsRes = await fetch(detailsUrl.toString(), {
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!detailsRes.ok) {
-      throw new Error(`動画詳細の取得に失敗しました (${detailsRes.status})`);
-    }
-    const detailsJson = await detailsRes.json();
-    const videos: YouTubeVideoResource[] = Array.isArray(detailsJson?.items)
-      ? detailsJson.items
-      : [];
+  const batchResults = await Promise.all(
+    batchChunks.map(async (batchIds) => {
+      const detailsUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
+      detailsUrl.searchParams.set(
+        'part',
+        'snippet,liveStreamingDetails,status,contentDetails'
+      );
+      detailsUrl.searchParams.set('id', batchIds);
+      detailsUrl.searchParams.set('key', apiKey);
 
+      const detailsRes = await fetch(detailsUrl.toString(), {
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!detailsRes.ok) {
+        throw new Error(`動画詳細の取得に失敗しました (${detailsRes.status})`);
+      }
+      const detailsJson = await detailsRes.json();
+      const videos: YouTubeVideoResource[] = Array.isArray(detailsJson?.items)
+        ? detailsJson.items
+        : [];
+      return videos;
+    })
+  );
+
+  const candidates: SyncedVideoCandidate[] = [];
+  for (const videos of batchResults) {
     for (const video of videos) {
       if (
         !isEligiblePublicLiveStream(video, {
@@ -567,38 +580,43 @@ async function scanAllArchivesForNewComments(
     return { updatedIds: [], errors: [] };
   }
 
-  if (!syncState.knownCommentCounts) {
-    syncState.knownCommentCounts = {};
-  }
+  const knownCommentCounts = syncState.knownCommentCounts ?? {};
+  syncState.knownCommentCounts = knownCommentCounts;
 
   const allIds = Array.from(existingMap.keys());
   const liveCommentCounts = new Map<string, number>();
-
+  const statBatches: string[] = [];
   for (let i = 0; i < allIds.length; i += 50) {
-    const batch = allIds.slice(i, i + 50).join(',');
-    const url = new URL('https://www.googleapis.com/youtube/v3/videos');
-    url.searchParams.set('part', 'statistics');
-    url.searchParams.set('id', batch);
-    url.searchParams.set('key', apiKey);
-
-    try {
-      const res = await fetch(url.toString(), { signal: AbortSignal.timeout(15_000) });
-      if (!res.ok) continue;
-      const json = await res.json();
-      for (const item of Array.isArray(json?.items) ? json.items : []) {
-        const vid = typeof item?.id === 'string' ? item.id : '';
-        const rawCnt = Number(item?.statistics?.commentCount);
-        if (vid && Number.isFinite(rawCnt) && rawCnt >= 0) {
-          liveCommentCounts.set(vid, rawCnt);
-        }
-      }
-    } catch {
-      // 個別バッチ失敗は次回へ
-    }
+    statBatches.push(allIds.slice(i, i + 50).join(','));
   }
+
+  await Promise.all(
+    statBatches.map(async (batch) => {
+      const url = new URL('https://www.googleapis.com/youtube/v3/videos');
+      url.searchParams.set('part', 'statistics');
+      url.searchParams.set('id', batch);
+      url.searchParams.set('key', apiKey);
+
+      try {
+        const res = await fetch(url.toString(), { signal: AbortSignal.timeout(15_000) });
+        if (!res.ok) return;
+        const json = await res.json();
+        for (const item of Array.isArray(json?.items) ? json.items : []) {
+          const vid = typeof item?.id === 'string' ? item.id : '';
+          const rawCnt = Number(item?.statistics?.commentCount);
+          if (vid && Number.isFinite(rawCnt) && rawCnt >= 0) {
+            liveCommentCounts.set(vid, rawCnt);
+          }
+        }
+      } catch {
+        // 個別バッチ失敗は次回へ
+      }
+    })
+  );
 
   const updatedIds: string[] = [];
   const errors: Array<{ videoId: string; message: string }> = [];
+  const increasedTargets: Array<{ vid: string; liveCount: number; existing: ArchiveDetailPayload }> = [];
 
   for (const [vid, liveCount] of liveCommentCounts.entries()) {
     const prevCount = syncState.knownCommentCounts[vid];
@@ -627,29 +645,40 @@ async function scanAllArchivesForNewComments(
       continue;
     }
 
-    try {
-      // エラーを握りつぶさず取得成功後のみ knownCommentCounts を更新（一時障害での永久取りこぼし防止）
-      const freshComments = await fetchPaginatedCommentTimestampsApi(vid, apiKey, 5);
-      const merged = mergeTimestampLists([existing.timestamps ?? [], freshComments]);
-      const nextDetail: ArchiveDetailPayload = {
-        ...existing,
-        updatedAt: nowIso,
-        timestamps: merged,
-        maxCount: Math.max(1, ...merged.map((t) => t.count || 1)),
-      };
+    increasedTargets.push({ vid, liveCount, existing });
+  }
 
-      if (computeArchiveFingerprint(nextDetail) !== computeArchiveFingerprint(existing)) {
-        saveArchiveDetail(nextDetail);
-        existingMap.set(vid, nextDetail);
-        updatedIds.push(vid);
-      }
-      syncState.knownCommentCounts[vid] = liveCount;
-    } catch (err: unknown) {
-      errors.push({
-        videoId: vid,
-        message: err instanceof Error ? err.message : String(err),
-      });
-    }
+  // コメントが増えたアーカイブを3件並列で高速回収
+  const COMMENT_FETCH_CONCURRENCY = 3;
+  for (let i = 0; i < increasedTargets.length; i += COMMENT_FETCH_CONCURRENCY) {
+    const slice = increasedTargets.slice(i, i + COMMENT_FETCH_CONCURRENCY);
+    await Promise.all(
+      slice.map(async ({ vid, liveCount, existing }) => {
+        try {
+          // エラーを握りつぶさず取得成功後のみ knownCommentCounts を更新（一時障害での永久取りこぼし防止）
+          const freshComments = await fetchPaginatedCommentTimestampsApi(vid, apiKey, 5);
+          const merged = mergeTimestampLists([existing.timestamps ?? [], freshComments]);
+          const nextDetail: ArchiveDetailPayload = {
+            ...existing,
+            updatedAt: nowIso,
+            timestamps: merged,
+            maxCount: Math.max(1, ...merged.map((t) => t.count || 1)),
+          };
+
+          if (computeArchiveFingerprint(nextDetail) !== computeArchiveFingerprint(existing)) {
+            saveArchiveDetail(nextDetail);
+            existingMap.set(vid, nextDetail);
+            updatedIds.push(vid);
+          }
+          knownCommentCounts[vid] = liveCount;
+        } catch (err: unknown) {
+          errors.push({
+            videoId: vid,
+            message: err instanceof Error ? err.message : String(err),
+          });
+        }
+      })
+    );
   }
 
   return { updatedIds, errors };

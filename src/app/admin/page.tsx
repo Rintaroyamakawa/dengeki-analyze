@@ -535,36 +535,37 @@ export default function AdminPage() {
 
     setIsCollecting(true);
     let successCount = 0;
+    let finishedCount = 0;
     const total = targetUncollected.length;
+    const succeededIds = new Set<string>();
 
-    for (let i = 0; i < total; i++) {
-      const video = targetUncollected[i];
-      setStatusText(`自動収集中 (${i + 1}/${total}): ${video.title}`);
-      try {
-        await analyzeAndSaveVideo(video.videoId, video.publishedAt);
-        successCount++;
-      } catch (e) {
-        console.error(`${video.videoId} 収集失敗:`, e);
-      }
+    // ローカル一括収集を2件並列で実行して待ち時間を約半分に短縮
+    const CONCURRENCY = 2;
+    for (let i = 0; i < total; i += CONCURRENCY) {
+      const batch = targetUncollected.slice(i, i + CONCURRENCY);
+      setStatusText(
+        `自動収集中 (${Math.min(i + 1, total)}〜${Math.min(i + batch.length, total)}/${total}): ${batch[0].title}`
+      );
+      await Promise.all(
+        batch.map(async (video) => {
+          try {
+            await analyzeAndSaveVideo(video.videoId, video.publishedAt);
+            successCount += 1;
+            succeededIds.add(video.videoId);
+          } catch (e) {
+            console.error(`${video.videoId} 収集失敗:`, e);
+          } finally {
+            finishedCount += 1;
+            setStatusText(`自動収集中 (${finishedCount}/${total})...`);
+          }
+        })
+      );
     }
 
-    const updatedList = await fetchArchives();
-    try {
-      const res = await fetch('/api/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ channelInput: channelInput.trim() }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        const collectedIds = new Set(updatedList.map((a) => a.videoId));
-        setUncollectedVideos(
-          (data.videos || []).filter((v: SyncedVideo) => !collectedIds.has(v.videoId))
-        );
-      }
-    } catch (e) {
-      console.error(e);
-    }
+    await fetchArchives();
+    setUncollectedVideos((prev) =>
+      prev.filter((v) => !succeededIds.has(v.videoId))
+    );
 
     setStatusText(`完了！（${successCount}/${total}件保存完了。GitHubへ自動反映中...）`);
     try {

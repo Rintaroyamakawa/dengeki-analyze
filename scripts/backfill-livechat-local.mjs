@@ -16,7 +16,7 @@ const LOCK_FILE = path.join(os.tmpdir(), 'nicosuko_local_chat_backfill.lock');
 
 const RESERVED_FILES = new Set(['index.json', 'search-index.json', '_sync-state.json']);
 const LOCK_STALE_MS = 25 * 60 * 1000;
-const DELAY_BETWEEN_VIDEOS_MS = 2000;
+const DELAY_BETWEEN_VIDEOS_MS = 800;
 
 const args = process.argv.slice(2);
 const NO_GIT = args.includes('--no-git');
@@ -351,8 +351,16 @@ async function main() {
         canUseGit = false;
       } else {
         try {
-          await runGit(['fetch', 'origin', 'main']);
-          await runGit(['pull', '--rebase', '--autostash', 'origin', 'main']);
+          // リモートとローカルの HEAD が一致していれば fetch/pull を丸ごと省略して超軽量化（15分おき巡回でも負荷ゼロ）
+          const [{ stdout: localSha }, { stdout: remoteLine }] = await Promise.all([
+            runGit(['rev-parse', 'HEAD']),
+            runGit(['ls-remote', 'origin', 'refs/heads/main']),
+          ]);
+          const remoteSha = remoteLine.split(/\s+/)[0] || '';
+          if (!remoteSha || remoteSha !== localSha) {
+            await runGit(['fetch', 'origin', 'main']);
+            await runGit(['pull', '--rebase', '--autostash', 'origin', 'main']);
+          }
         } catch (err) {
           const msg = err instanceof Error ? err.message.split(/\r?\n/)[0] : String(err);
           log(`git pull skipped (${msg}); continuing locally.`);

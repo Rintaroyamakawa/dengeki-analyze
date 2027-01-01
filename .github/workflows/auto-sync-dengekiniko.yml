@@ -2,8 +2,8 @@ name: Auto Sync Dengeki Nico Archives
 
 on:
   schedule:
-    # 毎時バックアップ巡回（即時検知は cron-job.org → /api/cron/check-new-archive → workflow_dispatch が担当）
-    - cron: "0 * * * *"
+    # 30分おきバックアップ巡回（メイン即時検知は Vercel Schedules 15分おき＋cron-job.org → /api/cron/check-new-archive → workflow_dispatch）
+    - cron: "*/30 * * * *"
     # 毎日 05:00 JST (20:00 UTC) 全体巡回
     - cron: "0 20 * * *"
   workflow_dispatch:
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   sync-archives:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:
@@ -33,35 +33,34 @@ jobs:
           node-version: "20"
           cache: "npm"
 
-      - name: Install yt-dlp for live chat replay
-        run: |
-          sudo curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o /usr/local/bin/yt-dlp
-          sudo chmod a+rx /usr/local/bin/yt-dlp
-          yt-dlp --version
-
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --prefer-offline --no-audit --no-fund
 
-      - name: Run auto sync script
-        env:
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY || '' }}
-        run: |
-          if [ "${{ github.event.schedule }}" = "0 20 * * *" ] || [ "${{ inputs.daily_sweep }}" = "true" ]; then
-            npx tsx scripts/run-auto-sync.ts --daily-sweep --burst-fast-checks
-          else
-            npx tsx scripts/run-auto-sync.ts --burst-fast-checks
-          fi
-          npm run build:indexes
-
-      - name: Commit and push updated data and logs
+      - name: Configure git identity for fast incremental push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Run auto sync script (instant push after each cycle)
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY || '' }}
+          # GitHub Actions のデータセンターIPでは yt-dlp が YouTube ボット判定で必ず失敗するためスキップ（青線はローカル自動補完が担当）
+          SKIP_YTDLP_LIVECHAT: "1"
+        run: |
+          if [ "${{ github.event.schedule }}" = "0 20 * * *" ] || [ "${{ inputs.daily_sweep }}" = "true" ]; then
+            npx tsx scripts/run-auto-sync.ts --daily-sweep --burst-fast-checks --push-after-cycle
+          else
+            npx tsx scripts/run-auto-sync.ts --burst-fast-checks --push-after-cycle
+          fi
+          npm run build:indexes
+
+      - name: Commit and push any remaining changes
+        run: |
           git add public/data/
           if ! git diff --staged --quiet; then
             git commit -m "chore(auto-sync): update dengekiniko archives and logs"
-            git pull --rebase origin main
+            git pull --rebase -X theirs origin main
             git push
           else
-            echo "No changes in public/data/"
+            echo "No remaining changes in public/data/"
           fi

@@ -17,10 +17,10 @@ const GITHUB_REPO = 'dengeki-analyze';
 const WORKFLOW_FILE = 'auto-sync-dengekiniko.yml';
 const DEFAULT_CHANNEL_ID = 'UCOalOOX6-5TCEVRApZjj5-Q'; // 電撃ニコ / Dengeki Nico
 
-// 配信終了5分後から初回収集を開始（autoSyncEngine.ts と統一）
-const INITIAL_DELAY_MS = 5 * 60 * 1000;
-// 重複起動防止のクールダウン（直近4分以内にすでにワークフロー開始済みなら再起動しない）
-const DISPATCH_COOLDOWN_MS = 4 * 60 * 1000;
+// 配信終了2分後から初回収集を開始（autoSyncEngine.ts と統一・高速公開）
+const INITIAL_DELAY_MS = 2 * 60 * 1000;
+// 重複起動防止のクールダウン（直近2分以内にすでにワークフロー開始済みなら再起動しない）
+const DISPATCH_COOLDOWN_MS = 2 * 60 * 1000;
 // YOUTUBE_API_KEY 未設定時の RSS フォールバック専用クールダウン（Shorts 等による毎巡回無限発火を防止）
 const DISPATCH_COOLDOWN_NO_API_KEY_MS = 30 * 60 * 1000;
 
