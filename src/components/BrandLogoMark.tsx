@@ -20,9 +20,9 @@ export default function BrandLogoMark({
   const colorSrc =
     variant === 'detail' ? '/logo/detail-light.png?v=5' : '/logo/mark-light.png?v=5';
   const monoLightSrc =
-    variant === 'detail' ? '/logo/mono-detail-light.png' : '/logo/mono-mark-light.png';
+    variant === 'detail' ? '/logo/mono-detail-light.png?v=2' : '/logo/mono-mark-light.png?v=2';
   const monoDarkSrc =
-    variant === 'detail' ? '/logo/mono-detail-dark.png' : '/logo/mono-mark-dark.png';
+    variant === 'detail' ? '/logo/mono-detail-dark.png?v=2' : '/logo/mono-mark-dark.png?v=2';
   const size = variant === 'detail' ? 256 : 128;
 
   return (

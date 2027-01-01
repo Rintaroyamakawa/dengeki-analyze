@@ -11,8 +11,8 @@ self.addEventListener('push', (event) => {
     title: '✨ 今日のいちニコ',
     body: '今日のピックアップシーンをチェックしよう！',
     url: '/?ichiniko=1',
-    icon: '/icon.png',
-    badge: '/badge-96.png',
+    icon: '/icon.png?v=6',
+    badge: '/badge-96.png?v=2',
   };
 
   if (event.data) {

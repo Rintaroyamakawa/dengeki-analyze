@@ -407,8 +407,8 @@ export async function GET(req: NextRequest) {
       title: `✨ 今日のいちニコ（${timeLabel}）`,
       body: `${sceneLabel} — ${videoTitle}`,
       url: `/?ichiniko=1&play=1`,
-      icon: '/icon.png',
-      badge: '/badge-96.png',
+      icon: '/icon.png?v=6',
+      badge: '/badge-96.png?v=2',
     });
 
     for (let i = 0; i < targets.length; i += PUSH_CONCURRENCY) {
