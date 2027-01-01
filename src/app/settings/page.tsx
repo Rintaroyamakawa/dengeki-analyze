@@ -711,7 +711,8 @@ function SettingsPageContent() {
   const selectThemeMode = async (mode: ThemeMode) => {
     const label =
       THEME_OPTIONS.find((opt) => opt.mode === mode)?.label ?? '表示テーマ';
-    const next: SiteSettings = { ...settings, themeMode: mode };
+    const next: SiteSettings = { ...settingsRef.current, themeMode: mode };
+    settingsRef.current = next;
     setSettings(next);
     persistLocalSettings(next);
     setIsDarkActive(
@@ -730,7 +731,8 @@ function SettingsPageContent() {
   const selectColorVision = async (vision: ColorVisionMode) => {
     const label =
       COLOR_VISION_OPTIONS.find((opt) => opt.mode === vision)?.label ?? '配色モード';
-    const next: SiteSettings = { ...settings, colorVision: vision };
+    const next: SiteSettings = { ...settingsRef.current, colorVision: vision };
+    settingsRef.current = next;
     setSettings(next);
     persistLocalSettings(next);
     setIsDarkActive(
@@ -749,7 +751,8 @@ function SettingsPageContent() {
   const selectUiStyle = async (style: UiStyle) => {
     const label =
       UI_STYLE_OPTIONS.find((opt) => opt.id === style)?.label ?? 'UIスタイル';
-    const next: SiteSettings = { ...settings, uiStyle: style };
+    const next: SiteSettings = { ...settingsRef.current, uiStyle: style };
+    settingsRef.current = next;
     setSettings(next);
     persistLocalSettings(next);
     setIsDarkActive(
@@ -794,9 +797,10 @@ function SettingsPageContent() {
     }
 
     const nextSettings: SiteSettings = {
-      ...settings,
+      ...settingsRef.current,
       ichinikoNotifyEnabled: nextEnabled,
     };
+    settingsRef.current = nextSettings;
     setSettings(nextSettings);
     persistLocalSettings(nextSettings);
     if (user) {
@@ -822,11 +826,12 @@ function SettingsPageContent() {
   const selectPresetHour = async (hour: number) => {
     const safeHour = clampHour(hour);
     const nextSettings: SiteSettings = {
-      ...settings,
+      ...settingsRef.current,
       ichinikoNotifyHour: safeHour,
       ichinikoNotifyMinute: 0,
       ichinikoCustomTimeEnabled: false,
     };
+    settingsRef.current = nextSettings;
     setSettings(nextSettings);
     persistLocalSettings(nextSettings);
     if (user) {
@@ -837,7 +842,7 @@ function SettingsPageContent() {
       }
     }
 
-    if (settings.ichinikoNotifyEnabled) {
+    if (nextSettings.ichinikoNotifyEnabled) {
       await runSubscriptionSync(true, safeHour, 0, user?.uid ?? null);
     } else {
       showSavedFeedback(`通知時刻を ${formatTimeHHMM(safeHour, 0)} に設定しました`);
@@ -845,12 +850,14 @@ function SettingsPageContent() {
   };
 
   const toggleCustomTime = async (enabled: boolean) => {
-    const nextMinute = enabled ? settings.ichinikoNotifyMinute : 0;
+    const current = settingsRef.current;
+    const nextMinute = enabled ? current.ichinikoNotifyMinute : 0;
     const nextSettings: SiteSettings = {
-      ...settings,
+      ...current,
       ichinikoCustomTimeEnabled: enabled,
       ichinikoNotifyMinute: nextMinute,
     };
+    settingsRef.current = nextSettings;
     setSettings(nextSettings);
     persistLocalSettings(nextSettings);
     if (user) {
@@ -861,7 +868,7 @@ function SettingsPageContent() {
       }
     }
 
-    if (settings.ichinikoNotifyEnabled) {
+    if (nextSettings.ichinikoNotifyEnabled) {
       await runSubscriptionSync(
         true,
         nextSettings.ichinikoNotifyHour,
@@ -881,11 +888,12 @@ function SettingsPageContent() {
     const safeHour = clampHour(nextHourRaw);
     const safeMinute = clampMinute(nextMinuteRaw);
     const nextSettings: SiteSettings = {
-      ...settings,
+      ...settingsRef.current,
       ichinikoCustomTimeEnabled: true,
       ichinikoNotifyHour: safeHour,
       ichinikoNotifyMinute: safeMinute,
     };
+    settingsRef.current = nextSettings;
     setSettings(nextSettings);
     persistLocalSettings(nextSettings);
     if (user) {
@@ -896,7 +904,7 @@ function SettingsPageContent() {
       }
     }
 
-    if (settings.ichinikoNotifyEnabled) {
+    if (nextSettings.ichinikoNotifyEnabled) {
       await runSubscriptionSync(true, safeHour, safeMinute, user?.uid ?? null);
     } else {
       showSavedFeedback(`通知時刻を ${formatTimeHHMM(safeHour, safeMinute)} に設定しました`);

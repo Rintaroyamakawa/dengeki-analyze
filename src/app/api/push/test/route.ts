@@ -2,6 +2,11 @@ import { NextResponse } from 'next/server';
 import { getIchinikoData } from '@/lib/archives.server';
 import { formatSecondsToTimestamp } from '@/lib/format';
 import { isAllowedPushEndpoint } from '@/lib/pushEndpoint';
+import {
+  checkIpRateLimit,
+  isSameOriginRequest,
+  isValidPushKeyFormat,
+} from '@/lib/pushSecurity.server';
 
 type WebPushModule = {
   setVapidDetails: (subject: string, publicKey: string, privateKey: string) => void;
@@ -16,6 +21,24 @@ type WebPushModule = {
 
 export async function POST(request: Request) {
   try {
+    if (!isSameOriginRequest(request)) {
+      return NextResponse.json(
+        { ok: false, error: '不正な送信元からのリクエストです。' },
+        { status: 403 }
+      );
+    }
+
+    const rate = checkIpRateLimit(request, 'push_test', 5, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { ok: false, error: '短時間にテスト送信が集中しています。少し時間を置いてお試しください。' },
+        {
+          status: 429,
+          headers: { 'Retry-After': String(rate.retryAfterSec) },
+        }
+      );
+    }
+
     const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
     const privateKey = process.env.VAPID_PRIVATE_KEY;
     const subject = process.env.VAPID_SUBJECT || 'mailto:admin@example.com';
@@ -33,8 +56,8 @@ export async function POST(request: Request) {
       !sub ||
       typeof sub.endpoint !== 'string' ||
       !isAllowedPushEndpoint(sub.endpoint) ||
-      typeof sub.keys?.p256dh !== 'string' ||
-      typeof sub.keys?.auth !== 'string'
+      !isValidPushKeyFormat(sub.keys?.p256dh) ||
+      !isValidPushKeyFormat(sub.keys?.auth)
     ) {
       return NextResponse.json(
         { ok: false, error: '有効な Push 購読情報が見つかりません。通知を一度オンにしてお試しください。' },

@@ -234,14 +234,14 @@ export default function VideoPlayerModal({
       <div
         className={`nico-player-shell bg-nico-navy rounded-2xl shadow-2xl max-h-[95dvh] overflow-y-auto animate-fadeIn border border-white/15 transition-[width] duration-200 ${
           isChaptersOpen
-            ? 'w-[min(95vw,calc((100dvh-290px)*16/9))] sm:w-[min(76vw,calc((100dvh-340px)*16/9))] lg:w-[min(66vw,920px,calc((100dvh-360px)*16/9))]'
-            : 'w-[min(95vw,calc((100dvh-160px)*16/9))] sm:w-[min(76vw,calc((100dvh-190px)*16/9))] lg:w-[min(66vw,920px,calc((100dvh-210px)*16/9))]'
+            ? 'w-[min(95vw,max(320px,calc((100dvh-290px)*16/9)))] sm:w-[min(92vw,max(480px,min(76vw,calc((100dvh-340px)*16/9))))] lg:w-[min(92vw,920px,max(520px,min(66vw,calc((100dvh-360px)*16/9))))]'
+            : 'w-[min(95vw,max(320px,calc((100dvh-160px)*16/9)))] sm:w-[min(92vw,max(480px,min(76vw,calc((100dvh-190px)*16/9))))] lg:w-[min(92vw,920px,max(520px,min(66vw,calc((100dvh-210px)*16/9))))]'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-20 flex justify-between items-center bg-nico-navy text-white px-3.5 sm:px-5 py-2.5 sm:py-3 gap-2 border-b border-white/10">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="font-mono tabular-nums text-nico-main/90 font-bold text-xs sm:text-sm shrink-0">
+            <span className="font-mono tabular-nums text-[#F8F2E4]/95 font-bold text-xs sm:text-sm shrink-0">
               {activeItem.time}
             </span>
             <span

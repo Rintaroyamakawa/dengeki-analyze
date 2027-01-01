@@ -616,8 +616,66 @@ async function readJsonSafeAsync<T>(filePath: string): Promise<T | null> {
 }
 
 let ichinikoPoolCache: { dateKey: string; pool: EligibleArchive[] } | null = null;
+let ichinikoTimelineCache: {
+  dateKey: string;
+  itemsByDate: Map<string, IchinikoItemPayload>;
+} | null = null;
 let ichinikoMemoryCache: { dateKey: string; payload: IchinikoResultPayload } | null = null;
 let ichinikoHistoryCache: { cacheKey: string; payload: IchinikoHistoryPayload } | null = null;
+
+// 前方順次計算の固定基準日と直近重複禁止ウィンドウ（日数）
+// 基準日から対象日へ向かって1日ずつ順方向に決定することで、
+// 過去の履歴が後日書き換わる現象と、当日＝前日（直近30日）の重複を完全に防止する
+const ICHINIKO_SEQUENCE_EPOCH_KEY = '2026-01-01';
+const ICHINIKO_NO_REPEAT_WINDOW_DAYS = 30;
+
+function dateKeyToUtcMs(dateKey: string): number {
+  const parsed = Date.parse(`${dateKey}T00:00:00Z`);
+  return Number.isFinite(parsed) ? parsed : Date.UTC(2026, 0, 1);
+}
+
+function utcMsToDateKey(utcMs: number): string {
+  return new Date(utcMs).toISOString().slice(0, 10);
+}
+
+function computeIchinikoTimelineUpTo(
+  archivePool: EligibleArchive[],
+  targetDateKey: string
+): Map<string, IchinikoItemPayload> {
+  if (ichinikoTimelineCache && ichinikoTimelineCache.dateKey === targetDateKey) {
+    return ichinikoTimelineCache.itemsByDate;
+  }
+
+  const itemsByDate = new Map<string, IchinikoItemPayload>();
+  if (archivePool.length === 0) {
+    ichinikoTimelineCache = { dateKey: targetDateKey, itemsByDate };
+    return itemsByDate;
+  }
+
+  const targetMs = dateKeyToUtcMs(targetDateKey);
+  const epochMs = dateKeyToUtcMs(ICHINIKO_SEQUENCE_EPOCH_KEY);
+  const fallbackStartMs = targetMs - (ICHINIKO_NO_REPEAT_WINDOW_DAYS + 5) * 86_400_000;
+  const startMs = Math.min(epochMs, fallbackStartMs);
+
+  const recentVideoQueue: string[] = [];
+
+  for (let ms = startMs; ms <= targetMs; ms += 86_400_000) {
+    const dayKey = utcMsToDateKey(ms);
+    const excluded =
+      recentVideoQueue.length > 0 ? new Set(recentVideoQueue) : undefined;
+    const picked = pickIchinikoItemForDate(archivePool, dayKey, excluded);
+    if (picked) {
+      itemsByDate.set(dayKey, picked);
+      recentVideoQueue.push(picked.videoId);
+      if (recentVideoQueue.length > ICHINIKO_NO_REPEAT_WINDOW_DAYS) {
+        recentVideoQueue.shift();
+      }
+    }
+  }
+
+  ichinikoTimelineCache = { dateKey: targetDateKey, itemsByDate };
+  return itemsByDate;
+}
 
 async function loadEligibleIchinikoPool(dateKey: string): Promise<EligibleArchive[]> {
   if (ichinikoPoolCache && ichinikoPoolCache.dateKey === dateKey) {
@@ -784,7 +842,8 @@ export async function getIchinikoData(): Promise<IchinikoResultPayload> {
   }
 
   const archivePool = await loadEligibleIchinikoPool(dateKey);
-  const item = pickIchinikoItemForDate(archivePool, dateKey);
+  const timeline = computeIchinikoTimelineUpTo(archivePool, dateKey);
+  const item = timeline.get(dateKey) ?? null;
   const payload: IchinikoResultPayload = { date: dateKey, item };
 
   ichinikoMemoryCache = { dateKey, payload };
@@ -802,18 +861,14 @@ export async function getIchinikoHistory(days = 30): Promise<IchinikoHistoryPayl
   }
 
   const archivePool = await loadEligibleIchinikoPool(todayKey);
-  const todayItem = pickIchinikoItemForDate(archivePool, todayKey);
-  const seenVideoIds = new Set<string>();
-  if (todayItem) {
-    seenVideoIds.add(todayItem.videoId);
-  }
+  const timeline = computeIchinikoTimelineUpTo(archivePool, todayKey);
+  const todayItem = timeline.get(todayKey) ?? null;
 
   const history: IchinikoHistoryEntry[] = [];
   for (let offset = 1; offset < safeDays; offset += 1) {
     const pastDateKey = getJstDateKeyDaysAgo(offset, now);
-    const pastItem = pickIchinikoItemForDate(archivePool, pastDateKey, seenVideoIds);
+    const pastItem = timeline.get(pastDateKey);
     if (pastItem) {
-      seenVideoIds.add(pastItem.videoId);
       history.push({ date: pastDateKey, item: pastItem });
     }
   }

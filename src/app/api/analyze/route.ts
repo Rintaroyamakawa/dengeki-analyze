@@ -6,6 +6,11 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { guardLocalOnlyMutation, RESERVED_DATA_IDS } from '@/lib/localGuard';
+import { rebuildArchiveIndexes } from '@/lib/archives.server';
+import {
+  mergeTimestampLists,
+  type ExtractedTimestamp,
+} from '@/lib/timestampMerge';
 
 const execFileAsync = promisify(execFile);
 
@@ -253,15 +258,28 @@ export async function POST(req: NextRequest) {
     }
 
     const dataFilePath = path.join(process.cwd(), 'public', 'data', `${videoId}.json`);
-    if (!forceReanalyze && fs.existsSync(dataFilePath)) {
+    let existingData: {
+      title?: string;
+      duration?: number;
+      publishedAt?: string | null;
+      collectedAt?: string;
+      category?: string;
+      timestamps?: ExtractedTimestamp[];
+      heatmapData?: Array<{ minute: number; timeLabel: string; count: number }>;
+      maxCount?: number;
+    } | null = null;
+
+    if (fs.existsSync(dataFilePath)) {
       try {
         const fileContent = fs.readFileSync(dataFilePath, 'utf-8');
-        const jsonData = JSON.parse(fileContent);
+        existingData = JSON.parse(fileContent);
         if (
-          (jsonData.timestamps && jsonData.timestamps.length > 0) ||
-          (jsonData.maxCount && jsonData.maxCount > 1)
+          !forceReanalyze &&
+          existingData &&
+          ((existingData.timestamps && existingData.timestamps.length > 0) ||
+            (existingData.maxCount && existingData.maxCount > 1))
         ) {
-          return NextResponse.json(jsonData);
+          return NextResponse.json(existingData);
         }
       } catch (e) {
         console.warn('保存済みJSONの読み込みに失敗しました:', e);
@@ -287,11 +305,18 @@ export async function POST(req: NextRequest) {
         console.warn('oEmbed取得失敗:', e);
       }
     }
-    title = title || 'タイトル不明';
+    title = title || existingData?.title || 'タイトル不明';
 
-    const duration = info.basic_info.duration || 0;
+    const rawDuration = info.basic_info.duration || existingData?.duration || 0;
     const rawDate = info.basic_info.start_timestamp || info.basic_info.upload_date;
-    const publishedAt = rawDate ? new Date(rawDate).toISOString() : null;
+    let publishedAt: string | null =
+      typeof existingData?.publishedAt === 'string' ? existingData.publishedAt : null;
+    if (rawDate) {
+      const parsedDate = new Date(rawDate);
+      if (!Number.isNaN(parsedDate.getTime())) {
+        publishedAt = parsedDate.toISOString();
+      }
+    }
 
     let rawTimestamps: { time: string; seconds: number; label: string; source: string; author: string }[] = [];
 
@@ -364,27 +389,45 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const allTimestamps = Array.from(mergedMap.values());
-    allTimestamps.sort((a, b) => a.seconds - b.seconds);
+    const freshTimestamps: ExtractedTimestamp[] = Array.from(mergedMap.values());
+    const existingTimestamps: ExtractedTimestamp[] = Array.isArray(existingData?.timestamps)
+      ? existingData.timestamps
+      : [];
+    const allTimestamps = mergeTimestampLists([existingTimestamps, freshTimestamps]);
 
-    const { minuteMap } = await collectLiveChatMinuteMap(videoId);
+    const { minuteMap, chatFetchedCount } = await collectLiveChatMinuteMap(videoId);
 
+    const chatMinuteKeys = Object.keys(minuteMap)
+      .map(Number)
+      .filter((n) => Number.isFinite(n) && n >= 0);
+    const maxChatMinute = chatMinuteKeys.length > 0 ? Math.max(...chatMinuteKeys) : -1;
+    const duration = Math.max(
+      rawDuration,
+      maxChatMinute >= 0 ? (maxChatMinute + 1) * 60 : 0
+    );
     const totalMinutes = Math.ceil(duration / 60);
-    const heatmapData = [];
     const maxCount = Math.max(1, ...allTimestamps.map((t) => t.count || 1));
 
-    for (let m = 0; m < totalMinutes; m++) {
-      const count = minuteMap[m] || 0;
+    const existingHasChat =
+      Array.isArray(existingData?.heatmapData) &&
+      existingData.heatmapData.some((h) => (h?.count || 0) > 0);
 
-      const hours = Math.floor(m / 60);
-      const mins = m % 60;
-      const timeLabel = hours > 0 ? `${hours}h${mins}m` : `${mins}m`;
-
-      heatmapData.push({
-        minute: m,
-        timeLabel,
-        count,
-      });
+    let heatmapData: Array<{ minute: number; timeLabel: string; count: number }>;
+    if (chatFetchedCount === 0 && existingHasChat && existingData?.heatmapData) {
+      heatmapData = existingData.heatmapData;
+    } else {
+      heatmapData = [];
+      for (let m = 0; m < totalMinutes; m++) {
+        const count = minuteMap[m] || 0;
+        const hours = Math.floor(m / 60);
+        const mins = m % 60;
+        const timeLabel = hours > 0 ? `${hours}h${mins}m` : `${mins}m`;
+        heatmapData.push({
+          minute: m,
+          timeLabel,
+          count,
+        });
+      }
     }
 
     const responseData = {
@@ -392,6 +435,13 @@ export async function POST(req: NextRequest) {
       title,
       duration,
       publishedAt,
+      collectedAt:
+        typeof existingData?.collectedAt === 'string' && existingData.collectedAt
+          ? existingData.collectedAt
+          : new Date().toISOString(),
+      ...(typeof existingData?.category === 'string' && existingData.category
+        ? { category: existingData.category }
+        : {}),
       timestamps: allTimestamps,
       heatmapData,
       maxCount,
@@ -404,8 +454,9 @@ export async function POST(req: NextRequest) {
       }
       const filePath = path.join(publicDataDir, `${videoId}.json`);
       fs.writeFileSync(filePath, JSON.stringify(responseData, null, 2), 'utf-8');
+      rebuildArchiveIndexes();
     } catch (saveErr) {
-      console.warn('JSONファイルの保存に失敗しました:', saveErr);
+      console.warn('JSONファイルの保存またはインデックス更新に失敗しました:', saveErr);
     }
 
     return NextResponse.json(responseData);

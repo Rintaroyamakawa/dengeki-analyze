@@ -5,6 +5,13 @@ import {
   isAllowedPushEndpoint,
   subscriptionEndpointToDocId,
 } from '@/lib/pushEndpoint';
+import {
+  checkIpRateLimit,
+  isSameOriginRequest,
+  isValidPushKeyFormat,
+  subscriptionEndpointToSecureDocId,
+  timingSafeEqualString,
+} from '@/lib/pushSecurity.server';
 import { getJstDateKey } from '@/lib/archives.server';
 
 type SubscriptionActionBody = {
@@ -12,12 +19,21 @@ type SubscriptionActionBody = {
   endpoint?: unknown;
   oldEndpoint?: unknown;
   keys?: { p256dh?: unknown; auth?: unknown };
+  oldKeys?: { p256dh?: unknown; auth?: unknown };
   notifyHours?: unknown;
   notifyTime?: unknown;
   enabled?: unknown;
   userAgent?: unknown;
   propagateToAllUserDevices?: unknown;
   markScheduleUpdated?: unknown;
+};
+
+type ExistingSubDocData = {
+  uid?: string | null;
+  keys?: { p256dh?: string; auth?: string };
+  lastSentDate?: string;
+  lastSentSchedule?: string;
+  lastSentAtMs?: number;
 };
 
 function sanitizeNotifySchedule(
@@ -54,7 +70,58 @@ async function resolveVerifiedUid(request: Request): Promise<string | null> {
   return verifyFirebaseIdToken(idToken);
 }
 
+function keysMatchExisting(
+  existing: ExistingSubDocData | undefined,
+  provided?: { p256dh?: unknown; auth?: unknown }
+): boolean {
+  const exP256dh = existing?.keys?.p256dh;
+  const exAuth = existing?.keys?.auth;
+  if (
+    typeof exP256dh !== 'string' ||
+    typeof exAuth !== 'string' ||
+    !isValidPushKeyFormat(provided?.p256dh) ||
+    !isValidPushKeyFormat(provided?.auth)
+  ) {
+    return false;
+  }
+  return (
+    timingSafeEqualString(exP256dh, provided.p256dh.trim()) &&
+    timingSafeEqualString(exAuth, provided.auth.trim())
+  );
+}
+
+function canMutateExistingSubscription(
+  existing: ExistingSubDocData | undefined,
+  verifiedUid: string | null,
+  providedKeys?: { p256dh?: unknown; auth?: unknown }
+): boolean {
+  if (!existing) return true;
+  const existingUid =
+    typeof existing.uid === 'string' && existing.uid.trim() ? existing.uid.trim() : null;
+  if (existingUid) {
+    if (verifiedUid && verifiedUid === existingUid) return true;
+    return keysMatchExisting(existing, providedKeys);
+  }
+  // 未ログイン購読でも、すでに鍵が保存されている場合は鍵一致または認証を要求
+  if (existing.keys?.p256dh && existing.keys?.auth) {
+    return keysMatchExisting(existing, providedKeys);
+  }
+  return true;
+}
+
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ ok: false, error: 'Forbidden origin' }, { status: 403 });
+  }
+
+  const rate = checkIpRateLimit(request, 'push_subscription', 30, 60_000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { ok: false, error: 'Too many requests' },
+      { status: 429, headers: { 'Retry-After': String(rate.retryAfterSec) } }
+    );
+  }
+
   const adminDb = getAdminFirestore();
   if (!adminDb) {
     return NextResponse.json(
@@ -81,8 +148,9 @@ export async function POST(request: Request) {
     const propagateToSiblings = async (
       uid: string,
       enabled: boolean,
-      excludeDocId?: string
+      excludeDocIds: string[] = []
     ) => {
+      const excludeSet = new Set(excludeDocIds);
       const snap = await adminDb
         .collection('push_subscriptions')
         .where('uid', '==', uid)
@@ -91,7 +159,7 @@ export async function POST(request: Request) {
       const batch = adminDb.batch();
       let count = 0;
       snap.docs.forEach((docSnap) => {
-        if (excludeDocId && docSnap.id === excludeDocId) return;
+        if (excludeSet.has(docSnap.id)) return;
         batch.set(
           docSnap.ref,
           {
@@ -124,11 +192,37 @@ export async function POST(request: Request) {
     if (!endpoint || !isAllowedPushEndpoint(endpoint)) {
       return NextResponse.json({ ok: false, error: 'Invalid push endpoint' }, { status: 400 });
     }
-    const docId = subscriptionEndpointToDocId(endpoint);
-    const docRef = adminDb.collection('push_subscriptions').doc(docId);
+
+    const secureDocId = subscriptionEndpointToSecureDocId(endpoint);
+    const legacyDocId = subscriptionEndpointToDocId(endpoint);
+    const secureDocRef = adminDb.collection('push_subscriptions').doc(secureDocId);
+    const legacyDocRef =
+      legacyDocId !== secureDocId
+        ? adminDb.collection('push_subscriptions').doc(legacyDocId)
+        : null;
+
+    const [secureSnap, legacySnap] = await Promise.all([
+      secureDocRef.get(),
+      legacyDocRef ? legacyDocRef.get() : Promise.resolve(null),
+    ]);
+
+    const activeExistingSnap = secureSnap.exists
+      ? secureSnap
+      : legacySnap && legacySnap.exists
+      ? legacySnap
+      : null;
+    const activeExistingData = activeExistingSnap
+      ? (activeExistingSnap.data() as ExistingSubDocData)
+      : undefined;
 
     if (action === 'detach') {
-      await docRef.set(
+      if (!activeExistingSnap) {
+        return NextResponse.json({ ok: true });
+      }
+      if (!canMutateExistingSubscription(activeExistingData, verifiedUid, body.keys)) {
+        return NextResponse.json({ ok: false, error: 'Forbidden' }, { status: 403 });
+      }
+      await activeExistingSnap.ref.set(
         {
           uid: null,
           enabled: false,
@@ -141,25 +235,41 @@ export async function POST(request: Request) {
     }
 
     if (action === 'disable') {
-      await docRef.set(
-        {
-          enabled: false,
-          updatedAtMs: nowMs,
-          updatedAt: FieldValue.serverTimestamp(),
-        },
-        { merge: true }
-      );
+      if (activeExistingSnap) {
+        if (!canMutateExistingSubscription(activeExistingData, verifiedUid, body.keys)) {
+          return NextResponse.json({ ok: false, error: 'Forbidden' }, { status: 403 });
+        }
+        await activeExistingSnap.ref.set(
+          {
+            enabled: false,
+            updatedAtMs: nowMs,
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
       if (verifiedUid && shouldPropagate) {
-        await propagateToSiblings(verifiedUid, false, docId);
+        await propagateToSiblings(verifiedUid, false, [secureDocId, legacyDocId]);
       }
       return NextResponse.json({ ok: true });
     }
 
     if (action === 'upsert') {
-      const p256dh = typeof body.keys?.p256dh === 'string' ? body.keys.p256dh : '';
-      const authKey = typeof body.keys?.auth === 'string' ? body.keys.auth : '';
-      if (!p256dh || !authKey) {
-        return NextResponse.json({ ok: false, error: 'Missing push keys' }, { status: 400 });
+      if (!isValidPushKeyFormat(body.keys?.p256dh) || !isValidPushKeyFormat(body.keys?.auth)) {
+        return NextResponse.json({ ok: false, error: 'Missing or invalid push keys' }, { status: 400 });
+      }
+      const p256dh = body.keys.p256dh.trim();
+      const authKey = body.keys.auth.trim();
+
+      // 既存ドキュメントが別ユーザーの管理下にある場合の乗っ取り／uid初期化を防止
+      if (
+        activeExistingData &&
+        !canMutateExistingSubscription(activeExistingData, verifiedUid, {
+          p256dh,
+          auth: authKey,
+        })
+      ) {
+        return NextResponse.json({ ok: false, error: 'Forbidden' }, { status: 403 });
       }
 
       let preservedSentMeta: {
@@ -168,31 +278,57 @@ export async function POST(request: Request) {
         lastSentAtMs?: number;
       } = {};
 
-      if (typeof body.oldEndpoint === 'string' && isAllowedPushEndpoint(body.oldEndpoint)) {
-        const oldDocId = subscriptionEndpointToDocId(body.oldEndpoint);
-        if (oldDocId !== docId) {
-          const oldRef = adminDb.collection('push_subscriptions').doc(oldDocId);
-          const oldSnap = await oldRef.get();
-          if (oldSnap.exists) {
-            const oldData = oldSnap.data() || {};
-            if (typeof oldData.lastSentDate === 'string') {
-              preservedSentMeta = {
-                lastSentDate: oldData.lastSentDate,
-                ...(typeof oldData.lastSentSchedule === 'string'
-                  ? { lastSentSchedule: oldData.lastSentSchedule }
-                  : {}),
-                ...(typeof oldData.lastSentAtMs === 'number'
-                  ? { lastSentAtMs: oldData.lastSentAtMs }
-                  : {}),
-              };
-            }
-            await oldRef.delete().catch(console.error);
-          }
+      // 旧32bit docId から新SHA-256 docId へ移行する場合は送信履歴をシームレスに引き継ぐ
+      if (!secureSnap.exists && legacySnap && legacySnap.exists) {
+        const legData = legacySnap.data() as ExistingSubDocData | undefined;
+        if (typeof legData?.lastSentDate === 'string') {
+          preservedSentMeta = {
+            lastSentDate: legData.lastSentDate,
+            ...(typeof legData.lastSentSchedule === 'string'
+              ? { lastSentSchedule: legData.lastSentSchedule }
+              : {}),
+            ...(typeof legData.lastSentAtMs === 'number'
+              ? { lastSentAtMs: legData.lastSentAtMs }
+              : {}),
+          };
         }
       }
 
-      const existingSnap = await docRef.get();
-      const isNewDoc = !existingSnap.exists;
+      if (typeof body.oldEndpoint === 'string' && isAllowedPushEndpoint(body.oldEndpoint)) {
+        const oldCandidates = Array.from(
+          new Set([
+            subscriptionEndpointToSecureDocId(body.oldEndpoint),
+            subscriptionEndpointToDocId(body.oldEndpoint),
+          ])
+        ).filter((id) => id !== secureDocId && id !== legacyDocId);
+
+        for (const oldDocId of oldCandidates) {
+          const oldRef = adminDb.collection('push_subscriptions').doc(oldDocId);
+          const oldSnap = await oldRef.get();
+          if (!oldSnap.exists) continue;
+          const oldData = (oldSnap.data() || {}) as ExistingSubDocData;
+
+          // 他ユーザー所有の oldEndpoint 削除・履歴参照を厳格に拒否
+          if (!canMutateExistingSubscription(oldData, verifiedUid, body.oldKeys)) {
+            continue;
+          }
+
+          if (!preservedSentMeta.lastSentDate && typeof oldData.lastSentDate === 'string') {
+            preservedSentMeta = {
+              lastSentDate: oldData.lastSentDate,
+              ...(typeof oldData.lastSentSchedule === 'string'
+                ? { lastSentSchedule: oldData.lastSentSchedule }
+                : {}),
+              ...(typeof oldData.lastSentAtMs === 'number'
+                ? { lastSentAtMs: oldData.lastSentAtMs }
+                : {}),
+            };
+          }
+          await oldRef.delete().catch(console.error);
+        }
+      }
+
+      const isNewDoc = !activeExistingSnap;
 
       if (isNewDoc && !preservedSentMeta.lastSentDate && verifiedUid) {
         const todayJst = getJstDateKey();
@@ -220,14 +356,21 @@ export async function POST(request: Request) {
       const shouldMarkScheduleUpdated =
         body.markScheduleUpdated !== false || isNewDoc;
 
-      await docRef.set(
+      // 未認証リクエストが既存の認証済み uid を null で上書きしないように保護
+      const preservedExistingUid =
+        typeof activeExistingData?.uid === 'string' && activeExistingData.uid.trim()
+          ? activeExistingData.uid.trim()
+          : null;
+      const effectiveUid = verifiedUid ?? preservedExistingUid;
+
+      await secureDocRef.set(
         {
           endpoint,
           keys: { p256dh, auth: authKey },
           notifyHours,
           notifyTime,
           enabled: true,
-          uid: verifiedUid,
+          uid: effectiveUid,
           userAgent:
             typeof body.userAgent === 'string' ? body.userAgent.slice(0, 300) : '',
           tz: 'Asia/Tokyo',
@@ -239,8 +382,13 @@ export async function POST(request: Request) {
         { merge: true }
       );
 
+      // 旧32bit docId から新SHA-256 docId への移行完了後、重複配信防止のため旧ドキュメントを削除
+      if (legacyDocRef && legacySnap && legacySnap.exists) {
+        await legacyDocRef.delete().catch(console.error);
+      }
+
       if (verifiedUid && shouldPropagate) {
-        await propagateToSiblings(verifiedUid, true, docId);
+        await propagateToSiblings(verifiedUid, true, [secureDocId, legacyDocId]);
       }
 
       return NextResponse.json({ ok: true });

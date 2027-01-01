@@ -114,8 +114,8 @@ function summarizeHeatmapAndTopHighlight(rawHeatmap, tsTuples) {
     const centerMin = Math.floor(Math.max(0, seconds) / 60);
     const startMin = Math.floor(Math.max(0, seconds - 90) / 60);
     const endMin = Math.floor((seconds + 90) / 60);
-    const baseStartMin = Math.max(0, centerMin - 15);
-    const baseEndMin = centerMin + 15;
+    const baseStartMin = Math.max(0, centerMin - 12);
+    const baseEndMin = centerMin + 12;
 
     let chatPeak = 0;
     let baseSum = 0;
@@ -266,7 +266,7 @@ function buildClassifier(cfg) {
 
   return (videoId, rawTitle) => {
     const m = manual.get(videoId.trim());
-    if (m) return [m];
+    if (m && (available.size === 0 || available.has(m))) return [m];
     const title = String(rawTitle || '').trim();
     if (!title) return ['☕ 雑談'];
 

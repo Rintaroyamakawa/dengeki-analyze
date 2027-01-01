@@ -7,6 +7,10 @@ import {
   isEligiblePublicLiveStream,
   type YouTubeVideoResource,
 } from '@/lib/youtubeFilter';
+import {
+  checkIpRateLimit,
+  timingSafeEqualString,
+} from '@/lib/pushSecurity.server';
 
 const GITHUB_OWNER = 'Rintaroyamakawa';
 const GITHUB_REPO = 'dengeki-analyze';
@@ -17,6 +21,8 @@ const DEFAULT_CHANNEL_ID = 'UCOalOOX6-5TCEVRApZjj5-Q'; // 電撃ニコ / Dengeki
 const INITIAL_DELAY_MS = 5 * 60 * 1000;
 // 重複起動防止のクールダウン（直近4分以内にすでにワークフロー開始済みなら再起動しない）
 const DISPATCH_COOLDOWN_MS = 4 * 60 * 1000;
+// YOUTUBE_API_KEY 未設定時の RSS フォールバック専用クールダウン（Shorts 等による毎巡回無限発火を防止）
+const DISPATCH_COOLDOWN_NO_API_KEY_MS = 30 * 60 * 1000;
 
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, max-age=0',
@@ -98,10 +104,9 @@ async function inspectNewUnknownVideos(
   videosUrl.searchParams.set('id', batchIds.join(','));
   videosUrl.searchParams.set('key', apiKey);
 
-  const [videosRes, membersOnlyIds] = await Promise.all([
-    fetch(videosUrl.toString(), { cache: 'no-store' }),
-    fetchMembersOnlyVideoIdSet(channelId, apiKey),
-  ]);
+  // まず軽量な videos.list (1unit) だけを取得し、完了済み公開ライブ配信候補がある場合のみ
+  // メンバー限定一覧（最大20回API呼出）を取得することで通常動画/Shortsによるクォータ浪費を防止
+  const videosRes = await fetch(videosUrl.toString(), { cache: 'no-store' });
 
   if (!videosRes.ok) {
     throw new Error(`YouTube videos.list HTTP ${videosRes.status}`);
@@ -110,10 +115,22 @@ async function inspectNewUnknownVideos(
   const videosJson = (await videosRes.json()) as { items?: YouTubeVideoResource[] };
   const items = Array.isArray(videosJson.items) ? videosJson.items : [];
 
+  const preliminaryCandidates = items.filter((video) => {
+    const vid = video.id?.trim();
+    if (!vid) return false;
+    return isEligiblePublicLiveStream(video);
+  });
+
+  if (preliminaryCandidates.length === 0) {
+    return { readyIds: [], waitingIds: [] };
+  }
+
+  const membersOnlyIds = await fetchMembersOnlyVideoIdSet(channelId, apiKey);
+
   const readyIds: string[] = [];
   const waitingIds: Array<{ videoId: string; readyInSec: number }> = [];
 
-  for (const video of items) {
+  for (const video of preliminaryCandidates) {
     const vid = video.id?.trim();
     if (!vid) continue;
     if (!isEligiblePublicLiveStream(video, { membersOnlyIds })) {
@@ -138,7 +155,8 @@ async function inspectNewUnknownVideos(
 
 async function checkRecentOrActiveWorkflowRun(
   ghToken: string,
-  nowMs: number
+  nowMs: number,
+  cooldownMs = DISPATCH_COOLDOWN_MS
 ): Promise<{ busy: boolean; latestStatus?: string; latestAgeSec?: number }> {
   const url = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=3`;
   const res = await fetch(url, {
@@ -170,7 +188,7 @@ async function checkRecentOrActiveWorkflowRun(
     const createdMs = Date.parse(latest.created_at);
     if (Number.isFinite(createdMs)) {
       const ageMs = nowMs - createdMs;
-      if (ageMs >= 0 && ageMs < DISPATCH_COOLDOWN_MS) {
+      if (ageMs >= 0 && ageMs < cooldownMs) {
         return {
           busy: true,
           latestStatus: latest.status || 'recent',
@@ -210,17 +228,39 @@ async function dispatchAutoSyncWorkflow(ghToken: string): Promise<void> {
 export async function GET(req: NextRequest) {
   try {
     const cronSecret = process.env.CRON_SECRET?.trim() || '';
-    const authHeader = req.headers.get('authorization');
+    const authHeader = (req.headers.get('authorization') || '').trim();
+    const isProduction =
+      process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
     const forceDispatch = req.nextUrl.searchParams.get('force') === '1';
 
-    if (forceDispatch) {
-      if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+    if (!cronSecret) {
+      if (forceDispatch) {
         return NextResponse.json(
           { error: 'Unauthorized' },
           { status: 401, headers: NO_STORE_HEADERS }
         );
       }
-    } else if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+      // CRON_SECRET 未設定の既存 cron-job.org 稼働を止めないため通常実行は許容しつつ、
+      // 外部からの連続連打を抑止するレート制限を適用
+      const rate = checkIpRateLimit(req, 'cron_archive_unauth', 2, 60_000);
+      if (!rate.allowed) {
+        return NextResponse.json(
+          { error: 'Too many requests' },
+          {
+            status: 429,
+            headers: {
+              ...NO_STORE_HEADERS,
+              'Retry-After': String(rate.retryAfterSec),
+            },
+          }
+        );
+      }
+      if (isProduction) {
+        console.warn(
+          '[check-new-archive] CRON_SECRET is not set; please configure CRON_SECRET in Vercel & cron-job.org.'
+        );
+      }
+    } else if (!timingSafeEqualString(authHeader, `Bearer ${cronSecret}`)) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401, headers: NO_STORE_HEADERS }
@@ -300,8 +340,17 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // 3. すでに実行中または直近4分以内に起動済みなら二重発火を防止
-    const runState = await checkRecentOrActiveWorkflowRun(ghToken, nowMs);
+    // 3. すでに実行中またはクールダウン期間内に起動済みなら二重発火を防止
+    const isFallbackOnly =
+      reasons.length > 0 && reasons.every((r) => r.startsWith('rss_unknown:'));
+    const effectiveCooldownMs = isFallbackOnly
+      ? DISPATCH_COOLDOWN_NO_API_KEY_MS
+      : DISPATCH_COOLDOWN_MS;
+    const runState = await checkRecentOrActiveWorkflowRun(
+      ghToken,
+      nowMs,
+      effectiveCooldownMs
+    );
     if (runState.busy && !forceDispatch) {
       return NextResponse.json(
         {

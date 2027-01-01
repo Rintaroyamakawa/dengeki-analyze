@@ -280,6 +280,8 @@ html.dark .bg-nico-sub\/65.text-nico-navy,
 html.dark .bg-nico-sub .text-nico-navy,
 html.dark .bg-nico-sub.text-nico-navy,
 html.dark .bg-nico-sub .nico-nav-cursor,
+html.dark .hover\:bg-nico-sub:hover,
+html.dark .hover\:bg-nico-sub:hover .text-nico-navy,
 html.dark .bg-nico-coral,
 html.dark .bg-nico-coral .text-nico-navy,
 html.dark .bg-nico-coral.text-nico-navy,
@@ -289,6 +291,8 @@ html[data-theme="dark"] .bg-nico-sub\/65.text-nico-navy,
 html[data-theme="dark"] .bg-nico-sub .text-nico-navy,
 html[data-theme="dark"] .bg-nico-sub.text-nico-navy,
 html[data-theme="dark"] .bg-nico-sub .nico-nav-cursor,
+html[data-theme="dark"] .hover\:bg-nico-sub:hover,
+html[data-theme="dark"] .hover\:bg-nico-sub:hover .text-nico-navy,
 html[data-theme="dark"] .bg-nico-coral,
 html[data-theme="dark"] .bg-nico-coral .text-nico-navy,
 html[data-theme="dark"] .bg-nico-coral.text-nico-navy {
@@ -458,10 +462,12 @@ html[data-color-vision="strong"] textarea {
 
 /* =========================================================
    色覚サポート②：控えめ補正（mild）
-   画面全体の色相回転や太枠は抑え、赤・緑・青の判別と可読性だけ穏やかに調整
+   画面全体へのfilterはposition:fixed崩れを招くため使用せず、
+   アクセント変数と赤・緑・青の判別色だけ穏やかに調整
    ========================================================= */
 html[data-color-vision="mild"] {
-  filter: contrast(1.06) saturate(1.12);
+  --accent-coral: #E66200;
+  --accent-teal: #0077A8;
 }
 
 html[data-color-vision="mild"] .bg-emerald-50,

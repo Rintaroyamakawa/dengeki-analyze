@@ -10,7 +10,12 @@ import {
   markFirebaseAuthHint,
 } from "@/lib/firebaseLazy";
 import { syncPushSubscription } from "@/lib/pushSubscription";
-import { DEFAULT_UI_STYLE, normalizeUiStyle, type UiStyle } from "@/lib/settings";
+import {
+  DEFAULT_UI_STYLE,
+  normalizeSfxVolume,
+  normalizeUiStyle,
+  type UiStyle,
+} from "@/lib/settings";
 
 const STORAGE_KEY = "nicosuko_site_settings_v1";
 
@@ -27,6 +32,7 @@ type RemoteSettingsDoc = {
   ichinikoNotifyMinute?: unknown;
   ichinikoNotifyTime?: unknown;
   ichinikoCustomTimeEnabled?: unknown;
+  sfxVolume?: unknown;
 };
 
 function applyGlobalTheme() {
@@ -179,6 +185,9 @@ function mergeRemoteSettingsIntoLocalStorage(remote: RemoteSettingsDoc): {
   }
   if (typeof remote.ichinikoCustomTimeEnabled === "boolean") {
     next.ichinikoCustomTimeEnabled = remote.ichinikoCustomTimeEnabled;
+  }
+  if (remote.sfxVolume !== undefined) {
+    next.sfxVolume = normalizeSfxVolume(remote.sfxVolume);
   }
 
   const prevSerialized = JSON.stringify(current);

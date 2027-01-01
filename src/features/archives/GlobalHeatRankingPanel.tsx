@@ -248,10 +248,10 @@ export default function GlobalHeatRankingPanel({
                                 label: highlight.label,
                               })
                             }
-                            className="inline-flex items-center gap-1 max-w-full sm:max-w-[280px] text-[10px] sm:text-[11px] font-bold bg-nico-main/70 hover:bg-nico-sub text-nico-navy border border-nico-navy/12 px-2 py-0.5 rounded-full cursor-pointer transition-colors"
+                            className="group inline-flex items-center gap-1 max-w-full sm:max-w-[280px] text-[10px] sm:text-[11px] font-bold bg-nico-main/70 hover:bg-nico-sub text-nico-navy hover:text-nico-navy border border-nico-navy/12 px-2 py-0.5 rounded-full cursor-pointer transition-colors"
                             title={`${highlight.time} ${highlight.label} を再生`}
                           >
-                            <span className="font-mono tabular-nums text-[#D44E32] dark:text-[#FF8F75] shrink-0">
+                            <span className="font-mono tabular-nums text-[#D44E32] dark:text-[#FF8F75] group-hover:text-[#9E2A14] shrink-0">
                               ▶ {highlight.time}
                             </span>
                             <span className="truncate">{highlight.label}</span>

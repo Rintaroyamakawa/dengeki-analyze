@@ -9,8 +9,16 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { getAdminFirestore } from '@/lib/firebaseAdmin.server';
-import { getIchinikoData, getJstDateKey } from '@/lib/archives.server';
+import {
+  getIchinikoData,
+  getJstDateKey,
+  getJstDateKeyDaysAgo,
+} from '@/lib/archives.server';
 import { formatSecondsToTimestamp } from '@/lib/format';
+import {
+  checkIpRateLimit,
+  timingSafeEqualString,
+} from '@/lib/pushSecurity.server';
 
 type SubscriptionDoc = {
   endpoint?: string;
@@ -109,49 +117,59 @@ function parseSubscriptionSchedule(data: SubscriptionDoc): {
 function shouldSendNow(params: {
   data: SubscriptionDoc;
   todayJst: string;
+  yesterdayJst: string;
   nowTotalMinutes: number;
   force: boolean;
-}): { send: boolean; timeKey: string | null } {
+}): { send: boolean; timeKey: string | null; deliveryDateKey: string } {
   const schedule = parseSubscriptionSchedule(params.data);
   if (!schedule) {
-    return { send: false, timeKey: null };
+    return { send: false, timeKey: null, deliveryDateKey: params.todayJst };
   }
 
   if (params.force) {
-    return { send: true, timeKey: schedule.timeKey };
+    return { send: true, timeKey: schedule.timeKey, deliveryDateKey: params.todayJst };
   }
 
-  // 1日1回厳守：当日すでに送信済みなら、時刻変更や再同期があっても絶対に再送しない
-  if (params.data.lastSentDate === params.todayJst) {
-    return { send: false, timeKey: schedule.timeKey };
+  // 設定時刻に到達しており、かつ許容ウィンドウ（0〜2分以内）のみ送信
+  // 23:58/23:59 設定で 00:00/00:01 に遅延到達した場合は「前日分（yesterdayJst）」として扱うことで、
+  // Day1 の 23:59 送信後に Day2 の 00:00 で二重送信・翌日スキップになる日跨ぎバグを防止する
+  const rawDiff = params.nowTotalMinutes - schedule.totalMinutes;
+  let elapsedMinutes = rawDiff;
+  let deliveryDateKey = params.todayJst;
+
+  if (rawDiff < 0 && rawDiff + 1440 <= DELIVERY_GRACE_WINDOW_MINUTES) {
+    elapsedMinutes = rawDiff + 1440;
+    deliveryDateKey = params.yesterdayJst;
   }
 
-  // 設定時刻に到達しており、かつ許容ウィンドウ（0〜2分以内）のみ送信（23:59→00:00の日跨ぎも吸収）
-  let elapsedMinutes = params.nowTotalMinutes - schedule.totalMinutes;
-  if (elapsedMinutes < -1400) {
-    elapsedMinutes += 1440;
-  }
   if (elapsedMinutes < 0 || elapsedMinutes > DELIVERY_GRACE_WINDOW_MINUTES) {
-    return { send: false, timeKey: schedule.timeKey };
+    return { send: false, timeKey: schedule.timeKey, deliveryDateKey };
+  }
+
+  // 1日1回厳守：対象日（deliveryDateKey）ですでに送信済みなら絶対に再送しない
+  if (params.data.lastSentDate === deliveryDateKey) {
+    return { send: false, timeKey: schedule.timeKey, deliveryDateKey };
   }
 
   // 設定時刻の「分」を過ぎてから新規購読・時刻変更した場合は当日分を後追い送信せず翌日から送信
-  const scheduledAtMs = Date.parse(`${params.todayJst}T${schedule.timeKey}:00+09:00`);
+  const scheduledAtMs = Date.parse(`${deliveryDateKey}T${schedule.timeKey}:00+09:00`);
   if (
     Number.isFinite(scheduledAtMs) &&
     typeof params.data.scheduleUpdatedAtMs === 'number' &&
     params.data.scheduleUpdatedAtMs > scheduledAtMs + 59_999
   ) {
-    return { send: false, timeKey: schedule.timeKey };
+    return { send: false, timeKey: schedule.timeKey, deliveryDateKey };
   }
 
-  return { send: true, timeKey: schedule.timeKey };
+  return { send: true, timeKey: schedule.timeKey, deliveryDateKey };
 }
 
 export async function GET(req: NextRequest) {
   try {
     const cronSecret = process.env.CRON_SECRET?.trim() || '';
-    const authHeader = req.headers.get('authorization');
+    const authHeader = (req.headers.get('authorization') || '').trim();
+    const isProduction =
+      process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
     const forceHourParam = req.nextUrl.searchParams.get('hour');
     const forceMinuteParam = req.nextUrl.searchParams.get('minute');
     const forceSend = req.nextUrl.searchParams.get('force') === '1';
@@ -161,14 +179,34 @@ export async function GET(req: NextRequest) {
       (forceMinuteParam !== null && forceMinuteParam.trim() !== '');
 
     // 強制送信・時刻上書きは CRON_SECRET 設定＆Bearer一致を必須（Fail-Closed）
-    if (hasDebugOverride) {
-      if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+    if (!cronSecret) {
+      if (hasDebugOverride) {
         return NextResponse.json(
           { error: 'Unauthorized' },
           { status: 401, headers: NO_STORE_HEADERS }
         );
       }
-    } else if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+      // CRON_SECRET 未設定の既存 cron-job.org 稼働を止めないため通常実行は許容しつつ、
+      // 外部からの連続連打・Firestore読込消費を抑止するレート制限を適用
+      const rate = checkIpRateLimit(req, 'cron_ichiniko_unauth', 2, 60_000);
+      if (!rate.allowed) {
+        return NextResponse.json(
+          { error: 'Too many requests' },
+          {
+            status: 429,
+            headers: {
+              ...NO_STORE_HEADERS,
+              'Retry-After': String(rate.retryAfterSec),
+            },
+          }
+        );
+      }
+      if (isProduction) {
+        console.warn(
+          '[ichiniko-push] CRON_SECRET is not set; please configure CRON_SECRET in Vercel & cron-job.org.'
+        );
+      }
+    } else if (!timingSafeEqualString(authHeader, `Bearer ${cronSecret}`)) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401, headers: NO_STORE_HEADERS }
@@ -195,8 +233,10 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const nowJst = getJstTimeParts();
-    const todayJst = getJstDateKey();
+    const nowDate = new Date();
+    const nowJst = getJstTimeParts(nowDate);
+    const todayJst = getJstDateKey(nowDate);
+    const yesterdayJst = getJstDateKeyDaysAgo(1, nowDate);
 
     const targetHour =
       forceHourParam !== null &&
@@ -249,6 +289,7 @@ export async function GET(req: NextRequest) {
       const decision = shouldSendNow({
         data,
         todayJst,
+        yesterdayJst,
         nowTotalMinutes,
         force: forceSend,
       });
@@ -347,6 +388,7 @@ export async function GET(req: NextRequest) {
                   const recheck = shouldSendNow({
                     data: latestData,
                     todayJst,
+                    yesterdayJst,
                     nowTotalMinutes,
                     force: forceSend,
                   });
@@ -364,7 +406,7 @@ export async function GET(req: NextRequest) {
                   tx.set(
                     ref,
                     {
-                      lastSentDate: todayJst,
+                      lastSentDate: recheck.deliveryDateKey,
                       lastSentSchedule: recheck.timeKey,
                       lastSentAtMs: Date.now(),
                     },
@@ -382,6 +424,7 @@ export async function GET(req: NextRequest) {
                   const recheck = shouldSendNow({
                     data: latestData,
                     todayJst,
+                    yesterdayJst,
                     nowTotalMinutes,
                     force: forceSend,
                   });
@@ -399,7 +442,7 @@ export async function GET(req: NextRequest) {
                   tx.set(
                     subDocRef,
                     {
-                      lastSentDate: todayJst,
+                      lastSentDate: recheck.deliveryDateKey,
                       lastSentSchedule: recheck.timeKey,
                       lastSentAtMs: Date.now(),
                     },

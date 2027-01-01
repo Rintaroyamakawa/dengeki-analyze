@@ -213,9 +213,11 @@ export async function syncPushSubscription(params: {
   if (!params.enabled) {
     let currentDocId: string | undefined;
     if (existingSub) {
+      const existingJson = existingSub.toJSON();
       const apiStatus = await postPushSubscriptionApi({
         action: 'disable',
         endpoint: existingSub.endpoint,
+        keys: existingJson.keys ?? {},
         notifyHours: params.notifyHours,
         notifyTime: resolvedNotifyTime,
         propagateToAllUserDevices: shouldPropagate,
@@ -280,8 +282,10 @@ export async function syncPushSubscription(params: {
   } = {};
 
   let oldEndpointForMigration: string | undefined;
+  let oldKeysForMigration: Record<string, string> | undefined;
   if (subscription && (params.forceResubscribe || keyMismatch)) {
     oldEndpointForMigration = subscription.endpoint;
+    oldKeysForMigration = subscription.toJSON().keys ?? undefined;
     await subscription.unsubscribe().catch(console.error);
     subscription = null;
   }
@@ -299,6 +303,7 @@ export async function syncPushSubscription(params: {
     action: 'upsert',
     endpoint: subscription.endpoint,
     oldEndpoint: oldEndpointForMigration,
+    oldKeys: oldKeysForMigration,
     keys: jsonSub.keys ?? {},
     notifyHours: params.notifyHours,
     notifyTime: resolvedNotifyTime,
@@ -467,9 +472,11 @@ export async function detachPushSubscriptionFromUser(): Promise<void> {
     const existingSub = await registration.pushManager.getSubscription();
     if (!existingSub) return;
 
+    const existingJson = existingSub.toJSON();
     const apiStatus = await postPushSubscriptionApi({
       action: 'detach',
       endpoint: existingSub.endpoint,
+      keys: existingJson.keys ?? {},
     });
     if (apiStatus === 'handled') return;
 

@@ -23,7 +23,8 @@ const unanalyzedFiles = allFiles.filter((file) => {
   try {
     const fullPath = path.join(dataDir, file);
     const json = JSON.parse(fs.readFileSync(fullPath, 'utf8'));
-    return (json.maxCount || 1) <= 1;
+    const heatmap = Array.isArray(json.heatmapData) ? json.heatmapData : [];
+    return heatmap.length === 0 || heatmap.every((b) => (b?.count || 0) === 0);
   } catch {
     return true;
   }
