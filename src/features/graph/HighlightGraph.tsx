@@ -403,6 +403,18 @@ export default function HighlightGraph({
   if (!data && !analyzing && !error) return null;
 
   const interactiveBars = allTsBars.length > 0 ? allTsBars : fallbackHitZones;
+  const topHighlightBar = highlightBars[0] ?? allTsBars[0] ?? null;
+  const topHighlightItem: TimestampItem | null =
+    topHighlightBar && data
+      ? {
+          time: topHighlightBar.displayTime,
+          seconds: topHighlightBar.targetSeconds,
+          label: topHighlightBar.targetLabel,
+          source: '注目見どころ',
+          authors: [],
+          count: Math.max(1, topHighlightBar.overlapCount),
+        }
+      : null;
   const tsYAxisMax = Math.max(2, maxOverlapCount);
   const hourGridMarks: Array<{ hour: number; leftPercent: number }> = [];
   if (effectiveDurationSeconds >= 3600) {
@@ -500,29 +512,53 @@ export default function HighlightGraph({
               {liveCommentNotice?.status === 'checking' && (
                 <span className="text-[11px] font-bold text-nico-navy/60 inline-flex items-center gap-1">
                   <span className="nico-emoji" aria-hidden="true">🔄</span>
-                  <span>最新コメントを自動確認中...</span>
+                  <span>更新確認中...</span>
                 </span>
               )}
               {liveCommentNotice?.status === 'updated' && (
                 <span className="text-[11px] font-bold bg-nico-sub text-nico-navy px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
                   <span className="nico-emoji" aria-hidden="true">✨</span>
                   <span>
-                    最新コメントから
                     {liveCommentNotice.addedCount > 0
-                      ? ` +${liveCommentNotice.addedCount}件を自動反映`
-                      : '更新を自動反映'}
+                      ? `+${liveCommentNotice.addedCount}件を反映`
+                      : '最新に更新'}
                   </span>
                 </span>
               )}
               <button
                 type="button"
                 onClick={onClose}
-                className="text-xs text-nico-navy/60 hover:text-nico-navy cursor-pointer shrink-0"
+                className="text-xs font-bold px-2.5 py-1 rounded-lg border border-nico-navy/15 bg-nico-main/60 hover:bg-nico-main text-nico-navy cursor-pointer shrink-0"
               >
-                ✕ 解析結果を閉じる
+                ✕ 閉じる
               </button>
             </div>
           </div>
+
+          {data && topHighlightItem && (
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-nico-main/55 border border-nico-sub/70 rounded-xl px-3.5 py-2.5">
+              <div className="min-w-0 flex-1">
+                <div className="text-[10px] font-extrabold text-nico-teal flex items-center gap-1">
+                  <span className="nico-emoji" aria-hidden="true">🔥</span>
+                  <span>いちばん盛り上がった瞬間</span>
+                </div>
+                <div className="text-xs sm:text-sm font-extrabold text-nico-navy truncate mt-0.5">
+                  <span className="font-mono tabular-nums mr-1.5 text-nico-navy/75">
+                    {topHighlightItem.time}
+                  </span>
+                  <span>{topHighlightItem.label}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onPlayTimestamp(topHighlightItem)}
+                className="nico-btn-cta bg-nico-coral hover:bg-nico-coral/95 active:translate-y-[1px] active:shadow-none text-nico-navy font-extrabold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-[0_2px_0_rgba(53,44,78,0.22)] cursor-pointer inline-flex items-center gap-1.5 shrink-0 transition-all"
+              >
+                <span aria-hidden="true">▶</span>
+                <span>ここをすぐ再生</span>
+              </button>
+            </div>
+          )}
 
           {data && (
             <div className="nico-graph-zone bg-nico-main/35 border border-nico-navy/15 rounded-lg p-3 sm:p-4">

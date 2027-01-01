@@ -39,7 +39,7 @@ const ArchiveCard = memo(function ArchiveCard({
         <div className="absolute inset-0 bg-nico-navy/0 group-hover:bg-nico-navy/25 transition-colors flex items-center justify-center">
           <span className="opacity-0 group-hover:opacity-100 bg-nico-sub text-nico-navy text-[11px] sm:text-xs font-extrabold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full shadow ring-1 ring-nico-navy/15 transition-opacity inline-flex items-center gap-1">
             <span className="nico-emoji" aria-hidden="true">📊</span>
-            <span>見どころを解析</span>
+            <span>見どころを見る</span>
           </span>
         </div>
       </div>
@@ -63,7 +63,7 @@ const ArchiveCard = memo(function ArchiveCard({
             }`}
           >
             <span className="nico-emoji" aria-hidden="true">⚡</span>
-            <span>{tsCount}件</span>
+            <span>{tsCount > 0 ? `見どころ ${tsCount}` : '見どころなし'}</span>
           </span>
         </div>
       </div>

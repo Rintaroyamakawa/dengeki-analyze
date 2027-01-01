@@ -330,7 +330,7 @@ export default function IchinikoView({
                   className="nico-btn-soft bg-nico-base hover:bg-nico-sub/35 text-nico-navy border border-nico-navy/25 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg cursor-pointer inline-flex items-center gap-1"
                 >
                   <span className="nico-emoji" aria-hidden="true">📊</span>
-                  <span>配信を解析</span>
+                  <span>見どころ一覧</span>
                 </button>
               )}
               {onToggleBookmark && (

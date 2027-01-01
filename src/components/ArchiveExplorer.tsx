@@ -46,6 +46,7 @@ import {
   stopEasterStepNote,
   warmUpEasterSfxOnGesture,
 } from '@/lib/easterSfx';
+import { splitLeadingEmoji } from '@/lib/emojiStrip';
 import { formatSecondsToTimestamp, parseArchiveTimestamp } from '@/lib/format';
 import {
   DEFAULT_EXPLORER_SITE_SETTINGS,
@@ -135,6 +136,7 @@ export default function ArchiveExplorer({
     useState<boolean>(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState<boolean>(false);
+  const [isRankingOpen, setIsRankingOpen] = useState<boolean>(false);
   const [visibleArchiveCount, setVisibleArchiveCount] = useState<number>(
     INITIAL_ARCHIVE_PAGE_SIZE
   );
@@ -1404,6 +1406,13 @@ export default function ArchiveExplorer({
     return archives.find((a) => a.videoId === data.videoId)?.publishedAt ?? null;
   }, [archives, data]);
 
+  const selectedCategoryParts = useMemo(() => {
+    if (selectedCategory === 'all' || selectedCategory === 'bookmarks') {
+      return null;
+    }
+    return splitLeadingEmoji(selectedCategory);
+  }, [selectedCategory]);
+
   return (
     <main className="nico-page-bg relative min-h-screen bg-nico-base text-nico-navy font-sans pb-24 lg:pb-16">
       <SiteBackgroundDecor />
@@ -1597,15 +1606,66 @@ export default function ArchiveExplorer({
                   </h2>
 
                   {selectedCategory !== 'bookmarks' && (
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                      <div className="relative w-full sm:w-80">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto lg:justify-end">
+                      <div className="inline-flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setIsCategoryMenuOpen(true)}
+                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-extrabold border transition-all active:translate-y-[1px] active:shadow-none cursor-pointer shadow-[0_2px_0_rgba(53,44,78,0.18)] ${
+                            selectedCategoryParts
+                              ? 'nico-btn-sub bg-nico-sub text-nico-navy border-nico-navy/25 ring-1 ring-nico-navy/15'
+                              : 'nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 text-nico-navy border-nico-navy/25'
+                          }`}
+                        >
+                          <span className="nico-emoji" aria-hidden="true">
+                            {selectedCategoryParts?.emoji || '📂'}
+                          </span>
+                          <span className="max-w-[140px] truncate">
+                            {selectedCategoryParts
+                              ? selectedCategoryParts.label
+                              : 'ジャンルで探す'}
+                          </span>
+                          <span className="text-[10px] opacity-75" aria-hidden="true">
+                            ▾
+                          </span>
+                        </button>
+                        {selectedCategoryParts && (
+                          <button
+                            type="button"
+                            onClick={() => handleSelectCategory('all')}
+                            aria-label="カテゴリ絞り込みを解除"
+                            title="すべて表示に戻す"
+                            className="w-7 h-7 sm:w-6 sm:h-6 rounded-full bg-nico-main hover:bg-nico-coral/25 border border-nico-navy/15 text-nico-navy text-[11px] font-bold flex items-center justify-center cursor-pointer transition-colors"
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </div>
+
+                      {selectedCategory === 'all' && archives.length >= 2 && (
+                        <button
+                          type="button"
+                          onClick={() => setIsRankingOpen((prev) => !prev)}
+                          aria-expanded={isRankingOpen}
+                          className={`inline-flex items-center gap-1 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-extrabold border transition-all active:translate-y-[1px] active:shadow-none cursor-pointer shrink-0 shadow-[0_2px_0_rgba(53,44,78,0.14)] ${
+                            isRankingOpen
+                              ? 'nico-btn-sub bg-nico-sub text-nico-navy border-nico-navy/25 ring-1 ring-nico-navy/15'
+                              : 'nico-btn-soft bg-nico-main/90 hover:bg-nico-sub/70 text-nico-navy border-nico-navy/20'
+                          }`}
+                        >
+                          <span className="nico-emoji" aria-hidden="true">🏆</span>
+                          <span>人気TOP10</span>
+                        </button>
+                      )}
+
+                      <div className="relative flex-1 min-w-[180px] sm:flex-none sm:w-64">
                         <span className="nico-emoji absolute left-3 top-1/2 -translate-y-1/2 text-nico-navy/50 text-xs pointer-events-none" aria-hidden="true">
                           🔍
                         </span>
                         <input
                           id="archive-search-input"
                           name="timestampQuery"
-                          aria-label="タイムスタンプ・配信タイトルを検索"
+                          aria-label="見どころ・配信を検索"
                           type="text"
                           value={timestampQuery}
                           onFocus={ensureSearchIndexLoaded}
@@ -1613,8 +1673,8 @@ export default function ArchiveExplorer({
                             ensureSearchIndexLoaded();
                             setTimestampQuery(e.target.value);
                           }}
-                          placeholder="ワード検索（神プレー・悲鳴・絶叫など）"
-                          className="nico-search-input border border-nico-navy/25 bg-nico-base text-nico-navy pl-8 pr-8 py-2 sm:py-1.5 rounded-lg text-sm w-full focus:outline-none focus:ring-2 focus:ring-nico-sub"
+                          placeholder="見どころ・配信を検索"
+                          className="nico-search-input border border-nico-navy/25 bg-nico-base text-nico-navy pl-8 pr-8 py-2 sm:py-1.5 rounded-xl text-xs sm:text-sm w-full focus:outline-none focus:ring-2 focus:ring-nico-sub"
                         />
                         {timestampQuery && (
                           <button
@@ -1627,6 +1687,7 @@ export default function ArchiveExplorer({
                           </button>
                         )}
                       </div>
+
                       <select
                         id="archive-sort-select"
                         name="sortOrder"
@@ -1636,11 +1697,11 @@ export default function ArchiveExplorer({
                           setSortOrder(e.target.value as 'newest' | 'oldest' | 'timestamps');
                           setVisibleArchiveCount(INITIAL_ARCHIVE_PAGE_SIZE);
                         }}
-                        className="border border-nico-navy/25 bg-nico-base px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-bold text-nico-navy shrink-0 focus:outline-none focus:ring-2 focus:ring-nico-sub"
+                        className="border border-nico-navy/25 bg-nico-base px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-nico-navy shrink-0 focus:outline-none focus:ring-2 focus:ring-nico-sub"
                       >
                         <option value="newest">新しい順</option>
                         <option value="oldest">古い順</option>
-                        <option value="timestamps">タイムスタンプが多い順</option>
+                        <option value="timestamps">見どころが多い順</option>
                       </select>
                     </div>
                   )}
@@ -1657,21 +1718,12 @@ export default function ArchiveExplorer({
                   />
                 )}
 
-                <CategoryFilterBar
-                  totalArchiveCount={archives.length}
-                  bookmarkCount={bookmarks.myBookmarks.length}
-                  selectedCategory={selectedCategory}
-                  isMenuOpen={isCategoryMenuOpen}
-                  groupedSections={groupedCategorySections}
-                  categoryCounts={categoryCounts}
-                  onSelectCategory={handleSelectCategory}
-                  onToggleMenu={() => setIsCategoryMenuOpen((prev) => !prev)}
-                />
-
                 {selectedCategory === 'all' && archives.length >= 2 && (
                   <GlobalHeatRankingPanel
                     archives={archives}
                     activeVideoId={data?.videoId ?? null}
+                    isOpen={isRankingOpen}
+                    onClose={() => setIsRankingOpen(false)}
                     onSelectArchive={handleSelectArchive}
                     onPlayClip={(clip) =>
                       handleOpenCrossHit({
@@ -1738,11 +1790,12 @@ export default function ArchiveExplorer({
                     onUpdateBookmarkMeta={bookmarks.updateBookmarkMeta}
                     onSelectArchive={handleSelectArchive}
                     onPlayClip={handlePlayIchinikoClip}
+                    onGoToArchives={handleSelectArchivesNav}
                   />
                 ) : loadingArchives ? (
                   <MascotLoader label="アーカイブを読み込み中..." className="py-12" />
                 ) : filteredArchives.length === 0 ? (
-                  <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-8 text-center text-nico-navy/70 text-sm space-y-3">
+                  <div className="nico-panel bg-nico-base border border-nico-navy/15 rounded-xl p-8 text-center text-nico-navy/70 text-sm space-y-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src="/logo/question-mascot.png"
@@ -1750,7 +1803,17 @@ export default function ArchiveExplorer({
                       aria-hidden="true"
                       className="nico-emoji w-20 h-20 sm:w-24 sm:h-24 mx-auto object-contain select-none pointer-events-none"
                     />
-                    <p>該当するアーカイブが見つかりませんでした。</p>
+                    <p className="font-bold">該当するアーカイブが見つかりませんでした。</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTimestampQuery('');
+                        handleSelectCategory('all');
+                      }}
+                      className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 text-nico-navy font-extrabold text-xs sm:text-sm px-5 py-2 rounded-xl border border-nico-navy/15 cursor-pointer"
+                    >
+                      すべての配信を見る
+                    </button>
                   </div>
                 ) : (
                   <div className="space-y-4">
@@ -1795,6 +1858,16 @@ export default function ArchiveExplorer({
           )}
         </div>
       </div>
+
+      <CategoryFilterBar
+        totalArchiveCount={archives.length}
+        selectedCategory={selectedCategory}
+        isMenuOpen={isCategoryMenuOpen}
+        groupedSections={groupedCategorySections}
+        categoryCounts={categoryCounts}
+        onSelectCategory={handleSelectCategory}
+        onClose={() => setIsCategoryMenuOpen(false)}
+      />
 
       {isAuthModalOpen && (
         <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />

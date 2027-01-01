@@ -12,7 +12,7 @@ export type NavigationSharedProps = {
   bookmarkCount: number;
   isLocal: boolean;
   isSynced: boolean;
-  lastUpdatedTime: string;
+  lastUpdatedTime?: string;
   onSelectArchives: () => void;
   onSelectIchiniko: () => void;
   onSelectBookmarks: () => void;
@@ -33,7 +33,6 @@ function NavContent({
   bookmarkCount,
   isLocal,
   isSynced,
-  lastUpdatedTime,
   onSelectArchives,
   onSelectIchiniko,
   onSelectBookmarks,
@@ -255,15 +254,6 @@ function NavContent({
             <span>データ管理</span>
           </Link>
         )}
-      </div>
-
-      <div className="border-t border-nico-navy/10 pt-2 px-2">
-        <p className="text-[10px] font-mono text-nico-navy/50 leading-tight">
-          最終反映
-        </p>
-        <p className="text-[10px] font-mono text-nico-navy/65 whitespace-nowrap leading-tight mt-0.5">
-          {lastUpdatedTime}
-        </p>
       </div>
     </nav>
   );

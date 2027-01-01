@@ -9,6 +9,8 @@ type GlobalChatMetricMode = 'peak' | 'avg';
 type GlobalHeatRankingPanelProps = {
   archives: ArchiveItem[];
   activeVideoId?: string | null;
+  isOpen: boolean;
+  onClose: () => void;
   onSelectArchive: (videoId: string) => void;
   onPlayClip: (clip: {
     videoId: string;
@@ -22,10 +24,11 @@ type GlobalHeatRankingPanelProps = {
 export default function GlobalHeatRankingPanel({
   archives,
   activeVideoId,
+  isOpen,
+  onClose,
   onSelectArchive,
   onPlayClip,
 }: GlobalHeatRankingPanelProps) {
-  const [isOpen, setIsOpen] = useState(false);
   const [metricMode, setMetricMode] = useState<GlobalChatMetricMode>('peak');
 
   const measuredCount = useMemo(
@@ -55,7 +58,7 @@ export default function GlobalHeatRankingPanel({
     return sorted.slice(0, 10);
   }, [archives, isOpen, metricMode]);
 
-  if (measuredCount < 2) return null;
+  if (measuredCount < 2 || !isOpen) return null;
 
   const topValue = Math.max(
     1,
@@ -69,34 +72,27 @@ export default function GlobalHeatRankingPanel({
   return (
     <section
       aria-label="全配信 盛り上がりランキング"
-      className="nico-panel bg-nico-base border border-nico-navy/15 rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-xs space-y-3"
+      className="nico-panel bg-nico-base border border-nico-navy/15 rounded-xl px-3.5 py-3 sm:px-4 sm:py-3.5 shadow-xs space-y-3 animate-fadeIn"
     >
-      {/* ヘッダー（デフォルト閉じた状態の省スペース1行バー） */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => setIsOpen((prev) => !prev)}
-          aria-expanded={isOpen}
-          className="flex items-center gap-2 min-w-0 text-left cursor-pointer group"
-        >
-          <span className="font-heading font-normal text-sm text-nico-navy flex items-center gap-1.5 shrink-0 group-hover:text-nico-teal transition-colors">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-heading font-normal text-sm sm:text-base text-nico-navy flex items-center gap-1.5 shrink-0">
             <span className="nico-emoji" aria-hidden="true">
               🏆
             </span>
-            <span>全配信 盛り上がりランキング</span>
+            <span>盛り上がり TOP 10</span>
           </span>
           <span className="font-mono tabular-nums text-[10px] font-bold bg-nico-main/80 text-nico-navy/75 border border-nico-navy/10 px-2 py-0.5 rounded-full shrink-0">
             全{measuredCount}配信
           </span>
-        </button>
+        </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {isOpen && (
-            <div
-              role="group"
-              aria-label="集計指標の切替"
-              className="inline-flex items-center rounded-lg bg-nico-main/60 border border-nico-navy/12 p-0.5 text-[11px]"
-            >
+          <div
+            role="group"
+            aria-label="集計指標の切替"
+            className="inline-flex items-center rounded-lg bg-nico-main/60 border border-nico-navy/12 p-0.5 text-[11px]"
+          >
               <button
                 type="button"
                 onClick={() => setMetricMode('peak')}
@@ -128,25 +124,22 @@ export default function GlobalHeatRankingPanel({
                 平均熱量
               </button>
             </div>
-          )}
 
           <button
             type="button"
-            onClick={() => setIsOpen((prev) => !prev)}
-            aria-expanded={isOpen}
+            onClick={onClose}
             className="nico-btn-soft text-[11px] font-bold text-nico-navy/80 hover:text-nico-navy bg-nico-main/60 hover:bg-nico-main border border-nico-navy/12 px-2.5 py-1 rounded-lg cursor-pointer whitespace-nowrap transition-colors"
           >
-            {isOpen ? '閉じる ▴' : 'TOP 10 を見る ▾'}
+            ✕ 閉じる
           </button>
         </div>
       </div>
 
-      {isOpen && (
-        <div className="space-y-2 pt-1 border-t border-nico-navy/10">
+      <div className="space-y-2 pt-1 border-t border-nico-navy/10">
           <p className="text-[11px] text-nico-navy/60">
             {metricMode === 'peak'
-              ? 'ライブチャットの最大瞬間風速（1分あたりの最大コメント数）が高い上位10配信です。カードで解析グラフ、名場面チップで該当シーンをすぐ再生できます。'
-              : '配信全体を通してのライブチャット平均熱量（1分あたりの平均コメント数）が高い上位10配信です。'}
+              ? 'ライブチャットの最大瞬間風速が高い上位10配信です。カードでグラフ、右のチップで名場面を即再生できます。'
+              : '配信全体のライブチャット平均熱量が高い上位10配信です。'}
           </p>
 
           <ol className="space-y-1.5">
@@ -265,7 +258,6 @@ export default function GlobalHeatRankingPanel({
             })}
           </ol>
         </div>
-      )}
     </section>
   );
 }

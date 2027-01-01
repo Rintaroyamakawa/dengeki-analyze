@@ -28,6 +28,7 @@ type BookmarkSectionProps = {
   ) => void;
   onSelectArchive: (videoId: string, title?: string) => void;
   onPlayClip: (payload: IchinikoPlayPayload) => void;
+  onGoToArchives?: () => void;
 };
 
 export default function BookmarkSection({
@@ -51,6 +52,7 @@ export default function BookmarkSection({
   onUpdateBookmarkMeta,
   onSelectArchive,
   onPlayClip,
+  onGoToArchives,
 }: BookmarkSectionProps) {
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   const [isClosingFolder, setIsClosingFolder] = useState(false);
@@ -370,8 +372,17 @@ export default function BookmarkSection({
             <span>ニコすこ！スタンプはまだありません</span>
           </p>
           <p className="text-xs text-nico-navy/60">
-            配信を解析したときに、タイムスタンプの横にあるニコすこ！スタンプボタンを押すとここに保存されます！
+            配信の見どころ横にあるスタンプボタンを押すとここに保存されます！
           </p>
+          {onGoToArchives && (
+            <button
+              type="button"
+              onClick={onGoToArchives}
+              className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 text-nico-navy font-extrabold text-xs sm:text-sm px-5 py-2 rounded-xl border border-nico-navy/15 cursor-pointer inline-flex items-center gap-1.5 mt-1"
+            >
+              <span>アーカイブから見どころを探す →</span>
+            </button>
+          )}
         </div>
       ) : visibleBookmarks.length === 0 ? (
         <div className="bg-nico-base border border-nico-navy/15 rounded-xl p-8 text-center text-nico-navy/70 text-xs space-y-2.5">
