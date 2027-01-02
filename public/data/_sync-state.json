@@ -143,12 +143,12 @@
       "stage": "slow_30m",
       "initialCollectedAt": "2027-01-02T02:01:35.879Z",
       "fastChecksDone": 3,
-      "slowChecksDone": 11,
-      "unchangedStreak": 1,
-      "lastCheckedAt": "2027-01-02T05:05:36.640Z",
-      "nextCheckAt": "2027-01-02T05:20:36.640Z",
-      "lastFingerprint": "4c8f237518b38691cbe9f01d",
-      "lastTimestampCount": 114,
+      "slowChecksDone": 12,
+      "unchangedStreak": 0,
+      "lastCheckedAt": "2027-01-02T05:21:52.589Z",
+      "nextCheckAt": "2027-01-02T05:36:52.589Z",
+      "lastFingerprint": "2c9ff3a220d06c6f46137513",
+      "lastTimestampCount": 115,
       "lastChatCount": 0
     }
   },
