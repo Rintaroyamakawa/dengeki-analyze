@@ -13,6 +13,21 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      {
+        source: "/:path((?!api/).*)",
+        has: [
+          {
+            type: "host",
+            value: "dengeki-analyze-bn51.vercel.app",
+          },
+        ],
+        destination: "https://nicosuko.com/:path",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

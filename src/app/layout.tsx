@@ -41,7 +41,7 @@ const dotGothic16 = DotGothic16({
   preload: false,
 });
 
-const SITE_URL = "https://dengeki-analyze-bn51.vercel.app";
+const SITE_URL = "https://nicosuko.com";
 const SITE_TITLE = "ニコすこ！⚡｜電撃ニコ 見どころアーカイブ解析所";
 const SITE_DESCRIPTION =
   "電撃ニコ（ぽけぶい）の配信アーカイブから見どころ・チャット熱量・タイムスタンプを一覧で探せる非公式ファンサイト「ニコすこ！」です。";
