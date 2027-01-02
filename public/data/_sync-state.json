@@ -135,6 +135,21 @@
       "lastFingerprint": "e5ed495b3134b8fc1db9539b",
       "lastTimestampCount": 89,
       "lastChatCount": 3793
+    },
+    "dJ2Zmw-IGY8": {
+      "videoId": "dJ2Zmw-IGY8",
+      "title": "【新年配信】あけましておめでとう！！はっぴーにゅーいやー！【電撃ニコ / ぽけぶい】",
+      "actualEndTime": "2027-01-01T17:59:51Z",
+      "stage": "fast_5m",
+      "initialCollectedAt": "2027-01-02T02:01:35.879Z",
+      "fastChecksDone": 0,
+      "slowChecksDone": 0,
+      "unchangedStreak": 0,
+      "lastCheckedAt": "2027-01-02T02:01:35.879Z",
+      "nextCheckAt": "2027-01-02T02:04:05.879Z",
+      "lastFingerprint": "3a6e78f76b27417ab8dca3ab",
+      "lastTimestampCount": 114,
+      "lastChatCount": 0
     }
   },
   "knownCommentCounts": {
@@ -331,6 +346,7 @@
     "3QddpXahzlw": 6,
     "oiVRjtzZqVw": 3,
     "i8_ouZJNl54": 4,
-    "sfNcGQEJbDs": 7
+    "sfNcGQEJbDs": 8,
+    "dJ2Zmw-IGY8": 6
   }
 }
