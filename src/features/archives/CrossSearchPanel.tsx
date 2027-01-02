@@ -366,12 +366,6 @@ export default function CrossSearchPanel({
                                   )
                                 )}
                               </span>
-                              {(hit.item.count || 1) > 1 && (
-                                <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[10px] px-1.5 py-0.5 rounded-full font-bold inline-flex items-center gap-0.5">
-                                  <span className="nico-emoji" aria-hidden="true">🔥</span>
-                                  <span>{hit.item.count}人</span>
-                                </span>
-                              )}
                             </div>
                           </div>
                           <span className="text-[11px] font-bold text-[#D44E32] shrink-0">

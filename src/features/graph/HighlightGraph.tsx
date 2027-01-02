@@ -140,8 +140,8 @@ export default function HighlightGraph({
     effectiveDurationSeconds,
     hasChatData,
     maxOverlapCount,
-    multiOverlapCount,
     maxChatPerMin,
+    avgChatPerMin,
     totalChatCount,
   } = useMemo(() => {
     const timestamps = data?.timestamps ?? [];
@@ -240,7 +240,6 @@ export default function HighlightGraph({
 
     const sortedItems = [...timestamps].sort((a, b) => a.seconds - b.seconds);
     const maxCount = Math.max(1, ...sortedItems.map((t) => Math.max(1, t.count || 1)));
-    const multiItems = sortedItems.filter((t) => (t.count || 1) >= 2);
     const excludedBoundarySeconds = sortedItems
       .filter((t) => isExcludedHighlightLabel(t.label || ''))
       .map((t) => Math.max(0, t.seconds || 0));
@@ -316,74 +315,66 @@ export default function HighlightGraph({
     });
 
     const eligibleBars = draftBars.filter((b) => !b.isExcluded);
-    const eligibleMaxCount = Math.max(
-      1,
-      ...eligibleBars.map((b) => b.overlapCount)
-    );
-    const eligibleMulti = eligibleBars.filter((b) => b.overlapCount >= 2);
-    const eligibleAvgMulti =
-      eligibleMulti.length > 0
-        ? eligibleMulti.reduce((acc, b) => acc + b.overlapCount, 0) /
-          eligibleMulti.length
-        : 2;
-    const overlapHighlightThreshold = Math.max(
-      2,
-      eligibleAvgMulti * 1.25,
-      eligibleMaxCount * 0.72
-    );
     const eligibleMaxChat = Math.max(
       1,
       ...eligibleBars.map((b) => b.highlightChatNearPerMin)
     );
-    const eligibleChatThreshold = Math.max(avgChat * 1.35, eligibleMaxChat * 0.75);
 
-    const builtAllBars: AllTsBar[] = draftBars.map((bar) => {
-      const isTsPeak =
-        !bar.isExcluded &&
-        bar.overlapCount >= 2 &&
-        bar.overlapCount >= overlapHighlightThreshold;
-      const isChatPeakNear =
-        !bar.isExcluded &&
-        anyChat &&
-        bar.highlightChatNearPerMin > 0 &&
-        bar.highlightChatNearPerMin >= eligibleChatThreshold;
+    // 「ココ注目！」総合スコア（チャット盛り上がり85% + 複数人の軽い加点15%）で1本化
+    const attentionScoreMap = new Map<number, number>();
+    for (const bar of draftBars) {
+      if (bar.isExcluded) {
+        attentionScoreMap.set(bar.index, 0);
+        continue;
+      }
+      const chatScore = anyChat ? bar.highlightChatNearPerMin / eligibleMaxChat : 0;
+      const overlapBonus = Math.min(Math.max(0, bar.overlapCount - 1), 3) / 3;
+      const totalScore = anyChat
+        ? chatScore * 0.85 + overlapBonus * 0.15
+        : overlapBonus;
+      attentionScoreMap.set(bar.index, totalScore);
+    }
 
-      return {
-        index: bar.index,
-        seconds: bar.seconds,
-        xCenterPercent: bar.xCenterPercent,
-        hitStartPercent: bar.hitStartPercent,
-        hitEndPercent: bar.hitEndPercent,
-        overlapCount: bar.overlapCount,
-        tsNormalized: bar.tsNormalized,
-        chatPerMinAtScene: bar.chatPerMinAtScene,
-        chatNormalizedNear: bar.chatNormalizedNear,
-        isHighlight: isTsPeak || isChatPeakNear,
-        targetSeconds: bar.targetSeconds,
-        targetLabel: bar.targetLabel,
-        displayTime: bar.displayTime,
-        moodMask: bar.moodMask,
-      };
-    });
-
-    const highlightScoreMap = new Map(
-      draftBars.map((b) => [b.index, b.highlightChatNearPerMin])
-    );
-    const candidates = builtAllBars
-      .filter((b) => b.isHighlight)
+    const sortedCandidates = [...draftBars]
+      .filter((b) => !b.isExcluded && (attentionScoreMap.get(b.index) ?? 0) > 0)
       .sort(
         (a, b) =>
-          (highlightScoreMap.get(b.index) ?? 0) -
-            (highlightScoreMap.get(a.index) ?? 0) ||
-          b.overlapCount - a.overlapCount
+          (attentionScoreMap.get(b.index) ?? 0) -
+            (attentionScoreMap.get(a.index) ?? 0) ||
+          b.highlightChatNearPerMin - a.highlightChatNearPerMin
       );
-    const pickedHighlights: AllTsBar[] = [];
-    for (const c of candidates) {
-      if (pickedHighlights.every((x) => Math.abs(x.seconds - c.seconds) >= 1800)) {
-        pickedHighlights.push(c);
+
+    const minSpacingSec = totalSec >= 5400 ? 1200 : 600;
+    const pickedIndexSet = new Set<number>();
+    const pickedDrafts: typeof draftBars = [];
+    for (const c of sortedCandidates) {
+      if (pickedDrafts.every((x) => Math.abs(x.seconds - c.seconds) >= minSpacingSec)) {
+        pickedDrafts.push(c);
+        pickedIndexSet.add(c.index);
       }
-      if (pickedHighlights.length >= 2) break;
+      if (pickedDrafts.length >= 3) break;
     }
+
+    const builtAllBars: AllTsBar[] = draftBars.map((bar) => ({
+      index: bar.index,
+      seconds: bar.seconds,
+      xCenterPercent: bar.xCenterPercent,
+      hitStartPercent: bar.hitStartPercent,
+      hitEndPercent: bar.hitEndPercent,
+      overlapCount: bar.overlapCount,
+      tsNormalized: bar.tsNormalized,
+      chatPerMinAtScene: bar.chatPerMinAtScene,
+      chatNormalizedNear: bar.chatNormalizedNear,
+      isHighlight: pickedIndexSet.has(bar.index),
+      targetSeconds: bar.targetSeconds,
+      targetLabel: bar.targetLabel,
+      displayTime: bar.displayTime,
+      moodMask: bar.moodMask,
+    }));
+
+    const pickedHighlights: AllTsBar[] = pickedDrafts
+      .map((d) => builtAllBars[d.index])
+      .filter((b): b is AllTsBar => Boolean(b));
 
     const fallbackZones: AllTsBar[] =
       builtAllBars.length > 0
@@ -419,8 +410,8 @@ export default function HighlightGraph({
       effectiveDurationSeconds: totalSec,
       hasChatData: anyChat,
       maxOverlapCount: maxCount,
-      multiOverlapCount: multiItems.length,
       maxChatPerMin: maxChatPeak,
+      avgChatPerMin: avgChat,
       totalChatCount: chatTotal,
     };
   }, [data]);
@@ -613,9 +604,21 @@ export default function HighlightGraph({
           {data && topHighlightItem && (
             <div className="flex flex-wrap items-center justify-between gap-2 bg-nico-main/55 border border-nico-sub/70 rounded-xl px-3.5 py-2.5">
               <div className="min-w-0 flex-1">
-                <div className="text-[10px] font-extrabold text-nico-teal flex items-center gap-1">
-                  <span className="nico-emoji" aria-hidden="true">🔥</span>
-                  <span>いちばん盛り上がった瞬間</span>
+                <div className="text-[10px] font-extrabold text-nico-teal flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="nico-emoji" aria-hidden="true">🔥</span>
+                    <span>ココ注目！（この配信の1番の見どころ）</span>
+                  </span>
+                  {hasChatData && topHighlightBar && topHighlightBar.chatPerMinAtScene > 0 && (
+                    <span className="font-mono tabular-nums text-nico-navy/70 font-bold">
+                      {topHighlightBar.chatPerMinAtScene}コメ/分
+                      {avgChatPerMin > 0
+                        ? `・普段の${(
+                            topHighlightBar.chatPerMinAtScene / Math.max(avgChatPerMin, 5)
+                          ).toFixed(1)}倍`
+                        : ''}
+                    </span>
+                  )}
                 </div>
                 <div className="text-xs sm:text-sm font-extrabold text-nico-navy truncate mt-0.5">
                   <span className="font-mono tabular-nums mr-1.5 text-nico-navy/75">
@@ -656,8 +659,7 @@ export default function HighlightGraph({
                     <span className="nico-emoji" aria-hidden="true">📈</span>
                     <span>配信の盛り上がり推移</span>
                     <span className="font-sans text-[10px] font-normal text-nico-navy/65">
-                      （全{allTsBars.length}件
-                      {multiOverlapCount > 0 ? `／うち複数人${multiOverlapCount}箇所` : ''}）
+                      （全{allTsBars.length}件）
                     </span>
                   </h4>
                   <button
@@ -677,13 +679,13 @@ export default function HighlightGraph({
               {showGraphGuide && (
                 <div className="mb-2 px-3 py-2 rounded-lg bg-nico-base border border-nico-navy/15 text-[11px] text-nico-navy/80 space-y-1 leading-relaxed">
                   <p>
-                    <strong className="text-nico-coral">赤棒</strong>：YouTubeコメント欄のタイムスタンプ（何人の視聴者が同じ場面に付けたか）
+                    <strong className="text-nico-coral">赤棒</strong>：タイムスタンプのある位置（棒が高いほど複数人のコメントが重なった場面）
                   </p>
                   <p>
-                    <strong className="text-nico-teal">青線</strong>：配信中のライブチャット数（1分あたりの実測件数・山が高いほど大盛り上がり）
+                    <strong className="text-nico-teal">青線</strong>：ライブチャットの数（山が高いほどコメントが多かった場面）
                   </p>
-                  <p className="text-[10px] text-nico-navy/60">
-                    ※YouTubeの公開コメント・チャットリプレイからの自動集計です。炎マークは特に盛り上がった場面の目安です。
+                  <p>
+                    <strong className="text-nico-navy">🔥マーク</strong>：コメントの盛り上がりから総合判定した「ココ注目！」上位シーン
                   </p>
                 </div>
               )}
@@ -747,12 +749,6 @@ export default function HighlightGraph({
                       <span className="font-bold text-nico-navy truncate">
                         {hoverPreview.targetLabel}
                       </span>
-                      {hoverPreview.overlapCount >= 2 && (
-                        <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[10px] px-1.5 py-0.5 rounded-full font-bold shrink-0 inline-flex items-center gap-0.5">
-                          <span className="nico-emoji" aria-hidden="true">🔥</span>
-                          <span>{hoverPreview.overlapCount}人が設定</span>
-                        </span>
-                      )}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {hasChatData && hoverPreview.chatPerMinAtScene > 0 && (
@@ -1139,12 +1135,6 @@ export default function HighlightGraph({
                         </span>
                         <span className="flex-1 flex flex-wrap items-center gap-1.5 sm:gap-2 text-nico-navy">
                           <span>{item.label}</span>
-                          {count > 1 && (
-                            <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[11px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-full font-bold shrink-0 inline-flex items-center gap-0.5">
-                              <span className="nico-emoji" aria-hidden="true">🔥</span>
-                              <span>{count}人が設定</span>
-                            </span>
-                          )}
                         </span>
                       </button>
                       {onToggleBookmark && (

@@ -1768,9 +1768,6 @@ export default function ArchiveExplorer({
           ) : activeSection === 'ranking' ? (
             <PopularRankingView
               archives={archives}
-              searchEntries={searchEntries}
-              isLoadingSearchIndex={isLoadingSearchIndex}
-              onEnsureSearchIndex={ensureSearchIndexLoaded}
               bookmarkedClipIds={bookmarks.bookmarkedClipIds}
               onToggleBookmark={(payload) =>
                 bookmarks.toggleBookmarkForTarget(payload.videoId, payload.videoTitle, {
