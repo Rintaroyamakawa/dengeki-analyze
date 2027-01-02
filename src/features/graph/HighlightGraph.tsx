@@ -739,6 +739,15 @@ export default function HighlightGraph({
                 </span>
               </div>
 
+              {!hasChatData && (
+                <div className="mb-1.5 px-2.5 py-1.5 rounded-lg bg-nico-base/90 border border-nico-navy/15 text-[10px] sm:text-[11px] text-nico-navy/75 flex items-center gap-1.5 leading-snug">
+                  <span className="nico-emoji shrink-0" aria-hidden="true">💬</span>
+                  <span>
+                    YouTube側でチャットリプレイが処理中または未公開のため、現在は赤棒（タイムスタンプ）のみ表示しています。公開され次第、自動で青線が反映されます。
+                  </span>
+                </div>
+              )}
+
               <div className="min-h-[26px] mb-1.5 px-2.5 py-1 rounded bg-nico-base border border-nico-navy/15 text-[11px] flex items-center justify-between gap-2">
                 {hoverPreview ? (
                   <>
