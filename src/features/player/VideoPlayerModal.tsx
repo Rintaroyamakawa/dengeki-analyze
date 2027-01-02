@@ -107,9 +107,9 @@ export default function VideoPlayerModal({
   const [dismissedAutoStopKey, setDismissedAutoStopKey] = useState<string | null>(null);
   const [autoStoppedKey, setAutoStoppedKey] = useState<string | null>(null);
   const [miniWaveHover, setMiniWaveHover] = useState<{
-    seconds: number;
+    index: number;
+    item: TimestampItem;
     percent: number;
-    label: string;
   } | null>(null);
   const playerHasStartedRef = useRef<boolean>(false);
   const autoplayFallbackTimerRef = useRef<number | null>(null);
@@ -829,12 +829,11 @@ export default function VideoPlayerModal({
                   <span className="inline-block w-2 h-2 rounded-full bg-[#FF7C60] shrink-0" />
                   {miniWaveHover ? (
                     <span className="truncate text-nico-sub font-extrabold">
-                      {formatSecondsToTimestamp(miniWaveHover.seconds)}
-                      {miniWaveHover.label ? ` ${miniWaveHover.label}` : ''} へ移動
+                      {miniWaveHover.item.time} {miniWaveHover.item.label} へ移動
                     </span>
                   ) : (
                     <span className="truncate">
-                      盛り上がりミニ波形（クリックで山の位置へ一発ジャンプ）
+                      盛り上がりミニ波形（赤い見どころ棒をクリックでジャンプ）
                     </span>
                   )}
                 </span>
@@ -845,59 +844,82 @@ export default function VideoPlayerModal({
               </div>
 
               <div
-                role="slider"
-                tabIndex={0}
-                aria-label="盛り上がり波形シークバー"
-                aria-valuemin={0}
-                aria-valuemax={miniWaveform.totalSec}
-                aria-valuenow={Math.min(miniWaveform.totalSec, displayPlayerSeconds)}
+                role="group"
+                tabIndex={sortedChapters.length > 0 ? 0 : -1}
+                aria-label="盛り上がり波形の見どころジャンプバー"
                 onMouseMove={(e) => {
+                  if (sortedChapters.length === 0) {
+                    setMiniWaveHover(null);
+                    return;
+                  }
                   const rect = e.currentTarget.getBoundingClientRect();
-                  const ratio = Math.min(
-                    1,
-                    Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width))
-                  );
-                  const targetSec = Math.round(ratio * miniWaveform.totalSec);
-                  let nearestLabel = '';
-                  let minDiff = 90;
-                  for (const ch of sortedChapters) {
-                    const diff = Math.abs(ch.seconds - targetSec);
-                    if (diff < minDiff) {
-                      minDiff = diff;
-                      nearestLabel = ch.label;
+                  const widthPx = Math.max(1, rect.width);
+                  const cursorPx = e.clientX - rect.left;
+                  const snapRadiusPx = 12;
+                  let bestIdx = -1;
+                  let bestDistPx = snapRadiusPx + 1;
+                  for (let i = 0; i < sortedChapters.length; i += 1) {
+                    const ch = sortedChapters[i];
+                    const chRatio = Math.min(
+                      1,
+                      Math.max(0, ch.seconds / miniWaveform.totalSec)
+                    );
+                    const distPx = Math.abs(chRatio * widthPx - cursorPx);
+                    if (distPx <= snapRadiusPx && distPx < bestDistPx) {
+                      bestDistPx = distPx;
+                      bestIdx = i;
                     }
                   }
-                  setMiniWaveHover({
-                    seconds: targetSec,
-                    percent: ratio * 100,
-                    label: nearestLabel,
-                  });
+                  if (bestIdx >= 0) {
+                    const ch = sortedChapters[bestIdx];
+                    const percent = Math.min(
+                      99.8,
+                      Math.max(0.2, (ch.seconds / miniWaveform.totalSec) * 100)
+                    );
+                    setMiniWaveHover({ index: bestIdx, item: ch, percent });
+                  } else {
+                    setMiniWaveHover(null);
+                  }
                 }}
                 onMouseLeave={() => setMiniWaveHover(null)}
                 onClick={(e) => {
+                  if (sortedChapters.length === 0) return;
                   const rect = e.currentTarget.getBoundingClientRect();
-                  const ratio = Math.min(
-                    1,
-                    Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width))
-                  );
-                  const targetSec = Math.round(ratio * miniWaveform.totalSec);
-                  if (isDigestActive) onExitDigestMode?.();
-                  if (currentSceneKey) {
-                    setDismissedAutoStopKey(currentSceneKey);
-                    setAutoStoppedKey(null);
+                  const widthPx = Math.max(1, rect.width);
+                  const cursorPx = e.clientX - rect.left;
+                  const snapRadiusPx = 14;
+                  let bestIdx = -1;
+                  let bestDistPx = snapRadiusPx + 1;
+                  for (let i = 0; i < sortedChapters.length; i += 1) {
+                    const ch = sortedChapters[i];
+                    const chRatio = Math.min(
+                      1,
+                      Math.max(0, ch.seconds / miniWaveform.totalSec)
+                    );
+                    const distPx = Math.abs(chRatio * widthPx - cursorPx);
+                    if (distPx <= snapRadiusPx && distPx < bestDistPx) {
+                      bestDistPx = distPx;
+                      bestIdx = i;
+                    }
                   }
-                  seekYouTubeTo(targetSec);
+                  if (bestIdx >= 0) {
+                    handleJumpToChapter(sortedChapters[bestIdx]);
+                  }
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === 'ArrowLeft') {
+                  if (e.key === 'ArrowLeft' && prevChapter) {
                     e.preventDefault();
-                    handleSeekRelative(-30);
-                  } else if (e.key === 'ArrowRight') {
+                    handleJumpToChapter(prevChapter);
+                  } else if (e.key === 'ArrowRight' && nextChapter) {
                     e.preventDefault();
-                    handleSeekRelative(30);
+                    handleJumpToChapter(nextChapter);
                   }
                 }}
-                className="relative h-7 sm:h-8 w-full rounded-lg bg-white/6 border border-white/12 overflow-hidden cursor-pointer select-none hover:border-nico-sub/55 transition-colors"
+                className={`relative h-7 sm:h-8 w-full rounded-lg bg-white/6 border border-white/12 overflow-hidden select-none transition-colors ${
+                  miniWaveHover
+                    ? 'cursor-pointer border-nico-sub/60'
+                    : 'cursor-default'
+                }`}
               >
                 <svg
                   viewBox="0 0 1000 100"
@@ -919,17 +941,26 @@ export default function VideoPlayerModal({
                       />
                     </>
                   )}
-                  {miniWaveform.spikes.map((sp, i) => (
-                    <line
-                      key={i}
-                      x1={sp.x}
-                      y1={98}
-                      x2={sp.x}
-                      y2={98 - sp.height}
-                      stroke={sp.isPeak ? '#FF7C60' : 'rgba(255, 124, 96, 0.55)'}
-                      strokeWidth={sp.isPeak ? 3.2 : 2}
-                    />
-                  ))}
+                  {miniWaveform.spikes.map((sp, i) => {
+                    const isHoveredSpike = miniWaveHover?.index === i;
+                    return (
+                      <line
+                        key={i}
+                        x1={sp.x}
+                        y1={98}
+                        x2={sp.x}
+                        y2={isHoveredSpike ? 4 : 98 - sp.height}
+                        stroke={
+                          isHoveredSpike
+                            ? '#FFFFFF'
+                            : sp.isPeak
+                            ? '#FF7C60'
+                            : 'rgba(255, 124, 96, 0.62)'
+                        }
+                        strokeWidth={isHoveredSpike ? 5 : sp.isPeak ? 3.2 : 2.2}
+                      />
+                    );
+                  })}
                   {(() => {
                     const px = Math.min(
                       998,
@@ -952,7 +983,7 @@ export default function VideoPlayerModal({
                 </svg>
                 {miniWaveHover && (
                   <span
-                    className="pointer-events-none absolute top-0 bottom-0 w-[1.5px] bg-white/75"
+                    className="pointer-events-none absolute top-0 bottom-0 w-[2px] bg-nico-coral/90"
                     style={{ left: `${miniWaveHover.percent}%` }}
                   />
                 )}
