@@ -23,6 +23,12 @@ const DEFAULT_CHANNEL_ID = 'UCOalOOX6-5TCEVRApZjj5-Q'; // 電撃ニコ / Dengeki
 const INITIAL_DELAY_MS = 60 * 1000;
 // 重複起動防止のクールダウン（直近90秒以内にすでにワークフロー開始済みなら再起動しない）
 const DISPATCH_COOLDOWN_MS = 90 * 1000;
+// 直近のワークフローが失敗していた場合のバックオフ（毎分メール連打ループを防止）
+const FAILURE_BACKOFF_COOLDOWN_MS = [
+  15 * 60 * 1000, // 1回連続失敗: 15分待機
+  30 * 60 * 1000, // 2回連続失敗: 30分待機
+  60 * 60 * 1000, // 3回以上連続失敗: 60分待機
+] as const;
 // YOUTUBE_API_KEY 未設定時の RSS フォールバック専用クールダウン（Shorts 等による毎巡回無限発火を防止）
 const DISPATCH_COOLDOWN_NO_API_KEY_MS = 30 * 60 * 1000;
 
@@ -164,7 +170,7 @@ async function checkRecentOrActiveWorkflowRun(
   nowMs: number,
   cooldownMs = DISPATCH_COOLDOWN_MS
 ): Promise<{ busy: boolean; latestStatus?: string; latestAgeSec?: number }> {
-  const url = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=3`;
+  const url = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=5`;
   const res = await fetch(url, {
     cache: 'no-store',
     signal: AbortSignal.timeout(15_000),
@@ -180,7 +186,11 @@ async function checkRecentOrActiveWorkflowRun(
   }
 
   const json = (await res.json()) as {
-    workflow_runs?: Array<{ status?: string; created_at?: string }>;
+    workflow_runs?: Array<{
+      status?: string;
+      conclusion?: string | null;
+      created_at?: string;
+    }>;
   };
   const runs = Array.isArray(json.workflow_runs) ? json.workflow_runs : [];
 
@@ -195,10 +205,36 @@ async function checkRecentOrActiveWorkflowRun(
     const createdMs = Date.parse(latest.created_at);
     if (Number.isFinite(createdMs)) {
       const ageMs = nowMs - createdMs;
-      if (ageMs >= 0 && ageMs < cooldownMs) {
+      let effectiveCooldownMs = cooldownMs;
+
+      // 直近が失敗終了している場合は連続失敗回数に応じてバックオフ待機する
+      const isFailure = (c?: string | null) =>
+        c === 'failure' || c === 'timed_out' || c === 'startup_failure';
+      if (isFailure(latest.conclusion)) {
+        let consecutiveFailures = 0;
+        for (const r of runs) {
+          if (isFailure(r.conclusion)) {
+            consecutiveFailures += 1;
+          } else {
+            break;
+          }
+        }
+        const backoffIdx = Math.min(
+          FAILURE_BACKOFF_COOLDOWN_MS.length - 1,
+          Math.max(0, consecutiveFailures - 1)
+        );
+        effectiveCooldownMs = Math.max(
+          effectiveCooldownMs,
+          FAILURE_BACKOFF_COOLDOWN_MS[backoffIdx]
+        );
+      }
+
+      if (ageMs >= 0 && ageMs < effectiveCooldownMs) {
         return {
           busy: true,
-          latestStatus: latest.status || 'recent',
+          latestStatus: isFailure(latest.conclusion)
+            ? `failure_backoff(${latest.conclusion})`
+            : latest.status || 'recent',
           latestAgeSec: Math.round(ageMs / 1000),
         };
       }

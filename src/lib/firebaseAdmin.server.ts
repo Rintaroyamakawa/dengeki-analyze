@@ -5,7 +5,7 @@ import {
   type App,
   type ServiceAccount,
 } from 'firebase-admin/app';
-import { getFirestore, type Firestore } from 'firebase-admin/firestore';
+import type { Firestore } from 'firebase-admin/firestore';
 
 let cachedApp: App | null = null;
 let initAttempted = false;
@@ -86,7 +86,17 @@ export function isFirebaseAdminConfigured(): boolean {
 export function getAdminFirestore(): Firestore | null {
   const app = getOrInitAdminApp();
   if (!app) return null;
-  return getFirestore(app);
+  try {
+    // CLI スクリプト等（Firebase Admin 未設定環境）での不要なトップレベル読込を回避
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { getFirestore } = require('firebase-admin/firestore') as {
+      getFirestore: (adminApp: App) => Firestore;
+    };
+    return getFirestore(app);
+  } catch (err) {
+    console.error('firebase-admin/firestore の読み込みに失敗しました:', err);
+    return null;
+  }
 }
 
 /**
