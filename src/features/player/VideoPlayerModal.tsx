@@ -571,6 +571,18 @@ export default function VideoPlayerModal({
     setIsShareOpen(true);
   };
 
+  // モーダル内の全バー（ヘッダー・ダイジェスト/自動停止バー・ミニ波形・操作ボタン・チャプター・ショートカット）が
+  // 初回表示時に下へ見切れず1画面に収まるよう、表示要素に応じて動画の最大高さを動的確保する
+  const hasTopStatusBanner =
+    (isDigestActive && Boolean(activeDigestClip)) || (!isDigestActive && isSceneAutoStopped);
+  const hasChapterRow = sortedChapters.length > 1 && Boolean(onSelectItem);
+  const reservedChromePx =
+    190 +
+    (hasTopStatusBanner ? 48 : 0) +
+    (miniWaveform ? 64 : 0) +
+    (hasChapterRow ? 46 : 0) +
+    (isChaptersOpen ? 168 : 0);
+
   return (
     <div
       className="nico-player-overlay fixed inset-0 bg-nico-navy/80 backdrop-blur-[2px] flex items-center justify-center z-50 p-2 sm:p-4"
@@ -582,11 +594,12 @@ export default function VideoPlayerModal({
       <div
         ref={modalContainerRef}
         tabIndex={-1}
-        className={`nico-player-shell nico-dark-scroll bg-nico-navy rounded-2xl shadow-2xl max-h-[95dvh] overflow-y-auto animate-fadeIn border border-white/15 transition-[width] duration-200 focus:outline-none ${
-          isChaptersOpen
-            ? 'w-[min(95vw,max(320px,calc((100dvh-310px)*16/9)))] sm:w-[min(92vw,max(480px,min(76vw,calc((100dvh-360px)*16/9))))] lg:w-[min(92vw,920px,max(520px,min(66vw,calc((100dvh-390px)*16/9))))]'
-            : 'w-[min(95vw,max(320px,calc((100dvh-160px)*16/9)))] sm:w-[min(92vw,max(480px,min(76vw,calc((100dvh-190px)*16/9))))] lg:w-[min(92vw,920px,max(520px,min(66vw,calc((100dvh-210px)*16/9))))]'
-        }`}
+        style={
+          {
+            '--nico-modal-chrome': `${reservedChromePx}px`,
+          } as React.CSSProperties
+        }
+        className="nico-player-shell nico-dark-scroll bg-nico-navy rounded-2xl shadow-2xl max-h-[96dvh] overflow-y-auto animate-fadeIn border border-white/15 transition-[width] duration-200 focus:outline-none w-[min(95vw,920px,max(320px,calc((100dvh-var(--nico-modal-chrome))*16/9)))]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-20 flex justify-between items-center bg-nico-navy text-white px-3.5 sm:px-5 py-2 sm:py-3 [@media(max-height:480px)]:py-1.5 gap-2 border-b border-white/10">
