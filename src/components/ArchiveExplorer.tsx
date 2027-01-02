@@ -2215,6 +2215,7 @@ export default function ArchiveExplorer({
           videoTitle={currentModalVideoTitle}
           isBookmarked={isCurrentModalBookmarked}
           autoPlayFromNotification={isModalFromNotification}
+          autoStopAtSceneEnd={siteSettings.autoStopAtSceneEnd}
           timestamps={activeModalDetail?.timestamps ?? []}
           heatmapData={activeModalDetail?.heatmapData ?? []}
           chatBuckets10s={activeModalDetail?.chatBuckets10s}

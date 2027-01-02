@@ -4,7 +4,10 @@ import { useMemo, useState } from 'react';
 import BookmarkButton from '@/components/BookmarkButton';
 import type { PreparedSearchEntry } from '@/features/archives/CrossSearchPanel';
 import { formatPublishedDate } from '@/lib/format';
-import { isExcludedHighlightLabel } from '@/lib/highlightFilter';
+import {
+  isExcludedHighlightLabel,
+  isSingingHighlightLabel,
+} from '@/lib/highlightFilter';
 import type { ArchiveItem, IchinikoPlayPayload } from '@/types/archive';
 
 type RankingDepartment = 'timestamps' | 'archives';
@@ -61,11 +64,17 @@ export default function PopularRankingView({
     [archives]
   );
 
-  // ⚡ タイムスタンプ部門（名場面 TOP10）
+  // ⚡ タイムスタンプ部門（名場面 TOP10・歌系タイムスタンプは除外）
   const rankedTimestamps = useMemo<RankedTimestampRow[]>(() => {
     if (tsMetric === 'chatPeak') {
       const list = archives
-        .filter((a) => a.topHighlight && (a.topHighlight.chatPeak ?? 0) > 0)
+        .filter(
+          (a) =>
+            a.topHighlight &&
+            (a.topHighlight.chatPeak ?? 0) > 0 &&
+            !isExcludedHighlightLabel(a.topHighlight.label) &&
+            !isSingingHighlightLabel(a.topHighlight.label, a.title)
+        )
         .map((a) => {
           const h = a.topHighlight!;
           return {
@@ -90,7 +99,7 @@ export default function PopularRankingView({
       return list.slice(0, 10);
     }
 
-    // 👥 みんなの注目（複数人が独立して見どころ登録した名場面・1配信1枠で多様性を確保）
+    // 👥 みんなの注目（複数人が独立して見どころ登録した名場面・1配信1枠・歌系除外）
     const bestPerVideo = new Map<string, RankedTimestampRow>();
     for (const entry of searchEntries) {
       const arch = archiveMap.get(entry.videoId);
@@ -98,6 +107,7 @@ export default function PopularRankingView({
       for (const item of entry.timestamps) {
         if (item.count < 2) continue;
         if (isExcludedHighlightLabel(item.label)) continue;
+        if (isSingingHighlightLabel(item.label, entry.title)) continue;
         if (/^[∟└┣├┗]/.test(item.label.trim())) continue;
 
         const prev = bestPerVideo.get(entry.videoId);
@@ -247,8 +257,8 @@ export default function PopularRankingView({
           <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
             <p className="text-[11px] sm:text-xs text-nico-navy/70">
               {tsMetric === 'chatPeak'
-                ? 'チャットが一気に爆発した「名場面ピンポイント」TOP10（1配信1枠）'
-                : '複数の視聴者が同じ瞬間に見どころ登録した「共感シーン」TOP10（1配信1枠）'}
+                ? 'チャットが一気に爆発した「名場面ピンポイント」TOP10（1配信1枠・歌系除外）'
+                : '複数の視聴者が同じ瞬間に見どころ登録した「共感シーン」TOP10（1配信1枠・歌系除外）'}
             </p>
             <div
               role="group"

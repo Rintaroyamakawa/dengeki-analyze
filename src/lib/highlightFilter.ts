@@ -48,3 +48,48 @@ export function isExcludedHighlightLabel(label: string): boolean {
   if (!normalized) return true;
   return EXCLUDED_HIGHLIGHT_PATTERNS.some((pattern) => pattern.test(normalized));
 }
+
+/**
+ * 人気TOP10（タイムスタンプ部門）から除外する歌・歌唱系タイムスタンプの判定。
+ */
+const SINGING_LABEL_PATTERNS: RegExp[] = [
+  /\d+\s*曲目/,
+  /曲目/,
+  /[♪🎵🎶🎤]/,
+  /歌枠/,
+  /カラオケ/,
+  /アカペラ/,
+  /熱唱/,
+  /合唱/,
+  /歌唱/,
+  /弾き語り/,
+  /鼻歌/,
+  /ハモり?/,
+  /アンコール/,
+  /メドレー/,
+  /歌ってみ/,
+  /の歌(?:$|[\s』」】）)!！?？])/,
+  /歌(?:う|い|っ(?:て|た)|え)/,
+  /サビ/,
+  /ラップ/,
+];
+
+const SINGING_STREAM_TITLE_PATTERN = /(?:歌枠|カラオケ|歌ってみた)/;
+
+export function isSingingHighlightLabel(
+  label: string,
+  videoTitle?: string
+): boolean {
+  const normalized = label.normalize('NFKC').trim();
+  if (!normalized) return false;
+  if (SINGING_LABEL_PATTERNS.some((pattern) => pattern.test(normalized))) {
+    return true;
+  }
+  // 歌枠配信内の「曲名 / アーティスト名」形式や『曲名』表記も歌系として除外
+  if (videoTitle && SINGING_STREAM_TITLE_PATTERN.test(videoTitle)) {
+    if (/\s[/／]\s/.test(normalized) || /^『.+』/.test(normalized)) {
+      return true;
+    }
+  }
+  return false;
+}

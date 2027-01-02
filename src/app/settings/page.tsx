@@ -57,6 +57,7 @@ type SiteSettings = {
   defaultShowTsLine: boolean;
   defaultShowChatLine: boolean;
   showIchinikoCard: boolean;
+  autoStopAtSceneEnd: boolean;
   ichinikoNotifyEnabled: boolean;
   notifyIchiniko: boolean;
   notifyUpdates: boolean;
@@ -74,6 +75,7 @@ type IchinikoDocData = {
   defaultShowTsLine?: boolean;
   defaultShowChatLine?: boolean;
   showIchinikoCard?: boolean;
+  autoStopAtSceneEnd?: boolean;
   ichinikoNotifyEnabled?: boolean;
   notifyIchiniko?: boolean;
   notifyUpdates?: boolean;
@@ -95,6 +97,7 @@ const DEFAULT_SITE_SETTINGS: SiteSettings = {
   defaultShowTsLine: true,
   defaultShowChatLine: true,
   showIchinikoCard: true,
+  autoStopAtSceneEnd: true,
   ichinikoNotifyEnabled: false,
   notifyIchiniko: true,
   notifyUpdates: false,
@@ -329,6 +332,10 @@ function mergeIchinikoDocIntoSettings(
       typeof data.showIchinikoCard === 'boolean'
         ? data.showIchinikoCard
         : prev.showIchinikoCard,
+    autoStopAtSceneEnd:
+      typeof data.autoStopAtSceneEnd === 'boolean'
+        ? data.autoStopAtSceneEnd
+        : prev.autoStopAtSceneEnd,
     ichinikoNotifyEnabled: Boolean(data.ichinikoNotifyEnabled),
     notifyIchiniko:
       typeof data.notifyIchiniko === 'boolean'
@@ -657,6 +664,7 @@ function SettingsPageContent() {
             defaultShowTsLine: next.defaultShowTsLine,
             defaultShowChatLine: next.defaultShowChatLine,
             showIchinikoCard: next.showIchinikoCard,
+            autoStopAtSceneEnd: next.autoStopAtSceneEnd,
             sfxVolume: next.sfxVolume,
             ichinikoNotifyEnabled: next.ichinikoNotifyEnabled,
             notifyIchiniko: next.notifyIchiniko,
@@ -1301,6 +1309,10 @@ function SettingsPageContent() {
             typeof rawS.showIchinikoCard === 'boolean'
               ? rawS.showIchinikoCard
               : cur.showIchinikoCard,
+          autoStopAtSceneEnd:
+            typeof rawS.autoStopAtSceneEnd === 'boolean'
+              ? rawS.autoStopAtSceneEnd
+              : cur.autoStopAtSceneEnd,
           ichinikoNotifyEnabled:
             typeof rawS.ichinikoNotifyEnabled === 'boolean'
               ? rawS.ichinikoNotifyEnabled
@@ -2170,6 +2182,56 @@ function SettingsPageContent() {
                     updateSettings({ defaultShowChatLine: next })
                   }
                   ariaLabel="青線：ライブチャット量を初期表示する"
+                />
+              </div>
+            </div>
+
+            <div
+              className={`space-y-3 pt-4 border-t ${
+                isDarkActive ? 'border-white/10' : 'border-nico-navy/10'
+              }`}
+            >
+              <div
+                className={`text-sm font-bold ${
+                  isDarkActive ? 'text-slate-200' : 'text-slate-800'
+                }`}
+              >
+                動画プレイヤーの再生動作
+              </div>
+
+              <div
+                className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-colors ${
+                  isDarkActive
+                    ? 'border-white/10 hover:bg-[#2D2638]'
+                    : 'border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                <div>
+                  <div
+                    className={`text-sm font-bold flex items-center gap-1.5 ${
+                      isDarkActive ? 'text-slate-100' : 'text-slate-800'
+                    }`}
+                  >
+                    <span>見どころ終了で自動停止</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-nico-sub/80 text-nico-navy">
+                      初期ON
+                    </span>
+                  </div>
+                  <div
+                    className={`text-xs mt-0.5 leading-relaxed ${
+                      isDarkActive ? 'text-slate-400' : 'text-slate-500'
+                    }`}
+                  >
+                    いちニコやタイムスタンプ再生時、次の見どころやチャットの盛り上がりが落ち着いたタイミングで自動停止します（続けて本編を流し見したい方はOFF）
+                  </div>
+                </div>
+                <ToggleSwitch
+                  id="toggle-auto-stop-scene-end"
+                  checked={settings.autoStopAtSceneEnd}
+                  onChange={(next) =>
+                    updateSettings({ autoStopAtSceneEnd: next })
+                  }
+                  ariaLabel="見どころ終了で自動停止する"
                 />
               </div>
             </div>

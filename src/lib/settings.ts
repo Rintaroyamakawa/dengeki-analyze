@@ -73,6 +73,7 @@ export const DEFAULT_EXPLORER_SITE_SETTINGS: ExplorerSiteSettings = {
   defaultShowTsLine: true,
   defaultShowChatLine: true,
   showIchinikoCard: true,
+  autoStopAtSceneEnd: true,
 };
 
 export const DEFAULT_SFX_VOLUME = 50;

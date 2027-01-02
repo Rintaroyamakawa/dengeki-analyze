@@ -122,6 +122,7 @@ export type ExplorerSiteSettings = {
   defaultShowTsLine: boolean;
   defaultShowChatLine: boolean;
   showIchinikoCard: boolean;
+  autoStopAtSceneEnd: boolean;
 };
 
 export type IchinikoItem = {

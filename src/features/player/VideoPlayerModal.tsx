@@ -21,6 +21,7 @@ type VideoPlayerModalProps = {
   chatBuckets10s?: number[];
   duration?: number;
   autoPlayFromNotification?: boolean;
+  autoStopAtSceneEnd?: boolean;
   digestQueue?: DigestClipItem[];
   digestIndex?: number;
   digestTitle?: string;
@@ -62,6 +63,7 @@ export default function VideoPlayerModal({
   chatBuckets10s,
   duration = 0,
   autoPlayFromNotification = false,
+  autoStopAtSceneEnd = true,
   digestQueue = [],
   digestIndex = -1,
   digestTitle = '',
@@ -102,6 +104,8 @@ export default function VideoPlayerModal({
     () => autoPlayFromNotification && shouldStartMutedForNotificationAutoplay()
   );
   const [isDigestFinished, setIsDigestFinished] = useState(false);
+  const [dismissedAutoStopKey, setDismissedAutoStopKey] = useState<string | null>(null);
+  const [autoStoppedKey, setAutoStoppedKey] = useState<string | null>(null);
   const [miniWaveHover, setMiniWaveHover] = useState<{
     seconds: number;
     percent: number;
@@ -110,6 +114,7 @@ export default function VideoPlayerModal({
   const playerHasStartedRef = useRef<boolean>(false);
   const autoplayFallbackTimerRef = useRef<number | null>(null);
   const advancedForDigestIndexRef = useRef<number>(-1);
+  const autoStoppedTriggeredKeyRef = useRef<string | null>(null);
   const [displayPlayerSeconds, setDisplayPlayerSeconds] = useState(
     () => initialTargetSeconds
   );
@@ -132,6 +137,39 @@ export default function VideoPlayerModal({
     if (!Array.isArray(timestamps) || timestamps.length === 0) return [];
     return [...timestamps].sort((a, b) => a.seconds - b.seconds);
   }, [timestamps]);
+
+  const currentSceneKey = activeItem ? `${videoId}_${activeItem.seconds}` : '';
+  const isSceneAutoStopDismissed =
+    Boolean(currentSceneKey) && dismissedAutoStopKey === currentSceneKey;
+  const isSceneAutoStopped =
+    Boolean(currentSceneKey) && autoStoppedKey === currentSceneKey;
+
+  const autoStopSceneDurationSec = useMemo(() => {
+    if (!activeItem || isDigestActive || !autoStopAtSceneEnd) return null;
+    const hasEndingSignal =
+      (Array.isArray(chatBuckets10s) && chatBuckets10s.length > 0) ||
+      heatmapData.length > 0 ||
+      sortedChapters.length > 1;
+    if (!hasEndingSignal) return null;
+    return estimateAdaptiveClipDurationSec({
+      seconds: activeItem.seconds,
+      timestamps: sortedChapters,
+      heatmapData,
+      chatBuckets10s,
+    });
+  }, [
+    activeItem,
+    isDigestActive,
+    autoStopAtSceneEnd,
+    chatBuckets10s,
+    heatmapData,
+    sortedChapters,
+  ]);
+
+  const autoStopEndSeconds =
+    activeItem && autoStopSceneDurationSec !== null
+      ? activeItem.seconds + autoStopSceneDurationSec
+      : null;
 
   const currentChapterIndex = useMemo(() => {
     if (!activeItem || sortedChapters.length === 0) return -1;
@@ -191,20 +229,41 @@ export default function VideoPlayerModal({
   const handleSeekRelative = useCallback(
     (deltaSeconds: number) => {
       if (isDigestActive) onExitDigestMode?.();
+      if (currentSceneKey) {
+        setDismissedAutoStopKey(currentSceneKey);
+        setAutoStoppedKey(null);
+      }
       seekYouTubeTo(Math.max(0, currentPlayerSecondsRef.current + deltaSeconds));
     },
-    [isDigestActive, onExitDigestMode, seekYouTubeTo]
+    [currentSceneKey, isDigestActive, onExitDigestMode, seekYouTubeTo]
   );
 
   const handleRewindToTimestampStart = useCallback(() => {
     if (!activeItem) return;
     if (isDigestActive) onExitDigestMode?.();
+    autoStoppedTriggeredKeyRef.current = null;
+    setAutoStoppedKey(null);
     seekYouTubeTo(activeItem.seconds);
   }, [activeItem, isDigestActive, onExitDigestMode, seekYouTubeTo]);
+
+  const handleResumeAfterAutoStop = useCallback(() => {
+    if (currentSceneKey) {
+      setDismissedAutoStopKey(currentSceneKey);
+    }
+    setAutoStoppedKey(null);
+    const win = youtubeIframeRef.current?.contentWindow;
+    if (!win) return;
+    win.postMessage(
+      JSON.stringify({ event: 'command', func: 'playVideo', args: [] }),
+      '*'
+    );
+  }, [currentSceneKey]);
 
   const handleJumpToChapter = useCallback(
     (item: TimestampItem) => {
       if (isDigestActive) onExitDigestMode?.();
+      autoStoppedTriggeredKeyRef.current = null;
+      setAutoStoppedKey(null);
       seekYouTubeTo(item.seconds);
       onSelectItem?.(item);
     },
@@ -342,6 +401,25 @@ export default function VideoPlayerModal({
               } else {
                 setIsDigestFinished(true);
               }
+            } else if (
+              !isDigestActive &&
+              autoStopAtSceneEnd &&
+              !isSceneAutoStopDismissed &&
+              autoStopEndSeconds !== null &&
+              currentSceneKey &&
+              autoStoppedTriggeredKeyRef.current !== currentSceneKey &&
+              cur >= autoStopEndSeconds &&
+              cur <= autoStopEndSeconds + 15
+            ) {
+              autoStoppedTriggeredKeyRef.current = currentSceneKey;
+              setAutoStoppedKey(currentSceneKey);
+              const win = youtubeIframeRef.current?.contentWindow;
+              if (win) {
+                win.postMessage(
+                  JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }),
+                  '*'
+                );
+              }
             }
           }
           if (
@@ -373,6 +451,11 @@ export default function VideoPlayerModal({
     digestQueue.length,
     handleJumpToDigestIndex,
     isDigestFinished,
+    isDigestActive,
+    autoStopAtSceneEnd,
+    isSceneAutoStopDismissed,
+    autoStopEndSeconds,
+    currentSceneKey,
   ]);
 
   // キーボードショートカット（Esc: 閉じる / ←→: ±5秒 / R: 初めへ / B: スタンプ）
@@ -651,6 +734,44 @@ export default function VideoPlayerModal({
           </div>
         )}
 
+        {!isDigestActive && isSceneAutoStopped && (
+          <div className="bg-[#251E38] border-b border-nico-sub/40 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-white">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="inline-flex items-center gap-1 bg-nico-sub text-nico-navy font-extrabold text-[11px] px-2 py-0.5 rounded-full shrink-0">
+                <span>⏸ 見どころ終了（自動停止）</span>
+              </span>
+              <span className="text-[11px] text-white/75 hidden sm:inline">
+                設定から自動停止のON/OFFを変更できます
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+              <button
+                type="button"
+                onClick={handleResumeAfterAutoStop}
+                className="bg-nico-coral hover:bg-nico-coral/95 text-nico-navy font-extrabold text-[11px] px-2.5 py-1 rounded-lg cursor-pointer whitespace-nowrap"
+              >
+                ▶ このまま続けて見る
+              </button>
+              <button
+                type="button"
+                onClick={handleRewindToTimestampStart}
+                className="bg-nico-sub hover:bg-nico-sub/90 text-nico-navy font-extrabold text-[11px] px-2.5 py-1 rounded-lg cursor-pointer whitespace-nowrap"
+              >
+                🔁 もう一回見る
+              </button>
+              {nextChapter && onSelectItem && (
+                <button
+                  type="button"
+                  onClick={() => handleJumpToChapter(nextChapter)}
+                  className="bg-white/10 hover:bg-white/20 text-white/90 border border-white/15 font-bold text-[11px] px-2.5 py-1 rounded-lg cursor-pointer whitespace-nowrap"
+                >
+                  ⏭ 次の見どころ
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="aspect-video bg-nico-navy relative">
           {!isVideoLoaded && (
             <div className="absolute inset-0 bg-nico-navy flex flex-col items-center justify-center text-white/85 z-10 gap-3">
@@ -748,6 +869,10 @@ export default function VideoPlayerModal({
                   );
                   const targetSec = Math.round(ratio * miniWaveform.totalSec);
                   if (isDigestActive) onExitDigestMode?.();
+                  if (currentSceneKey) {
+                    setDismissedAutoStopKey(currentSceneKey);
+                    setAutoStoppedKey(null);
+                  }
                   seekYouTubeTo(targetSec);
                 }}
                 onKeyDown={(e) => {
