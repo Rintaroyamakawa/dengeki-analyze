@@ -16,9 +16,9 @@ const RESERVED_FILES = new Set([
 const VALID_MOODS = ['godplay', 'scream', 'voice', 'sing', 'pon', 'cute'];
 const VALID_MOOD_SET = new Set(VALID_MOODS);
 
-const DEFAULT_MODEL = 'gemini-2.5-flash-lite';
-const DEFAULT_BATCH_SIZE = 100;
-const DEFAULT_DELAY_MS = 1200;
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_BATCH_SIZE = 150;
+const DEFAULT_DELAY_MS = 4200;
 
 function loadEnvLocalIfPresent() {
   if (!fs.existsSync(ENV_LOCAL_PATH)) return;
@@ -107,7 +107,7 @@ const SYSTEM_INSTRUCTION = `あなたはVTuber「電撃ニコ」の配信アー�
 
 1. "godplay"（🏆 神プレイ・クリア）
    - 対象: 強敵・ボス撃破、コース／ゲーム／謎解きクリア達成、ナイス回避・神復帰・ファインプレー・奇跡的な勝利・上手すぎるプレイ・逆転勝利など、実際に成功・達成したプレイ名場面。
-   - 除外（付けない）: 「神社」「神殿」「アッチーニャ神」「死神」「破壊神」「精神」「神経衰弱」など単語の一致だけのもの。「クリア後」「クリアしたら〜」「クリアするまでやめない」「クリアの平均時間」「クリアに近づいたが落下」など未達成や雑談。
+   - 除外（付けない）: 「神社」「神殿」「アッチーニャ神」「死神」「破壊神」「精神」「神経衰弱」など単語の一致だけのもの。「クリア後」「クリアしたら〜」「クリアするまでやめない」「クリアの平均時間」「クリアに近づいたが落下」など未達成や雑談。単なる「ナイスキル」のみの通常キル・通常のポケモン進化など日常的な進行（ただし「ジーニアスなナイスキル」「ナイスなヘッショキル」等の際立った好プレイは対象）。
 
 2. "scream"（😱 悲鳴・絶叫）
    - 対象: 悲鳴、絶叫、大絶叫、発狂、全力の「うぎゃー！」「ふぎゃー！」等の叫び、ホラー展開や予想外の敵・ハプニングに本気でビビって叫ぶリアクション。
@@ -119,7 +119,7 @@ const SYSTEM_INSTRUCTION = `あなたはVTuber「電撃ニコ」の配信アー�
 
 4. "sing"（🎤 プチ歌・歌枠）
    - 対象: 実際に歌っているシーン（歌枠の歌唱、アカペラ、鼻歌、替え歌、ラップ歌唱、熱唱、ハモリ、即興ソング、お歌タイム）。
-   - 除外（付けない）: 「歌みたのお知らせ」「歌みたは○○のおかげ」「歌えない」「歌詞の確認」「演歌だと判明」「短歌」など歌っていない話題。
+   - 除外（付けない）: 「歌みたのお知らせ」「歌みたは○○のおかげ」「歌えない」「歌詞の確認」「演歌だと判明」「短歌」や、曲・ラップについての感想・雑談（「〜に脳焼かれる」「〜聞くと蘇る」等）など実際に歌っていない話題。
 
 5. "pon"（🤦 PON・フラグ回収）
    - 対象: 開幕ミュート芸・ミュートに気づかない、PON（うっかりやらかし・誤操作・技選択ミス・アイテムミス・誤字・噛み）、見事なフラグ回収・伏線回収、大事故やらかし。
@@ -127,7 +127,7 @@ const SYSTEM_INSTRUCTION = `あなたはVTuber「電撃ニコ」の配信アー�
 
 6. "cute"（💖 かわいい・癒し）
    - 対象: 電撃ニコ本人やリアクションが「かわいい」「癒し」「照れる」「ツンデレ・デレ」「てぇてぇ」と愛でられているシーン、癒しセリフ。
-   - 除外（付けない）: 「シンデレラ」（童話・ネタ話）、「可愛い子をイジワルしたい」等の雑談一般論。
+   - 除外（付けない）: 「シンデレラ」（童話・ネタ話）、「可愛い子をイジワルしたい」等の雑談一般論、通常のポケモン進化のみの記述。
 
 ## 出力ルール
 - 入力された番号付きリスト（0始まり）のうち、**1つ以上の気分タグに明確に該当する項目だけ**を matches 配列に含めてください。
@@ -137,7 +137,7 @@ const SYSTEM_INSTRUCTION = `あなたはVTuber「電撃ニコ」の配信アー�
 async function callGeminiClassifyBatch({ apiKey, model, videoTitle, category, batch }) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  )}:generateContent`;
 
   const lines = batch.map((item, idx) => `${idx}: [${item.time}] ${item.label}`).join('\n');
   const userPrompt = [
@@ -191,23 +191,32 @@ async function callGeminiClassifyBatch({ apiKey, model, videoTitle, category, ba
   };
 
   let lastErr = null;
-  for (let attempt = 0; attempt < 4; attempt += 1) {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
         body: JSON.stringify(body),
       });
 
       if (res.status === 429 || res.status === 500 || res.status === 503) {
         const retryAfterHeader = Number(res.headers.get('retry-after'));
+        const errText = await res.text().catch(() => '');
+        const retryDelayMatch = errText.match(/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/);
+        const retryDelaySec = retryDelayMatch ? Number(retryDelayMatch[1]) : 0;
         const waitMs =
           Number.isFinite(retryAfterHeader) && retryAfterHeader > 0
-            ? retryAfterHeader * 1000
+            ? (retryAfterHeader + 2) * 1000
+            : retryDelaySec > 0
+            ? Math.min(70000, Math.ceil(retryDelaySec + 2) * 1000)
+            : res.status === 429
+            ? Math.min(65000, 15000 * (attempt + 1))
             : Math.min(30000, 2500 * 2 ** attempt);
-        const errSnippet = (await res.text().catch(() => '')).slice(0, 200);
         console.warn(
-          `  [Retry ${attempt + 1}/4] HTTP ${res.status} (${errSnippet}) -> ${waitMs}ms 待機`
+          `  [Retry ${attempt + 1}/6] HTTP ${res.status} -> ${Math.round(waitMs / 1000)}秒待機`
         );
         await sleep(waitMs);
         continue;
@@ -215,7 +224,9 @@ async function callGeminiClassifyBatch({ apiKey, model, videoTitle, category, ba
 
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
-        throw new Error(`Gemini API HTTP ${res.status}: ${errText.slice(0, 400)}`);
+        const err = new Error(`Gemini API HTTP ${res.status}: ${errText.slice(0, 400)}`);
+        err.fatal = res.status >= 400 && res.status < 500 && res.status !== 429;
+        throw err;
       }
 
       const json = await res.json();
@@ -244,9 +255,10 @@ async function callGeminiClassifyBatch({ apiKey, model, videoTitle, category, ba
       return resultByIndex;
     } catch (err) {
       lastErr = err;
-      if (attempt < 3) {
-        const waitMs = 2000 * 2 ** attempt;
-        console.warn(`  [Retry ${attempt + 1}/4] ${err.message} -> ${waitMs}ms 待機`);
+      if (err?.fatal) break;
+      if (attempt < 5) {
+        const waitMs = 2500 * 2 ** Math.min(attempt, 3);
+        console.warn(`  [Retry ${attempt + 1}/6] ${err.message} -> ${waitMs}ms 待機`);
         await sleep(waitMs);
       }
     }
@@ -421,6 +433,15 @@ async function main() {
 }
 
 main().catch((err) => {
+  const isOptional = process.argv.includes('--optional');
+  if (isOptional) {
+    console.warn(
+      '[classify-moods-ai] AI分類でエラーが発生しましたが --optional 指定のため続行します（フロント側はルール判定へ自動フォールバック）:',
+      err?.message || err
+    );
+    process.exitCode = 0;
+    return;
+  }
   console.error('[classify-moods-ai] 失敗:', err);
   process.exitCode = 1;
 });

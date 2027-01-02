@@ -12,7 +12,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "20:38",
@@ -22,7 +23,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "21:41",
@@ -32,7 +34,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "22:29",
@@ -42,7 +45,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "45:54",
@@ -52,7 +56,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "49:57",
@@ -63,7 +68,8 @@
         "@凪ちゃん-nagi",
         "@TSUBASA-No.13"
       ],
-      "count": 2
+      "count": 2,
+      "moods": []
     },
     {
       "time": "1:03:02",
@@ -73,7 +79,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:07:55",
@@ -83,7 +90,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:10:33",
@@ -93,7 +101,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:18:50",
@@ -103,7 +112,10 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "pon"
+      ]
     },
     {
       "time": "1:22:42",
@@ -113,7 +125,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:33:39",
@@ -123,7 +136,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:37:24",
@@ -133,7 +147,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:39:03",
@@ -144,7 +159,10 @@
         "@凪ちゃん-nagi",
         "@TSUBASA-No.13"
       ],
-      "count": 2
+      "count": 2,
+      "moods": [
+        "pon"
+      ]
     },
     {
       "time": "1:49:25",
@@ -154,7 +172,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:50:32",
@@ -164,7 +183,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:57:10",
@@ -174,7 +194,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:58:20",
@@ -184,7 +205,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:20:08",
@@ -194,7 +216,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:26:26",
@@ -205,7 +228,8 @@
         "@凪ちゃん-nagi",
         "@棗なつめ-b4y"
       ],
-      "count": 2
+      "count": 2,
+      "moods": []
     },
     {
       "time": "2:35:30",
@@ -215,7 +239,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:06:13",
@@ -225,7 +250,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:11:37",
@@ -235,7 +261,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:15:35",
@@ -245,7 +272,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:27:05",
@@ -256,7 +284,8 @@
         "@凪ちゃん-nagi",
         "@棗なつめ-b4y"
       ],
-      "count": 2
+      "count": 2,
+      "moods": []
     },
     {
       "time": "3:35:18",
@@ -266,7 +295,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:50:29",
@@ -276,7 +306,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "4:03:23",
@@ -286,7 +317,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "4:10:20",
@@ -296,7 +328,10 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "godplay"
+      ]
     },
     {
       "time": "4:20:00",
@@ -306,7 +341,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "4:24:35",
@@ -316,7 +352,10 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "cute"
+      ]
     },
     {
       "time": "4:44:59",
@@ -326,7 +365,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "5:17:35",
@@ -336,7 +376,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "5:46:24",
@@ -346,7 +387,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "5:49:33",
@@ -356,7 +398,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "5:50:27",
@@ -366,7 +409,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "6:06:07",
@@ -376,7 +420,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "6:45:25",
@@ -386,7 +431,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "6:49:00",
@@ -396,7 +442,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "6:55:13",
@@ -406,7 +453,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "7:07:40",
@@ -416,7 +464,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "7:34:04",
@@ -426,7 +475,10 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "scream"
+      ]
     },
     {
       "time": "7:35:57",
@@ -436,7 +488,10 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "scream"
+      ]
     },
     {
       "time": "7:40:25",
@@ -446,7 +501,10 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "pon"
+      ]
     },
     {
       "time": "7:54:29",
@@ -456,7 +514,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "7:56:34",
@@ -466,7 +525,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "7:59:49",
@@ -476,7 +536,10 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "sing"
+      ]
     },
     {
       "time": "8:08:04",
@@ -486,7 +549,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "8:14:44",
@@ -496,7 +560,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "8:15:23",
@@ -506,7 +571,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "8:16:06",
@@ -516,7 +582,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "8:20:27",
@@ -526,7 +593,10 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "voice"
+      ]
     },
     {
       "time": "8:23:19",
@@ -536,7 +606,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "8:35:50",
@@ -546,7 +617,10 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "cute"
+      ]
     },
     {
       "time": "8:36:50",
@@ -556,7 +630,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "8:45:30",
@@ -566,7 +641,10 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "voice"
+      ]
     },
     {
       "time": "8:59:24",
@@ -576,7 +654,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "9:24:55",
@@ -586,7 +665,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "9:27:07",
@@ -596,7 +676,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "9:38:01",
@@ -606,7 +687,10 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "pon"
+      ]
     },
     {
       "time": "9:39:53",
@@ -616,7 +700,10 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "pon"
+      ]
     },
     {
       "time": "9:41:11",
@@ -626,7 +713,10 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "scream"
+      ]
     },
     {
       "time": "9:42:15",
@@ -636,7 +726,8 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "9:43:56",
@@ -646,7 +737,10 @@
       "authors": [
         "@凪ちゃん-nagi"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "pon"
+      ]
     },
     {
       "time": "9:44:19",
@@ -656,7 +750,10 @@
       "authors": [
         "@TSUBASA-No.13"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "scream"
+      ]
     }
   ],
   "heatmapData": [

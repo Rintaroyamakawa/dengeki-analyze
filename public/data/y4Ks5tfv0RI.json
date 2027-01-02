@@ -12,7 +12,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "0:04:03",
@@ -22,7 +23,8 @@
       "authors": [
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "5:39",
@@ -32,7 +34,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "0:07:29",
@@ -42,7 +45,8 @@
       "authors": [
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "9:37",
@@ -52,7 +56,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "0:09:57",
@@ -62,7 +67,10 @@
       "authors": [
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "pon"
+      ]
     },
     {
       "time": "15:28",
@@ -73,7 +81,8 @@
         "@ラスカルライブ",
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 2
+      "count": 2,
+      "moods": []
     },
     {
       "time": "15:40",
@@ -83,7 +92,8 @@
       "authors": [
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "19:09",
@@ -93,7 +103,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "0:22:20",
@@ -103,7 +114,8 @@
       "authors": [
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "26:05",
@@ -113,7 +125,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "31:50",
@@ -123,7 +136,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "33:11",
@@ -133,7 +147,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "46:08",
@@ -144,7 +159,8 @@
         "@ラスカルライブ",
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 2
+      "count": 2,
+      "moods": []
     },
     {
       "time": "46:22",
@@ -154,7 +170,10 @@
       "authors": [
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "pon"
+      ]
     },
     {
       "time": "47:15",
@@ -164,7 +183,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "54:06",
@@ -174,7 +194,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "0:55:55",
@@ -184,7 +205,8 @@
       "authors": [
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "57:45",
@@ -194,7 +216,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "58:59",
@@ -204,7 +227,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:02:35",
@@ -214,7 +238,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:10:57",
@@ -224,7 +249,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:11:34",
@@ -234,7 +260,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:14:37",
@@ -244,7 +271,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:21:16",
@@ -254,7 +282,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:25:29",
@@ -264,7 +293,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:27:27",
@@ -274,7 +304,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:29:36",
@@ -284,7 +315,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:30:20",
@@ -294,7 +326,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:32:38",
@@ -304,7 +337,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:35:30",
@@ -314,7 +348,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:39:31",
@@ -324,7 +359,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:41:22",
@@ -334,7 +370,8 @@
       "authors": [
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:41:47",
@@ -344,7 +381,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:55:05",
@@ -354,7 +392,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:56:44",
@@ -364,7 +403,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "1:59:00",
@@ -374,7 +414,10 @@
       "authors": [
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "godplay"
+      ]
     },
     {
       "time": "1:59:48",
@@ -384,7 +427,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:00:34",
@@ -394,7 +438,8 @@
       "authors": [
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:00:53",
@@ -404,7 +449,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:02:23",
@@ -414,7 +460,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:02:40",
@@ -424,7 +471,8 @@
       "authors": [
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:04:57",
@@ -434,7 +482,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:06:40",
@@ -444,7 +493,8 @@
       "authors": [
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:06:54",
@@ -455,7 +505,8 @@
         "@ラスカルライブ",
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 2
+      "count": 2,
+      "moods": []
     },
     {
       "time": "2:08:45",
@@ -465,7 +516,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:08:50",
@@ -475,7 +527,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:10:22",
@@ -485,7 +538,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:11:02",
@@ -495,7 +549,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:22:50",
@@ -506,7 +561,8 @@
         "@ラスカルライブ",
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 2
+      "count": 2,
+      "moods": []
     },
     {
       "time": "2:30:38",
@@ -516,7 +572,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:36:16",
@@ -527,7 +584,8 @@
         "@ラスカルライブ",
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 2
+      "count": 2,
+      "moods": []
     },
     {
       "time": "2:36:20",
@@ -537,7 +595,10 @@
       "authors": [
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "godplay"
+      ]
     },
     {
       "time": "2:37:29",
@@ -547,7 +608,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:42:11",
@@ -557,7 +619,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:45:52",
@@ -567,7 +630,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:46:30",
@@ -577,7 +641,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:48:44",
@@ -588,7 +653,8 @@
         "@ラスカルライブ",
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 2
+      "count": 2,
+      "moods": []
     },
     {
       "time": "2:52:58",
@@ -598,7 +664,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:53:17",
@@ -608,7 +675,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:55:54",
@@ -618,7 +686,10 @@
       "authors": [
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "godplay"
+      ]
     },
     {
       "time": "2:56:02",
@@ -629,7 +700,8 @@
         "@ラスカルライブ",
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 2
+      "count": 2,
+      "moods": []
     },
     {
       "time": "2:56:53",
@@ -639,7 +711,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "2:57:25",
@@ -649,7 +722,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:02:05",
@@ -659,7 +733,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:04:40",
@@ -669,7 +744,8 @@
       "authors": [
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:04:48",
@@ -680,7 +756,8 @@
         "@ラスカルライブ",
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 2
+      "count": 2,
+      "moods": []
     },
     {
       "time": "3:06:26",
@@ -690,7 +767,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:08:00",
@@ -700,7 +778,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:12:20",
@@ -711,7 +790,8 @@
         "@ラスカルライブ",
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 2
+      "count": 2,
+      "moods": []
     },
     {
       "time": "3:12:35",
@@ -721,7 +801,8 @@
       "authors": [
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:19:24",
@@ -731,7 +812,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:22:32",
@@ -741,7 +823,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:23:11",
@@ -751,7 +834,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:31:01",
@@ -761,7 +845,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:33:07",
@@ -771,7 +856,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:39:06",
@@ -781,7 +867,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:41:07",
@@ -791,7 +878,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:46:00",
@@ -801,7 +889,8 @@
       "authors": [
         "@ラスカルライブ"
       ],
-      "count": 1
+      "count": 1,
+      "moods": []
     },
     {
       "time": "3:47:23",
@@ -812,7 +901,8 @@
         "@ラスカルライブ",
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 2
+      "count": 2,
+      "moods": []
     },
     {
       "time": "3:47:35",
@@ -822,7 +912,10 @@
       "authors": [
         "@NavyBlue_ねいびーぶるー"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "godplay"
+      ]
     }
   ],
   "heatmapData": [

@@ -12,7 +12,10 @@
       "authors": [
         "@kazuwriter2"
       ],
-      "count": 1
+      "count": 1,
+      "moods": [
+        "cute"
+      ]
     }
   ],
   "heatmapData": [
