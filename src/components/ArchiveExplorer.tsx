@@ -21,6 +21,7 @@ import VideoPlayerModal from '@/features/player/VideoPlayerModal';
 import BookmarkSection from '@/features/bookmarks/BookmarkSection';
 import { useBookmarks, type BookmarkToastEvent } from '@/features/bookmarks/useBookmarks';
 import CategoryFilterBar from '@/features/archives/CategoryFilterBar';
+import DigestView from '@/features/archives/DigestView';
 import SeriesHeatmapPanel from '@/features/archives/SeriesHeatmapPanel';
 import PopularRankingView from '@/features/archives/PopularRankingView';
 import CrossSearchPanel, {
@@ -28,6 +29,17 @@ import CrossSearchPanel, {
   type PreparedSearchEntry,
 } from '@/features/archives/CrossSearchPanel';
 import ArchiveCard from '@/features/archives/ArchiveCard';
+import {
+  buildArchiveDigestClips,
+  buildStarterCourseDigestClips,
+  type DigestClipItem,
+  type DigestStarterCourse,
+} from '@/lib/digestBuilder';
+import {
+  MOOD_PRESETS,
+  matchesMoodPreset,
+  type MoodPresetId,
+} from '@/lib/moodPresets';
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_CATEGORY_CONFIG,
@@ -120,10 +132,13 @@ export default function ArchiveExplorer({
   const [loadingArchives, setLoadingArchives] = useState(safeInitialArchives.length === 0);
 
   const [timestampQuery, setTimestampQuery] = useState('');
+  const [activeMoodId, setActiveMoodId] = useState<MoodPresetId | null>(null);
   const deferredQuery = useDeferredValue(timestampQuery);
   const [searchEntries, setSearchEntries] = useState<PreparedSearchEntry[]>([]);
+  const searchEntriesRef = useRef<PreparedSearchEntry[]>([]);
   const [isLoadingSearchIndex, setIsLoadingSearchIndex] = useState(false);
   const searchIndexRequestedRef = useRef(false);
+  const searchIndexPromiseRef = useRef<Promise<PreparedSearchEntry[]> | null>(null);
   const detailCacheRef = useRef<Map<string, ArchiveDetail>>(new Map());
   const lastLiveCommentCheckAtRef = useRef<Map<string, number>>(new Map());
   const handledDeepLinkRef = useRef(false);
@@ -207,6 +222,12 @@ export default function ArchiveExplorer({
   const [activeItem, setActiveItem] = useState<TimestampItem | null>(null);
   const [modalVideoId, setModalVideoId] = useState<string>('');
   const [modalVideoTitle, setModalVideoTitle] = useState<string>('');
+  const [modalDetail, setModalDetail] = useState<ArchiveDetail | null>(null);
+  const [digestQueue, setDigestQueue] = useState<DigestClipItem[]>([]);
+  const [digestIndex, setDigestIndex] = useState<number>(-1);
+  const [digestTitle, setDigestTitle] = useState<string>('');
+  const [loadingDigestCourseId, setLoadingDigestCourseId] = useState<string | null>(null);
+  const [loadingDigestVideoId, setLoadingDigestVideoId] = useState<string | null>(null);
 
   const [showTsLine, setShowTsLine] = useState(true);
   const [showChatLine, setShowChatLine] = useState(true);
@@ -254,29 +275,43 @@ export default function ArchiveExplorer({
     };
   }, []);
 
-  // 検索欄にフォーカス／入力されたときだけ軽量検索インデックスを1回だけ取得
-  const ensureSearchIndexLoaded = useCallback(async () => {
-    if (searchIndexRequestedRef.current) return;
+  // 検索欄にフォーカス／入力・気分タグ・ダイジェスト起動時に軽量検索インデックスを1回だけ取得
+  const ensureSearchIndexLoaded = useCallback(async (): Promise<PreparedSearchEntry[]> => {
+    if (searchEntriesRef.current.length > 0) {
+      return searchEntriesRef.current;
+    }
+    if (searchIndexPromiseRef.current) {
+      return searchIndexPromiseRef.current;
+    }
     searchIndexRequestedRef.current = true;
     setIsLoadingSearchIndex(true);
 
-    try {
-      const res = await fetch('/data/search-index.json');
-      if (res.ok) {
-        const payload = (await res.json()) as SearchIndexPayload;
-        if (Array.isArray(payload.items)) {
-          setSearchEntries(prepareSearchIndexEntries(payload.items));
-          return;
+    const promise = (async () => {
+      try {
+        const res = await fetch('/data/search-index.json');
+        if (res.ok) {
+          const payload = (await res.json()) as SearchIndexPayload;
+          if (Array.isArray(payload.items)) {
+            const prepared = prepareSearchIndexEntries(payload.items);
+            searchEntriesRef.current = prepared;
+            setSearchEntries(prepared);
+            return prepared;
+          }
         }
+        searchIndexRequestedRef.current = false;
+        return [];
+      } catch (e) {
+        console.error('検索インデックスの読み込みに失敗しました:', e);
+        searchIndexRequestedRef.current = false;
+        return [];
+      } finally {
+        searchIndexPromiseRef.current = null;
+        setIsLoadingSearchIndex(false);
       }
-      // 非2xxレスポンスや不正JSON時は再試行できるように戻す
-      searchIndexRequestedRef.current = false;
-    } catch (e) {
-      console.error('検索インデックスの読み込みに失敗しました:', e);
-      searchIndexRequestedRef.current = false;
-    } finally {
-      setIsLoadingSearchIndex(false);
-    }
+    })();
+
+    searchIndexPromiseRef.current = promise;
+    return promise;
   }, []);
 
   const fetchArchiveDetail = useCallback(async (videoId: string): Promise<ArchiveDetail | null> => {
@@ -762,11 +797,15 @@ export default function ArchiveExplorer({
 
     if (selectedCategory !== 'bookmarks') {
       const matcher = createSearchMatcher(deferredQuery);
-      if (matcher) {
+      if (matcher || activeMoodId) {
         const matchedVideoIdsByTs = new Set<string>();
         for (const entry of searchEntries) {
           for (const ts of entry.timestamps) {
-            if (matcher.matches(ts.hiraLabel, ts.normLabel)) {
+            const textOk = matcher ? matcher.matches(ts.hiraLabel, ts.normLabel) : true;
+            const moodOk = activeMoodId
+              ? matchesMoodPreset(activeMoodId, ts.hiraLabel, ts.normLabel)
+              : true;
+            if (textOk && moodOk) {
               matchedVideoIdsByTs.add(entry.videoId);
               break;
             }
@@ -774,9 +813,16 @@ export default function ArchiveExplorer({
         }
         result = result.filter((item) => {
           if (matchedVideoIdsByTs.has(item.videoId)) return true;
-          const hiraTitle = toHiraganaNormalized(item.title || '');
-          const normTitle = normalizeSearchText(item.title || '');
-          return matcher.matches(hiraTitle, normTitle);
+          if (activeMoodId && !matcher) {
+            // 気分タグ読み込み中（searchEntries空）の間は一時的に一覧を維持
+            return searchEntries.length === 0;
+          }
+          if (matcher && !activeMoodId) {
+            const hiraTitle = toHiraganaNormalized(item.title || '');
+            const normTitle = normalizeSearchText(item.title || '');
+            return matcher.matches(hiraTitle, normTitle);
+          }
+          return false;
         });
       }
     }
@@ -793,7 +839,15 @@ export default function ArchiveExplorer({
     });
 
     return result;
-  }, [archives, selectedCategory, sortOrder, categoriesByVideoId, deferredQuery, searchEntries]);
+  }, [
+    archives,
+    selectedCategory,
+    sortOrder,
+    categoriesByVideoId,
+    deferredQuery,
+    activeMoodId,
+    searchEntries,
+  ]);
 
   const handleSelectArchive = useCallback(
     async (videoId: string, title?: string) => {
@@ -878,6 +932,9 @@ export default function ArchiveExplorer({
 
   const handlePlayIchinikoClip = useCallback((payload: IchinikoPlayPayload) => {
     setError('');
+    setDigestQueue([]);
+    setDigestIndex(-1);
+    setDigestTitle('');
     setIsModalFromNotification(Boolean(payload.fromNotification));
     setModalVideoId(payload.videoId);
     setModalVideoTitle(payload.videoTitle);
@@ -889,6 +946,100 @@ export default function ArchiveExplorer({
       authors: ['いちニコ'],
       count: 1,
     });
+  }, []);
+
+  const handleStartDigestQueue = useCallback(
+    (clips: DigestClipItem[], title: string) => {
+      if (clips.length === 0) return;
+      const first = clips[0];
+      setError('');
+      setIsModalFromNotification(false);
+      setDigestQueue(clips);
+      setDigestIndex(0);
+      setDigestTitle(title);
+      setModalVideoId(first.videoId);
+      setModalVideoTitle(first.videoTitle);
+      setActiveItem({
+        time: first.time,
+        seconds: first.seconds,
+        label: first.label,
+        source: title || '3分ダイジェスト',
+        authors: [],
+        count: first.voteCount,
+      });
+    },
+    []
+  );
+
+  const handlePlayDigestForDetail = useCallback(
+    (detail: ArchiveDetail) => {
+      const clips = buildArchiveDigestClips(detail, 6);
+      if (clips.length === 0) return;
+      handleStartDigestQueue(clips, '3分ダイジェスト');
+    },
+    [handleStartDigestQueue]
+  );
+
+  const handlePlayDigestForArchive = useCallback(
+    async (archive: ArchiveItem) => {
+      setLoadingDigestVideoId(archive.videoId);
+      try {
+        const detail = await fetchArchiveDetail(archive.videoId);
+        if (!detail) {
+          setError('ダイジェスト用の配信データを読み込めませんでした。');
+          return;
+        }
+        const clips = buildArchiveDigestClips(detail, 6);
+        if (clips.length === 0) {
+          setError('この配信にはダイジェスト対象の見どころがありませんでした。');
+          return;
+        }
+        handleStartDigestQueue(clips, '3分ダイジェスト');
+      } finally {
+        setLoadingDigestVideoId(null);
+      }
+    },
+    [fetchArchiveDetail, handleStartDigestQueue]
+  );
+
+  const handlePlayStarterCourse = useCallback(
+    async (course: DigestStarterCourse) => {
+      setLoadingDigestCourseId(course.id);
+      try {
+        const entries = await ensureSearchIndexLoaded();
+        const clips = buildStarterCourseDigestClips(course, archives, entries, 6);
+        if (clips.length === 0) return;
+        handleStartDigestQueue(clips, course.title);
+      } finally {
+        setLoadingDigestCourseId(null);
+      }
+    },
+    [archives, ensureSearchIndexLoaded, handleStartDigestQueue]
+  );
+
+  const handleSelectDigestIndex = useCallback(
+    (nextIndex: number) => {
+      const target = digestQueue[nextIndex];
+      if (!target) return;
+      setDigestIndex(nextIndex);
+      setModalVideoId(target.videoId);
+      setModalVideoTitle(target.videoTitle);
+      setActiveItem({
+        time: target.time,
+        seconds: target.seconds,
+        label: target.label,
+        source: digestTitle || '3分ダイジェスト',
+        authors: [],
+        count: target.voteCount,
+      });
+    },
+    [digestQueue, digestTitle]
+  );
+
+  const handleExitDigestMode = useCallback(() => {
+    setDigestQueue([]);
+    setDigestIndex(-1);
+    setDigestTitle('');
   }, []);
 
   // おしらせ一覧の読み込み＆既読状態復元
@@ -1079,6 +1230,45 @@ export default function ArchiveExplorer({
       currentModalVideoId &&
       bookmarks.bookmarkedIdSet.has(`${currentModalVideoId}_${activeItem.seconds}`)
   );
+
+  // ランキング・いちニコ・スタンプ・ダイジェスト等から直接再生しても、裏で詳細JSONを読み込み
+  // モーダル内のチャプター送り＆ミニ盛り上がり波形バーを常に使えるようにする
+  useEffect(() => {
+    if (!activeItem || !currentModalVideoId) return;
+    if (data?.videoId === currentModalVideoId) return;
+    let cancelled = false;
+
+    const cached = detailCacheRef.current.get(currentModalVideoId);
+    if (cached) {
+      Promise.resolve().then(() => {
+        if (!cancelled) setModalDetail(cached);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    fetchArchiveDetail(currentModalVideoId)
+      .then((loaded) => {
+        if (!cancelled && loaded) {
+          setModalDetail(loaded);
+        }
+      })
+      .catch(() => {
+        // ignore background prefetch failures
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeItem, currentModalVideoId, data?.videoId, fetchArchiveDetail]);
+
+  const activeModalDetail =
+    data?.videoId === currentModalVideoId
+      ? data
+      : modalDetail?.videoId === currentModalVideoId
+      ? modalDetail
+      : null;
 
   // 直前の表示状態（開いていたグラフ・モーダル・カテゴリ・フォルダ・検索語など）をタブ内セッションへ保存
   useEffect(() => {
@@ -1419,6 +1609,11 @@ export default function ArchiveExplorer({
     handleSelectArchivesNav();
   }, [handleSelectArchivesNav, triggerHeaderLogoBounce]);
 
+  const handleSelectDigestNav = useCallback(() => {
+    setActiveSection('digest');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   const handleSelectRankingNav = useCallback(() => {
     setActiveSection('ranking');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1551,6 +1746,7 @@ export default function ArchiveExplorer({
           isMobileOpen={isMobileMenuOpen}
           onCloseMobile={() => setIsMobileMenuOpen(false)}
           onSelectArchives={handleSelectArchivesNav}
+          onSelectDigest={handleSelectDigestNav}
           onSelectRanking={handleSelectRankingNav}
           onSelectIchiniko={handleSelectIchinikoNav}
           onSelectBookmarks={handleSelectBookmarksNav}
@@ -1560,7 +1756,16 @@ export default function ArchiveExplorer({
         />
 
         <div className="min-w-0 space-y-6 sm:space-y-7">
-          {activeSection === 'ranking' ? (
+          {activeSection === 'digest' ? (
+            <DigestView
+              archives={archives}
+              loadingCourseId={loadingDigestCourseId}
+              loadingVideoId={loadingDigestVideoId}
+              onPlayStarterCourse={handlePlayStarterCourse}
+              onPlayArchiveDigest={handlePlayDigestForArchive}
+              onSelectArchive={handleOpenArchiveFromIchiniko}
+            />
+          ) : activeSection === 'ranking' ? (
             <PopularRankingView
               archives={archives}
               searchEntries={searchEntries}
@@ -1609,7 +1814,11 @@ export default function ArchiveExplorer({
                   setData(null);
                   setActiveArchiveTitle('');
                 }}
-                onPlayTimestamp={handleOpenModalFromGraph}
+                onPlayTimestamp={(item) => {
+                  handleExitDigestMode();
+                  handleOpenModalFromGraph(item);
+                }}
+                onPlayDigest={handlePlayDigestForDetail}
                 bookmarkedIdSet={bookmarks.bookmarkedIdSet}
                 onToggleBookmark={(item) => {
                   if (!data?.videoId) return;
@@ -1770,6 +1979,51 @@ export default function ArchiveExplorer({
                         <option value="oldest">古い順</option>
                         <option value="timestamps">見どころが多い順</option>
                       </select>
+
+                      {/* 気分ワンタップ6タグ（1行横スクロール・押しやすさ重視） */}
+                      <div className="order-4 basis-full flex items-center gap-1.5 overflow-x-auto pb-0.5 pt-1">
+                        <span className="text-[11px] font-extrabold text-nico-navy/60 shrink-0 whitespace-nowrap">
+                          気分:
+                        </span>
+                        {MOOD_PRESETS.map((preset) => {
+                          const isSelected = activeMoodId === preset.id;
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              aria-pressed={isSelected}
+                              title={preset.description}
+                              onClick={() => {
+                                if (isSelected) {
+                                  setActiveMoodId(null);
+                                } else {
+                                  void ensureSearchIndexLoaded();
+                                  setActiveMoodId(preset.id);
+                                  setVisibleArchiveCount(INITIAL_ARCHIVE_PAGE_SIZE);
+                                }
+                              }}
+                              className={`shrink-0 whitespace-nowrap text-[11px] font-extrabold px-2.5 py-1 rounded-full cursor-pointer inline-flex items-center gap-1 transition-all ${
+                                isSelected
+                                  ? 'nico-btn-sub bg-nico-sub text-nico-navy ring-1 ring-nico-navy/20'
+                                  : 'nico-btn-soft bg-nico-main/55 hover:bg-nico-sub/55 text-nico-navy border border-nico-navy/15'
+                              }`}
+                            >
+                              <span className="nico-emoji" aria-hidden="true">
+                                {preset.emoji}
+                              </span>
+                              <span>{preset.shortLabel}</span>
+                            </button>
+                          );
+                        })}
+                        <button
+                          type="button"
+                          onClick={handleSelectDigestNav}
+                          className="lg:hidden shrink-0 whitespace-nowrap text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-nico-sub/85 hover:bg-nico-sub text-nico-navy border border-nico-navy/20 cursor-pointer inline-flex items-center gap-1 ml-auto"
+                        >
+                          <span className="nico-emoji" aria-hidden="true">⚡</span>
+                          <span>3分ダイジェスト</span>
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1778,11 +2032,16 @@ export default function ArchiveExplorer({
                   <CrossSearchPanel
                     rawQuery={timestampQuery}
                     deferredQuery={deferredQuery}
+                    activeMoodId={activeMoodId}
                     sortOrder={sortOrder}
                     entries={searchEntries}
                     isLoadingIndex={isLoadingSearchIndex}
-                    onSelectHit={handleOpenCrossHit}
+                    onSelectHit={(hit) => {
+                      handleExitDigestMode();
+                      void handleOpenCrossHit(hit);
+                    }}
                     onClearQuery={() => setTimestampQuery('')}
+                    onClearMood={() => setActiveMoodId(null)}
                   />
                 )}
 
@@ -1852,6 +2111,7 @@ export default function ArchiveExplorer({
                       type="button"
                       onClick={() => {
                         setTimestampQuery('');
+                        setActiveMoodId(null);
                         handleSelectCategory('all');
                       }}
                       className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 text-nico-navy font-extrabold text-xs sm:text-sm px-5 py-2 rounded-xl border border-nico-navy/15 cursor-pointer"
@@ -1955,13 +2215,19 @@ export default function ArchiveExplorer({
           videoTitle={currentModalVideoTitle}
           isBookmarked={isCurrentModalBookmarked}
           autoPlayFromNotification={isModalFromNotification}
-          timestamps={
-            data?.videoId === currentModalVideoId ? data.timestamps : []
-          }
+          timestamps={activeModalDetail?.timestamps ?? []}
+          heatmapData={activeModalDetail?.heatmapData ?? []}
+          duration={activeModalDetail?.duration ?? 0}
+          digestQueue={digestQueue}
+          digestIndex={digestIndex}
+          digestTitle={digestTitle}
+          onSelectDigestIndex={handleSelectDigestIndex}
+          onExitDigestMode={handleExitDigestMode}
           onSelectItem={(nextItem) => setActiveItem(nextItem)}
           onClose={() => {
             setActiveItem(null);
             setIsModalFromNotification(false);
+            handleExitDigestMode();
           }}
           onToggleBookmark={() => {
             bookmarks.toggleBookmarkForTarget(currentModalVideoId, currentModalVideoTitle, {

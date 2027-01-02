@@ -4,6 +4,12 @@ import { useMemo } from 'react';
 import MascotLoader from '@/components/MascotLoader';
 import { formatPublishedDate } from '@/lib/format';
 import {
+  getMoodHighlightSegments,
+  getMoodPresetById,
+  matchesMoodPreset,
+  type MoodPresetId,
+} from '@/lib/moodPresets';
+import {
   createSearchMatcher,
   getHighlightSegments,
   normalizeSearchText,
@@ -54,25 +60,31 @@ export function prepareSearchIndexEntries(
 type CrossSearchPanelProps = {
   rawQuery: string;
   deferredQuery: string;
+  activeMoodId?: MoodPresetId | null;
   sortOrder: 'newest' | 'oldest' | 'timestamps';
   entries: PreparedSearchEntry[];
   isLoadingIndex: boolean;
   onSelectHit: (hit: CrossTimestampHit) => void;
   onClearQuery?: () => void;
+  onClearMood?: () => void;
 };
 
 export default function CrossSearchPanel({
   rawQuery,
   deferredQuery,
+  activeMoodId = null,
   sortOrder,
   entries,
   isLoadingIndex,
   onSelectHit,
   onClearQuery,
+  onClearMood,
 }: CrossSearchPanelProps) {
+  const activeMood = getMoodPresetById(activeMoodId);
+
   const { hits, totalHits } = useMemo(() => {
     const matcher = createSearchMatcher(deferredQuery);
-    if (!matcher || entries.length === 0) {
+    if ((!matcher && !activeMoodId) || entries.length === 0) {
       return { hits: [] as CrossTimestampHit[], totalHits: 0 };
     }
 
@@ -80,7 +92,11 @@ export default function CrossSearchPanel({
 
     for (const entry of entries) {
       for (const ts of entry.timestamps) {
-        if (matcher.matches(ts.hiraLabel, ts.normLabel)) {
+        const textOk = matcher ? matcher.matches(ts.hiraLabel, ts.normLabel) : true;
+        const moodOk = activeMoodId
+          ? matchesMoodPreset(activeMoodId, ts.hiraLabel, ts.normLabel)
+          : true;
+        if (textOk && moodOk) {
           matched.push({
             videoId: entry.videoId,
             videoTitle: entry.title,
@@ -90,7 +106,7 @@ export default function CrossSearchPanel({
               time: ts.time,
               label: ts.label,
               count: ts.count,
-              source: 'クロス検索',
+              source: activeMood ? `気分: ${activeMood.label}` : 'クロス検索',
               authors: [],
             },
             dateMs: entry.dateMs,
@@ -122,23 +138,48 @@ export default function CrossSearchPanel({
       })),
       totalHits: matched.length,
     };
-  }, [deferredQuery, entries, sortOrder]);
+  }, [deferredQuery, activeMoodId, activeMood, entries, sortOrder]);
 
-  if (!rawQuery.trim()) return null;
+  if (!rawQuery.trim() && !activeMood) return null;
+
+  const headingText =
+    activeMood && rawQuery.trim()
+      ? `${activeMood.label} × 「${rawQuery.trim()}」の検索結果`
+      : activeMood
+      ? `${activeMood.label} の名場面`
+      : `「${rawQuery.trim()}」の検索結果`;
+
+  const handleClearAll = () => {
+    onClearQuery?.();
+    onClearMood?.();
+  };
 
   return (
     <div className="bg-nico-base border-2 border-nico-sub rounded-xl p-3.5 sm:p-4 shadow-xs space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="font-bold text-nico-navy flex flex-wrap items-center gap-1.5">
-          <span className="nico-emoji" aria-hidden="true">🔎</span>
-          <span>「{rawQuery.trim()}」の検索結果</span>
+          <span className="nico-emoji" aria-hidden="true">
+            {activeMood ? activeMood.emoji : '🔎'}
+          </span>
+          <span>{headingText}</span>
           <span className="bg-nico-sub text-nico-navy px-2 py-0.5 rounded-full font-extrabold">
             {totalHits}件ヒット
           </span>
         </div>
-        <span className="text-[11px] text-nico-navy/60 font-mono">
-          {isLoadingIndex ? '検索データを読み込み中...' : `対象: ${entries.length}配信`}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] text-nico-navy/60 font-mono">
+            {isLoadingIndex ? '検索データを読み込み中...' : `対象: ${entries.length}配信`}
+          </span>
+          {(onClearQuery || onClearMood) && (
+            <button
+              type="button"
+              onClick={handleClearAll}
+              className="text-[11px] font-bold px-2 py-0.5 rounded-lg border border-nico-navy/15 bg-nico-main/60 hover:bg-nico-main text-nico-navy cursor-pointer"
+            >
+              ✕ 解除
+            </button>
+          )}
+        </div>
       </div>
 
       {isLoadingIndex && entries.length === 0 ? (
@@ -159,10 +200,10 @@ export default function CrossSearchPanel({
           <p className="text-xs text-nico-navy/70">
             該当する見どころ（タイムスタンプ）は見つかりませんでした。
           </p>
-          {onClearQuery && (
+          {(onClearQuery || onClearMood) && (
             <button
               type="button"
-              onClick={onClearQuery}
+              onClick={handleClearAll}
               className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 text-nico-navy font-extrabold text-xs px-4 py-1.5 rounded-xl border border-nico-navy/15 cursor-pointer"
             >
               検索をクリア
@@ -178,7 +219,11 @@ export default function CrossSearchPanel({
           )}
           <div className="divide-y divide-nico-navy/10 border border-nico-navy/15 rounded-lg max-h-[340px] overflow-y-auto">
             {hits.map((hit, idx) => {
-              const segments = getHighlightSegments(hit.item.label, deferredQuery);
+              const segments = deferredQuery.trim()
+                ? getHighlightSegments(hit.item.label, deferredQuery)
+                : activeMood
+                ? getMoodHighlightSegments(hit.item.label, activeMood)
+                : [{ text: hit.item.label, highlighted: false }];
               const dateLabel = formatPublishedDate(hit.publishedAt);
               return (
                 <button

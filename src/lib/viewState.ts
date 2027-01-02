@@ -4,7 +4,7 @@ const VIEW_STATE_KEY = 'nicosuko_explorer_view_state_v1';
 const SCROLL_Y_KEY = 'nicosuko_explorer_scroll_y_v1';
 
 export type ExplorerSortOrder = 'newest' | 'oldest' | 'timestamps';
-export type ExplorerSection = 'archives' | 'ranking' | 'ichiniko';
+export type ExplorerSection = 'archives' | 'digest' | 'ranking' | 'ichiniko';
 
 export type PersistedModalState = {
   videoId: string;
@@ -36,6 +36,7 @@ function isValidSortOrder(v: unknown): v is ExplorerSortOrder {
 }
 
 function normalizeSection(v: unknown): ExplorerSection {
+  if (v === 'digest') return 'digest';
   if (v === 'ranking') return 'ranking';
   if (v === 'ichiniko' || v === 'notifications') return 'ichiniko';
   return 'archives';

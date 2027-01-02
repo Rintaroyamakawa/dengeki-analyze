@@ -65,6 +65,7 @@ type HighlightGraphProps = {
   onToggleChatLine: () => void;
   onClose: () => void;
   onPlayTimestamp: (item: TimestampItem) => void;
+  onPlayDigest?: (detail: ArchiveDetail) => void;
   bookmarkedIdSet?: Set<string>;
   onToggleBookmark?: (item: TimestampItem) => void;
   liveCommentNotice?: {
@@ -85,6 +86,7 @@ export default function HighlightGraph({
   onToggleChatLine,
   onClose,
   onPlayTimestamp,
+  onPlayDigest,
   bookmarkedIdSet,
   onToggleBookmark,
   liveCommentNotice,
@@ -549,14 +551,27 @@ export default function HighlightGraph({
                   <span>{topHighlightItem.label}</span>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => onPlayTimestamp(topHighlightItem)}
-                className="nico-btn-cta bg-nico-coral hover:bg-nico-coral/95 active:translate-y-[1px] active:shadow-none text-nico-navy font-extrabold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-[0_2px_0_rgba(53,44,78,0.22)] cursor-pointer inline-flex items-center gap-1.5 shrink-0 transition-all"
-              >
-                <span aria-hidden="true">▶</span>
-                <span>ここをすぐ再生</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onPlayTimestamp(topHighlightItem)}
+                  className="nico-btn-cta bg-nico-coral hover:bg-nico-coral/95 active:translate-y-[1px] active:shadow-none text-nico-navy font-extrabold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-[0_2px_0_rgba(53,44,78,0.22)] cursor-pointer inline-flex items-center gap-1.5 transition-all"
+                >
+                  <span aria-hidden="true">▶</span>
+                  <span>ここをすぐ再生</span>
+                </button>
+                {onPlayDigest && data.timestamps.length >= 3 && (
+                  <button
+                    type="button"
+                    onClick={() => onPlayDigest(data)}
+                    className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 active:translate-y-[1px] text-nico-navy border border-nico-navy/20 font-extrabold text-xs sm:text-sm px-3.5 py-2 rounded-xl cursor-pointer inline-flex items-center gap-1 transition-all"
+                    title="この配信の見どころ6場面を約3分で自動連続再生"
+                  >
+                    <span className="nico-emoji" aria-hidden="true">⚡</span>
+                    <span>3分ダイジェスト</span>
+                  </button>
+                )}
+              </div>
             </div>
           )}
 

@@ -14,6 +14,7 @@ export type NavigationSharedProps = {
   isSynced: boolean;
   lastUpdatedTime?: string;
   onSelectArchives: () => void;
+  onSelectDigest: () => void;
   onSelectRanking: () => void;
   onSelectIchiniko: () => void;
   onSelectBookmarks: () => void;
@@ -35,6 +36,7 @@ function NavContent({
   isLocal,
   isSynced,
   onSelectArchives,
+  onSelectDigest,
   onSelectRanking,
   onSelectIchiniko,
   onSelectBookmarks,
@@ -46,6 +48,7 @@ function NavContent({
   onAfterNavigate?: () => void;
 }) {
   const isArchivesActive = activeSection === 'archives' && !isBookmarksSelected;
+  const isDigestActive = activeSection === 'digest';
   const isRankingActive = activeSection === 'ranking';
   const isIchinikoActive = activeSection === 'ichiniko';
   const isBookmarksActive = activeSection === 'archives' && isBookmarksSelected;
@@ -105,6 +108,47 @@ function NavContent({
               />
             </span>
             <span>アーカイブ解析所</span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            onSelectDigest();
+            onAfterNavigate?.();
+          }}
+          className={itemClass(isDigestActive)}
+          aria-current={isDigestActive ? 'page' : undefined}
+        >
+          <span className="flex items-center gap-2 whitespace-nowrap">
+            {isDigestActive && (
+              <span className="nico-nav-cursor" aria-hidden="true">
+                ▶
+              </span>
+            )}
+            <span className={mainIconSlotClass} aria-hidden="true">
+              <span
+                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-transform duration-200 group-hover:scale-110 ${
+                  isDigestActive
+                    ? 'bg-nico-navy/12 text-nico-navy'
+                    : 'bg-nico-sub/85 text-nico-navy border border-nico-navy/15'
+                }`}
+              >
+                <svg
+                  className="w-4 h-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor" />
+                </svg>
+              </span>
+            </span>
+            <span>3分ダイジェスト</span>
           </span>
         </button>
 

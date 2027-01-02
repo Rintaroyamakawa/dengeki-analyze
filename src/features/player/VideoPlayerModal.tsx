@@ -3,9 +3,10 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import BookmarkButton from '@/components/BookmarkButton';
 import ShareDialog from '@/features/player/ShareDialog';
+import type { DigestClipItem } from '@/lib/digestBuilder';
 import { formatSecondsToTimestamp } from '@/lib/format';
 import { useModalA11y } from '@/lib/useModalA11y';
-import type { TimestampItem } from '@/types/archive';
+import type { HeatmapItem, TimestampItem } from '@/types/archive';
 
 type VideoPlayerModalProps = {
   activeItem: TimestampItem | null;
@@ -13,7 +14,14 @@ type VideoPlayerModalProps = {
   videoTitle: string;
   isBookmarked: boolean;
   timestamps?: TimestampItem[];
+  heatmapData?: HeatmapItem[];
+  duration?: number;
   autoPlayFromNotification?: boolean;
+  digestQueue?: DigestClipItem[];
+  digestIndex?: number;
+  digestTitle?: string;
+  onSelectDigestIndex?: (index: number) => void;
+  onExitDigestMode?: () => void;
   onSelectItem?: (item: TimestampItem) => void;
   onClose: () => void;
   onToggleBookmark: () => void;
@@ -46,11 +54,25 @@ export default function VideoPlayerModal({
   videoTitle,
   isBookmarked,
   timestamps = [],
+  heatmapData = [],
+  duration = 0,
   autoPlayFromNotification = false,
+  digestQueue = [],
+  digestIndex = -1,
+  digestTitle = '',
+  onSelectDigestIndex,
+  onExitDigestMode,
   onSelectItem,
   onClose,
   onToggleBookmark,
 }: VideoPlayerModalProps) {
+  const isDigestActive =
+    digestQueue.length > 0 && digestIndex >= 0 && digestIndex < digestQueue.length;
+  const activeDigestClip = isDigestActive ? digestQueue[digestIndex] : null;
+  const initialTargetSeconds = activeDigestClip
+    ? activeDigestClip.startSeconds
+    : activeItem?.seconds ?? 0;
+
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
   const [startMutedForAutoplay] = useState<boolean>(
     () => autoPlayFromNotification && shouldStartMutedForNotificationAutoplay()
@@ -58,20 +80,27 @@ export default function VideoPlayerModal({
   const [isAutoPlayMuted, setIsAutoPlayMuted] = useState<boolean>(
     () => autoPlayFromNotification && shouldStartMutedForNotificationAutoplay()
   );
+  const [isDigestFinished, setIsDigestFinished] = useState(false);
+  const [miniWaveHover, setMiniWaveHover] = useState<{
+    seconds: number;
+    percent: number;
+    label: string;
+  } | null>(null);
   const playerHasStartedRef = useRef<boolean>(false);
   const autoplayFallbackTimerRef = useRef<number | null>(null);
+  const advancedForDigestIndexRef = useRef<number>(-1);
   const [displayPlayerSeconds, setDisplayPlayerSeconds] = useState(
-    () => activeItem?.seconds ?? 0
+    () => initialTargetSeconds
   );
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isChaptersOpen, setIsChaptersOpen] = useState(false);
   const [shareSnapshotSeconds, setShareSnapshotSeconds] = useState(
-    () => activeItem?.seconds ?? 0
+    () => initialTargetSeconds
   );
   const youtubeIframeRef = useRef<HTMLIFrameElement | null>(null);
   const modalContainerRef = useRef<HTMLDivElement | null>(null);
-  const currentPlayerSecondsRef = useRef<number>(activeItem?.seconds ?? 0);
-  const [initialStartSeconds] = useState<number>(() => activeItem?.seconds ?? 0);
+  const currentPlayerSecondsRef = useRef<number>(initialTargetSeconds);
+  const [initialStartSeconds] = useState<number>(() => initialTargetSeconds);
 
   useModalA11y(Boolean(activeItem), modalContainerRef, onClose, {
     handleEscape: false,
@@ -139,23 +168,100 @@ export default function VideoPlayerModal({
 
   const handleSeekRelative = useCallback(
     (deltaSeconds: number) => {
+      if (isDigestActive) onExitDigestMode?.();
       seekYouTubeTo(Math.max(0, currentPlayerSecondsRef.current + deltaSeconds));
     },
-    [seekYouTubeTo]
+    [isDigestActive, onExitDigestMode, seekYouTubeTo]
   );
 
   const handleRewindToTimestampStart = useCallback(() => {
     if (!activeItem) return;
+    if (isDigestActive) onExitDigestMode?.();
     seekYouTubeTo(activeItem.seconds);
-  }, [activeItem, seekYouTubeTo]);
+  }, [activeItem, isDigestActive, onExitDigestMode, seekYouTubeTo]);
 
   const handleJumpToChapter = useCallback(
     (item: TimestampItem) => {
+      if (isDigestActive) onExitDigestMode?.();
       seekYouTubeTo(item.seconds);
       onSelectItem?.(item);
     },
-    [onSelectItem, seekYouTubeTo]
+    [isDigestActive, onExitDigestMode, onSelectItem, seekYouTubeTo]
   );
+
+  const handleJumpToDigestIndex = useCallback(
+    (targetIdx: number) => {
+      if (targetIdx < 0 || targetIdx >= digestQueue.length) return;
+      const targetClip = digestQueue[targetIdx];
+      advancedForDigestIndexRef.current = -1;
+      setIsDigestFinished(false);
+      if (targetClip.videoId === videoId) {
+        seekYouTubeTo(targetClip.startSeconds);
+      }
+      onSelectDigestIndex?.(targetIdx);
+    },
+    [digestQueue, onSelectDigestIndex, seekYouTubeTo, videoId]
+  );
+
+  // ミニ盛り上がり波形バー用データ（青面グラフ＋赤タイムスタンプ棒）
+  const miniWaveform = useMemo(() => {
+    const maxTsSec =
+      sortedChapters.length > 0
+        ? sortedChapters[sortedChapters.length - 1].seconds
+        : 0;
+    const lastHmSec =
+      heatmapData.length > 0
+        ? Math.max(...heatmapData.map((h) => Math.max(0, h.minute || 0) * 60))
+        : 0;
+    const totalSec = Math.max(duration || 0, maxTsSec, lastHmSec, 60);
+    const hasChat = heatmapData.some((h) => (h.count || 0) > 0);
+    const hasTs = sortedChapters.length > 1;
+    if (!hasChat && !hasTs) return null;
+
+    let areaPath = '';
+    let linePath = '';
+    if (hasChat) {
+      const chatByMin = new Map<number, number>();
+      for (const h of heatmapData) {
+        const m = Math.max(0, Math.floor(h.minute || 0));
+        chatByMin.set(m, (chatByMin.get(m) ?? 0) + Math.max(0, h.count || 0));
+      }
+      const totalMins = Math.max(1, Math.ceil(totalSec / 60));
+      const stepMin = Math.max(1, Math.ceil(totalMins / 180));
+      const pts: Array<{ x: number; v: number }> = [];
+      let maxVal = 1;
+      for (let m = 0; m <= totalMins; m += stepMin) {
+        let peak = 0;
+        for (let k = m; k < m + stepMin; k += 1) {
+          const c = chatByMin.get(k) ?? 0;
+          if (c > peak) peak = c;
+        }
+        if (peak > maxVal) maxVal = peak;
+        pts.push({ x: Math.min(1000, ((m * 60) / totalSec) * 1000), v: peak });
+      }
+      linePath = pts
+        .map((p, idx) => {
+          const y = 96 - (p.v / maxVal) * 86;
+          return `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${y.toFixed(1)}`;
+        })
+        .join(' ');
+      areaPath = linePath ? `${linePath} L 1000 96 L 0 96 Z` : '';
+    }
+
+    const maxOverlap = Math.max(1, ...sortedChapters.map((c) => Math.max(1, c.count || 1)));
+    const spikes = sortedChapters.map((c) => ({
+      x: Math.min(998, Math.max(2, (c.seconds / totalSec) * 1000)),
+      height:
+        maxOverlap === 1
+          ? 34
+          : (c.count || 1) >= 2
+          ? Math.max(46, Math.round(((c.count || 1) / maxOverlap) * 88))
+          : 26,
+      isPeak: (c.count || 1) >= 2,
+    }));
+
+    return { totalSec, hasChat, areaPath, linePath, spikes };
+  }, [duration, heatmapData, sortedChapters]);
 
   const handleUnmuteFromAutoplay = useCallback(() => {
     setIsAutoPlayMuted(false);
@@ -198,8 +304,23 @@ export default function VideoPlayerModal({
           typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
         if (parsed?.event === 'infoDelivery' && parsed?.info) {
           if (typeof parsed.info.currentTime === 'number') {
-            currentPlayerSecondsRef.current = parsed.info.currentTime;
-            setDisplayPlayerSeconds(Math.floor(parsed.info.currentTime));
+            const cur = parsed.info.currentTime;
+            currentPlayerSecondsRef.current = cur;
+            setDisplayPlayerSeconds(Math.floor(cur));
+
+            if (
+              activeDigestClip &&
+              !isDigestFinished &&
+              advancedForDigestIndexRef.current !== digestIndex &&
+              cur >= activeDigestClip.startSeconds + activeDigestClip.clipDurationSec
+            ) {
+              advancedForDigestIndexRef.current = digestIndex;
+              if (digestIndex + 1 < digestQueue.length) {
+                handleJumpToDigestIndex(digestIndex + 1);
+              } else {
+                setIsDigestFinished(true);
+              }
+            }
           }
           if (
             parsed.info.playerState === 1 ||
@@ -222,7 +343,14 @@ export default function VideoPlayerModal({
 
     window.addEventListener('message', handleYouTubeMessage);
     return () => window.removeEventListener('message', handleYouTubeMessage);
-  }, [activeItem]);
+  }, [
+    activeItem,
+    activeDigestClip,
+    digestIndex,
+    digestQueue.length,
+    handleJumpToDigestIndex,
+    isDigestFinished,
+  ]);
 
   // キーボードショートカット（Esc: 閉じる / ←→: ±5秒 / R: 初めへ / B: スタンプ）
   useEffect(() => {
@@ -407,6 +535,79 @@ export default function VideoPlayerModal({
           </div>
         </div>
 
+        {isDigestActive && activeDigestClip && (
+          <div className="bg-[#251E38] border-b border-nico-sub/35 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-white">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span className="inline-flex items-center gap-1 bg-nico-sub text-nico-navy font-extrabold text-[11px] px-2 py-0.5 rounded-full shrink-0">
+                <span className="nico-emoji" aria-hidden="true">⚡</span>
+                <span>
+                  {digestTitle || '3分ダイジェスト'} {digestIndex + 1}/{digestQueue.length}
+                </span>
+              </span>
+              {isDigestFinished ? (
+                <span className="text-nico-sub font-extrabold text-[11px] sm:text-xs">
+                  🎉 ダイジェスト完走！
+                </span>
+              ) : (
+                <span className="font-mono tabular-nums text-[11px] text-white/80">
+                  次のシーンまで あと
+                  {Math.max(
+                    0,
+                    Math.ceil(
+                      activeDigestClip.startSeconds +
+                        activeDigestClip.clipDurationSec -
+                        displayPlayerSeconds
+                    )
+                  )}
+                  秒
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+              {isDigestFinished ? (
+                <button
+                  type="button"
+                  onClick={() => handleJumpToDigestIndex(0)}
+                  className="bg-nico-sub hover:bg-nico-sub/90 text-nico-navy font-extrabold text-[11px] px-2.5 py-1 rounded-lg cursor-pointer"
+                >
+                  🔁 もう一回見る
+                </button>
+              ) : (
+                <>
+                  {digestIndex > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handleJumpToDigestIndex(digestIndex - 1)}
+                      className="bg-white/10 hover:bg-white/20 text-white/90 border border-white/15 font-bold text-[11px] px-2 py-1 rounded-lg cursor-pointer"
+                    >
+                      ⏮ 前へ
+                    </button>
+                  )}
+                  {digestIndex + 1 < digestQueue.length && (
+                    <button
+                      type="button"
+                      onClick={() => handleJumpToDigestIndex(digestIndex + 1)}
+                      className="bg-nico-sub hover:bg-nico-sub/90 text-nico-navy font-extrabold text-[11px] px-2.5 py-1 rounded-lg cursor-pointer"
+                    >
+                      ⏭ 次のシーン
+                    </button>
+                  )}
+                </>
+              )}
+              {onExitDigestMode && (
+                <button
+                  type="button"
+                  onClick={onExitDigestMode}
+                  className="bg-white/10 hover:bg-white/20 text-white/90 border border-white/15 font-bold text-[11px] px-2.5 py-1 rounded-lg cursor-pointer whitespace-nowrap"
+                >
+                  ▶ このまま本編を見る
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="aspect-video bg-nico-navy relative">
           {!isVideoLoaded && (
             <div className="absolute inset-0 bg-nico-navy flex flex-col items-center justify-center text-white/85 z-10 gap-3">
@@ -444,6 +645,140 @@ export default function VideoPlayerModal({
         </div>
 
         <div className="bg-nico-navy text-white px-2.5 sm:px-5 py-2.5 [@media(max-height:480px)]:py-1.5 border-t border-white/10 space-y-1.5 [@media(max-height:480px)]:space-y-1 text-xs">
+          {miniWaveform && (
+            <div className="space-y-1 pb-1 border-b border-white/10">
+              <div className="flex items-center justify-between gap-2 text-[10px] text-white/70">
+                <span className="font-bold flex items-center gap-1.5 min-w-0 truncate">
+                  <span className="inline-block w-2 h-2 rounded-full bg-[#FF7C60] shrink-0" />
+                  {miniWaveHover ? (
+                    <span className="truncate text-nico-sub font-extrabold">
+                      {formatSecondsToTimestamp(miniWaveHover.seconds)}
+                      {miniWaveHover.label ? ` ${miniWaveHover.label}` : ''} へ移動
+                    </span>
+                  ) : (
+                    <span className="truncate">
+                      盛り上がりミニ波形（クリックで山の位置へ一発ジャンプ）
+                    </span>
+                  )}
+                </span>
+                <span className="font-mono tabular-nums text-white/55 shrink-0">
+                  {formatSecondsToTimestamp(displayPlayerSeconds)} /{' '}
+                  {formatSecondsToTimestamp(miniWaveform.totalSec)}
+                </span>
+              </div>
+
+              <div
+                role="slider"
+                tabIndex={0}
+                aria-label="盛り上がり波形シークバー"
+                aria-valuemin={0}
+                aria-valuemax={miniWaveform.totalSec}
+                aria-valuenow={Math.min(miniWaveform.totalSec, displayPlayerSeconds)}
+                onMouseMove={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const ratio = Math.min(
+                    1,
+                    Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width))
+                  );
+                  const targetSec = Math.round(ratio * miniWaveform.totalSec);
+                  let nearestLabel = '';
+                  let minDiff = 90;
+                  for (const ch of sortedChapters) {
+                    const diff = Math.abs(ch.seconds - targetSec);
+                    if (diff < minDiff) {
+                      minDiff = diff;
+                      nearestLabel = ch.label;
+                    }
+                  }
+                  setMiniWaveHover({
+                    seconds: targetSec,
+                    percent: ratio * 100,
+                    label: nearestLabel,
+                  });
+                }}
+                onMouseLeave={() => setMiniWaveHover(null)}
+                onClick={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const ratio = Math.min(
+                    1,
+                    Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width))
+                  );
+                  const targetSec = Math.round(ratio * miniWaveform.totalSec);
+                  if (isDigestActive) onExitDigestMode?.();
+                  seekYouTubeTo(targetSec);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    handleSeekRelative(-30);
+                  } else if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    handleSeekRelative(30);
+                  }
+                }}
+                className="relative h-7 sm:h-8 w-full rounded-lg bg-white/6 border border-white/12 overflow-hidden cursor-pointer select-none hover:border-nico-sub/55 transition-colors"
+              >
+                <svg
+                  viewBox="0 0 1000 100"
+                  preserveAspectRatio="none"
+                  className="w-full h-full block pointer-events-none"
+                  aria-hidden="true"
+                >
+                  {miniWaveform.hasChat && miniWaveform.areaPath && (
+                    <>
+                      <path
+                        d={miniWaveform.areaPath}
+                        fill="rgba(108, 199, 223, 0.28)"
+                      />
+                      <path
+                        d={miniWaveform.linePath}
+                        fill="none"
+                        stroke="#6CC7DF"
+                        strokeWidth="2.5"
+                      />
+                    </>
+                  )}
+                  {miniWaveform.spikes.map((sp, i) => (
+                    <line
+                      key={i}
+                      x1={sp.x}
+                      y1={98}
+                      x2={sp.x}
+                      y2={98 - sp.height}
+                      stroke={sp.isPeak ? '#FF7C60' : 'rgba(255, 124, 96, 0.55)'}
+                      strokeWidth={sp.isPeak ? 3.2 : 2}
+                    />
+                  ))}
+                  {(() => {
+                    const px = Math.min(
+                      998,
+                      Math.max(
+                        2,
+                        (displayPlayerSeconds / miniWaveform.totalSec) * 1000
+                      )
+                    );
+                    return (
+                      <line
+                        x1={px}
+                        y1={0}
+                        x2={px}
+                        y2={100}
+                        stroke="#F2D47E"
+                        strokeWidth="4"
+                      />
+                    );
+                  })()}
+                </svg>
+                {miniWaveHover && (
+                  <span
+                    className="pointer-events-none absolute top-0 bottom-0 w-[1.5px] bg-white/75"
+                    style={{ left: `${miniWaveHover.percent}%` }}
+                  />
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
             <button
               type="button"

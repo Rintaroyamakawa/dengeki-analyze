@@ -67,8 +67,7 @@ export default function ShareDialog({
       ? window.location.origin
       : 'https://dengeki-analyze-bn51.vercel.app';
 
-  const shareUrlObj = new URL(origin);
-  shareUrlObj.searchParams.set('v', videoId);
+  const shareUrlObj = new URL(`/s/${encodeURIComponent(videoId)}`, origin);
   if (includeStartTime && safeSeconds > 0) {
     shareUrlObj.searchParams.set('t', String(safeSeconds));
   }
