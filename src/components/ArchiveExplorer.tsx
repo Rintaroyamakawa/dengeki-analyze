@@ -803,7 +803,7 @@ export default function ArchiveExplorer({
           for (const ts of entry.timestamps) {
             const textOk = matcher ? matcher.matches(ts.hiraLabel, ts.normLabel) : true;
             const moodOk = activeMoodId
-              ? matchesMoodPreset(activeMoodId, ts.hiraLabel, ts.normLabel)
+              ? matchesMoodPreset(activeMoodId, ts.label)
               : true;
             if (textOk && moodOk) {
               matchedVideoIdsByTs.add(entry.videoId);
