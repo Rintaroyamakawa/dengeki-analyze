@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import BookmarkButton from '@/components/BookmarkButton';
+import ShareDialog from '@/features/player/ShareDialog';
 import type { IchinikoItem, IchinikoPlayPayload } from '@/types/archive';
 
 type IchinikoHistoryEntry = {
@@ -93,6 +94,7 @@ export default function IchinikoView({
   );
   const [loading, setLoading] = useState<boolean>(!initialCached);
   const [retrySeq, setRetrySeq] = useState<number>(0);
+  const [isShareTodayOpen, setIsShareTodayOpen] = useState<boolean>(false);
   const autoPlayedRef = useRef<boolean>(false);
 
   useEffect(() => {
@@ -355,10 +357,51 @@ export default function IchinikoView({
                   onToggle={() => onToggleBookmark(todayPayload)}
                 />
               )}
+              <button
+                type="button"
+                onClick={() => setIsShareTodayOpen(true)}
+                className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 text-nico-navy border border-nico-navy/20 text-xs sm:text-sm font-extrabold px-3.5 py-2 rounded-lg cursor-pointer inline-flex items-center gap-1.5"
+                title="今日のいちニコを X / LINE / Discord へシェア"
+              >
+                <svg
+                  className="w-3.5 h-3.5 shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="18" cy="5" r="3" />
+                  <circle cx="6" cy="12" r="3" />
+                  <circle cx="18" cy="19" r="3" />
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                </svg>
+                <span>今日のいちニコをシェア</span>
+              </button>
             </div>
           </div>
         </div>
       </section>
+
+      {isShareTodayOpen && (
+        <ShareDialog
+          isOpen={isShareTodayOpen}
+          videoId={todayPayload.videoId}
+          videoTitle={todayPayload.videoTitle}
+          sceneLabel={todayPayload.label}
+          initialSeconds={todayPayload.seconds}
+          dialogTitle="今日のいちニコをシェア"
+          customPostText={`今日のいちニコ${
+            dateLabel ? `（${formatDateWithWeekday(dateLabel)}）` : ''
+          }は【${todayPayload.time}】${todayPayload.label}！⚡\n${
+            todayPayload.videoTitle
+          }\n#電撃ニコ #ニコすこ #今日のいちニコ`}
+          onClose={() => setIsShareTodayOpen(false)}
+        />
+      )}
 
       {/* これまでのいちニコ（過去1か月） */}
       <section className="space-y-3.5">

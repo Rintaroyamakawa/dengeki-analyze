@@ -10,6 +10,8 @@ type ShareDialogProps = {
   videoTitle: string;
   sceneLabel: string;
   initialSeconds: number;
+  dialogTitle?: string;
+  customPostText?: string;
   onClose: () => void;
 };
 
@@ -19,6 +21,8 @@ export default function ShareDialog({
   videoTitle,
   sceneLabel,
   initialSeconds,
+  dialogTitle = '共有',
+  customPostText,
   onClose,
 }: ShareDialogProps) {
   const [includeStartTime, setIncludeStartTime] = useState(true);
@@ -76,8 +80,11 @@ export default function ShareDialog({
   const headline = includeStartTime
     ? `【${timeLabel}】${sceneLabel}`
     : sceneLabel;
-  const postText = `${headline}\n${videoTitle}\n#電撃ニコ #ニコすこ`;
-  const copyWithCaptionText = `${headline}\n${videoTitle}\n${shareUrl}`;
+  const postText =
+    customPostText?.trim() || `${headline}\n${videoTitle}\n#電撃ニコ #ニコすこ`;
+  const copyWithCaptionText = customPostText?.trim()
+    ? `${customPostText.trim()}\n${shareUrl}`
+    : `${headline}\n${videoTitle}\n${shareUrl}`;
 
   const xShareHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
     postText
@@ -184,7 +191,7 @@ export default function ShareDialog({
             id="share-dialog-title"
             className="font-heading font-normal text-base text-nico-navy"
           >
-            共有
+            {dialogTitle}
           </h3>
           <button
             type="button"

@@ -93,6 +93,7 @@ export default function VideoPlayerModal({
     () => initialTargetSeconds
   );
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [shareFromDigestDone, setShareFromDigestDone] = useState(false);
   const [isChaptersOpen, setIsChaptersOpen] = useState(false);
   const [shareSnapshotSeconds, setShareSnapshotSeconds] = useState(
     () => initialTargetSeconds
@@ -454,7 +455,14 @@ export default function VideoPlayerModal({
   };
 
   const handleOpenShareDialog = () => {
+    setShareFromDigestDone(false);
     setShareSnapshotSeconds(Math.max(0, Math.floor(currentPlayerSecondsRef.current)));
+    setIsShareOpen(true);
+  };
+
+  const handleOpenDigestDoneShare = () => {
+    setShareFromDigestDone(true);
+    setShareSnapshotSeconds(Math.max(0, Math.floor(activeItem?.seconds ?? 0)));
     setIsShareOpen(true);
   };
 
@@ -566,13 +574,23 @@ export default function VideoPlayerModal({
 
             <div className="flex items-center gap-1.5 shrink-0 ml-auto">
               {isDigestFinished ? (
-                <button
-                  type="button"
-                  onClick={() => handleJumpToDigestIndex(0)}
-                  className="bg-nico-sub hover:bg-nico-sub/90 text-nico-navy font-extrabold text-[11px] px-2.5 py-1 rounded-lg cursor-pointer"
-                >
-                  🔁 もう一回見る
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={handleOpenDigestDoneShare}
+                    className="bg-nico-coral hover:bg-nico-coral/95 text-nico-navy font-extrabold text-[11px] px-2.5 py-1 rounded-lg cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+                  >
+                    <span className="nico-emoji" aria-hidden="true">📤</span>
+                    <span>この神回をシェア</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleJumpToDigestIndex(0)}
+                    className="bg-nico-sub hover:bg-nico-sub/90 text-nico-navy font-extrabold text-[11px] px-2.5 py-1 rounded-lg cursor-pointer whitespace-nowrap"
+                  >
+                    🔁 もう一回見る
+                  </button>
+                </>
               ) : (
                 <>
                   {digestIndex > 0 && (
@@ -986,13 +1004,22 @@ export default function VideoPlayerModal({
 
       {isShareOpen && (
         <ShareDialog
-          key={`share_${videoId}_${shareSnapshotSeconds}`}
+          key={`share_${videoId}_${shareSnapshotSeconds}_${shareFromDigestDone ? 'dg' : 'std'}`}
           isOpen={isShareOpen}
           videoId={videoId}
           videoTitle={videoTitle}
           sceneLabel={activeItem.label}
           initialSeconds={shareSnapshotSeconds}
-          onClose={() => setIsShareOpen(false)}
+          dialogTitle={shareFromDigestDone ? 'この神回をシェア' : '共有'}
+          customPostText={
+            shareFromDigestDone
+              ? `${digestTitle || '3分ダイジェスト'}最高だった！⚡\n【${activeItem.time}】${activeItem.label}\n${videoTitle}\n#電撃ニコ #ニコすこ`
+              : undefined
+          }
+          onClose={() => {
+            setIsShareOpen(false);
+            setShareFromDigestDone(false);
+          }}
         />
       )}
     </div>

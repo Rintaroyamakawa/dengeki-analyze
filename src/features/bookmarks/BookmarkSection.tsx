@@ -1,8 +1,14 @@
 'use client';
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import type { User } from 'firebase/auth';
 import type { IchinikoPlayPayload, MyBookmark } from '@/types/archive';
+
+const OshiThreeCardModal = dynamic(
+  () => import('@/features/bookmarks/OshiThreeCardModal'),
+  { ssr: false }
+);
 
 type BookmarkSectionProps = {
   isAuthReady: boolean;
@@ -56,6 +62,7 @@ export default function BookmarkSection({
 }: BookmarkSectionProps) {
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   const [isClosingFolder, setIsClosingFolder] = useState(false);
+  const [isOshiCardOpen, setIsOshiCardOpen] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [newFolderDesc, setNewFolderDesc] = useState('');
   const [openMemoId, setOpenMemoId] = useState<string | null>(null);
@@ -148,15 +155,26 @@ export default function BookmarkSection({
                 <span className="nico-emoji" aria-hidden="true">📁</span>
                 <span>ファイル一覧（自分で作成・整理）</span>
               </span>
-              {!isCreatingFolder && (
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setIsCreatingFolder(true)}
-                  className="bg-nico-sub hover:bg-nico-sub/85 text-nico-navy font-extrabold px-3 py-1 rounded-lg transition-colors cursor-pointer shrink-0"
+                  onClick={() => setIsOshiCardOpen(true)}
+                  className="nico-btn-sub bg-nico-sub hover:bg-nico-sub/90 text-nico-navy ring-1 ring-nico-navy/15 font-extrabold px-3 py-1 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
+                  title="スタンプから1〜3つ選んでシェア用画像カードを作成"
                 >
-                  ＋ ファイルを新規作成
+                  <span className="nico-emoji" aria-hidden="true">✨</span>
+                  <span>推しニコ3選カードを作る</span>
                 </button>
-              )}
+                {!isCreatingFolder && (
+                  <button
+                    type="button"
+                    onClick={() => setIsCreatingFolder(true)}
+                    className="nico-btn-soft bg-nico-base hover:bg-nico-main/70 text-nico-navy border border-nico-navy/20 font-bold px-3 py-1 rounded-lg transition-colors cursor-pointer"
+                  >
+                    ＋ ファイルを新規作成
+                  </button>
+                )}
+              </div>
             </div>
 
             {isCreatingFolder && (
@@ -561,6 +579,14 @@ export default function BookmarkSection({
             );
           })}
         </div>
+      )}
+      {isOshiCardOpen && (
+        <OshiThreeCardModal
+          isOpen={isOshiCardOpen}
+          bookmarks={myBookmarks}
+          initialSelectedIds={selectedBookmarkIds}
+          onClose={() => setIsOshiCardOpen(false)}
+        />
       )}
     </>
   );
