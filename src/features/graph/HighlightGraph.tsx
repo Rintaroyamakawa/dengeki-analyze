@@ -430,6 +430,11 @@ export default function HighlightGraph({
   }
   const barWidth =
     allTsBars.length > 180 ? 2.6 : allTsBars.length > 80 ? 3.4 : 4.6;
+  // スマホ画面（md未満）ではタイムスタンプ棒が細すぎてタップしづらいため、横スクロール可能な拡大キャンバス幅を確保
+  const mobileGraphMinWidthPx =
+    allTsBars.length >= 20 || effectiveDurationSeconds >= 7200
+      ? Math.min(1800, Math.max(540, allTsBars.length * 16))
+      : 0;
 
   const rawPublishedAt = data?.publishedAt ?? fallbackPublishedAt;
   const formattedDate = formatPublishedDate(rawPublishedAt);
@@ -699,9 +704,16 @@ export default function HighlightGraph({
                 )}
               </div>
 
+              {mobileGraphMinWidthPx > 0 && (
+                <div className="md:hidden mb-1.5 flex items-center justify-between gap-2 text-[10px] font-bold text-nico-teal bg-nico-teal/10 border border-nico-teal/25 rounded-lg px-2.5 py-1">
+                  <span>👆 グラフは横にスクロールして拡大タップできます</span>
+                  <span className="font-mono shrink-0">← スワイプ →</span>
+                </div>
+              )}
+
               <div className="flex items-stretch gap-1.5">
                 {showTsLine && allTsBars.length > 0 && (
-                  <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-nico-coral py-0.5 select-none shrink-0 text-right w-8 sm:w-9">
+                  <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono text-nico-coral py-0.5 pb-5 select-none shrink-0 text-right w-8 sm:w-9">
                     <span>{tsYAxisMax}人</span>
                     <span>
                       {tsYAxisMax % 2 === 0
@@ -712,7 +724,22 @@ export default function HighlightGraph({
                   </div>
                 )}
 
-                <div className="relative flex-1 h-24 sm:h-28 bg-nico-base border border-nico-navy/15 rounded overflow-visible select-none">
+                <div className="flex-1 min-w-0 overflow-x-auto md:overflow-visible pb-1 md:pb-0">
+                  <div
+                    style={
+                      mobileGraphMinWidthPx > 0
+                        ? ({
+                            '--nico-graph-mobile-w': `${mobileGraphMinWidthPx}px`,
+                          } as React.CSSProperties)
+                        : undefined
+                    }
+                    className={
+                      mobileGraphMinWidthPx > 0
+                        ? 'min-w-[var(--nico-graph-mobile-w)] md:min-w-0 md:w-full'
+                        : 'w-full'
+                    }
+                  >
+                <div className="relative w-full h-24 sm:h-28 bg-nico-base border border-nico-navy/15 rounded overflow-visible select-none">
                   <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-nico-navy/10 pointer-events-none" />
 
                   {hourGridMarks.map((mark) => (
@@ -924,20 +951,21 @@ export default function HighlightGraph({
                     })}
                   </div>
                 </div>
+                  <div className="flex justify-between text-[10px] sm:text-[11px] text-nico-navy/55 mt-1 px-1 font-mono">
+                    <span>0:00</span>
+                    <span>{formatDurationAxisLabel(effectiveDurationSeconds / 2)}</span>
+                    <span>{formatDurationAxisLabel(effectiveDurationSeconds)}</span>
+                  </div>
+                  </div>
+                </div>
 
                 {showChatLine && hasChatData && (
-                  <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono tabular-nums text-nico-teal py-0.5 select-none shrink-0 text-left w-12 sm:w-14">
+                  <div className="flex flex-col justify-between text-[9px] sm:text-[10px] font-mono tabular-nums text-nico-teal py-0.5 pb-5 select-none shrink-0 text-left w-12 sm:w-14">
                     <span>{maxChatPerMin}件/分</span>
                     <span>{Math.round(maxChatPerMin / 2)}件/分</span>
                     <span>0件/分</span>
                   </div>
                 )}
-              </div>
-
-              <div className="flex justify-between text-[10px] sm:text-[11px] text-nico-navy/55 mt-1 px-1 font-mono">
-                <span>0:00</span>
-                <span>{formatDurationAxisLabel(effectiveDurationSeconds / 2)}</span>
-                <span>{formatDurationAxisLabel(effectiveDurationSeconds)}</span>
               </div>
             </div>
           )}

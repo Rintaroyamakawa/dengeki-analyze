@@ -55,6 +55,8 @@ export type ArchiveDetail = {
   duration: number;
   timestamps: TimestampItem[];
   heatmapData: HeatmapItem[];
+  /** 裏処理用：10秒刻みのライブチャット数配列（ダイジェスト自動尺推定に使用・グラフ表示は1分刻みを維持） */
+  chatBuckets10s?: number[];
   maxCount: number;
   category?: string;
 };

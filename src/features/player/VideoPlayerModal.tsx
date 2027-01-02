@@ -3,7 +3,10 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import BookmarkButton from '@/components/BookmarkButton';
 import ShareDialog from '@/features/player/ShareDialog';
-import type { DigestClipItem } from '@/lib/digestBuilder';
+import {
+  estimateAdaptiveClipDurationSec,
+  type DigestClipItem,
+} from '@/lib/digestBuilder';
 import { formatSecondsToTimestamp } from '@/lib/format';
 import { useModalA11y } from '@/lib/useModalA11y';
 import type { HeatmapItem, TimestampItem } from '@/types/archive';
@@ -15,6 +18,7 @@ type VideoPlayerModalProps = {
   isBookmarked: boolean;
   timestamps?: TimestampItem[];
   heatmapData?: HeatmapItem[];
+  chatBuckets10s?: number[];
   duration?: number;
   autoPlayFromNotification?: boolean;
   digestQueue?: DigestClipItem[];
@@ -55,6 +59,7 @@ export default function VideoPlayerModal({
   isBookmarked,
   timestamps = [],
   heatmapData = [],
+  chatBuckets10s,
   duration = 0,
   autoPlayFromNotification = false,
   digestQueue = [],
@@ -69,6 +74,22 @@ export default function VideoPlayerModal({
   const isDigestActive =
     digestQueue.length > 0 && digestIndex >= 0 && digestIndex < digestQueue.length;
   const activeDigestClip = isDigestActive ? digestQueue[digestIndex] : null;
+  const effectiveDigestClipDurationSec = useMemo(() => {
+    if (!activeDigestClip) return 35;
+    if (
+      (Array.isArray(chatBuckets10s) && chatBuckets10s.length > 0) ||
+      heatmapData.length > 0 ||
+      timestamps.length > 1
+    ) {
+      return estimateAdaptiveClipDurationSec({
+        seconds: activeDigestClip.seconds,
+        timestamps,
+        heatmapData,
+        chatBuckets10s,
+      });
+    }
+    return activeDigestClip.clipDurationSec;
+  }, [activeDigestClip, chatBuckets10s, heatmapData, timestamps]);
   const initialTargetSeconds = activeDigestClip
     ? activeDigestClip.startSeconds
     : activeItem?.seconds ?? 0;
@@ -313,7 +334,7 @@ export default function VideoPlayerModal({
               activeDigestClip &&
               !isDigestFinished &&
               advancedForDigestIndexRef.current !== digestIndex &&
-              cur >= activeDigestClip.startSeconds + activeDigestClip.clipDurationSec
+              cur >= activeDigestClip.startSeconds + effectiveDigestClipDurationSec
             ) {
               advancedForDigestIndexRef.current = digestIndex;
               if (digestIndex + 1 < digestQueue.length) {
@@ -347,6 +368,7 @@ export default function VideoPlayerModal({
   }, [
     activeItem,
     activeDigestClip,
+    effectiveDigestClipDurationSec,
     digestIndex,
     digestQueue.length,
     handleJumpToDigestIndex,
@@ -563,11 +585,14 @@ export default function VideoPlayerModal({
                     0,
                     Math.ceil(
                       activeDigestClip.startSeconds +
-                        activeDigestClip.clipDurationSec -
+                        effectiveDigestClipDurationSec -
                         displayPlayerSeconds
                     )
                   )}
                   秒
+                  <span className="hidden sm:inline text-white/55 ml-1">
+                    （自動尺 {effectiveDigestClipDurationSec}秒）
+                  </span>
                 </span>
               )}
             </div>

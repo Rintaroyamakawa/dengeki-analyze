@@ -55,6 +55,7 @@ export type ArchiveDetailPayload = {
   duration: number;
   timestamps: ExtractedTimestamp[];
   heatmapData: HeatmapBucket[];
+  chatBuckets10s?: number[];
   maxCount: number;
   category?: string;
 };
@@ -334,9 +335,11 @@ function findOffsetMs(obj: unknown): number {
 
 function parseLiveChatJsonFile(filePath: string): {
   minuteMap: Map<number, number>;
+  bucket10sMap: Map<number, number>;
   chatFetchedCount: number;
 } {
   const minuteMap = new Map<number, number>();
+  const bucket10sMap = new Map<number, number>();
   let chatFetchedCount = 0;
 
   const raw = fs.readFileSync(filePath, 'utf-8');
@@ -352,7 +355,9 @@ function parseLiveChatJsonFile(filePath: string): {
       if (offsetMs > 0) {
         const seconds = Math.floor(offsetMs / 1000);
         const minuteKey = Math.floor(seconds / 60);
+        const bucket10sKey = Math.floor(seconds / 10);
         minuteMap.set(minuteKey, (minuteMap.get(minuteKey) ?? 0) + 1);
+        bucket10sMap.set(bucket10sKey, (bucket10sMap.get(bucket10sKey) ?? 0) + 1);
         chatFetchedCount += 1;
       }
     } catch {
@@ -360,7 +365,7 @@ function parseLiveChatJsonFile(filePath: string): {
     }
   }
 
-  return { minuteMap, chatFetchedCount };
+  return { minuteMap, bucket10sMap, chatFetchedCount };
 }
 
 function cleanupTempFiles(tmpDir: string, prefix: string): void {
@@ -382,14 +387,16 @@ function cleanupTempFiles(tmpDir: string, prefix: string): void {
 
 async function collectLiveChatMinuteMap(videoId: string): Promise<{
   minuteMap: Map<number, number>;
+  bucket10sMap: Map<number, number>;
   chatFetchedCount: number;
 }> {
   const minuteMap = new Map<number, number>();
+  const bucket10sMap = new Map<number, number>();
   let chatFetchedCount = 0;
 
   // GitHub Actions 等のデータセンターIP環境では YouTube ボット判定で必ず失敗するため即スキップ（青線はローカル自動補完が担当）
   if (process.env.SKIP_YTDLP_LIVECHAT === '1') {
-    return { minuteMap, chatFetchedCount };
+    return { minuteMap, bucket10sMap, chatFetchedCount };
   }
 
   const tmpDir = path.join(os.tmpdir(), 'dengekiniko_autosync_livechat');
@@ -427,6 +434,7 @@ async function collectLiveChatMinuteMap(videoId: string): Promise<{
     if (chatFile) {
       const parsed = parseLiveChatJsonFile(path.join(tmpDir, chatFile));
       parsed.minuteMap.forEach((v, k) => minuteMap.set(k, v));
+      parsed.bucket10sMap.forEach((v, k) => bucket10sMap.set(k, v));
       chatFetchedCount = parsed.chatFetchedCount;
     }
   } catch (err: unknown) {
@@ -436,7 +444,7 @@ async function collectLiveChatMinuteMap(videoId: string): Promise<{
     cleanupTempFiles(tmpDir, uniquePrefix);
   }
 
-  return { minuteMap, chatFetchedCount };
+  return { minuteMap, bucket10sMap, chatFetchedCount };
 }
 
 async function resolveChannelId(channelInput: string, apiKey: string): Promise<string> {
@@ -756,6 +764,7 @@ export async function analyzeVideoHighlights(
   const totalMinutes = Math.max(1, Math.ceil(effectiveDuration / 60));
 
   let heatmapData: HeatmapBucket[] = [];
+  let chatBuckets10s: number[] | undefined = existing?.chatBuckets10s;
   let effectiveChatCount = liveChat.chatFetchedCount;
 
   if (liveChat.chatFetchedCount > 0) {
@@ -774,6 +783,12 @@ export async function analyzeVideoHighlights(
           count: liveChat.minuteMap.get(m) ?? 0,
         });
       }
+      const total10sBuckets = Math.max(1, Math.ceil(effectiveDuration / 10));
+      const built10s = new Array<number>(total10sBuckets);
+      for (let b = 0; b < total10sBuckets; b++) {
+        built10s[b] = liveChat.bucket10sMap.get(b) ?? 0;
+      }
+      chatBuckets10s = built10s;
     }
   } else if (existing && hasRealLiveChatData(existing)) {
     // 一時的な yt-dlp 失敗時は既存の正常なライブチャット量を保持する
@@ -782,6 +797,7 @@ export async function analyzeVideoHighlights(
   } else {
     // ライブチャット未確定の間は空配列にしておき（ダミー値で青線を汚さない）、次回点検で再取得する
     heatmapData = [];
+    chatBuckets10s = undefined;
     effectiveChatCount = 0;
   }
 
@@ -794,6 +810,9 @@ export async function analyzeVideoHighlights(
     duration: Math.max(duration, effectiveDuration > 60 ? effectiveDuration : duration),
     timestamps,
     heatmapData,
+    ...(Array.isArray(chatBuckets10s) && chatBuckets10s.length > 0
+      ? { chatBuckets10s }
+      : {}),
     maxCount,
     ...(existing?.category ? { category: existing.category } : {}),
   };

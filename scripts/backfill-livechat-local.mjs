@@ -182,6 +182,7 @@ function findOffsetMs(obj) {
 
 function parseLiveChatJsonFile(filePath) {
   const minuteMap = new Map();
+  const bucket10sMap = new Map();
   let chatFetchedCount = 0;
   const raw = fs.readFileSync(filePath, 'utf8');
   const spamPattern = /#acvr|#ozeu|\bozeu\b|おぜうさいつお/i;
@@ -192,15 +193,18 @@ function parseLiveChatJsonFile(filePath) {
       const parsed = JSON.parse(line);
       const offsetMs = findOffsetMs(parsed);
       if (offsetMs > 0) {
-        const minuteKey = Math.floor(Math.floor(offsetMs / 1000) / 60);
+        const seconds = Math.floor(offsetMs / 1000);
+        const minuteKey = Math.floor(seconds / 60);
+        const bucket10sKey = Math.floor(seconds / 10);
         minuteMap.set(minuteKey, (minuteMap.get(minuteKey) ?? 0) + 1);
+        bucket10sMap.set(bucket10sKey, (bucket10sMap.get(bucket10sKey) ?? 0) + 1);
         chatFetchedCount += 1;
       }
     } catch {
       // ignore malformed line
     }
   }
-  return { minuteMap, chatFetchedCount };
+  return { minuteMap, bucket10sMap, chatFetchedCount };
 }
 
 function cleanupTempFiles(tmpDir, prefix) {
@@ -222,6 +226,7 @@ function cleanupTempFiles(tmpDir, prefix) {
 
 async function collectLiveChatMinuteMap(videoId) {
   const minuteMap = new Map();
+  const bucket10sMap = new Map();
   let chatFetchedCount = 0;
   const tmpDir = path.join(os.tmpdir(), 'dengekiniko_local_backfill_livechat');
   if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
@@ -256,6 +261,7 @@ async function collectLiveChatMinuteMap(videoId) {
     if (chatFile) {
       const parsed = parseLiveChatJsonFile(path.join(tmpDir, chatFile));
       parsed.minuteMap.forEach((v, k) => minuteMap.set(k, v));
+      parsed.bucket10sMap.forEach((v, k) => bucket10sMap.set(k, v));
       chatFetchedCount = parsed.chatFetchedCount;
     }
   } catch (err) {
@@ -265,7 +271,7 @@ async function collectLiveChatMinuteMap(videoId) {
     cleanupTempFiles(tmpDir, uniquePrefix);
   }
 
-  return { minuteMap, chatFetchedCount };
+  return { minuteMap, bucket10sMap, chatFetchedCount };
 }
 
 function computeArchiveFingerprint(detail) {
@@ -438,7 +444,7 @@ async function main() {
       const prevChatSum = sumHeatmapCount(detail.heatmapData);
       log(`[${i + 1}/${targets.length}] Fetching live_chat (${mode}) for ${videoId}...`);
 
-      const { minuteMap, chatFetchedCount } = await collectLiveChatMinuteMap(videoId);
+      const { minuteMap, bucket10sMap, chatFetchedCount } = await collectLiveChatMinuteMap(videoId);
       const nowIso = new Date().toISOString();
 
       if (chatFetchedCount > 0) {
@@ -464,6 +470,12 @@ async function main() {
           });
         }
 
+        const total10sBuckets = Math.max(1, Math.ceil(effectiveDuration / 10));
+        const chatBuckets10s = new Array(total10sBuckets);
+        for (let b = 0; b < total10sBuckets; b++) {
+          chatBuckets10s[b] = bucket10sMap.get(b) ?? 0;
+        }
+
         const isVerifiedComplete =
           mode !== 'initial' && chatFetchedCount <= prevChatSum;
 
@@ -474,6 +486,7 @@ async function main() {
             updatedAt: nowIso,
             duration: Math.max(Number(detail.duration) || 0, effectiveDuration > 60 ? effectiveDuration : Number(detail.duration) || 0),
             heatmapData,
+            chatBuckets10s,
             ...(mode !== 'initial' && maxChatMin >= Math.floor(effectiveDuration / 60) * 0.85
               ? { chatVerifiedAt: nowIso }
               : {}),

@@ -100,7 +100,7 @@ export default function DigestView({
                 <span className="nico-heading-accent">3分ダイジェスト</span>
               </h2>
               <span className="font-mono tabular-nums text-[11px] font-extrabold bg-nico-sub/70 text-nico-navy border border-nico-navy/15 px-2.5 py-0.5 rounded-full shrink-0">
-                6場面 × 35秒を自動連続再生
+                名場面6本を自動尺で連続再生
               </span>
             </div>
             <p className="text-xs text-nico-navy/75 mt-1 leading-snug">
@@ -152,7 +152,7 @@ export default function DigestView({
 
                 <div className="flex items-center justify-between pt-2 border-t border-nico-navy/10">
                   <span className="font-mono text-[11px] font-bold text-nico-teal">
-                    ⚡ 厳選6シーン ・ 約3分30秒
+                    ⚡ 厳選6シーン ・ 約3分（自動尺調整）
                   </span>
                   <span className="nico-btn-sub bg-nico-sub text-nico-navy text-xs font-extrabold px-3 py-1 rounded-lg inline-flex items-center gap-1">
                     <span aria-hidden="true">▶</span>

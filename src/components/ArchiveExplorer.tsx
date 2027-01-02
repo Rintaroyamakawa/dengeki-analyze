@@ -2217,6 +2217,7 @@ export default function ArchiveExplorer({
           autoPlayFromNotification={isModalFromNotification}
           timestamps={activeModalDetail?.timestamps ?? []}
           heatmapData={activeModalDetail?.heatmapData ?? []}
+          chatBuckets10s={activeModalDetail?.chatBuckets10s}
           duration={activeModalDetail?.duration ?? 0}
           digestQueue={digestQueue}
           digestIndex={digestIndex}
