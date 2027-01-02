@@ -9,6 +9,12 @@ import {
   formatSecondsToTimestamp,
 } from '@/lib/format';
 import { isExcludedHighlightLabel } from '@/lib/highlightFilter';
+import {
+  MOOD_PRESETS,
+  encodeMoodBitmask,
+  matchesMoodPreset,
+  type MoodPresetId,
+} from '@/lib/moodPresets';
 import type { ArchiveDetail, TimestampItem } from '@/types/archive';
 
 type AllTsBar = {
@@ -25,6 +31,7 @@ type AllTsBar = {
   targetSeconds: number;
   targetLabel: string;
   displayTime: string;
+  moodMask?: number;
 };
 
 type WavePoint = {
@@ -95,8 +102,19 @@ export default function HighlightGraph({
     videoId: string;
     preview: HoverPreview;
   } | null>(null);
+  const [moodFilterState, setMoodFilterState] = useState<{
+    videoId: string;
+    moodId: MoodPresetId | null;
+  } | null>(null);
   const [showGraphGuide, setShowGraphGuide] = useState(false);
   const activeVideoId = data?.videoId ?? '';
+  const activeMoodFilter =
+    moodFilterState && moodFilterState.videoId === activeVideoId
+      ? moodFilterState.moodId
+      : null;
+  const setActiveMoodFilter = (moodId: MoodPresetId | null) => {
+    setMoodFilterState({ videoId: activeVideoId, moodId });
+  };
   const hoverPreview =
     hoverState && hoverState.videoId === activeVideoId ? hoverState.preview : null;
   const setHoverPreview = (
@@ -232,6 +250,9 @@ export default function HighlightGraph({
       const count = Math.max(1, ts.count || 1);
       const targetLabel = ts.label || `${ts.time} のタイムスタンプ`;
       const isExcluded = isExcludedHighlightLabel(ts.label || '');
+      const moodMask = Array.isArray(ts.moods)
+        ? encodeMoodBitmask(ts.moods)
+        : undefined;
       const xCenterPercent = Math.min(99.6, Math.max(0.4, (safeSec / totalSec) * 100));
 
       const prevCenter =
@@ -290,6 +311,7 @@ export default function HighlightGraph({
         targetSeconds: safeSec,
         targetLabel,
         displayTime: ts.time || formatSecondsToTimestamp(safeSec),
+        moodMask,
       };
     });
 
@@ -340,6 +362,7 @@ export default function HighlightGraph({
         targetSeconds: bar.targetSeconds,
         targetLabel: bar.targetLabel,
         displayTime: bar.displayTime,
+        moodMask: bar.moodMask,
       };
     });
 
@@ -401,6 +424,35 @@ export default function HighlightGraph({
       totalChatCount: chatTotal,
     };
   }, [data]);
+
+  const archiveMoodCounts = useMemo(() => {
+    const timestamps = data?.timestamps ?? [];
+    const counts = new Map<MoodPresetId, number>();
+    for (const preset of MOOD_PRESETS) {
+      let c = 0;
+      for (const ts of timestamps) {
+        const mask = Array.isArray(ts.moods)
+          ? encodeMoodBitmask(ts.moods)
+          : undefined;
+        if (matchesMoodPreset(preset.id, ts.label || '', mask)) {
+          c += 1;
+        }
+      }
+      if (c > 0) counts.set(preset.id, c);
+    }
+    return counts;
+  }, [data?.timestamps]);
+
+  const filteredTimestamps = useMemo(() => {
+    const timestamps = data?.timestamps ?? [];
+    if (!activeMoodFilter) return timestamps;
+    return timestamps.filter((ts) => {
+      const mask = Array.isArray(ts.moods)
+        ? encodeMoodBitmask(ts.moods)
+        : undefined;
+      return matchesMoodPreset(activeMoodFilter, ts.label || '', mask);
+    });
+  }, [data?.timestamps, activeMoodFilter]);
 
   if (!data && !analyzing && !error) return null;
 
@@ -474,14 +526,29 @@ export default function HighlightGraph({
 
       {(data || analyzing) && (
         <div className="space-y-4 sm:space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 className="font-bold text-base sm:text-lg text-nico-navy leading-snug">
-                {data?.title ||
-                  activeArchiveTitle ||
-                  (analyzing ? '配信情報を読み込み中...' : 'タイトル不明')}
-              </h3>
-              <p className="text-[11px] sm:text-xs text-nico-navy/65 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
+              {data?.videoId && (
+                <div className="w-20 sm:w-24 aspect-video rounded-lg overflow-hidden border border-nico-navy/15 bg-nico-navy/10 shrink-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`https://i.ytimg.com/vi/${data.videoId}/mqdefault.jpg`}
+                    alt={data.title || activeArchiveTitle || ''}
+                    width={128}
+                    height={72}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
+              <div className="min-w-0">
+                <h3 className="font-bold text-base sm:text-lg text-nico-navy leading-snug">
+                  {data?.title ||
+                    activeArchiveTitle ||
+                    (analyzing ? '配信情報を読み込み中...' : 'タイトル不明')}
+                </h3>
+                <p className="text-[11px] sm:text-xs text-nico-navy/65 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 {data ? (
                   <>
                     {formattedDate && <span>配信日: {formattedDate}</span>}
@@ -514,6 +581,7 @@ export default function HighlightGraph({
                   'データを解析中...'
                 )}
               </p>
+              </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 self-end sm:self-center shrink-0">
               {liveCommentNotice?.status === 'checking' && (
@@ -793,6 +861,13 @@ export default function HighlightGraph({
                         const yPos = 96 - barHeight;
                         const isHovered = hoverPreview?.barIndex === bar.index;
                         const isMulti = bar.overlapCount >= 2;
+                        const matchesMood = activeMoodFilter
+                          ? matchesMoodPreset(
+                              activeMoodFilter,
+                              bar.targetLabel,
+                              bar.moodMask
+                            )
+                          : true;
 
                         return (
                           <g key={`bar_group_${bar.index}`}>
@@ -812,7 +887,11 @@ export default function HighlightGraph({
                               height={barHeight}
                               rx="1"
                               fill={
-                                isHovered
+                                !matchesMood
+                                  ? 'rgba(255, 124, 96, 0.16)'
+                                  : isHovered
+                                  ? '#FF7C60'
+                                  : activeMoodFilter
                                   ? '#FF7C60'
                                   : isMulti
                                   ? 'rgba(255, 124, 96, 0.96)'
@@ -875,10 +954,13 @@ export default function HighlightGraph({
                           }}
                           className="nico-icon-btn absolute pointer-events-auto z-20 p-1 sm:p-1.5 rounded-full hover:scale-125 active:scale-95 transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-nico-sub focus:outline-none"
                         >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src="/lottie/highlight-icon.png?v=2"
                             alt=""
                             aria-hidden="true"
+                            width={24}
+                            height={24}
                             className="w-5 h-5 sm:w-6 sm:h-6 object-contain drop-shadow-sm select-none pointer-events-none"
                           />
                         </button>
@@ -971,22 +1053,73 @@ export default function HighlightGraph({
           )}
 
           {data && (
-            <div className="border border-nico-navy/15 rounded-lg divide-y divide-nico-navy/10 bg-nico-base max-h-[340px] sm:max-h-[380px] overflow-y-auto">
-              {data.timestamps.length === 0 ? (
-                <div className="p-6 text-center space-y-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/logo/question-mascot.png"
-                    alt=""
-                    aria-hidden="true"
-                    className="nico-emoji w-16 h-16 mx-auto object-contain select-none pointer-events-none"
-                  />
-                  <p className="text-sm text-nico-navy/65">
-                    タイムスタンプが見つかりませんでした
-                  </p>
+            <div className="space-y-2">
+              {archiveMoodCounts.size > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-nico-navy/65 mr-0.5">
+                    この配信の気分で絞る:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveMoodFilter(null)}
+                    aria-pressed={activeMoodFilter === null}
+                    className={`text-[11px] font-bold px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
+                      activeMoodFilter === null
+                        ? 'bg-nico-sub text-nico-navy border-nico-navy/25 font-extrabold'
+                        : 'bg-nico-base text-nico-navy/75 border-nico-navy/15 hover:bg-nico-main/60'
+                    }`}
+                  >
+                    すべて ({data.timestamps.length})
+                  </button>
+                  {MOOD_PRESETS.map((preset) => {
+                    const count = archiveMoodCounts.get(preset.id) ?? 0;
+                    if (count === 0) return null;
+                    const isSelected = activeMoodFilter === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() =>
+                          setActiveMoodFilter(isSelected ? null : preset.id)
+                        }
+                        aria-pressed={isSelected}
+                        className={`text-[11px] font-bold px-2.5 py-1 rounded-full border transition-colors cursor-pointer inline-flex items-center gap-1 ${
+                          isSelected
+                            ? 'bg-nico-sub text-nico-navy border-nico-navy/25 font-extrabold'
+                            : 'bg-nico-base text-nico-navy/80 border-nico-navy/15 hover:bg-nico-main/60'
+                        }`}
+                      >
+                        <span className="nico-emoji" aria-hidden="true">
+                          {preset.emoji}
+                        </span>
+                        <span>{preset.shortLabel}</span>
+                        <span className="font-mono tabular-nums text-[10px] opacity-75">
+                          ({count})
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
-              ) : (
-                data.timestamps.map((item, idx) => {
+              )}
+
+              <div className="border border-nico-navy/15 rounded-lg divide-y divide-nico-navy/10 bg-nico-base max-h-[340px] sm:max-h-[380px] overflow-y-auto">
+                {filteredTimestamps.length === 0 ? (
+                  <div className="p-6 text-center space-y-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/logo/question-mascot.png"
+                      alt=""
+                      aria-hidden="true"
+                      width={64}
+                      height={64}
+                      className="nico-emoji w-16 h-16 mx-auto object-contain select-none pointer-events-none"
+                    />
+                    <p className="text-sm text-nico-navy/65">
+                      タイムスタンプが見つかりませんでした
+                    </p>
+                  </div>
+                ) : (
+                  filteredTimestamps.map((item, idx) => {
                   const authorName = item.authors?.[0] || '視聴者';
                   const count = item.count || 1;
                   const otherCount = count - 1;
@@ -1032,6 +1165,7 @@ export default function HighlightGraph({
                   );
                 })
               )}
+              </div>
             </div>
           )}
         </div>

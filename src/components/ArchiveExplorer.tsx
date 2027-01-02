@@ -2040,6 +2040,7 @@ export default function ArchiveExplorer({
                       handleExitDigestMode();
                       void handleOpenCrossHit(hit);
                     }}
+                    onSelectArchive={handleSelectArchive}
                     onClearQuery={() => setTimestampQuery('')}
                     onClearMood={() => setActiveMoodId(null)}
                   />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import MascotLoader from '@/components/MascotLoader';
 import { formatPublishedDate } from '@/lib/format';
 import {
@@ -59,6 +59,18 @@ export function prepareSearchIndexEntries(
   });
 }
 
+type ArchiveHitGroup = {
+  videoId: string;
+  videoTitle: string;
+  publishedAt: string | null;
+  dateMs: number;
+  maxOverlap: number;
+  hits: CrossTimestampHit[];
+};
+
+const INITIAL_HITS_PER_ARCHIVE = 4;
+const MAX_VISIBLE_ARCHIVES = 30;
+
 type CrossSearchPanelProps = {
   rawQuery: string;
   deferredQuery: string;
@@ -67,6 +79,7 @@ type CrossSearchPanelProps = {
   entries: PreparedSearchEntry[];
   isLoadingIndex: boolean;
   onSelectHit: (hit: CrossTimestampHit) => void;
+  onSelectArchive?: (videoId: string) => void;
   onClearQuery?: () => void;
   onClearMood?: () => void;
 };
@@ -79,27 +92,40 @@ export default function CrossSearchPanel({
   entries,
   isLoadingIndex,
   onSelectHit,
+  onSelectArchive,
   onClearQuery,
   onClearMood,
 }: CrossSearchPanelProps) {
   const activeMood = getMoodPresetById(activeMoodId);
+  const [expandedArchiveIds, setExpandedArchiveIds] = useState<Set<string>>(
+    () => new Set()
+  );
 
-  const { hits, totalHits } = useMemo(() => {
+  const { groups, totalArchiveHits, totalTimestampHits } = useMemo(() => {
     const matcher = createSearchMatcher(deferredQuery);
     if ((!matcher && !activeMoodId) || entries.length === 0) {
-      return { hits: [] as CrossTimestampHit[], totalHits: 0 };
+      return {
+        groups: [] as ArchiveHitGroup[],
+        totalArchiveHits: 0,
+        totalTimestampHits: 0,
+      };
     }
 
-    const matched: Array<CrossTimestampHit & { dateMs: number; overlapCount: number }> = [];
+    const builtGroups: ArchiveHitGroup[] = [];
+    let tsTotal = 0;
 
     for (const entry of entries) {
+      const archiveHits: CrossTimestampHit[] = [];
+      let maxOverlap = 0;
+
       for (const ts of entry.timestamps) {
         const textOk = matcher ? matcher.matches(ts.hiraLabel, ts.normLabel) : true;
         const moodOk = activeMoodId
           ? matchesMoodPreset(activeMoodId, ts.label, ts.moodMask)
           : true;
         if (textOk && moodOk) {
-          matched.push({
+          if (ts.count > maxOverlap) maxOverlap = ts.count;
+          archiveHits.push({
             videoId: entry.videoId,
             videoTitle: entry.title,
             publishedAt: entry.publishedAt,
@@ -111,34 +137,48 @@ export default function CrossSearchPanel({
               source: activeMood ? `気分: ${activeMood.label}` : 'クロス検索',
               authors: [],
             },
-            dateMs: entry.dateMs,
-            overlapCount: ts.count,
           });
         }
       }
+
+      if (archiveHits.length > 0) {
+        if (sortOrder === 'timestamps') {
+          archiveHits.sort((a, b) => {
+            const diff = (b.item.count || 1) - (a.item.count || 1);
+            if (diff !== 0) return diff;
+            return a.item.seconds - b.item.seconds;
+          });
+        } else {
+          archiveHits.sort((a, b) => a.item.seconds - b.item.seconds);
+        }
+        tsTotal += archiveHits.length;
+        builtGroups.push({
+          videoId: entry.videoId,
+          videoTitle: entry.title,
+          publishedAt: entry.publishedAt,
+          dateMs: entry.dateMs,
+          maxOverlap,
+          hits: archiveHits,
+        });
+      }
     }
 
-    matched.sort((a, b) => {
+    builtGroups.sort((a, b) => {
       if (sortOrder === 'timestamps') {
-        if (b.overlapCount !== a.overlapCount) return b.overlapCount - a.overlapCount;
-        if (b.dateMs !== a.dateMs) return b.dateMs - a.dateMs;
-        return a.item.seconds - b.item.seconds;
+        if (b.hits.length !== a.hits.length) return b.hits.length - a.hits.length;
+        if (b.maxOverlap !== a.maxOverlap) return b.maxOverlap - a.maxOverlap;
+        return b.dateMs - a.dateMs;
       }
       if (b.dateMs !== a.dateMs) {
         return sortOrder === 'newest' ? b.dateMs - a.dateMs : a.dateMs - b.dateMs;
       }
-      return a.item.seconds - b.item.seconds;
+      return b.hits.length - a.hits.length;
     });
 
-    const maxVisible = 100;
     return {
-      hits: matched.slice(0, maxVisible).map((m) => ({
-        videoId: m.videoId,
-        videoTitle: m.videoTitle,
-        publishedAt: m.publishedAt,
-        item: m.item,
-      })),
-      totalHits: matched.length,
+      groups: builtGroups.slice(0, MAX_VISIBLE_ARCHIVES),
+      totalArchiveHits: builtGroups.length,
+      totalTimestampHits: tsTotal,
     };
   }, [deferredQuery, activeMoodId, activeMood, entries, sortOrder]);
 
@@ -152,8 +192,21 @@ export default function CrossSearchPanel({
       : `「${rawQuery.trim()}」の検索結果`;
 
   const handleClearAll = () => {
+    setExpandedArchiveIds(new Set());
     onClearQuery?.();
     onClearMood?.();
+  };
+
+  const toggleExpandArchive = (videoId: string) => {
+    setExpandedArchiveIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(videoId)) {
+        next.delete(videoId);
+      } else {
+        next.add(videoId);
+      }
+      return next;
+    });
   };
 
   return (
@@ -164,8 +217,8 @@ export default function CrossSearchPanel({
             {activeMood ? activeMood.emoji : '🔎'}
           </span>
           <span>{headingText}</span>
-          <span className="bg-nico-sub text-nico-navy px-2 py-0.5 rounded-full font-extrabold">
-            {totalHits}件ヒット
+          <span className="bg-nico-sub text-nico-navy px-2 py-0.5 rounded-full font-extrabold font-mono tabular-nums">
+            {totalArchiveHits}配信・{totalTimestampHits}件
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -190,13 +243,15 @@ export default function CrossSearchPanel({
           label="検索インデックスを読み込んでいます..."
           className="py-4"
         />
-      ) : hits.length === 0 ? (
+      ) : groups.length === 0 ? (
         <div className="py-5 text-center space-y-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/logo/question-mascot.png"
             alt=""
             aria-hidden="true"
+            width={80}
+            height={80}
             className="nico-emoji w-16 h-16 sm:w-20 sm:h-20 mx-auto object-contain select-none pointer-events-none"
           />
           <p className="text-xs text-nico-navy/70">
@@ -214,67 +269,131 @@ export default function CrossSearchPanel({
         </div>
       ) : (
         <>
-          {totalHits > hits.length && (
+          {totalArchiveHits > groups.length && (
             <p className="text-[11px] text-nico-navy/60">
-              件数が多いため上位{hits.length}件を表示しています。
+              ヒット配信が多いため上位{groups.length}配信を表示しています（下のアーカイブ一覧も絞り込み済みです）。
             </p>
           )}
-          <div className="divide-y divide-nico-navy/10 border border-nico-navy/15 rounded-lg max-h-[340px] overflow-y-auto">
-            {hits.map((hit, idx) => {
-              const segments = deferredQuery.trim()
-                ? getHighlightSegments(hit.item.label, deferredQuery)
-                : activeMood
-                ? getMoodHighlightSegments(hit.item.label, activeMood)
-                : [{ text: hit.item.label, highlighted: false }];
-              const dateLabel = formatPublishedDate(hit.publishedAt);
+          <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-0.5">
+            {groups.map((group) => {
+              const dateLabel = formatPublishedDate(group.publishedAt);
+              const isExpanded = expandedArchiveIds.has(group.videoId);
+              const visibleHits = isExpanded
+                ? group.hits
+                : group.hits.slice(0, INITIAL_HITS_PER_ARCHIVE);
+              const remainingCount = group.hits.length - visibleHits.length;
+
               return (
-                <button
-                  key={`${hit.videoId}_${hit.item.seconds}_${idx}`}
-                  type="button"
-                  onClick={() => onSelectHit(hit)}
-                  className="w-full text-left p-2.5 sm:p-3 hover:bg-nico-main/40 focus-visible:bg-nico-main/40 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-nico-sub transition-colors cursor-pointer flex items-start sm:items-center justify-between gap-2.5 sm:gap-3 text-xs sm:text-sm"
+                <div
+                  key={group.videoId}
+                  className="rounded-xl border border-nico-navy/15 bg-nico-base overflow-hidden"
                 >
-                  <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                    <span className="font-mono font-bold text-[#D44E32] shrink-0">
-                      ▶ {hit.item.time}
-                    </span>
+                  <div className="bg-nico-main/45 px-2.5 sm:px-3 py-2 border-b border-nico-navy/10 flex items-center gap-2.5 sm:gap-3">
+                    <button
+                      type="button"
+                      onClick={() => onSelectHit(group.hits[0])}
+                      className="relative w-20 sm:w-24 aspect-video rounded-lg overflow-hidden border border-nico-navy/15 bg-nico-navy/10 shrink-0 cursor-pointer group focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-nico-sub"
+                      title={`この配信の最初のヒット（${group.hits[0].item.time}）を再生`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={`https://i.ytimg.com/vi/${group.videoId}/mqdefault.jpg`}
+                        alt={group.videoTitle}
+                        width={128}
+                        height={72}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                    </button>
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold text-nico-navy break-words flex flex-wrap items-center gap-1.5">
-                        <span>
-                          {segments.map((seg, i) =>
-                            seg.highlighted ? (
-                              <mark
-                                key={i}
-                                className="bg-nico-sub text-nico-navy font-extrabold px-1 rounded"
-                              >
-                                {seg.text}
-                              </mark>
-                            ) : (
-                              <span key={i}>{seg.text}</span>
-                            )
-                          )}
-                        </span>
-                        {(hit.item.count || 1) > 1 && (
-                          <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full font-bold inline-flex items-center gap-0.5">
-                            <span className="nico-emoji" aria-hidden="true">🔥</span>
-                            <span>{hit.item.count}人が設定</span>
-                          </span>
-                        )}
+                      <div className="font-bold text-xs sm:text-sm text-nico-navy line-clamp-2 leading-snug">
+                        {group.videoTitle}
                       </div>
-                      <div className="text-[11px] text-nico-navy/70 truncate mt-0.5">
-                        {hit.videoTitle}
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] sm:text-[11px] text-nico-navy/60">
                         {dateLabel && (
-                          <span className="ml-2 font-mono text-nico-navy/50">
-                            ({dateLabel})
-                          </span>
+                          <span className="font-mono tabular-nums">{dateLabel}</span>
                         )}
+                        <span className="bg-nico-sub/80 text-nico-navy font-extrabold px-2 py-0.5 rounded-full font-mono tabular-nums">
+                          {group.hits.length}件ヒット
+                        </span>
                       </div>
                     </div>
+                    {onSelectArchive && (
+                      <button
+                        type="button"
+                        onClick={() => onSelectArchive(group.videoId)}
+                        className="shrink-0 text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-nico-navy/15 bg-nico-base hover:bg-nico-sub/45 text-nico-navy cursor-pointer whitespace-nowrap inline-flex items-center gap-1"
+                        title="この配信の盛り上がりグラフと全タイムスタンプを開く"
+                      >
+                        <span className="nico-emoji" aria-hidden="true">📈</span>
+                        <span className="hidden sm:inline">グラフ</span>
+                      </button>
+                    )}
                   </div>
-                  <span className="text-xs font-bold text-[#D44E32] shrink-0">
-                    再生 ↗
-                  </span>
-                </button>
+
+                  <div className="divide-y divide-nico-navy/10">
+                    {visibleHits.map((hit, idx) => {
+                      const segments = deferredQuery.trim()
+                        ? getHighlightSegments(hit.item.label, deferredQuery)
+                        : activeMood
+                        ? getMoodHighlightSegments(hit.item.label, activeMood)
+                        : [{ text: hit.item.label, highlighted: false }];
+
+                      return (
+                        <button
+                          key={`${hit.videoId}_${hit.item.seconds}_${idx}`}
+                          type="button"
+                          onClick={() => onSelectHit(hit)}
+                          className="w-full text-left px-2.5 sm:px-3 py-2 hover:bg-nico-main/35 focus-visible:bg-nico-main/35 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-nico-sub transition-colors cursor-pointer flex items-center justify-between gap-2 text-xs sm:text-sm"
+                        >
+                          <div className="flex items-start sm:items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                            <span className="font-mono tabular-nums font-bold text-[#D44E32] shrink-0">
+                              ▶ {hit.item.time}
+                            </span>
+                            <div className="min-w-0 flex-1 font-bold text-nico-navy break-words flex flex-wrap items-center gap-1.5">
+                              <span>
+                                {segments.map((seg, i) =>
+                                  seg.highlighted ? (
+                                    <mark
+                                      key={i}
+                                      className="bg-nico-sub text-nico-navy font-extrabold px-1 rounded"
+                                    >
+                                      {seg.text}
+                                    </mark>
+                                  ) : (
+                                    <span key={i}>{seg.text}</span>
+                                  )
+                                )}
+                              </span>
+                              {(hit.item.count || 1) > 1 && (
+                                <span className="bg-nico-teal/15 text-nico-teal border border-nico-teal/35 text-[10px] px-1.5 py-0.5 rounded-full font-bold inline-flex items-center gap-0.5">
+                                  <span className="nico-emoji" aria-hidden="true">🔥</span>
+                                  <span>{hit.item.count}人</span>
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <span className="text-[11px] font-bold text-[#D44E32] shrink-0">
+                            再生 ↗
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {(remainingCount > 0 || isExpanded) && (
+                    <button
+                      type="button"
+                      onClick={() => toggleExpandArchive(group.videoId)}
+                      className="w-full py-1.5 text-[11px] font-bold text-nico-navy/75 hover:text-nico-navy bg-nico-main/25 hover:bg-nico-main/50 border-t border-nico-navy/10 cursor-pointer transition-colors"
+                    >
+                      {isExpanded
+                        ? '▲ 折りたたむ'
+                        : `▾ この配信の残り${remainingCount}件も見る`}
+                    </button>
+                  )}
+                </div>
               );
             })}
           </div>
