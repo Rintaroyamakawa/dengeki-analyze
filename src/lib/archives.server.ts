@@ -14,6 +14,7 @@ import { createMultiCategoryClassifier } from '@/lib/categoryClassifier';
 import { loadServerCategoryConfigSafe } from '@/lib/categoryClassifier.server';
 import { getAdminFirestore } from '@/lib/firebaseAdmin.server';
 import { writeJsonAtomicSync } from '@/lib/fsAtomic.server';
+import { encodeMoodBitmask } from '@/lib/moodPresets';
 import { formatSecondsToTimestamp } from '@/lib/format';
 import { isExcludedHighlightLabel } from '@/lib/highlightFilter';
 import { isValidVideoId } from '@/lib/localGuard';
@@ -216,7 +217,17 @@ function scanArchivesFromIndividualFiles(): {
               ? ts.time.trim()
               : formatSecondsToTimestamp(seconds);
           const count = typeof ts.count === 'number' && ts.count > 0 ? ts.count : 1;
-          compactTimestamps.push([seconds, time, ts.label, count]);
+          if (Array.isArray(ts.moods)) {
+            compactTimestamps.push([
+              seconds,
+              time,
+              ts.label,
+              count,
+              encodeMoodBitmask(ts.moods),
+            ]);
+          } else {
+            compactTimestamps.push([seconds, time, ts.label, count]);
+          }
         }
       }
       const stats = summarizeHeatmapAndTopHighlight(json.heatmapData, compactTimestamps);

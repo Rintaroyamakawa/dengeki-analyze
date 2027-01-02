@@ -31,6 +31,8 @@ export type ArchiveItem = {
   topHighlight?: ArchiveTopHighlight | null;
 };
 
+export type MoodTagId = 'godplay' | 'scream' | 'voice' | 'sing' | 'pon' | 'cute';
+
 export type TimestampItem = {
   time: string;
   seconds: number;
@@ -38,6 +40,8 @@ export type TimestampItem = {
   source: string;
   authors: string[];
   count: number;
+  /** AI文脈分類で付与された気分タグ（[] = 該当なし判定済み / undefined = 未分類） */
+  moods?: MoodTagId[];
 };
 
 export type HeatmapItem = {
@@ -68,12 +72,9 @@ export type CrossTimestampHit = {
   item: TimestampItem;
 };
 
-export type SearchIndexTuple = [
-  seconds: number,
-  time: string,
-  label: string,
-  count: number,
-];
+export type SearchIndexTuple =
+  | [seconds: number, time: string, label: string, count: number]
+  | [seconds: number, time: string, label: string, count: number, moodMask: number];
 
 export type SearchIndexVideoEntry = {
   v: string;

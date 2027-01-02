@@ -1,4 +1,5 @@
 import { Innertube } from 'youtubei.js';
+import type { MoodTagId } from '@/types/archive';
 
 export type ExtractedTimestamp = {
   time: string;
@@ -7,6 +8,7 @@ export type ExtractedTimestamp = {
   source: string;
   authors: string[];
   count: number;
+  moods?: MoodTagId[];
 };
 
 let sharedInnertubePromise: Promise<Innertube> | null = null;

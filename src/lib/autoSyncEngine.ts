@@ -180,7 +180,47 @@ export function saveArchivesIndex(): void {
 export function saveArchiveDetail(detail: ArchiveDetailPayload): void {
   ensureArchiveDataDir();
   const detailPath = path.join(DATA_DIR, `${detail.videoId}.json`);
-  writeJsonAtomicSync(detailPath, detail, true);
+  let payloadToWrite = detail;
+
+  // 既存JSONに保存済みのAI気分タグ（moods）があれば、同一ラベルのタイムスタンプへ引き継ぐ
+  // （再収集時にAI分類結果が消えて再課金になるのを防ぐ）
+  if (fs.existsSync(detailPath) && Array.isArray(detail.timestamps)) {
+    try {
+      const existingRaw = fs.readFileSync(detailPath, 'utf-8');
+      const existing = JSON.parse(existingRaw) as Partial<ArchiveDetailPayload>;
+      if (Array.isArray(existing.timestamps) && existing.timestamps.length > 0) {
+        const moodByLabel = new Map<string, ExtractedTimestamp['moods']>();
+        for (const prev of existing.timestamps) {
+          if (
+            prev &&
+            typeof prev.label === 'string' &&
+            Array.isArray(prev.moods)
+          ) {
+            moodByLabel.set(prev.label.trim(), prev.moods);
+          }
+        }
+        if (moodByLabel.size > 0) {
+          let carried = false;
+          const nextTimestamps = detail.timestamps.map((ts) => {
+            if (Array.isArray(ts.moods)) return ts;
+            const existingMoods = moodByLabel.get(String(ts.label || '').trim());
+            if (Array.isArray(existingMoods)) {
+              carried = true;
+              return { ...ts, moods: existingMoods };
+            }
+            return ts;
+          });
+          if (carried) {
+            payloadToWrite = { ...detail, timestamps: nextTimestamps };
+          }
+        }
+      }
+    } catch {
+      // 既存JSONの読込失敗時はそのまま保存
+    }
+  }
+
+  writeJsonAtomicSync(detailPath, payloadToWrite, true);
 }
 
 function loadSyncStateFile(): SyncStateFilePayload {

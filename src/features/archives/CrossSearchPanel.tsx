@@ -32,6 +32,7 @@ export type PreparedSearchEntry = {
     count: number;
     hiraLabel: string;
     normLabel: string;
+    moodMask?: number;
   }>;
 };
 
@@ -45,13 +46,14 @@ export function prepareSearchIndexEntries(
       title: entry.t,
       publishedAt: entry.p,
       dateMs: Number.isFinite(ms) ? ms : 0,
-      timestamps: entry.ts.map(([seconds, time, label, count]) => ({
+      timestamps: entry.ts.map(([seconds, time, label, count, moodMask]) => ({
         seconds,
         time,
         label,
         count,
         hiraLabel: toHiraganaNormalized(label),
         normLabel: normalizeSearchText(label),
+        ...(typeof moodMask === 'number' ? { moodMask } : {}),
       })),
     };
   });
@@ -94,7 +96,7 @@ export default function CrossSearchPanel({
       for (const ts of entry.timestamps) {
         const textOk = matcher ? matcher.matches(ts.hiraLabel, ts.normLabel) : true;
         const moodOk = activeMoodId
-          ? matchesMoodPreset(activeMoodId, ts.label)
+          ? matchesMoodPreset(activeMoodId, ts.label, ts.moodMask)
           : true;
         if (textOk && moodOk) {
           matched.push({

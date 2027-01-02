@@ -1,12 +1,33 @@
 import type { HighlightSegment } from '@/lib/search';
+import type { MoodTagId } from '@/types/archive';
 
-export type MoodPresetId =
-  | 'godplay'
-  | 'scream'
-  | 'voice'
-  | 'sing'
-  | 'pon'
-  | 'cute';
+export type MoodPresetId = MoodTagId;
+
+export const MOOD_BIT_MAP: Record<MoodPresetId, number> = {
+  godplay: 1 << 0,
+  scream: 1 << 1,
+  voice: 1 << 2,
+  sing: 1 << 3,
+  pon: 1 << 4,
+  cute: 1 << 5,
+};
+
+export function encodeMoodBitmask(moods: readonly string[]): number {
+  let mask = 0;
+  for (const m of moods) {
+    const bit = MOOD_BIT_MAP[m as MoodPresetId];
+    if (bit) mask |= bit;
+  }
+  return mask;
+}
+
+export function matchesMoodBitmask(
+  presetId: MoodPresetId,
+  moodMask: number
+): boolean {
+  const bit = MOOD_BIT_MAP[presetId];
+  return Boolean(bit && (moodMask & bit) !== 0);
+}
 
 export type MoodPreset = {
   id: MoodPresetId;
@@ -196,8 +217,13 @@ export function getMoodPresetById(id: MoodPresetId | null | undefined): MoodPres
 
 export function matchesMoodPreset(
   presetId: MoodPresetId,
-  rawLabel: string
+  rawLabel: string,
+  aiMoodMask?: number
 ): boolean {
+  // AI文脈分類済み（0 = 該当なし判定済みを含む）の場合はAI判定をそのまま信頼する
+  if (typeof aiMoodMask === 'number' && Number.isFinite(aiMoodMask)) {
+    return matchesMoodBitmask(presetId, aiMoodMask);
+  }
   const preset = MOOD_PRESET_MAP.get(presetId);
   if (!preset || !rawLabel) return false;
   const normalized = rawLabel.normalize('NFKC');

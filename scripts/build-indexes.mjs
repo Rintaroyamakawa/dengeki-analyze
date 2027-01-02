@@ -6,6 +6,24 @@ const CONFIG_PATH = path.join(process.cwd(), 'src', 'config', 'category-config.j
 const INDEX_PATH = path.join(DATA_DIR, 'index.json');
 const SEARCH_INDEX_PATH = path.join(DATA_DIR, 'search-index.json');
 
+const MOOD_BIT_MAP = {
+  godplay: 1 << 0,
+  scream: 1 << 1,
+  voice: 1 << 2,
+  sing: 1 << 3,
+  pon: 1 << 4,
+  cute: 1 << 5,
+};
+
+function encodeMoodBitmask(moods) {
+  let mask = 0;
+  for (const m of moods) {
+    const bit = MOOD_BIT_MAP[m];
+    if (bit) mask |= bit;
+  }
+  return mask;
+}
+
 const RESERVED_FILES = new Set([
   'index.json',
   'search-index.json',
@@ -356,7 +374,11 @@ function main() {
               ? ts.time.trim()
               : formatSeconds(seconds);
           const count = typeof ts.count === 'number' && ts.count > 0 ? ts.count : 1;
-          tsTuples.push([seconds, time, ts.label, count]);
+          if (Array.isArray(ts.moods)) {
+            tsTuples.push([seconds, time, ts.label, count, encodeMoodBitmask(ts.moods)]);
+          } else {
+            tsTuples.push([seconds, time, ts.label, count]);
+          }
         }
       }
       const stats = summarizeHeatmapAndTopHighlight(json.heatmapData, tsTuples);

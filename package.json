@@ -7,6 +7,7 @@
     "prebuild": "node scripts/build-indexes.mjs",
     "build": "next build",
     "build:indexes": "node scripts/build-indexes.mjs",
+    "classify:moods": "node scripts/classify-moods-ai.mjs",
     "start": "next start",
     "lint": "eslint"
   },
