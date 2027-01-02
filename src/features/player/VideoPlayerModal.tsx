@@ -109,7 +109,6 @@ export default function VideoPlayerModal({
   const [miniWaveHover, setMiniWaveHover] = useState<{
     index: number;
     item: TimestampItem;
-    percent: number;
   } | null>(null);
   const playerHasStartedRef = useRef<boolean>(false);
   const autoplayFallbackTimerRef = useRef<number | null>(null);
@@ -871,12 +870,7 @@ export default function VideoPlayerModal({
                     }
                   }
                   if (bestIdx >= 0) {
-                    const ch = sortedChapters[bestIdx];
-                    const percent = Math.min(
-                      99.8,
-                      Math.max(0.2, (ch.seconds / miniWaveform.totalSec) * 100)
-                    );
-                    setMiniWaveHover({ index: bestIdx, item: ch, percent });
+                    setMiniWaveHover({ index: bestIdx, item: sortedChapters[bestIdx] });
                   } else {
                     setMiniWaveHover(null);
                   }
@@ -951,11 +945,9 @@ export default function VideoPlayerModal({
                         x2={sp.x}
                         y2={isHoveredSpike ? 4 : 98 - sp.height}
                         stroke={
-                          isHoveredSpike
-                            ? '#FFFFFF'
-                            : sp.isPeak
+                          isHoveredSpike || sp.isPeak
                             ? '#FF7C60'
-                            : 'rgba(255, 124, 96, 0.62)'
+                            : 'rgba(255, 124, 96, 0.58)'
                         }
                         strokeWidth={isHoveredSpike ? 5 : sp.isPeak ? 3.2 : 2.2}
                       />
@@ -981,12 +973,6 @@ export default function VideoPlayerModal({
                     );
                   })()}
                 </svg>
-                {miniWaveHover && (
-                  <span
-                    className="pointer-events-none absolute top-0 bottom-0 w-[2px] bg-nico-coral/90"
-                    style={{ left: `${miniWaveHover.percent}%` }}
-                  />
-                )}
               </div>
             </div>
           )}
