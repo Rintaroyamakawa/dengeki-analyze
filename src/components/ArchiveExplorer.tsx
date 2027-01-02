@@ -1915,7 +1915,7 @@ export default function ArchiveExplorer({
                           <span className="max-w-[160px] truncate">
                             {selectedCategoryParts
                               ? selectedCategoryParts.label
-                              : 'ジャンルで探す'}
+                              : 'シリーズで探す'}
                           </span>
                           <span className="text-[10px] opacity-75" aria-hidden="true">
                             ▾
